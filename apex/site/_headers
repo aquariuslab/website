@@ -40,5 +40,8 @@
 /install.sh
   Cache-Control: no-cache
   Content-Type: text/plain; charset=utf-8
+/install.ps1
+  Cache-Control: no-cache
+  Content-Type: text/plain; charset=utf-8
 /releases/*
   Cache-Control: public, max-age=3600

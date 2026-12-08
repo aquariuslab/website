@@ -1,8 +1,10 @@
 #!/usr/bin/env sh
 # Aquarius Portable User-Local Installer (`S14` — macOS arm64 Metal & Linux NVIDIA CUDA)
+# plus the aquarius computer desktop app (macOS and Linux; Windows uses install.ps1).
 #
 # Usage:
 #   curl -fsSL https://aquariuslab.org/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/aquariuslab/computer/main/install.sh | sh -s -- --desktop-only
 #
 # Guarantees:
 #   - User-local install to ~/.local (~/.local/bin/aq, ~/.local/lib/libaquarius.{dylib,so},
@@ -13,6 +15,9 @@
 #     when nvcc / g++ is available).
 #   - Idempotent install, --upgrade, --rollback, --uninstall, and --preview / --dry-run.
 #   - Never modifies ~/.zshrc, ~/.bashrc, ~/.profile, or any shell configuration file.
+#   - Desktop app: ~/.local/share/aquarius/desktop, ~/.local/bin/aquarius-computer, and
+#     ~/Applications/Aquarius Computer.app (macOS) or
+#     ~/.local/share/applications/aquarius-computer.desktop (Linux).
 set -eu
 
 VERSION="1.4.0"
@@ -30,6 +35,13 @@ PREVIEW=0
 SMOKE_CHECK=1
 NATIVE_BUILD=1
 ACTION="install"
+DESKTOP=1
+DESKTOP_ONLY=0
+DESKTOP_SOURCE=""
+DESKTOP_REPO_URL="https://github.com/aquariuslab/computer.git"
+DESKTOP_TARBALL_URL="https://codeload.github.com/aquariuslab/computer/tar.gz/refs/heads/main"
+MAC_APP_DIR="${HOME}/Applications/Aquarius Computer.app"
+LINUX_DESKTOP_FILE="${XDG_DATA_HOME:-${HOME}/.local/share}/applications/aquarius-computer.desktop"
 
 usage() {
   cat <<'EOF'
@@ -59,6 +71,12 @@ Options:
   --base-url <url>            Primary release base URL (default: https://aquariuslab.org/releases)
   --no-native-build           Skip compiling native GPU host & C shared library during install
   --no-smoke-check            Skip offline post-install `aq capacity --json` self-check
+
+Desktop app (aquarius computer: offline-first computer UI, water / sapphire visualizer,
+colony suite, and the native softspace engine bridge in a frameless app window):
+  --desktop-only              Install only the desktop app (no engine release download)
+  --no-desktop                Skip the desktop app
+  --desktop-source <dir>      Install the desktop app from a local app/ directory
   -h, --help                  Show this help
 EOF
 }
@@ -88,6 +106,9 @@ while [ "$#" -gt 0 ]; do
     --checksum-file) require_arg "$1" "$#"; CHECKSUM_FILE="$2"; shift 2 ;;
     --sha256) require_arg "$1" "$#"; EXPECTED_SHA256="$2"; shift 2 ;;
     --base-url) require_arg "$1" "$#"; BASE_URL="$2"; shift 2 ;;
+    --desktop-only) DESKTOP_ONLY=1; DESKTOP=1; shift ;;
+    --no-desktop) DESKTOP=0; shift ;;
+    --desktop-source) require_arg "$1" "$#"; DESKTOP_SOURCE="$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "install.sh: unknown option: $1" >&2; exit 2 ;;
   esac
@@ -125,13 +146,17 @@ if [ "$ACTION" = "uninstall" ]; then
   if [ "$PREVIEW" -eq 1 ]; then
     echo "  mode:       preview (no files removed)"
     echo "  would remove: ${BIN_DIR}/aq, ${BIN_DIR}/aquarius, ${LIB_DIR}/${SHARED_LIB_NAME}, ${INC_DIR}/aquarius.h, ${SHARE_DIR}"
+    echo "  would remove: ${BIN_DIR}/aquarius-computer, ${MAC_APP_DIR}, ${LINUX_DESKTOP_FILE}"
     exit 0
   fi
+  rm -f "${BIN_DIR}/aquarius-computer" "${LINUX_DESKTOP_FILE}"
+  rm -rf "${MAC_APP_DIR}"
   rm -f "${BIN_DIR}/aq" "${BIN_DIR}/aquarius" \
         "${LIB_DIR}/libaquarius.dylib" "${LIB_DIR}/libaquarius.so" \
         "${INC_DIR}/aquarius.h" "${INC_DIR}/aquarius_guest_bridge.h"
   rm -rf "${SHARE_DIR}"
   echo "  removed:    ${BIN_DIR}/aq, ${BIN_DIR}/aquarius, ${LIB_DIR}/${SHARED_LIB_NAME}, ${INC_DIR}/aquarius.h, ${SHARE_DIR}"
+  echo "  removed:    ${BIN_DIR}/aquarius-computer, ${MAC_APP_DIR}, ${LINUX_DESKTOP_FILE}"
   echo "  preserved:  existing shell profiles and non-Aquarius files under ${PREFIX}"
   exit 0
 fi
@@ -185,6 +210,204 @@ WRAPPER_EOF
     fi
   fi
 }
+
+# ----------------------------------------------------------------------------
+# Desktop app: aquarius computer
+# ----------------------------------------------------------------------------
+desktop_download() {
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsSL "$1" -o "$2"
+  elif command -v wget >/dev/null 2>&1; then
+    wget -qO "$2" "$1"
+  else
+    return 1
+  fi
+}
+
+# Prints the path of an app/ directory holding aquarius-computer.mjs and web/index.html.
+# $1: scratch directory for downloads (owned and removed by the caller).
+desktop_fetch_source() {
+  _dl="$1"
+  if [ -n "${DESKTOP_SOURCE}" ]; then
+    printf '%s\n' "${DESKTOP_SOURCE}"
+    return 0
+  fi
+  _script_dir="$(cd "$(dirname "$0")" 2>/dev/null && pwd || true)"
+  if [ -n "${_script_dir}" ] && [ -f "${_script_dir}/app/aquarius-computer.mjs" ] && [ -f "${_script_dir}/app/web/index.html" ]; then
+    printf '%s\n' "${_script_dir}/app"
+    return 0
+  fi
+  # Sparse, blob-filtered clone fetches only app/ (about 4 MiB) instead of the whole repository.
+  if command -v git >/dev/null 2>&1 && \
+     git clone --quiet --depth 1 --filter=blob:none --sparse "${DESKTOP_REPO_URL}" "${_dl}/src" >/dev/null 2>&1 && \
+     git -C "${_dl}/src" sparse-checkout set app >/dev/null 2>&1 && \
+     [ -f "${_dl}/src/app/aquarius-computer.mjs" ]; then
+    printf '%s\n' "${_dl}/src/app"
+    return 0
+  fi
+  if desktop_download "${DESKTOP_TARBALL_URL}" "${_dl}/src.tar.gz" && \
+     mkdir -p "${_dl}/x" && tar -xzf "${_dl}/src.tar.gz" -C "${_dl}/x" && \
+     [ -f "${_dl}/x/computer-main/app/aquarius-computer.mjs" ]; then
+    printf '%s\n' "${_dl}/x/computer-main/app"
+    return 0
+  fi
+  return 1
+}
+
+desktop_macos_app() {
+  _dest="$1"
+  _app="${MAC_APP_DIR}"
+  _stage_app="${_app}.stage-$$"
+  rm -rf "${_stage_app}"
+  mkdir -p "${_stage_app}/Contents/MacOS" "${_stage_app}/Contents/Resources"
+  cat > "${_stage_app}/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>Aquarius Computer</string>
+  <key>CFBundleDisplayName</key><string>Aquarius Computer</string>
+  <key>CFBundleIdentifier</key><string>org.aquariuslab.computer</string>
+  <key>CFBundleExecutable</key><string>aquarius-computer</string>
+  <key>CFBundleIconFile</key><string>aquarius</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>${DESKTOP_VERSION}</string>
+  <key>CFBundleVersion</key><string>${DESKTOP_VERSION}</string>
+  <key>LSMinimumSystemVersion</key><string>11.0</string>
+  <key>NSHighResolutionCapable</key><true/>
+</dict>
+</plist>
+PLIST
+  cat > "${_stage_app}/Contents/MacOS/aquarius-computer" <<LAUNCH
+#!/bin/sh
+# Finder launches apps without a login PATH: the launcher records the node used at install time.
+mkdir -p "\${HOME}/Library/Logs"
+exec "${BIN_DIR}/aquarius-computer" >>"\${HOME}/Library/Logs/aquarius-computer.log" 2>&1
+LAUNCH
+  chmod +x "${_stage_app}/Contents/MacOS/aquarius-computer"
+  if [ -f "${_dest}/web/icon-512.png" ] && command -v sips >/dev/null 2>&1 && command -v iconutil >/dev/null 2>&1; then
+    _iconset="$(mktemp -d "${TMPDIR:-/tmp}/aquarius-icon.XXXXXX")/aquarius.iconset"
+    mkdir -p "${_iconset}"
+    for _sz in 16 32 128 256 512; do
+      sips -z "${_sz}" "${_sz}" "${_dest}/web/icon-512.png" --out "${_iconset}/icon_${_sz}x${_sz}.png" >/dev/null 2>&1 || true
+      _dbl=$((_sz * 2))
+      [ "${_dbl}" -le 512 ] && sips -z "${_dbl}" "${_dbl}" "${_dest}/web/icon-512.png" --out "${_iconset}/icon_${_sz}x${_sz}@2x.png" >/dev/null 2>&1 || true
+    done
+    iconutil -c icns "${_iconset}" -o "${_stage_app}/Contents/Resources/aquarius.icns" >/dev/null 2>&1 || true
+    rm -rf "$(dirname "${_iconset}")"
+  fi
+  mkdir -p "$(dirname "${_app}")"
+  rm -rf "${_app}"
+  mv "${_stage_app}" "${_app}"
+  echo "  desktop-app:  ${_app}"
+}
+
+desktop_linux_entry() {
+  _dest="$1"
+  mkdir -p "$(dirname "${LINUX_DESKTOP_FILE}")"
+  cat > "${LINUX_DESKTOP_FILE}" <<ENTRY
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=aquarius computer
+GenericName=softspace computer
+Comment=offline-first softspace computer with the water / sapphire visualizer and colony suite
+Exec="${BIN_DIR}/aquarius-computer"
+Icon=${_dest}/web/icon-512.png
+Terminal=false
+Categories=Science;Development;Education;
+Keywords=aquarius;softspace;colony;linux;visualizer;
+StartupNotify=true
+ENTRY
+  chmod 0644 "${LINUX_DESKTOP_FILE}"
+  command -v update-desktop-database >/dev/null 2>&1 && \
+    update-desktop-database "$(dirname "${LINUX_DESKTOP_FILE}")" >/dev/null 2>&1 || true
+  echo "  desktop-app:  ${LINUX_DESKTOP_FILE}"
+}
+
+install_desktop() {
+  echo "Aquarius computer desktop app:"
+  if [ "${NODE_MAJOR}" -lt 20 ]; then
+    echo "install.sh: the desktop app needs Node.js 20+ (found ${NODE_VER})" >&2
+    return 1
+  fi
+  DESKTOP_TMP="$(mktemp -d "${TMPDIR:-/tmp}/aquarius-desktop.XXXXXX")"
+  if ! _src="$(desktop_fetch_source "${DESKTOP_TMP}")"; then
+    rm -rf "${DESKTOP_TMP}"
+    echo "install.sh: could not fetch the desktop app from ${DESKTOP_REPO_URL}" >&2
+    return 1
+  fi
+  if [ ! -f "${_src}/aquarius-computer.mjs" ] || [ ! -f "${_src}/web/index.html" ] || [ ! -f "${_src}/web/sw.js" ]; then
+    rm -rf "${DESKTOP_TMP}"
+    echo "install.sh: ${_src} is not a complete desktop app (aquarius-computer.mjs, web/index.html, web/sw.js)" >&2
+    return 1
+  fi
+  _dest="${SHARE_DIR}/desktop"
+  _stage="${SHARE_DIR}/.desktop-stage-$$"
+  mkdir -p "${SHARE_DIR}" "${BIN_DIR}"
+  rm -rf "${_stage}"
+  mkdir -p "${_stage}"
+  cp -R "${_src}/." "${_stage}/"
+  rm -rf "${_stage}/node_modules"
+  if [ -d "${_dest}" ]; then
+    rm -rf "${_dest}.previous"
+    mv "${_dest}" "${_dest}.previous"
+  fi
+  mv "${_stage}" "${_dest}"
+  rm -rf "${_dest}.previous"
+  rm -rf "${DESKTOP_TMP}"
+  DESKTOP_VERSION="$("${NODE_BIN}" "${_dest}/aquarius-computer.mjs" --version 2>/dev/null || echo 1.0.0)"
+
+  cat > "${BIN_DIR}/aquarius-computer" <<LAUNCHER
+#!/bin/sh
+# aquarius computer desktop app launcher (installed by install.sh)
+NODE_BIN="${NODE_BIN}"
+[ -x "\${NODE_BIN}" ] || NODE_BIN="\$(command -v node || true)"
+if [ -z "\${NODE_BIN}" ]; then
+  echo "aquarius-computer: Node.js 20+ is required" >&2
+  exit 1
+fi
+exec "\${NODE_BIN}" "${_dest}/aquarius-computer.mjs" "\$@"
+LAUNCHER
+  chmod +x "${BIN_DIR}/aquarius-computer"
+  echo "  app-dir:      ${_dest} (${DESKTOP_VERSION})"
+  echo "  launcher:     ${BIN_DIR}/aquarius-computer"
+
+  case "${HOST_OS}" in
+    Darwin) desktop_macos_app "${_dest}" ;;
+    Linux) desktop_linux_entry "${_dest}" ;;
+    *) echo "  desktop-app:  launcher only on ${HOST_OS}" ;;
+  esac
+
+  if "${BIN_DIR}/aquarius-computer" --self-test >/dev/null 2>&1; then
+    echo "  self-test:    PASS (aquarius-computer --self-test)"
+  else
+    echo "install.sh: desktop app self-test failed (run '${BIN_DIR}/aquarius-computer --self-test')" >&2
+    return 1
+  fi
+  echo "  open:         ${BIN_DIR}/aquarius-computer"
+  return 0
+}
+
+if [ "${ACTION}" != "rollback" ] && [ "${DESKTOP}" -eq 1 ]; then
+  if [ "${PREVIEW}" -eq 1 ]; then
+    echo "Aquarius computer desktop app (preview, no files modified):"
+    echo "  app-dir:      ${SHARE_DIR}/desktop"
+    echo "  launcher:     ${BIN_DIR}/aquarius-computer"
+    case "${HOST_OS}" in
+      Darwin) echo "  desktop-app:  ${MAC_APP_DIR}" ;;
+      Linux) echo "  desktop-app:  ${LINUX_DESKTOP_FILE}" ;;
+    esac
+  elif ! install_desktop; then
+    if [ "${DESKTOP_ONLY}" -eq 1 ]; then
+      exit 1
+    fi
+    echo "  desktop-app:  skipped after the error above; continuing with the engine install" >&2
+  fi
+  if [ "${DESKTOP_ONLY}" -eq 1 ]; then
+    exit 0
+  fi
+fi
 
 # ----------------------------------------------------------------------------
 # Mode: --rollback

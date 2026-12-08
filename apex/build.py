@@ -293,6 +293,8 @@ index_html = f"""<!doctype html>
 <span class="pdf-sep" aria-hidden="true">·</span>
 <a href="/install.sh">curl -fsSL https://aquariuslab.org/install.sh | sh</a>
 <span class="pdf-sep" aria-hidden="true">·</span>
+<a href="/install.ps1">windows: irm https://aquariuslab.org/install.ps1 | iex</a>
+<span class="pdf-sep" aria-hidden="true">·</span>
 <a href="https://github.com/aquariuslab/computer">computer on GitHub</a>
 <span class="pdf-sep" aria-hidden="true">·</span>
 <a href="/donate">donate</a>
