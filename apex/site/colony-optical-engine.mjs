@@ -290,13 +290,14 @@ fn materialize(@builtin(global_invocation_id) gid: vec3<u32>) {
                 if (vessel == 10u || kind == 3u) {
                     let sEig = sapphire_eigenmode(xl, yl, zl, sidx, tsec, heroCenter, pulse);
                     wPos = mix(wPos, sEig.xyz, sapMorph);
-                    // 532nm emerald-cyan axial laser + cool sapphire blue + amber dark-port nodes
+                    // cobalt circulation brightening to ice-cyan with eigenmode energy, amber dark-port
+                    // nodes; 532 nm green is reserved for the axial strand, beam and conoscope fringes
                     let isAx = select(0.0, 1.0, sidx == 0u);
                     let sapCol = mix(
-                        mix(vec3<f32>(0.04, 0.42, 1.00) * 1.45, vec3<f32>(0.08, 0.96, 0.62) * 2.1, sEig.w),
-                        vec3<f32>(0.42, 1.00, 0.74) * 3.4,
+                        mix(vec3<f32>(0.03, 0.31, 1.00) * 1.05, vec3<f32>(0.06, 0.48, 1.00) * 1.25, sEig.w),
+                        vec3<f32>(0.30, 1.00, 0.62) * 1.1,
                         isAx
-                    ) + pw * vec3<f32>(1.0, 0.62, 0.16) * 0.55;
+                    ) + pw * vec3<f32>(1.0, 0.62, 0.16) * 0.50;
                     rgb = mix(rgb, sapCol, sapMorph);
                     inten = mix(inten, inten * (0.85 + 0.65 * sEig.w), sapMorph);
                 } else {
@@ -351,7 +352,7 @@ fn materialize(@builtin(global_invocation_id) gid: vec3<u32>) {
             if (sapMorph > 0.001 && vessel == 10u) {
                 let sEig = sapphire_eigenmode(xl, yl, zl, 0u, tsec, heroCenter, pulse);
                 wPos = mix(wPos, sEig.xyz, sapMorph);
-                base = mix(base, vec3<f32>(0.55, 1.0, 0.82) * 1.9, sapMorph);
+                base = mix(base, vec3<f32>(0.40, 0.70, 1.0) * 1.0, sapMorph);
             }
             let pulseG = 0.55 + 1.40 * exp(-(cs.x / 0.16) * (cs.x / 0.16)) + pulse * 0.45;
             pos[k] = wPos;
@@ -1498,7 +1499,7 @@ fn detector_shade(rel: vec2<f32>, r: f32, wpx: f32) -> vec3<f32> {
   col = col + vec3<f32>(0.55, 0.60, 0.66) * 0.035 * hair;
   if (r < 1.30) {
     let aperture = 1.0 - smoothstep(1.20, 1.30, r);
-    col = col + LASER_532 * (1.1 * F.sap.z) * conoscope(rel, r, wpx) * aperture;
+    col = col + LASER_532 * (0.85 * F.sap.z) * conoscope(rel, r, wpx) * aperture;
   }
   return col;
 }
