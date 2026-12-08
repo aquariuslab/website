@@ -762,17 +762,231 @@ body.aq-flex-shell {
 html, body { background: #000000; }
 body { min-height: 100vh; min-height: 100lvh; }
 img { display: block; border: 0; max-width: none; }
-.top { position: relative; width: 100%; min-height: 100vh; min-height: 100svh; display: flex; align-items: center; justify-content: center; background: #000000; }
+.top { position: relative; width: 100%; height: 100vh; height: 100dvh; min-height: 620px; display: flex; align-items: center; justify-content: center; background: #000000; overflow: hidden; }
 .pole {
+  position: relative;
+  z-index: 1;
   width: auto;
   height: auto;
   max-width: 100%;
   max-height: 100vh;
-  max-height: 100svh;
+  max-height: 100dvh;
   object-fit: contain;
   object-position: 50% 50%;
   background: #000000;
+  transition: opacity 600ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+.pole.is-faded { opacity: 0; pointer-events: none; }
+.aq-hero-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: grab;
+}
+.aq-hero-canvas:active { cursor: grabbing; }
+.aq-hero-canvas.is-live { opacity: 1; }
+.aq-hero-ring {
+  position: fixed;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.aq-hero-mark {
+  position: absolute;
+  top: max(18px, env(safe-area-inset-top));
+  left: clamp(16px, 4vw, 64px);
+  z-index: 3;
+  font: 11px/1.2 var(--aq-font-mono);
+  letter-spacing: 0.14em;
+  color: #a9b2bc;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.95);
+  padding-top: 6px;
+  padding-left: 8px;
+}
+.aq-hero-mark::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  border-top: 1px solid rgba(255, 255, 255, 0.32);
+  border-left: 1px solid rgba(255, 255, 255, 0.32);
+}
+.aq-hero-overlay {
+  position: absolute;
+  left: clamp(16px, 4vw, 64px);
+  right: clamp(16px, 4vw, 64px);
+  bottom: max(26px, env(safe-area-inset-bottom));
+  z-index: 3;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  pointer-events: none;
+}
+.aq-hero-copy {
+  max-width: 440px;
+  pointer-events: auto;
+}
+.aq-hero-title {
+  margin: 0 0 8px;
+  max-width: 26ch;
+  font: 400 21px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+  letter-spacing: -0.015em;
+  color: #f2f2f2;
+}
+.aq-hero-thesis {
+  margin: 0 0 18px;
+  font: 11px/1.5 var(--aq-font-mono);
+  color: #7d8590;
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+.aq-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.aq-hero-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  font: 12px/1 var(--aq-font-mono);
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.30);
+  color: #e8e8e8;
+  background: rgba(5, 7, 10, 0.82);
+  transition: border-color 180ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.aq-hero-btn:hover { border-color: rgba(255, 255, 255, 0.72); color: #ffffff; }
+.aq-hero-btn--primary {
+  border-color: #e5a93c;
+  color: #fff4e6;
+  background: rgba(5, 7, 10, 0.88);
+}
+.aq-hero-btn--primary:hover {
+  border-color: #f2be5c;
+  color: #ffffff;
+}
+.aq-hero-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: auto;
+}
+.aq-plate-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.aq-plate-chip {
+  background: #05070a;
+  color: #7d8590;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 1px;
+  padding: 5px 9px;
+  font: 10px/1 var(--aq-font-mono);
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+.aq-plate-chip:hover { color: #e8e8e8; border-color: rgba(255, 255, 255, 0.22); }
+.aq-plate-chip[aria-pressed="true"] {
+  border-color: #e5a93c;
+  color: #fff4e6;
+}
+.aq-tel-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  font: 10.5px/1.35 var(--aq-font-mono);
+  color: #7d8590;
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+.aq-tel-row { display: inline-flex; align-items: center; gap: 7px; }
+.aq-tel-val { color: #e8e8e8; }
+.aq-led {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  display: inline-block;
+  background: #4cc9f0;
+  box-shadow: 0 0 6px rgba(76, 201, 240, 0.6);
+}
+.aq-led--amber {
+  background: #e5a93c;
+  box-shadow: 0 0 6px rgba(229, 169, 60, 0.6);
+}
+.aq-story {
+  position: relative;
+  z-index: 2;
+  background: linear-gradient(180deg, rgba(0,0,0,0.0) 0%, rgba(0,0,0,0.78) 12%, rgba(0,0,0,0.92) 88%, #000000 100%);
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+}
+.aq-story-grid {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+.aq-story-plate {
+  position: relative;
+  padding: 28px 22px;
+  border-left: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(5, 7, 10, 0.78);
+}
+.aq-story-plate:first-child { border-left: none; }
+.aq-story-idx {
+  display: block;
+  margin-bottom: 8px;
+  font: 10px/1.2 var(--aq-font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #7d8590;
+}
+.aq-story-plate h2 {
+  margin: 0 0 8px;
+  font: 500 13.5px/1.3 var(--aq-font-mono);
+  color: #ffffff;
+}
+.aq-story-plate p {
+  margin: 0;
+  font: 13px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+  color: #e8e8e8;
+  opacity: 0.84;
+}
+.aq-story-plate code {
+  display: inline-block;
+  margin-top: 8px;
+  font: 11px/1.4 var(--aq-font-mono);
+  color: #4cc9f0;
+  word-break: break-all;
+}
+@media (max-width: 900px) {
+  .aq-story-grid { grid-template-columns: repeat(2, 1fr); }
+  .aq-story-plate:nth-child(3) { border-left: none; }
+  .aq-story-plate { border-top: 1px solid rgba(255, 255, 255, 0.09); }
+  .aq-story-plate:nth-child(-n+2) { border-top: none; }
+}
+@media (max-width: 600px) {
+  .aq-story-grid { grid-template-columns: 1fr; }
+  .aq-story-plate { border-left: none; }
+  .aq-hero-rail { align-items: flex-start; }
+  .aq-tel-stack { flex-direction: row; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+  .aq-hero-mark { display: none; }
+}
+.apex-band, .paper, .pdf { position: relative; z-index: 2; }
 .pdf {
   display: flex;
   flex-wrap: wrap;
@@ -1650,8 +1864,58 @@ figure.ltx_table figcaption.ltx_caption .ltx_tag_table {
 <a class="aq-skip" href="#pdf">skip to PDF and DOI</a>
 <div class="top">
 <nav class="bar bar--overlay" aria-label="Primary"><a class="home" href="https://aquariuslab.org/" aria-label="aquarius♒︎lab" aria-current="page"><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true"><path d="M2.5 13.5 6.8 8.5l4.3 5 4.3-5 4.3 5 4.3-5 4.3 5M2.5 23.5 6.8 18.5l4.3 5 4.3-5 4.3 5 4.3-5 4.3 5" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></a><a href="https://computer.aquariuslab.org/" data-primary="true">computer</a><a href="https://aquariuslab.org/research">research</a><a href="https://bench.aquariuslab.org/">bench</a><a href="https://boot.aquariuslab.org/">boot</a><a href="https://account.aquariuslab.org/">account</a><a href="https://aquariuslab.org/donate">donate</a><a href="https://github.com/aquariuslab/computer">github</a></nav>
-<img class="pole" src="/plates/05-aquarius-pole-sq-1280.jpg" srcset="/plates/05-aquarius-pole-sq-1280.jpg 1280w, /plates/05-aquarius-pole-sq-2560.jpg 2560w" sizes="(min-aspect-ratio: 1/1) 100vh, 100vw" width="2560" height="2560" alt="aquarius, looking down the symmetry axis at the core ring" decoding="async" fetchpriority="high">
+<canvas id="aq-hero-canvas" class="aq-hero-canvas" aria-label="live webgpu optical vessel"></canvas>
+<img id="aq-hero-poster" class="pole" src="/plates/hero-poster.jpg" width="680" height="680" alt="aquarius, looking down the symmetry axis at the core ring" decoding="async" fetchpriority="high">
+<svg id="aq-hero-ring" class="aq-hero-ring" viewBox="-118 -118 236 236" aria-hidden="true"></svg>
+<div class="aq-hero-mark" aria-hidden="true">aquarius♒︎lab</div>
+<div class="aq-hero-overlay">
+  <div class="aq-hero-copy">
+    <h1 class="aq-hero-title">Exact reading and writing in a closed circulation</h1>
+    <p class="aq-hero-thesis">paper 2.2.0 · 290 lean 4.35.0 declarations · theorems A0–A26</p>
+    <div class="aq-hero-actions">
+      <a class="aq-hero-btn aq-hero-btn--primary" href="https://computer.aquariuslab.org/">launch computer →</a>
+      <a class="aq-hero-btn" href="#paper">read paper 2.2.0</a>
+    </div>
+  </div>
+  <div class="aq-hero-rail">
+    <div class="aq-plate-chips" role="group" aria-label="optical plates">
+      <button type="button" class="aq-plate-chip" data-optical-plate="0" aria-pressed="true">01 pole</button>
+      <button type="button" class="aq-plate-chip" data-optical-plate="1" aria-pressed="false">02 cutaway</button>
+      <button type="button" class="aq-plate-chip" data-optical-plate="2" aria-pressed="false">03 sapphire</button>
+      <button type="button" class="aq-plate-chip" data-optical-plate="3" aria-pressed="false">04 ring</button>
+    </div>
+    <div class="aq-tel-stack" aria-live="polite">
+      <span class="aq-tel-row"><span class="aq-led"></span><span id="aq-tel-fps" class="aq-tel-val">60 fps</span> · <span id="aq-tel-frame">16.6 ms</span></span>
+      <span class="aq-tel-row"><span class="aq-led aq-led--amber"></span><span id="aq-tel-parts" class="aq-tel-val">32,000</span> trails · <span id="aq-tel-tier">webgpu · t0</span></span>
+    </div>
+  </div>
 </div>
+</div>
+<section id="aq-optical-story" class="aq-story" aria-label="Optical cutaway plates">
+  <div class="aq-story-grid">
+    <article class="aq-story-plate" data-story-plate="0">
+      <span class="aq-story-idx">plate 01 / pole</span>
+      <h2>water pmma d₁₂ crown</h2>
+      <p>240 × 80 mm cast-pmma oblate ring (n = 1.49) anchoring theorems A0–A26 across 290 verified lean 4.35.0 declarations.</p>
+    </article>
+    <article class="aq-story-plate" data-story-plate="1">
+      <span class="aq-story-idx">plate 02 / equatorial cutaway</span>
+      <h2>softspace reversible core</h2>
+      <p>piv laser light-sheet section exposing the golden-amber inner core and cobalt outer circulation under draft-lmtlssss-softspace-03.</p>
+    </article>
+    <article class="aq-story-plate" data-story-plate="2">
+      <span class="aq-story-idx">plate 03 / sapphire core</span>
+      <h2>α-al₂o₃ crystal prism</h2>
+      <p>hexagonal c-plane monocrystalline sapphire (n_o = 1.768, n_e = 1.760) with 532 nm conoscopic dark-port detector (A17 / A18c).</p>
+    </article>
+    <article class="aq-story-plate" data-story-plate="3">
+      <span class="aq-story-idx">plate 04 / computer</span>
+      <h2>browser &amp; local desktop</h2>
+      <p>offline-first pwa at computer.aquariuslab.org and native desktop app for macos, linux, and windows.</p>
+      <code>curl -fsSL https://aquariuslab.org/install.sh | sh</code>
+    </article>
+  </div>
+</section>
 <section class="apex-band" aria-label="Technical orientation">
   <div class="apex-grid">
     <div class="pillar">
@@ -4961,5 +5225,6 @@ Nonlinear generalized Langevin equations,
 <span class="pdf-sep" aria-hidden="true">·</span>
 <a href="/privacy">privacy</a>
 </footer>
+<script type="module" src="/apex-optical-hero.mjs?v=20261208"></script>
 </body>
 </html>

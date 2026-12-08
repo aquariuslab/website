@@ -1,108 +1,322 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#000000" />
-    <meta name="color-scheme" content="dark" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="aquarius♒︎lab" />
-    <meta name="application-name" content="aquarius♒︎lab" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="credits" content="Parametric CAD from aquariuslab/computer prototype/cad (aquarius_benchtop.scad, sapphire_shadow_core.scad), aquariuslab.org" />
-    <!-- AQUARIUS-META:START -->
-    <title>visualizer / aquarius♒︎lab</title>
-    <meta name="description" content="live Prototype 1.5.0 particle computer on WebGPU: 240 × 80 mm cast-PMMA D12 ring and 30 × 15 mm monocrystalline sapphire core running native Pass H / softerspace circulation (draft-lmtlssss-softspace-03, Paper 2.2.0), with selectable Linux 6.5.12 RV32IMA and AQ-8R targets.">
-    <link rel="canonical" href="https://visualizer.aquariuslab.org/">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="aquarius♒︎lab">
-    <meta property="og:title" content="visualizer / aquarius♒︎lab">
-    <meta property="og:description" content="live Prototype 1.5.0 particle computer on WebGPU: 240 × 80 mm cast-PMMA D12 ring and 30 × 15 mm monocrystalline sapphire core running native Pass H / softerspace circulation (draft-lmtlssss-softspace-03, Paper 2.2.0), with selectable Linux 6.5.12 RV32IMA and AQ-8R targets.">
-    <meta property="og:url" content="https://visualizer.aquariuslab.org/">
-    <meta property="og:image" content="https://aquariuslab.org/og/visualizer-20261208.jpg">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:type" content="image/jpeg">
-    <meta property="og:image:alt" content="Prototype 1.5.0 glass vessel plate with the 240 × 80 mm cast-PMMA D12 ring, 30 × 15 mm sapphire core, and native Pass H / softerspace circulation.">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="visualizer / aquarius♒︎lab">
-    <meta name="twitter:description" content="live Prototype 1.5.0 particle computer on WebGPU: 240 × 80 mm cast-PMMA D12 ring and 30 × 15 mm monocrystalline sapphire core running native Pass H / softerspace circulation (draft-lmtlssss-softspace-03, Paper 2.2.0), with selectable Linux 6.5.12 RV32IMA and AQ-8R targets.">
-    <meta name="twitter:image" content="https://aquariuslab.org/og/visualizer-20261208.jpg">
-    <meta name="twitter:image:alt" content="Prototype 1.5.0 glass vessel plate with the 240 × 80 mm cast-PMMA D12 ring, 30 × 15 mm sapphire core, and native Pass H / softerspace circulation.">
-    <!-- AQUARIUS-META:END -->
-    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","@id":"https://visualizer.aquariuslab.org/#app","name":"visualizer / aquarius♒︎lab","url":"https://visualizer.aquariuslab.org/","applicationCategory":"ScientificApplication","operatingSystem":"Any","browserRequirements":"WebGPU or WebGL2","image":"https://aquariuslab.org/og/visualizer-20261208.jpg","description":"live Prototype 1.5.0 particle computer on WebGPU: 240 × 80 mm cast-PMMA D12 ring and 30 × 15 mm monocrystalline sapphire core running native Pass H / softerspace circulation (draft-lmtlssss-softspace-03, Paper 2.2.0), with selectable Linux 6.5.12 RV32IMA and AQ-8R targets.","about":{"@id":"https://doi.org/10.5281/zenodo.24958314"}},{"@type":"ScholarlyArticle","@id":"https://doi.org/10.5281/zenodo.24958314","name":"Aquarius: Exact Reading and Writing in a Closed Circulation","headline":"Aquarius: Exact Reading and Writing in a Closed Circulation","version":"2.2.0","author":{"@type":"Person","name":"🜘lmtlssss🜐"},"datePublished":"2026-11-27","dateModified":"2026-12-07","identifier":"https://doi.org/10.5281/zenodo.24958314","url":"https://doi.org/10.5281/zenodo.24958314"}]}</script>
-    <link rel="icon" href="/visualizer/favicon.ico?v=3" sizes="48x48">
-    <link rel="icon" type="image/svg+xml" href="/visualizer/favicon.svg?v=3">
-    <link rel="apple-touch-icon" sizes="180x180" href="/visualizer/apple-touch-icon.png?v=3">
-    <link rel="preload" as="image" href="/visualizer/poster.webp" type="image/webp" fetchpriority="high" />
-    <style>
-      /* Critical first-paint black ground + poster before bundle CSS loads */
-      html, body, #root {
-        margin: 0;
-        padding: 0;
-        border: 0;
-        width: 100%;
-        height: 100%;
-        overflow: hidden;
-        background: #000000;
-        overscroll-behavior: none;
-        color: #e8e8e8;
-        user-select: none;
-      }
-      #poster-shell {
-        position: fixed;
-        inset: 0;
-        z-index: 1;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: #000000;
-        transition: opacity 550ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 550ms;
-        pointer-events: none;
-      }
-      #poster-shell.hidden {
-        opacity: 0;
-        visibility: hidden;
-      }
-      #poster-shell img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        object-position: center;
-      }
-      .aq-noscript {
-        position: fixed;
-        inset: 0;
-        z-index: 5;
-        display: grid;
-        place-content: center;
-        gap: 14px;
-        padding: calc(56px + env(safe-area-inset-top)) 24px 32px;
-        background: #000000;
-        color: #e8e8e8;
-        font: 14px/1.6 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-        text-align: center;
-      }
-      .aq-noscript a { color: #ffffff; }
-    </style>
-    <script type="module" crossorigin src="/visualizer/assets/index-AHQPgvlV.js"></script>
-    <link rel="modulepreload" crossorigin href="/visualizer/assets/three-QkpdyY8t.js">
-    <link rel="modulepreload" crossorigin href="/visualizer/assets/r3f-j7Sdz6P1.js">
-    <link rel="modulepreload" crossorigin href="/visualizer/assets/cad-viewer-BsvK12ok.js">
-    <link rel="stylesheet" crossorigin href="/visualizer/assets/index-CyJqqVNu.css">
-  </head>
-  <body>
-    <!-- AQUARIUS-NAV:START -->
-    <nav class="bar bar--overlay" aria-label="Primary"><a class="home" href="https://aquariuslab.org/" aria-label="aquarius♒︎lab"><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true"><path d="M2.5 13.5 6.8 8.5l4.3 5 4.3-5 4.3 5 4.3-5 4.3 5M2.5 23.5 6.8 18.5l4.3 5 4.3-5 4.3 5 4.3-5 4.3 5" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></a><a href="https://computer.aquariuslab.org/" aria-current="page">computer</a><a href="https://aquariuslab.org/research">research</a><a href="https://bench.aquariuslab.org/">bench</a><a href="https://boot.aquariuslab.org/">boot</a><a href="https://account.aquariuslab.org/">account</a><a href="https://aquariuslab.org/donate">donate</a><a href="https://github.com/aquariuslab/computer">github</a></nav>
-    <!-- AQUARIUS-NAV:END -->
-    <div id="poster-shell" aria-hidden="true">
-      <img src="/visualizer/poster.webp" alt="" width="1200" height="846" decoding="async" fetchpriority="high" />
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05070a">
+<title>aquarius visualizer</title>
+<style>
+  :root {
+    --bg: #05070a;
+    --ink: #eef2f7;
+    --muted: #7f8a98;
+    --rule: rgba(255, 255, 255, 0.09);
+    --amber: #e5a93c;
+    --cyan: #4cc9f0;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    overflow: hidden;
+    font: 11px/1.4 var(--font-mono);
+    -webkit-font-smoothing: antialiased;
+  }
+  #poster-shell {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    background: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 220ms ease;
+    pointer-events: none;
+  }
+  #poster-shell.hidden { opacity: 0; }
+  #poster-shell img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    opacity: 0.92;
+  }
+  #stage {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+  }
+  #stage:active { cursor: grabbing; }
+
+  /* Precision hairline telemetry strip (top-left, matched to embed contract) */
+  .aq-embed-telemetry {
+    position: fixed;
+    top: 10px;
+    left: 12px;
+    right: 12px;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    pointer-events: none;
+    color: var(--muted);
+    letter-spacing: 0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+  .aq-embed-telemetry-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+    background: rgba(5, 7, 10, 0.62);
+    border: 1px solid var(--rule);
+    padding: 4px 9px;
+    backdrop-filter: blur(6px);
+  }
+  .aq-embed-telemetry-right {
+    background: rgba(5, 7, 10, 0.62);
+    border: 1px solid var(--rule);
+    padding: 4px 9px;
+    backdrop-filter: blur(6px);
+    white-space: nowrap;
+  }
+  .aq-led {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--cyan);
+    box-shadow: 0 0 8px rgba(76, 201, 240, 0.65);
+    display: inline-block;
+    flex: none;
+  }
+  .aq-led.is-amber {
+    background: var(--amber);
+    box-shadow: 0 0 8px rgba(229, 169, 60, 0.65);
+  }
+
+  /* Precision optical control deck (bottom, Dieter Rams / Leica restraint) */
+  .aq-opt-deck {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 6px 10px;
+    background: rgba(5, 7, 10, 0.76);
+    border: 1px solid var(--rule);
+    backdrop-filter: blur(8px);
+  }
+  .aq-opt-group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .aq-opt-btn {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--rule);
+    padding: 3px 8px;
+    font: inherit;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    transition: color 120ms ease, border-color 120ms ease;
+  }
+  .aq-opt-btn:hover { color: var(--ink); border-color: rgba(255, 255, 255, 0.24); }
+  .aq-opt-btn.is-active { color: var(--amber); border-color: var(--amber); }
+  .aq-opt-slider {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    padding-left: 4px;
+  }
+  .aq-opt-slider input[type="range"] {
+    width: 68px;
+    accent-color: var(--amber);
+    cursor: pointer;
+  }
+
+  /* Subtle degree registration ticks around frame perimeter */
+  .aq-reg-tick {
+    position: fixed;
+    z-index: 4;
+    pointer-events: none;
+    background: rgba(255, 255, 255, 0.14);
+  }
+  .aq-reg-tick.t { top: 0; left: 50%; width: 1px; height: 8px; }
+  .aq-reg-tick.b { bottom: 0; left: 50%; width: 1px; height: 8px; }
+  .aq-reg-tick.l { left: 0; top: 50%; width: 8px; height: 1px; }
+  .aq-reg-tick.r { right: 0; top: 50%; width: 8px; height: 1px; }
+</style>
+</head>
+<body>
+  <div id="poster-shell" aria-hidden="true">
+    <img src="/visualizer/assets/poster-water.jpg" alt="" onerror="this.style.display='none'">
+  </div>
+  <canvas id="stage" aria-label="aquarius optical chamber"></canvas>
+  <span class="aq-reg-tick t" aria-hidden="true"></span>
+  <span class="aq-reg-tick b" aria-hidden="true"></span>
+  <span class="aq-reg-tick l" aria-hidden="true"></span>
+  <span class="aq-reg-tick r" aria-hidden="true"></span>
+
+  <div class="aq-embed-telemetry" role="status" aria-live="polite" data-embed-telemetry data-embed-vessel="water">
+    <div class="aq-embed-telemetry-left">
+      <span class="aq-led" id="status-led"></span>
+      <span id="tel-vessel">water · PMMA D12</span>
+      <span aria-hidden="true">·</span>
+      <span id="tel-machine">linux</span>
+      <span aria-hidden="true">·</span>
+      <span id="tel-passh">Pass H live</span>
+      <span aria-hidden="true">·</span>
+      <span id="tel-net">internet on</span>
     </div>
-    <div id="root"></div>
-    <noscript>
-      <main class="aq-noscript">
-        <p>the live visualizer requires WebGPU or WebGL2. the paper is at <a href="https://aquariuslab.org/">aquariuslab.org</a>; the junction machines run at <a href="https://computer.aquariuslab.org/">computer.aquariuslab.org</a>.</p>
-      </main>
-    </noscript>
-  </body>
+    <div class="aq-embed-telemetry-right" id="tel-gpu">webgpu · initializing</div>
+  </div>
+
+  <div class="aq-opt-deck" role="toolbar" aria-label="optical controls">
+    <div class="aq-opt-group">
+      <button type="button" class="aq-opt-btn is-active" data-vessel-ctl="water">water</button>
+      <button type="button" class="aq-opt-btn" data-vessel-ctl="sapphire">sapphire</button>
+      <button type="button" class="aq-opt-btn" data-view-ctl="pole">pole</button>
+      <button type="button" class="aq-opt-btn" data-view-ctl="equator">equator</button>
+      <button type="button" class="aq-opt-btn" data-view-ctl="ring">d12 ring</button>
+    </div>
+    <div class="aq-opt-group">
+      <label class="aq-opt-slider">
+        <span>section</span>
+        <input id="cutaway-range" type="range" min="0" max="1" step="0.02" value="0" aria-label="cutaway section">
+      </label>
+      <label class="aq-opt-slider">
+        <span>explode</span>
+        <input id="explode-range" type="range" min="0" max="1" step="0.02" value="0" aria-label="explode assembly">
+      </label>
+    </div>
+  </div>
+
+  <script type="module">
+    import { createOpticalEngine } from '/visualizer/assets/colony-optical-engine.mjs';
+
+    const params = new URLSearchParams(window.location.search);
+    const initialVessel = params.get('vessel') === 'sapphire' ? 'sapphire' : 'water';
+    const canvas = document.getElementById('stage');
+    const posterShell = document.getElementById('poster-shell');
+    const telRoot = document.querySelector('[data-embed-telemetry]');
+    const telVessel = document.getElementById('tel-vessel');
+    const telMachine = document.getElementById('tel-machine');
+    const telPassH = document.getElementById('tel-passh');
+    const telNet = document.getElementById('tel-net');
+    const telGpu = document.getElementById('tel-gpu');
+    const statusLed = document.getElementById('status-led');
+    const cutawayInput = document.getElementById('cutaway-range');
+    const explodeInput = document.getElementById('explode-range');
+
+    let currentVessel = initialVessel;
+    let engine = null;
+
+    function syncVesselUi(vessel) {
+      currentVessel = vessel;
+      telRoot.setAttribute('data-embed-vessel', vessel);
+      telVessel.textContent = vessel === 'sapphire' ? 'sapphire core' : 'water · PMMA D12';
+      document.querySelectorAll('[data-vessel-ctl]').forEach((b) => {
+        b.classList.toggle('is-active', b.getAttribute('data-vessel-ctl') === vessel);
+      });
+    }
+    syncVesselUi(initialVessel);
+
+    engine = await createOpticalEngine(canvas, {
+      scene: initialVessel === 'sapphire' ? 'aquarius-sapphire' : 'aquarius-water',
+      cameraPreset: initialVessel === 'sapphire' ? 'sapphire' : 'split',
+      interactive: true,
+      onReady() {
+        posterShell.classList.add('hidden');
+        window.setTimeout(() => { posterShell.style.display = 'none'; }, 260);
+      },
+    });
+    window.__aquariusOpticalEngine = engine;
+
+    // Notify parent computer.aquariuslab.org frame immediately
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'aq-visualizer-ready', vessel: currentVessel }, window.location.origin);
+    }
+
+    // Receive live telemetry & vessel switches from computer.aquariuslab.org
+    window.addEventListener('message', (event) => {
+      if (event.origin !== window.location.origin) return;
+      const data = event.data;
+      if (!data || typeof data !== 'object') return;
+      if (data.type === 'aq-computer-telemetry') {
+        const nextVessel = data.vessel === 'sapphire' ? 'sapphire' : 'water';
+        if (nextVessel !== currentVessel) {
+          syncVesselUi(nextVessel);
+          engine.setVessel(nextVessel);
+          engine.setCameraPreset(nextVessel === 'sapphire' ? 'sapphire' : 'split');
+        }
+        telMachine.textContent = data.activeProject || data.machine || 'linux';
+        telPassH.textContent = data.passHActive ? 'Pass H live' : 'Pass H idle';
+        telNet.textContent = data.offline ? 'local softspace' : 'internet on';
+        statusLed.classList.toggle('is-amber', Boolean(data.offline));
+        engine.setTelemetry({
+          machine: data.machine,
+          passHActive: Boolean(data.passHActive),
+          offline: Boolean(data.offline),
+          activeProject: data.activeProject ?? null,
+          commandCount: typeof data.commandCount === 'number' ? data.commandCount : 0,
+          stateMutationSeq: typeof data.stateMutationSeq === 'number' ? data.stateMutationSeq : undefined,
+          activePhase12Mask: typeof data.activePhase12Mask === 'number' ? data.activePhase12Mask : 0xfff,
+          shellEnergy: typeof data.shellEnergy === 'number' ? data.shellEnergy : 1.0,
+        });
+      }
+    });
+
+    // Local toolbar controls
+    document.querySelectorAll('[data-vessel-ctl]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const v = btn.getAttribute('data-vessel-ctl') === 'sapphire' ? 'sapphire' : 'water';
+        syncVesselUi(v);
+        engine.setVessel(v);
+        engine.setCameraPreset(v === 'sapphire' ? 'sapphire' : 'split');
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'aq-visualizer-vessel', vessel: v }, window.location.origin);
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-view-ctl]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const preset = btn.getAttribute('data-view-ctl');
+        engine.setCameraPreset(preset);
+        if (preset !== 'sapphire') {
+          syncVesselUi('water');
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: 'aq-visualizer-vessel', vessel: 'water' }, window.location.origin);
+          }
+        }
+      });
+    });
+
+    cutawayInput.addEventListener('input', () => {
+      engine.setCameraState({ cutaway: Number(cutawayInput.value) });
+    });
+    explodeInput.addEventListener('input', () => {
+      engine.setCameraState({ explode: Number(explodeInput.value) });
+    });
+
+    window.setInterval(() => {
+      const s = engine.getStats();
+      telGpu.textContent = `${s.backend} · ${s.fps} fps · ${s.avgFrameMs} ms`;
+    }, 500);
+  </script>
+</body>
 </html>

@@ -174,6 +174,37 @@ export function App() {
   );
   const [offlineReady, setOfflineReady] = useState(false);
   const [commandCount, setCommandCount] = useState(0);
+  const [splitPct, setSplitPct] = useState<number>(() => {
+    try {
+      const saved = Number(window.sessionStorage.getItem('aq.split.pct'));
+      return Number.isFinite(saved) && saved >= 28 && saved <= 72 ? saved : 50;
+    } catch {
+      return 50;
+    }
+  });
+  const splitHostRef = useRef<HTMLDivElement | null>(null);
+  const startSplitResize = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const host = splitHostRef.current;
+    if (!host) return;
+    const onMove = (ev: PointerEvent) => {
+      const rect = host.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const pct = Math.max(28, Math.min(72, ((ev.clientX - rect.left) / rect.width) * 100));
+      setSplitPct(pct);
+      try {
+        window.sessionStorage.setItem('aq.split.pct', pct.toFixed(1));
+      } catch {
+        // ignore
+      }
+    };
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  };
   const internetEnabled = internetSwitch && browserOnline;
   const [substrateDetailsOpen, setSubstrateDetailsOpen] = useState(false);
   const [runtimeSnap, setRuntimeSnap] = useState<ComputerBridgeSnapshot>(() =>
@@ -402,8 +433,20 @@ export function App() {
       activeProject: activeTab === 'colony' ? colonyProject : null,
       vessel,
       commandCount,
+      stateMutationSeq: runtimeSnap.activity.lastDeltaSeq,
+      activePhase12Mask: 0xfff,
+      shellEnergy: runtimeSnap.paused ? 0.5 : 1.0 + Math.min(0.6, commandCount * 0.05),
     }),
-    [activeTab, passHActive, internetEnabled, colonyProject, vessel, commandCount]
+    [
+      activeTab,
+      passHActive,
+      internetEnabled,
+      colonyProject,
+      vessel,
+      commandCount,
+      runtimeSnap.activity.lastDeltaSeq,
+      runtimeSnap.paused,
+    ]
   );
 
   const internetState = !browserOnline ? 'offline' : internetSwitch ? 'on' : 'off';
@@ -593,7 +636,16 @@ export function App() {
       </div>
 
 
-      <div className={`aq-split-host${visualizerOpen ? ' is-split' : ''}`} data-split-host>
+      <div
+        ref={splitHostRef}
+        className={`aq-split-host${visualizerOpen ? ' is-split' : ''}`}
+        style={
+          visualizerOpen
+            ? ({ '--aq-split-left': `${splitPct.toFixed(1)}%` } as React.CSSProperties)
+            : undefined
+        }
+        data-split-host
+      >
       <div className="aq-split-primary">
       <div className="aq-phone-tabs" role="tablist" aria-label="computers">
         <button
@@ -690,12 +742,21 @@ export function App() {
       </main>
       </div>
       {visualizerOpen && (
-        <VisualizerSplitPane
-          vessel={vessel}
-          telemetry={telemetry}
-          onVesselChange={setVessel}
-          onClose={toggleVisualizer}
-        />
+        <>
+          <div
+            className="aq-split-divider"
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="resize workspace and visualizer"
+            onPointerDown={startSplitResize}
+          />
+          <VisualizerSplitPane
+            vessel={vessel}
+            telemetry={telemetry}
+            onVesselChange={setVessel}
+            onClose={toggleVisualizer}
+          />
+        </>
       )}
       </div>
 

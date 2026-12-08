@@ -11,6 +11,9 @@ export interface ComputerTelemetryMessage {
   activeProject: string | null;
   vessel: VisualizerVessel;
   commandCount: number;
+  stateMutationSeq?: number;
+  activePhase12Mask?: number;
+  shellEnergy?: number;
 }
 
 export interface VisualizerSplitPaneProps {
