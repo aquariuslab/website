@@ -315,7 +315,8 @@
 
     window.setInterval(() => {
       const s = engine.getStats();
-      telGpu.textContent = `${s.backend} · ${s.fps} fps · ${s.avgFrameMs} ms`;
+      const load = s.gpuFrameMs > 0 ? `${s.gpuFrameMs.toFixed(1)} ms gpu` : `${s.avgFrameMs} ms`;
+      telGpu.textContent = `${s.backend} · ${s.fps} fps · ${load}`;
     }, 500);
   </script>
 </body>

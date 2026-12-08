@@ -90,7 +90,8 @@ export async function mountAquariusApexHero() {
 
   const updateTel = (s) => {
     if (telFps) telFps.textContent = `${s.fps.toFixed(0)} fps`;
-    if (telFrame) telFrame.textContent = `${s.avgFrameMs.toFixed(1)} ms`;
+    // load, not cadence: GPU frame time when timestamp queries resolve, frame interval otherwise
+    if (telFrame) telFrame.textContent = s.gpuFrameMs > 0 ? `${s.gpuFrameMs.toFixed(1)} ms gpu` : `${s.avgFrameMs.toFixed(1)} ms`;
     if (telParts) telParts.textContent = s.particles.toLocaleString('en-US');
     if (telTier) telTier.textContent = `${s.backend} · t${s.tier}`;
   };
