@@ -1,0 +1,36 @@
+# CLAUDE.md — aquariuslab/website
+
+this repository deploys every aquariuslab.org site. a push to `main` goes live.
+
+## rules
+
+- zero credentials in the tree: no tokens, keys, `.env` or `.dev.vars` files. deploys read
+  `secrets.CLOUDFLARE_API_TOKEN` and `secrets.CLOUDFLARE_ACCOUNT_ID` only.
+- zero personal home paths in tracked files.
+- lowercase ecosystem names: colony, colony.technology, softspace, softerspace, aquarius,
+  denserender, particleaccelerator, minefield, frac, pricklypair, httpc, speedrunpapi.
+- state results affirmatively and name what was measured: `negative_control`, `state_mismatch`,
+  `altered`, `nonconforming_peer`.
+- keep the design restrained: architectural drawing, workshop manual, thin rules, monospace
+  labels, generous negative space.
+
+## before pushing
+
+```sh
+cd computer && npm run typecheck && npm test && npm run build
+cd bench && npm test && npm run build
+cd apex && python3 build.py site
+```
+
+shared metadata (top bar, site.json, research.json, aquarius.css) changes in `shared/` and is
+copied into sections by `python3 shared/sync.py`; edit the shared source, not the copies.
+
+## layout
+
+- `apex/` aquariuslab.org (python build into `site/`, worker `src/worker.js`)
+- `computer/` computer.aquariuslab.org and account.aquariuslab.org (vite client, workers in
+  `src/worker/`, offline service worker `public/sw.js`, embedded visualizer `public/visualizer/`)
+- `visualizer-redirect/` 301 from visualizer.aquariuslab.org to the computer split view
+- `bench/` bench.aquariuslab.org
+- `boot/worker/` boot.aquariuslab.org
+- `shared/` canonical design system and metadata

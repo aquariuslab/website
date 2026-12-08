@@ -1,0 +1,305 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aquariuslab.org/schemas/disc-layer-optics-abi.v1.json",
+  "title": "Aquarius Wave 015 Shared Disc-Layer Optical/Acoustic & Particle-Coordinate Codec ABI",
+  "description": "Shared parameter, forward/inverse channel, prime-grouped phase-domain CRT, and observed receipt ABI connecting lanes/physical (3D wide-angle split-step Jones BPM + calibrated sapphire/liquid acoustics) and lanes/geometry (Pass H 57.585 b/p EFT/u32 GPU particle codec). Strictly separates physical simulation, GPU codec implementation, host CPU reference timing, and wet-bench fabrication status.",
+  "type": "object",
+  "required": [
+    "schema",
+    "version",
+    "provenance",
+    "sphereGeometry",
+    "opticalMedium",
+    "acousticLensDrive",
+    "discStack",
+    "phaseDomainPlan",
+    "particleChannelMapping",
+    "numericalStabilityImport",
+    "readoutBudget"
+  ],
+  "properties": {
+    "schema": {
+      "const": "aquarius.disc-layer-optics-abi.v1"
+    },
+    "version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "provenance": {
+      "type": "object",
+      "required": [
+        "physicalSimulationSources",
+        "geometryCodecSource",
+        "simulationStatus",
+        "wetBenchFabricated"
+      ],
+      "properties": {
+        "physicalSimulationSources": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "geometryCodecSource": { "type": "string" },
+        "simulationStatus": {
+          "type": "string",
+          "enum": ["simulated_300K_in_silico"]
+        },
+        "wetBenchFabricated": {
+          "const": false
+        }
+      }
+    },
+    "sphereGeometry": {
+      "type": "object",
+      "description": "Normalized spherical/prolate-ellipsoidal coordinate frame (x_n^2 + y_n^2 + z_n^2 <= 1) mapped to physical SLE sapphire cavity or passive prism coordinates.",
+      "required": [
+        "coordinateFrame",
+        "cavityRadiusUm",
+        "aspectRatioGamma",
+        "cavityHalfHeightUm",
+        "septumThicknessUm",
+        "opticalWindowGeometry",
+        "mirrorCurvatureUm",
+        "beamWaistUm"
+      ],
+      "properties": {
+        "coordinateFrame": {
+          "type": "string",
+          "enum": ["normalized_unit_sphere", "prolate_ellipsoid_gamma2"]
+        },
+        "cavityRadiusUm": { "type": "number", "exclusiveMinimum": 0 },
+        "aspectRatioGamma": { "type": "number", "exclusiveMinimum": 0 },
+        "cavityHalfHeightUm": { "type": "number", "exclusiveMinimum": 0 },
+        "septumThicknessUm": { "type": "number", "minimum": 0 },
+        "opticalWindowGeometry": {
+          "type": "string",
+          "enum": ["planar_window_micro_concave_fp", "curved_ellipsoid_uncompensated"]
+        },
+        "mirrorCurvatureUm": { "type": "number", "exclusiveMinimum": 0 },
+        "beamWaistUm": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "opticalMedium": {
+      "type": "object",
+      "description": "Exact sapphire and liquid optical/photoelastic constants from REPORT.md §19.5 and s19_5_shadow_waveoptics_3d.",
+      "required": [
+        "wavelengthNm",
+        "nOrdinarySapphire",
+        "nExtraordinarySapphire",
+        "birefringenceBeatLengthUm",
+        "fsIndexShift",
+        "hPiVoxelUm",
+        "h2Pi3VoxelUm",
+        "fluid",
+        "nLiquid",
+        "alphaLiquidPerM",
+        "piezoOpticKappaPerPa",
+        "finesse3dAchieved",
+        "analyzerMisalignmentDeg"
+      ],
+      "properties": {
+        "wavelengthNm": { "type": "number" },
+        "nOrdinarySapphire": { "type": "number" },
+        "nExtraordinarySapphire": { "type": "number" },
+        "birefringenceBeatLengthUm": { "type": "number" },
+        "fsIndexShift": { "type": "number" },
+        "hPiVoxelUm": { "type": "number" },
+        "h2Pi3VoxelUm": { "type": "number" },
+        "fluid": { "type": "string", "enum": ["water", "pentane"] },
+        "nLiquid": { "type": "number" },
+        "alphaLiquidPerM": { "type": "number" },
+        "piezoOpticKappaPerPa": { "type": "number" },
+        "finesse3dAchieved": { "type": "number" },
+        "analyzerMisalignmentDeg": { "type": "number", "minimum": 0 }
+      }
+    },
+    "acousticLensDrive": {
+      "type": "object",
+      "description": "Calibrated monolithic sapphire + liquid acoustic eigenmode drive (REPORT.md §19.2 & §19.5) with phase-locked stroboscopic freeze.",
+      "required": [
+        "fluidSoundSpeedMs",
+        "fluidDensityKgM3",
+        "fluidBulkModulusPa",
+        "wallComplianceFactorCw",
+        "sapphireSoundSpeedMs",
+        "fGateMHz",
+        "fPumpMHz",
+        "qEffSapphire",
+        "signalEnergyKT",
+        "p50kTPa",
+        "dn50kT",
+        "dphiFp50kTRad",
+        "stroboscopicLockPhaseRad",
+        "radialModeKind",
+        "etaOptOverlap"
+      ],
+      "properties": {
+        "fluidSoundSpeedMs": { "type": "number" },
+        "fluidDensityKgM3": { "type": "number" },
+        "fluidBulkModulusPa": { "type": "number" },
+        "wallComplianceFactorCw": { "type": "number" },
+        "sapphireSoundSpeedMs": { "type": "number" },
+        "fGateMHz": { "type": "number" },
+        "fPumpMHz": { "type": "number" },
+        "qEffSapphire": { "type": "number" },
+        "signalEnergyKT": { "type": "number" },
+        "p50kTPa": { "type": "number" },
+        "dn50kT": { "type": "number" },
+        "dphiFp50kTRad": { "type": "number" },
+        "stroboscopicLockPhaseRad": { "type": "number" },
+        "radialModeKind": { "type": "string", "enum": ["uniform_helmholtz", "radial_j0_lens"] },
+        "etaOptOverlap": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "discStack": {
+      "type": "object",
+      "description": "Internal axial disc stack bounded by the sphere at depth z_l: r_max(z_l) = R * sqrt(1 - z_n^2).",
+      "required": [
+        "layerCount",
+        "polarizationChannels",
+        "layers",
+        "sharedCarrierMode"
+      ],
+      "properties": {
+        "layerCount": { "type": "integer", "minimum": 1 },
+        "polarizationChannels": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["o", "e"] }
+        },
+        "sharedCarrierMode": {
+          "type": "string",
+          "enum": ["independent_layers", "shared_deterministic_carrier", "hybrid_birefringent_crt"]
+        },
+        "layers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "layerIndex",
+              "zNorm",
+              "zPhysicalUm",
+              "maxDiscRadiusNorm",
+              "maxDiscRadiusUm",
+              "thicknessUm",
+              "polarization",
+              "bubbleCount",
+              "primeModulus"
+            ],
+            "properties": {
+              "layerIndex": { "type": "integer", "minimum": 0 },
+              "zNorm": { "type": "number", "minimum": -1, "maximum": 1 },
+              "zPhysicalUm": { "type": "number" },
+              "maxDiscRadiusNorm": { "type": "number", "minimum": 0, "maximum": 1 },
+              "maxDiscRadiusUm": { "type": "number", "minimum": 0 },
+              "thicknessUm": { "type": "number", "exclusiveMinimum": 0 },
+              "polarization": { "type": "string", "enum": ["o", "e", "both"] },
+              "bubbleCount": { "type": "integer", "minimum": 1 },
+              "primeModulus": { "type": "integer", "minimum": 2 }
+            }
+          }
+        }
+      }
+    },
+    "phaseDomainPlan": {
+      "type": "object",
+      "description": "Prime-grouped liquid bubble/phase-domain CRT layout inside the sphere. Explicitly separates single index log2(M) from physically independent product alphabet sum(log2 A_i).",
+      "required": [
+        "groupingKind",
+        "coprimeModuli",
+        "crtProductModulus",
+        "crtIndexBits",
+        "illustrativeDomainCount",
+        "physicallyIndependentChannelsClaimed",
+        "bubblePackingFillFraction",
+        "minBubbleWallSepUm",
+        "crtIsConstructionAidOnly"
+      ],
+      "properties": {
+        "groupingKind": {
+          "type": "string",
+          "enum": ["prime_crt_bubbles", "single_100_valued_index", "independent_spatial_bubbles"]
+        },
+        "coprimeModuli": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 2 }
+        },
+        "crtProductModulus": { "type": "integer", "minimum": 2 },
+        "crtIndexBits": { "type": "number" },
+        "illustrativeDomainCount": { "type": "integer", "minimum": 1 },
+        "physicallyIndependentChannelsClaimed": { "type": "integer", "minimum": 1 },
+        "bubblePackingFillFraction": { "type": "number", "minimum": 0, "maximum": 1 },
+        "minBubbleWallSepUm": { "type": "number", "minimum": 0 },
+        "crtIsConstructionAidOnly": { "const": true }
+      }
+    },
+    "particleChannelMapping": {
+      "type": "object",
+      "description": "Exact mapping to normalized particle coordinates and Pass H baseline (57.585 b/p research ceiling; active profile & guest payload separated; zero hidden per-particle layer arrays).",
+      "required": [
+        "baselineCodecFamily",
+        "baselineResearchCeilingBitsPerParticle",
+        "activeGpuProfileBitsPerParticle",
+        "guestWordPayloadBits",
+        "passHConfig",
+        "residentBytesPerParticle",
+        "sharedCodebookBytes",
+        "hiddenPerParticleLayerArrays"
+      ],
+      "properties": {
+        "baselineCodecFamily": { "const": "pass_h" },
+        "baselineResearchCeilingBitsPerParticle": { "type": "number" },
+        "activeGpuProfileBitsPerParticle": { "type": "number" },
+        "guestWordPayloadBits": { "type": "integer" },
+        "passHConfig": {
+          "type": "object",
+          "required": ["bp", "bl", "ks", "kv"],
+          "properties": {
+            "bp": { "type": "integer" },
+            "bl": { "type": "integer" },
+            "ks": { "type": "integer" },
+            "kv": { "type": "integer" }
+          }
+        },
+        "residentBytesPerParticle": { "type": "integer" },
+        "sharedCodebookBytes": { "type": "integer" },
+        "hiddenPerParticleLayerArrays": { "const": false }
+      }
+    },
+    "numericalStabilityImport": {
+      "type": "object",
+      "description": "Reverse transfer of Pass H proven FP32 numerical techniques into physical acoustic/optical propagation and inverse decoding.",
+      "required": [
+        "eftTwoProdFastTwoSum",
+        "uint32TurnPhaseWrapping",
+        "rintEvenQuantization",
+        "compensatedOpticalPathAccumulator"
+      ],
+      "properties": {
+        "eftTwoProdFastTwoSum": { "type": "boolean" },
+        "uint32TurnPhaseWrapping": { "type": "boolean" },
+        "rintEvenQuantization": { "type": "boolean" },
+        "compensatedOpticalPathAccumulator": { "type": "boolean" }
+      }
+    },
+    "readoutBudget": {
+      "type": "object",
+      "required": [
+        "snrTarget",
+        "photonsPerReadoutDualRailPi2",
+        "opticalEnergyDualRailPi2AJ",
+        "photonsPerReadoutFullPiMode",
+        "opticalEnergyFullPiModeAJ",
+        "acousticPulseEnergyPiDualAJ",
+        "liquidHeatingDeltaTK"
+      ],
+      "properties": {
+        "snrTarget": { "type": "number" },
+        "photonsPerReadoutDualRailPi2": { "type": "number" },
+        "opticalEnergyDualRailPi2AJ": { "type": "number" },
+        "photonsPerReadoutFullPiMode": { "type": "number" },
+        "opticalEnergyFullPiModeAJ": { "type": "number" },
+        "acousticPulseEnergyPiDualAJ": { "type": "number" },
+        "liquidHeatingDeltaTK": { "type": "number" }
+      }
+    }
+  }
+}

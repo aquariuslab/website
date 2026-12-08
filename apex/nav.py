@@ -1,0 +1,1 @@
+G='<a class="home" href="https://aquariuslab.org/" aria-label="aquarius"%s><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true"><path d="M2.5 13.5 6.8 8.5l4.3 5 4.3-5 4.3 5 4.3-5 4.3 5M2.5 23.5 6.8 18.5l4.3 5 4.3-5 4.3 5 4.3-5 4.3 5" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></a>'

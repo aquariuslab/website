@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aquariuslab.org/schemas/disc-layer-receipt.v1.json",
+  "title": "Aquarius Wave 015 Observed Physical Optics / Acoustic Disc-Layer & Prime-CRT Receipt",
+  "type": "object",
+  "required": [
+    "schema",
+    "version",
+    "timestamp",
+    "status",
+    "abiSchema",
+    "provenance",
+    "regimeSeparation",
+    "sourceCalibration",
+    "discStackAnalysis",
+    "primeBubblePhaseDomains",
+    "eftReverseTransfer",
+    "gpuStorageAndCapacityComparison",
+    "testsSummary",
+    "artifacts"
+  ],
+  "properties": {
+    "schema": { "const": "aquarius.disc-layer-receipt.v1" },
+    "version": { "const": "1.0.0" },
+    "timestamp": { "type": "string" },
+    "status": { "type": "string", "enum": ["PASS", "PARTIAL", "FAIL"] },
+    "abiSchema": { "const": "aquarius.disc-layer-optics-abi.v1" },
+    "provenance": {
+      "type": "object",
+      "required": ["sourceRepo", "sourceFiles", "geometryCodecFile", "wetBenchFabricated"],
+      "properties": {
+        "sourceRepo": { "type": "string" },
+        "sourceFiles": { "type": "array", "items": { "type": "string" } },
+        "geometryCodecFile": { "type": "string" },
+        "wetBenchFabricated": { "const": false }
+      }
+    },
+    "regimeSeparation": {
+      "type": "object",
+      "required": ["physicalSimulation", "gpuCodecImplementation", "hostReferenceExecution", "fabricationStatus"],
+      "properties": {
+        "physicalSimulation": { "type": "string" },
+        "gpuCodecImplementation": { "type": "string" },
+        "hostReferenceExecution": { "type": "string" },
+        "fabricationStatus": { "type": "string" }
+      }
+    },
+    "sourceCalibration": { "type": "object" },
+    "discStackAnalysis": { "type": "object" },
+    "primeBubblePhaseDomains": { "type": "object" },
+    "eftReverseTransfer": { "type": "object" },
+    "gpuStorageAndCapacityComparison": { "type": "object" },
+    "testsSummary": {
+      "type": "object",
+      "required": ["pythonBpmRuntimeS", "nodeTestsPassed", "nodeTestsFailed"],
+      "properties": {
+        "pythonBpmRuntimeS": { "type": "number" },
+        "nodeTestsPassed": { "type": "integer" },
+        "nodeTestsFailed": { "type": "integer" }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}

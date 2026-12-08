@@ -1,0 +1,53 @@
+name = "aquarius-computer"
+main = "src/worker/index.ts"
+compatibility_date = "2026-11-28"
+routes = [ { pattern = "computer.aquariuslab.org", custom_domain = true } ]
+
+[[rules]]
+type = "Text"
+globs = ["**/*.md"]
+fallthrough = true
+
+[assets]
+directory = "./dist/client"
+binding = "ASSETS"
+run_worker_first = [
+  "/",
+  "/index.html",
+  "/signin",
+  "/auth",
+  "/signout",
+  "/api/*",
+  "/httpc-shell",
+  "/httpc-shell/*",
+  "/wisp",
+  "/wisp/*",
+  "/privacy",
+  "/terms"
+]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "aquariuslab-accounts"
+database_id = "9a892f5b-d7e3-46df-b389-c8218e01f211"
+migrations_dir = "migrations"
+
+[[durable_objects.bindings]]
+name = "RELAY_LIMITER"
+class_name = "RelayAccountLimiter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RelayAccountLimiter"]
+
+[vars]
+APP_ORIGIN = "https://computer.aquariuslab.org"
+ACCOUNT_ORIGIN = "https://account.aquariuslab.org"
+COOKIE_DOMAIN = ".aquariuslab.org"
+COOKIE_SECURE = "true"
+TURNSTILE_SITE_KEY = "1x00000000000000000000AA"
+RELAY_MAX_CONCURRENT_CONNS = "8"
+RELAY_MAX_CONNS_PER_HOUR = "120"
+RELAY_MAX_BYTES_PER_DAY = "52428800"
+HTTPC_EPOCH = "2026-12"
+HTTPC_MAX_RESPONSE_BYTES = "262144"

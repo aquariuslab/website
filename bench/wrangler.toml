@@ -1,0 +1,9 @@
+name = "aquariuslab-bench"
+compatibility_date = "2026-11-30"
+routes = [
+  { pattern = "bench.aquariuslab.org", custom_domain = true }
+]
+
+[assets]
+directory = "./dist"
+not_found_handling = "404-page"

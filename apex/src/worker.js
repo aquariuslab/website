@@ -1,0 +1,97 @@
+const SOCIAL_PREVIEW_BOT_RE =
+  /(Twitterbot|X-Bot|TelegramBot|facebookexternalhit|Facebot|meta-externalagent|Discordbot|Slackbot|Slack-ImgProxy|WhatsApp|LinkedInBot|Pinterestbot|Bluesky|Cardyb|Mastodon|Misskey|Pleroma|Akkoma|Applebot|iMessage|LinkPresentation|Embedly|Iframely|vkShare|SkypeUriPreview|Redditbot|Substack|Signal|Line\/|KakaoTalk)/i;
+
+const HEAD_CUT_MARKER = '<link rel="stylesheet" href="/katex/katex.min.css">';
+
+async function readCompactHead(res) {
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder("utf-8");
+  let acc = "";
+  try {
+    while (acc.length < 32768) {
+      const { value, done } = await reader.read();
+      if (value) {
+        acc += decoder.decode(value, { stream: !done });
+      }
+      const cutIdx = acc.indexOf(HEAD_CUT_MARKER);
+      if (cutIdx > 0) {
+        await reader.cancel();
+        let head = acc.slice(0, cutIdx);
+        if (!head.includes('property="og:image:secure_url"')) {
+          const m = head.match(/<meta property="og:image" content="([^"]+)">/i);
+          if (m) {
+            head += `<meta property="og:image:secure_url" content="${m[1]}">\n`;
+          }
+        }
+        if (!head.includes('name="twitter:url"')) {
+          head += '<meta name="twitter:url" content="https://aquariuslab.org/">\n';
+          head += '<meta name="twitter:domain" content="aquariuslab.org">\n';
+        }
+        return head + "</head><body><h1>aquarius♒︎lab</h1></body></html>\n";
+      }
+      if (done) break;
+    }
+  } finally {
+    try {
+      await reader.cancel();
+    } catch (_) {}
+  }
+  return null;
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (
+      url.pathname === "/.well-known/lnurlp/donate" ||
+      url.pathname === "/api/lnurlp/callback"
+    ) {
+      const originHost = "lnurl-origin." + url.hostname.replace(/^www\./, "");
+      const upstream = new URL(url.pathname + url.search, "https://" + originHost);
+      const res = await fetch(upstream.toString(), {
+        method: request.method,
+        headers: {
+          "X-LNURL-Origin-Secret": env.LNURL_ORIGIN_SECRET || "",
+          "Accept": "application/json",
+        },
+      });
+      const headers = new Headers(res.headers);
+      headers.set("Access-Control-Allow-Origin", "*");
+      headers.set("Cache-Control", "no-store");
+      return new Response(res.body, { status: res.status, headers });
+    }
+
+    // Serve a ~3.2 KB <head>-only Open Graph / Twitter Card document strictly to social
+    // preview unfurlers so X (Twitterbot), iMessage (1 MB cap), Telegram, Discord, Slack,
+    // WhatsApp, LinkedIn, Bluesky, and Mastodon never time out or truncate the 4.5 MB
+    // inlined paper HTML, while browsers and AI agents receive the full manuscript unchanged.
+    const ua = request.headers.get("user-agent") || "";
+    if (
+      (request.method === "GET" || request.method === "HEAD") &&
+      (url.pathname === "/" || url.pathname === "/index.html") &&
+      SOCIAL_PREVIEW_BOT_RE.test(ua)
+    ) {
+      const assetReq = new Request(url.toString(), { method: "GET" });
+      const res = await env.ASSETS.fetch(assetReq);
+      if (res.ok && res.body) {
+        const compact = await readCompactHead(res);
+        if (compact) {
+          const bytes = new TextEncoder().encode(compact);
+          const headers = new Headers();
+          headers.set("Content-Type", "text/html; charset=utf-8");
+          headers.set("Content-Length", String(bytes.byteLength));
+          headers.set("Cache-Control", "private, no-store, max-age=0");
+          headers.set("Vary", "User-Agent");
+          headers.set("X-Preview-Fastpath", "1");
+          return new Response(request.method === "HEAD" ? null : bytes, {
+            status: 200,
+            headers,
+          });
+        }
+      }
+      return res;
+    }
+
+    return env.ASSETS.fetch(request);
+  },
+};

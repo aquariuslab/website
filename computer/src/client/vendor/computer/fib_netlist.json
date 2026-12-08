@@ -1,0 +1,2111 @@
+{
+  "junctionCount": 200,
+  "externalBase": 200,
+  "idxConst0": 200,
+  "idxConst1": 201,
+  "idxPhi1": 202,
+  "idxPhi2": 203,
+  "totalSignals": 204,
+  "junctions": [
+    {
+      "id": 0,
+      "name": "A0_Sm",
+      "inA": 70,
+      "inB": 202,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 0,
+      "group": "regA_m"
+    },
+    {
+      "id": 1,
+      "name": "A0_Rm",
+      "inA": 0,
+      "inB": 202,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 0,
+      "group": "regA_m"
+    },
+    {
+      "id": 2,
+      "name": "A0_Qm",
+      "inA": 0,
+      "inB": 3,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 0,
+      "group": "regA_m"
+    },
+    {
+      "id": 3,
+      "name": "A0_QmB",
+      "inA": 1,
+      "inB": 2,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 0,
+      "group": "regA_m"
+    },
+    {
+      "id": 4,
+      "name": "A0_Ss",
+      "inA": 2,
+      "inB": 203,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 0,
+      "group": "regA_s"
+    },
+    {
+      "id": 5,
+      "name": "A0_Rs",
+      "inA": 4,
+      "inB": 203,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 0,
+      "group": "regA_s"
+    },
+    {
+      "id": 6,
+      "name": "A0_Q",
+      "inA": 4,
+      "inB": 7,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 0,
+      "group": "regA_s"
+    },
+    {
+      "id": 7,
+      "name": "A0_QB",
+      "inA": 5,
+      "inB": 6,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 0,
+      "group": "regA_s"
+    },
+    {
+      "id": 8,
+      "name": "A1_Sm",
+      "inA": 78,
+      "inB": 202,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 1,
+      "group": "regA_m"
+    },
+    {
+      "id": 9,
+      "name": "A1_Rm",
+      "inA": 8,
+      "inB": 202,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 1,
+      "group": "regA_m"
+    },
+    {
+      "id": 10,
+      "name": "A1_Qm",
+      "inA": 8,
+      "inB": 11,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 1,
+      "group": "regA_m"
+    },
+    {
+      "id": 11,
+      "name": "A1_QmB",
+      "inA": 9,
+      "inB": 10,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 1,
+      "group": "regA_m"
+    },
+    {
+      "id": 12,
+      "name": "A1_Ss",
+      "inA": 10,
+      "inB": 203,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 1,
+      "group": "regA_s"
+    },
+    {
+      "id": 13,
+      "name": "A1_Rs",
+      "inA": 12,
+      "inB": 203,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 1,
+      "group": "regA_s"
+    },
+    {
+      "id": 14,
+      "name": "A1_Q",
+      "inA": 12,
+      "inB": 15,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 1,
+      "group": "regA_s"
+    },
+    {
+      "id": 15,
+      "name": "A1_QB",
+      "inA": 13,
+      "inB": 14,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 1,
+      "group": "regA_s"
+    },
+    {
+      "id": 16,
+      "name": "A2_Sm",
+      "inA": 86,
+      "inB": 202,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 2,
+      "group": "regA_m"
+    },
+    {
+      "id": 17,
+      "name": "A2_Rm",
+      "inA": 16,
+      "inB": 202,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 2,
+      "group": "regA_m"
+    },
+    {
+      "id": 18,
+      "name": "A2_Qm",
+      "inA": 16,
+      "inB": 19,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 2,
+      "group": "regA_m"
+    },
+    {
+      "id": 19,
+      "name": "A2_QmB",
+      "inA": 17,
+      "inB": 18,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 2,
+      "group": "regA_m"
+    },
+    {
+      "id": 20,
+      "name": "A2_Ss",
+      "inA": 18,
+      "inB": 203,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 2,
+      "group": "regA_s"
+    },
+    {
+      "id": 21,
+      "name": "A2_Rs",
+      "inA": 20,
+      "inB": 203,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 2,
+      "group": "regA_s"
+    },
+    {
+      "id": 22,
+      "name": "A2_Q",
+      "inA": 20,
+      "inB": 23,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 2,
+      "group": "regA_s"
+    },
+    {
+      "id": 23,
+      "name": "A2_QB",
+      "inA": 21,
+      "inB": 22,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 2,
+      "group": "regA_s"
+    },
+    {
+      "id": 24,
+      "name": "A3_Sm",
+      "inA": 94,
+      "inB": 202,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 3,
+      "group": "regA_m"
+    },
+    {
+      "id": 25,
+      "name": "A3_Rm",
+      "inA": 24,
+      "inB": 202,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 3,
+      "group": "regA_m"
+    },
+    {
+      "id": 26,
+      "name": "A3_Qm",
+      "inA": 24,
+      "inB": 27,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 3,
+      "group": "regA_m"
+    },
+    {
+      "id": 27,
+      "name": "A3_QmB",
+      "inA": 25,
+      "inB": 26,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 3,
+      "group": "regA_m"
+    },
+    {
+      "id": 28,
+      "name": "A3_Ss",
+      "inA": 26,
+      "inB": 203,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 3,
+      "group": "regA_s"
+    },
+    {
+      "id": 29,
+      "name": "A3_Rs",
+      "inA": 28,
+      "inB": 203,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 3,
+      "group": "regA_s"
+    },
+    {
+      "id": 30,
+      "name": "A3_Q",
+      "inA": 28,
+      "inB": 31,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 3,
+      "group": "regA_s"
+    },
+    {
+      "id": 31,
+      "name": "A3_QB",
+      "inA": 29,
+      "inB": 30,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 3,
+      "group": "regA_s"
+    },
+    {
+      "id": 32,
+      "name": "A4_Sm",
+      "inA": 102,
+      "inB": 202,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 4,
+      "group": "regA_m"
+    },
+    {
+      "id": 33,
+      "name": "A4_Rm",
+      "inA": 32,
+      "inB": 202,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 4,
+      "group": "regA_m"
+    },
+    {
+      "id": 34,
+      "name": "A4_Qm",
+      "inA": 32,
+      "inB": 35,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 4,
+      "group": "regA_m"
+    },
+    {
+      "id": 35,
+      "name": "A4_QmB",
+      "inA": 33,
+      "inB": 34,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 4,
+      "group": "regA_m"
+    },
+    {
+      "id": 36,
+      "name": "A4_Ss",
+      "inA": 34,
+      "inB": 203,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 4,
+      "group": "regA_s"
+    },
+    {
+      "id": 37,
+      "name": "A4_Rs",
+      "inA": 36,
+      "inB": 203,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 4,
+      "group": "regA_s"
+    },
+    {
+      "id": 38,
+      "name": "A4_Q",
+      "inA": 36,
+      "inB": 39,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 4,
+      "group": "regA_s"
+    },
+    {
+      "id": 39,
+      "name": "A4_QB",
+      "inA": 37,
+      "inB": 38,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 4,
+      "group": "regA_s"
+    },
+    {
+      "id": 40,
+      "name": "A5_Sm",
+      "inA": 110,
+      "inB": 202,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 5,
+      "group": "regA_m"
+    },
+    {
+      "id": 41,
+      "name": "A5_Rm",
+      "inA": 40,
+      "inB": 202,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 5,
+      "group": "regA_m"
+    },
+    {
+      "id": 42,
+      "name": "A5_Qm",
+      "inA": 40,
+      "inB": 43,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 5,
+      "group": "regA_m"
+    },
+    {
+      "id": 43,
+      "name": "A5_QmB",
+      "inA": 41,
+      "inB": 42,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 5,
+      "group": "regA_m"
+    },
+    {
+      "id": 44,
+      "name": "A5_Ss",
+      "inA": 42,
+      "inB": 203,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 5,
+      "group": "regA_s"
+    },
+    {
+      "id": 45,
+      "name": "A5_Rs",
+      "inA": 44,
+      "inB": 203,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 5,
+      "group": "regA_s"
+    },
+    {
+      "id": 46,
+      "name": "A5_Q",
+      "inA": 44,
+      "inB": 47,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 5,
+      "group": "regA_s"
+    },
+    {
+      "id": 47,
+      "name": "A5_QB",
+      "inA": 45,
+      "inB": 46,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 5,
+      "group": "regA_s"
+    },
+    {
+      "id": 48,
+      "name": "A6_Sm",
+      "inA": 118,
+      "inB": 202,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 6,
+      "group": "regA_m"
+    },
+    {
+      "id": 49,
+      "name": "A6_Rm",
+      "inA": 48,
+      "inB": 202,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 6,
+      "group": "regA_m"
+    },
+    {
+      "id": 50,
+      "name": "A6_Qm",
+      "inA": 48,
+      "inB": 51,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 6,
+      "group": "regA_m"
+    },
+    {
+      "id": 51,
+      "name": "A6_QmB",
+      "inA": 49,
+      "inB": 50,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 6,
+      "group": "regA_m"
+    },
+    {
+      "id": 52,
+      "name": "A6_Ss",
+      "inA": 50,
+      "inB": 203,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 6,
+      "group": "regA_s"
+    },
+    {
+      "id": 53,
+      "name": "A6_Rs",
+      "inA": 52,
+      "inB": 203,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 6,
+      "group": "regA_s"
+    },
+    {
+      "id": 54,
+      "name": "A6_Q",
+      "inA": 52,
+      "inB": 55,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 6,
+      "group": "regA_s"
+    },
+    {
+      "id": 55,
+      "name": "A6_QB",
+      "inA": 53,
+      "inB": 54,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 6,
+      "group": "regA_s"
+    },
+    {
+      "id": 56,
+      "name": "A7_Sm",
+      "inA": 126,
+      "inB": 202,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 7,
+      "group": "regA_m"
+    },
+    {
+      "id": 57,
+      "name": "A7_Rm",
+      "inA": 56,
+      "inB": 202,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 7,
+      "group": "regA_m"
+    },
+    {
+      "id": 58,
+      "name": "A7_Qm",
+      "inA": 56,
+      "inB": 59,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 7,
+      "group": "regA_m"
+    },
+    {
+      "id": 59,
+      "name": "A7_QmB",
+      "inA": 57,
+      "inB": 58,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 7,
+      "group": "regA_m"
+    },
+    {
+      "id": 60,
+      "name": "A7_Ss",
+      "inA": 58,
+      "inB": 203,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 7,
+      "group": "regA_s"
+    },
+    {
+      "id": 61,
+      "name": "A7_Rs",
+      "inA": 60,
+      "inB": 203,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 7,
+      "group": "regA_s"
+    },
+    {
+      "id": 62,
+      "name": "A7_Q",
+      "inA": 60,
+      "inB": 63,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 7,
+      "group": "regA_s"
+    },
+    {
+      "id": 63,
+      "name": "A7_QB",
+      "inA": 61,
+      "inB": 62,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 7,
+      "group": "regA_s"
+    },
+    {
+      "id": 64,
+      "name": "B0_Sm",
+      "inA": 135,
+      "inB": 202,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 0,
+      "group": "regB_m"
+    },
+    {
+      "id": 65,
+      "name": "B0_Rm",
+      "inA": 64,
+      "inB": 202,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 0,
+      "group": "regB_m"
+    },
+    {
+      "id": 66,
+      "name": "B0_Qm",
+      "inA": 64,
+      "inB": 67,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 0,
+      "group": "regB_m"
+    },
+    {
+      "id": 67,
+      "name": "B0_QmB",
+      "inA": 65,
+      "inB": 66,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 0,
+      "group": "regB_m"
+    },
+    {
+      "id": 68,
+      "name": "B0_Ss",
+      "inA": 66,
+      "inB": 203,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 0,
+      "group": "regB_s"
+    },
+    {
+      "id": 69,
+      "name": "B0_Rs",
+      "inA": 68,
+      "inB": 203,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 0,
+      "group": "regB_s"
+    },
+    {
+      "id": 70,
+      "name": "B0_Q",
+      "inA": 68,
+      "inB": 71,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 0,
+      "group": "regB_s"
+    },
+    {
+      "id": 71,
+      "name": "B0_QB",
+      "inA": 69,
+      "inB": 70,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 0,
+      "group": "regB_s"
+    },
+    {
+      "id": 72,
+      "name": "B1_Sm",
+      "inA": 144,
+      "inB": 202,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 1,
+      "group": "regB_m"
+    },
+    {
+      "id": 73,
+      "name": "B1_Rm",
+      "inA": 72,
+      "inB": 202,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 1,
+      "group": "regB_m"
+    },
+    {
+      "id": 74,
+      "name": "B1_Qm",
+      "inA": 72,
+      "inB": 75,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 1,
+      "group": "regB_m"
+    },
+    {
+      "id": 75,
+      "name": "B1_QmB",
+      "inA": 73,
+      "inB": 74,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 1,
+      "group": "regB_m"
+    },
+    {
+      "id": 76,
+      "name": "B1_Ss",
+      "inA": 74,
+      "inB": 203,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 1,
+      "group": "regB_s"
+    },
+    {
+      "id": 77,
+      "name": "B1_Rs",
+      "inA": 76,
+      "inB": 203,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 1,
+      "group": "regB_s"
+    },
+    {
+      "id": 78,
+      "name": "B1_Q",
+      "inA": 76,
+      "inB": 79,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 1,
+      "group": "regB_s"
+    },
+    {
+      "id": 79,
+      "name": "B1_QB",
+      "inA": 77,
+      "inB": 78,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 1,
+      "group": "regB_s"
+    },
+    {
+      "id": 80,
+      "name": "B2_Sm",
+      "inA": 153,
+      "inB": 202,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 2,
+      "group": "regB_m"
+    },
+    {
+      "id": 81,
+      "name": "B2_Rm",
+      "inA": 80,
+      "inB": 202,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 2,
+      "group": "regB_m"
+    },
+    {
+      "id": 82,
+      "name": "B2_Qm",
+      "inA": 80,
+      "inB": 83,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 2,
+      "group": "regB_m"
+    },
+    {
+      "id": 83,
+      "name": "B2_QmB",
+      "inA": 81,
+      "inB": 82,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 2,
+      "group": "regB_m"
+    },
+    {
+      "id": 84,
+      "name": "B2_Ss",
+      "inA": 82,
+      "inB": 203,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 2,
+      "group": "regB_s"
+    },
+    {
+      "id": 85,
+      "name": "B2_Rs",
+      "inA": 84,
+      "inB": 203,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 2,
+      "group": "regB_s"
+    },
+    {
+      "id": 86,
+      "name": "B2_Q",
+      "inA": 84,
+      "inB": 87,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 2,
+      "group": "regB_s"
+    },
+    {
+      "id": 87,
+      "name": "B2_QB",
+      "inA": 85,
+      "inB": 86,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 2,
+      "group": "regB_s"
+    },
+    {
+      "id": 88,
+      "name": "B3_Sm",
+      "inA": 162,
+      "inB": 202,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 3,
+      "group": "regB_m"
+    },
+    {
+      "id": 89,
+      "name": "B3_Rm",
+      "inA": 88,
+      "inB": 202,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 3,
+      "group": "regB_m"
+    },
+    {
+      "id": 90,
+      "name": "B3_Qm",
+      "inA": 88,
+      "inB": 91,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 3,
+      "group": "regB_m"
+    },
+    {
+      "id": 91,
+      "name": "B3_QmB",
+      "inA": 89,
+      "inB": 90,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 3,
+      "group": "regB_m"
+    },
+    {
+      "id": 92,
+      "name": "B3_Ss",
+      "inA": 90,
+      "inB": 203,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 3,
+      "group": "regB_s"
+    },
+    {
+      "id": 93,
+      "name": "B3_Rs",
+      "inA": 92,
+      "inB": 203,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 3,
+      "group": "regB_s"
+    },
+    {
+      "id": 94,
+      "name": "B3_Q",
+      "inA": 92,
+      "inB": 95,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 3,
+      "group": "regB_s"
+    },
+    {
+      "id": 95,
+      "name": "B3_QB",
+      "inA": 93,
+      "inB": 94,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 3,
+      "group": "regB_s"
+    },
+    {
+      "id": 96,
+      "name": "B4_Sm",
+      "inA": 171,
+      "inB": 202,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 4,
+      "group": "regB_m"
+    },
+    {
+      "id": 97,
+      "name": "B4_Rm",
+      "inA": 96,
+      "inB": 202,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 4,
+      "group": "regB_m"
+    },
+    {
+      "id": 98,
+      "name": "B4_Qm",
+      "inA": 96,
+      "inB": 99,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 4,
+      "group": "regB_m"
+    },
+    {
+      "id": 99,
+      "name": "B4_QmB",
+      "inA": 97,
+      "inB": 98,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 4,
+      "group": "regB_m"
+    },
+    {
+      "id": 100,
+      "name": "B4_Ss",
+      "inA": 98,
+      "inB": 203,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 4,
+      "group": "regB_s"
+    },
+    {
+      "id": 101,
+      "name": "B4_Rs",
+      "inA": 100,
+      "inB": 203,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 4,
+      "group": "regB_s"
+    },
+    {
+      "id": 102,
+      "name": "B4_Q",
+      "inA": 100,
+      "inB": 103,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 4,
+      "group": "regB_s"
+    },
+    {
+      "id": 103,
+      "name": "B4_QB",
+      "inA": 101,
+      "inB": 102,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 4,
+      "group": "regB_s"
+    },
+    {
+      "id": 104,
+      "name": "B5_Sm",
+      "inA": 180,
+      "inB": 202,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 5,
+      "group": "regB_m"
+    },
+    {
+      "id": 105,
+      "name": "B5_Rm",
+      "inA": 104,
+      "inB": 202,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 5,
+      "group": "regB_m"
+    },
+    {
+      "id": 106,
+      "name": "B5_Qm",
+      "inA": 104,
+      "inB": 107,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 5,
+      "group": "regB_m"
+    },
+    {
+      "id": 107,
+      "name": "B5_QmB",
+      "inA": 105,
+      "inB": 106,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 5,
+      "group": "regB_m"
+    },
+    {
+      "id": 108,
+      "name": "B5_Ss",
+      "inA": 106,
+      "inB": 203,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 5,
+      "group": "regB_s"
+    },
+    {
+      "id": 109,
+      "name": "B5_Rs",
+      "inA": 108,
+      "inB": 203,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 5,
+      "group": "regB_s"
+    },
+    {
+      "id": 110,
+      "name": "B5_Q",
+      "inA": 108,
+      "inB": 111,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 5,
+      "group": "regB_s"
+    },
+    {
+      "id": 111,
+      "name": "B5_QB",
+      "inA": 109,
+      "inB": 110,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 5,
+      "group": "regB_s"
+    },
+    {
+      "id": 112,
+      "name": "B6_Sm",
+      "inA": 189,
+      "inB": 202,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 6,
+      "group": "regB_m"
+    },
+    {
+      "id": 113,
+      "name": "B6_Rm",
+      "inA": 112,
+      "inB": 202,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 6,
+      "group": "regB_m"
+    },
+    {
+      "id": 114,
+      "name": "B6_Qm",
+      "inA": 112,
+      "inB": 115,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 6,
+      "group": "regB_m"
+    },
+    {
+      "id": 115,
+      "name": "B6_QmB",
+      "inA": 113,
+      "inB": 114,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 6,
+      "group": "regB_m"
+    },
+    {
+      "id": 116,
+      "name": "B6_Ss",
+      "inA": 114,
+      "inB": 203,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 6,
+      "group": "regB_s"
+    },
+    {
+      "id": 117,
+      "name": "B6_Rs",
+      "inA": 116,
+      "inB": 203,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 6,
+      "group": "regB_s"
+    },
+    {
+      "id": 118,
+      "name": "B6_Q",
+      "inA": 116,
+      "inB": 119,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 6,
+      "group": "regB_s"
+    },
+    {
+      "id": 119,
+      "name": "B6_QB",
+      "inA": 117,
+      "inB": 118,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 6,
+      "group": "regB_s"
+    },
+    {
+      "id": 120,
+      "name": "B7_Sm",
+      "inA": 198,
+      "inB": 202,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 7,
+      "group": "regB_m"
+    },
+    {
+      "id": 121,
+      "name": "B7_Rm",
+      "inA": 120,
+      "inB": 202,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 7,
+      "group": "regB_m"
+    },
+    {
+      "id": 122,
+      "name": "B7_Qm",
+      "inA": 120,
+      "inB": 123,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 7,
+      "group": "regB_m"
+    },
+    {
+      "id": 123,
+      "name": "B7_QmB",
+      "inA": 121,
+      "inB": 122,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 7,
+      "group": "regB_m"
+    },
+    {
+      "id": 124,
+      "name": "B7_Ss",
+      "inA": 122,
+      "inB": 203,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 7,
+      "group": "regB_s"
+    },
+    {
+      "id": 125,
+      "name": "B7_Rs",
+      "inA": 124,
+      "inB": 203,
+      "theta": 0.5,
+      "kind": "latch_gate",
+      "lane": 7,
+      "group": "regB_s"
+    },
+    {
+      "id": 126,
+      "name": "B7_Q",
+      "inA": 124,
+      "inB": 127,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 7,
+      "group": "regB_s"
+    },
+    {
+      "id": 127,
+      "name": "B7_QB",
+      "inA": 125,
+      "inB": 126,
+      "theta": 0.5,
+      "kind": "latch_sr",
+      "lane": 7,
+      "group": "regB_s"
+    },
+    {
+      "id": 128,
+      "name": "ADD0_g1",
+      "inA": 6,
+      "inB": 70,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 0,
+      "group": "adder"
+    },
+    {
+      "id": 129,
+      "name": "ADD0_g2",
+      "inA": 6,
+      "inB": 128,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 0,
+      "group": "adder"
+    },
+    {
+      "id": 130,
+      "name": "ADD0_g3",
+      "inA": 70,
+      "inB": 128,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 0,
+      "group": "adder"
+    },
+    {
+      "id": 131,
+      "name": "ADD0_s1",
+      "inA": 129,
+      "inB": 130,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 0,
+      "group": "adder"
+    },
+    {
+      "id": 132,
+      "name": "ADD0_g5",
+      "inA": 131,
+      "inB": 200,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 0,
+      "group": "adder"
+    },
+    {
+      "id": 133,
+      "name": "ADD0_g6",
+      "inA": 131,
+      "inB": 132,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 0,
+      "group": "adder"
+    },
+    {
+      "id": 134,
+      "name": "ADD0_g7",
+      "inA": 200,
+      "inB": 132,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 0,
+      "group": "adder"
+    },
+    {
+      "id": 135,
+      "name": "ADD0_sum",
+      "inA": 133,
+      "inB": 134,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 0,
+      "group": "adder"
+    },
+    {
+      "id": 136,
+      "name": "ADD0_cout",
+      "inA": 128,
+      "inB": 132,
+      "theta": 0.5,
+      "kind": "adder_carry",
+      "lane": 0,
+      "group": "adder"
+    },
+    {
+      "id": 137,
+      "name": "ADD1_g1",
+      "inA": 14,
+      "inB": 78,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 1,
+      "group": "adder"
+    },
+    {
+      "id": 138,
+      "name": "ADD1_g2",
+      "inA": 14,
+      "inB": 137,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 1,
+      "group": "adder"
+    },
+    {
+      "id": 139,
+      "name": "ADD1_g3",
+      "inA": 78,
+      "inB": 137,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 1,
+      "group": "adder"
+    },
+    {
+      "id": 140,
+      "name": "ADD1_s1",
+      "inA": 138,
+      "inB": 139,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 1,
+      "group": "adder"
+    },
+    {
+      "id": 141,
+      "name": "ADD1_g5",
+      "inA": 140,
+      "inB": 136,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 1,
+      "group": "adder"
+    },
+    {
+      "id": 142,
+      "name": "ADD1_g6",
+      "inA": 140,
+      "inB": 141,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 1,
+      "group": "adder"
+    },
+    {
+      "id": 143,
+      "name": "ADD1_g7",
+      "inA": 136,
+      "inB": 141,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 1,
+      "group": "adder"
+    },
+    {
+      "id": 144,
+      "name": "ADD1_sum",
+      "inA": 142,
+      "inB": 143,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 1,
+      "group": "adder"
+    },
+    {
+      "id": 145,
+      "name": "ADD1_cout",
+      "inA": 137,
+      "inB": 141,
+      "theta": 0.5,
+      "kind": "adder_carry",
+      "lane": 1,
+      "group": "adder"
+    },
+    {
+      "id": 146,
+      "name": "ADD2_g1",
+      "inA": 22,
+      "inB": 86,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 2,
+      "group": "adder"
+    },
+    {
+      "id": 147,
+      "name": "ADD2_g2",
+      "inA": 22,
+      "inB": 146,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 2,
+      "group": "adder"
+    },
+    {
+      "id": 148,
+      "name": "ADD2_g3",
+      "inA": 86,
+      "inB": 146,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 2,
+      "group": "adder"
+    },
+    {
+      "id": 149,
+      "name": "ADD2_s1",
+      "inA": 147,
+      "inB": 148,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 2,
+      "group": "adder"
+    },
+    {
+      "id": 150,
+      "name": "ADD2_g5",
+      "inA": 149,
+      "inB": 145,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 2,
+      "group": "adder"
+    },
+    {
+      "id": 151,
+      "name": "ADD2_g6",
+      "inA": 149,
+      "inB": 150,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 2,
+      "group": "adder"
+    },
+    {
+      "id": 152,
+      "name": "ADD2_g7",
+      "inA": 145,
+      "inB": 150,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 2,
+      "group": "adder"
+    },
+    {
+      "id": 153,
+      "name": "ADD2_sum",
+      "inA": 151,
+      "inB": 152,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 2,
+      "group": "adder"
+    },
+    {
+      "id": 154,
+      "name": "ADD2_cout",
+      "inA": 146,
+      "inB": 150,
+      "theta": 0.5,
+      "kind": "adder_carry",
+      "lane": 2,
+      "group": "adder"
+    },
+    {
+      "id": 155,
+      "name": "ADD3_g1",
+      "inA": 30,
+      "inB": 94,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 3,
+      "group": "adder"
+    },
+    {
+      "id": 156,
+      "name": "ADD3_g2",
+      "inA": 30,
+      "inB": 155,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 3,
+      "group": "adder"
+    },
+    {
+      "id": 157,
+      "name": "ADD3_g3",
+      "inA": 94,
+      "inB": 155,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 3,
+      "group": "adder"
+    },
+    {
+      "id": 158,
+      "name": "ADD3_s1",
+      "inA": 156,
+      "inB": 157,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 3,
+      "group": "adder"
+    },
+    {
+      "id": 159,
+      "name": "ADD3_g5",
+      "inA": 158,
+      "inB": 154,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 3,
+      "group": "adder"
+    },
+    {
+      "id": 160,
+      "name": "ADD3_g6",
+      "inA": 158,
+      "inB": 159,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 3,
+      "group": "adder"
+    },
+    {
+      "id": 161,
+      "name": "ADD3_g7",
+      "inA": 154,
+      "inB": 159,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 3,
+      "group": "adder"
+    },
+    {
+      "id": 162,
+      "name": "ADD3_sum",
+      "inA": 160,
+      "inB": 161,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 3,
+      "group": "adder"
+    },
+    {
+      "id": 163,
+      "name": "ADD3_cout",
+      "inA": 155,
+      "inB": 159,
+      "theta": 0.5,
+      "kind": "adder_carry",
+      "lane": 3,
+      "group": "adder"
+    },
+    {
+      "id": 164,
+      "name": "ADD4_g1",
+      "inA": 38,
+      "inB": 102,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 4,
+      "group": "adder"
+    },
+    {
+      "id": 165,
+      "name": "ADD4_g2",
+      "inA": 38,
+      "inB": 164,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 4,
+      "group": "adder"
+    },
+    {
+      "id": 166,
+      "name": "ADD4_g3",
+      "inA": 102,
+      "inB": 164,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 4,
+      "group": "adder"
+    },
+    {
+      "id": 167,
+      "name": "ADD4_s1",
+      "inA": 165,
+      "inB": 166,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 4,
+      "group": "adder"
+    },
+    {
+      "id": 168,
+      "name": "ADD4_g5",
+      "inA": 167,
+      "inB": 163,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 4,
+      "group": "adder"
+    },
+    {
+      "id": 169,
+      "name": "ADD4_g6",
+      "inA": 167,
+      "inB": 168,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 4,
+      "group": "adder"
+    },
+    {
+      "id": 170,
+      "name": "ADD4_g7",
+      "inA": 163,
+      "inB": 168,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 4,
+      "group": "adder"
+    },
+    {
+      "id": 171,
+      "name": "ADD4_sum",
+      "inA": 169,
+      "inB": 170,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 4,
+      "group": "adder"
+    },
+    {
+      "id": 172,
+      "name": "ADD4_cout",
+      "inA": 164,
+      "inB": 168,
+      "theta": 0.5,
+      "kind": "adder_carry",
+      "lane": 4,
+      "group": "adder"
+    },
+    {
+      "id": 173,
+      "name": "ADD5_g1",
+      "inA": 46,
+      "inB": 110,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 5,
+      "group": "adder"
+    },
+    {
+      "id": 174,
+      "name": "ADD5_g2",
+      "inA": 46,
+      "inB": 173,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 5,
+      "group": "adder"
+    },
+    {
+      "id": 175,
+      "name": "ADD5_g3",
+      "inA": 110,
+      "inB": 173,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 5,
+      "group": "adder"
+    },
+    {
+      "id": 176,
+      "name": "ADD5_s1",
+      "inA": 174,
+      "inB": 175,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 5,
+      "group": "adder"
+    },
+    {
+      "id": 177,
+      "name": "ADD5_g5",
+      "inA": 176,
+      "inB": 172,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 5,
+      "group": "adder"
+    },
+    {
+      "id": 178,
+      "name": "ADD5_g6",
+      "inA": 176,
+      "inB": 177,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 5,
+      "group": "adder"
+    },
+    {
+      "id": 179,
+      "name": "ADD5_g7",
+      "inA": 172,
+      "inB": 177,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 5,
+      "group": "adder"
+    },
+    {
+      "id": 180,
+      "name": "ADD5_sum",
+      "inA": 178,
+      "inB": 179,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 5,
+      "group": "adder"
+    },
+    {
+      "id": 181,
+      "name": "ADD5_cout",
+      "inA": 173,
+      "inB": 177,
+      "theta": 0.5,
+      "kind": "adder_carry",
+      "lane": 5,
+      "group": "adder"
+    },
+    {
+      "id": 182,
+      "name": "ADD6_g1",
+      "inA": 54,
+      "inB": 118,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 6,
+      "group": "adder"
+    },
+    {
+      "id": 183,
+      "name": "ADD6_g2",
+      "inA": 54,
+      "inB": 182,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 6,
+      "group": "adder"
+    },
+    {
+      "id": 184,
+      "name": "ADD6_g3",
+      "inA": 118,
+      "inB": 182,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 6,
+      "group": "adder"
+    },
+    {
+      "id": 185,
+      "name": "ADD6_s1",
+      "inA": 183,
+      "inB": 184,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 6,
+      "group": "adder"
+    },
+    {
+      "id": 186,
+      "name": "ADD6_g5",
+      "inA": 185,
+      "inB": 181,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 6,
+      "group": "adder"
+    },
+    {
+      "id": 187,
+      "name": "ADD6_g6",
+      "inA": 185,
+      "inB": 186,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 6,
+      "group": "adder"
+    },
+    {
+      "id": 188,
+      "name": "ADD6_g7",
+      "inA": 181,
+      "inB": 186,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 6,
+      "group": "adder"
+    },
+    {
+      "id": 189,
+      "name": "ADD6_sum",
+      "inA": 187,
+      "inB": 188,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 6,
+      "group": "adder"
+    },
+    {
+      "id": 190,
+      "name": "ADD6_cout",
+      "inA": 182,
+      "inB": 186,
+      "theta": 0.5,
+      "kind": "adder_carry",
+      "lane": 6,
+      "group": "adder"
+    },
+    {
+      "id": 191,
+      "name": "ADD7_g1",
+      "inA": 62,
+      "inB": 126,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 7,
+      "group": "adder"
+    },
+    {
+      "id": 192,
+      "name": "ADD7_g2",
+      "inA": 62,
+      "inB": 191,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 7,
+      "group": "adder"
+    },
+    {
+      "id": 193,
+      "name": "ADD7_g3",
+      "inA": 126,
+      "inB": 191,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 7,
+      "group": "adder"
+    },
+    {
+      "id": 194,
+      "name": "ADD7_s1",
+      "inA": 192,
+      "inB": 193,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 7,
+      "group": "adder"
+    },
+    {
+      "id": 195,
+      "name": "ADD7_g5",
+      "inA": 194,
+      "inB": 190,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 7,
+      "group": "adder"
+    },
+    {
+      "id": 196,
+      "name": "ADD7_g6",
+      "inA": 194,
+      "inB": 195,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 7,
+      "group": "adder"
+    },
+    {
+      "id": 197,
+      "name": "ADD7_g7",
+      "inA": 190,
+      "inB": 195,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 7,
+      "group": "adder"
+    },
+    {
+      "id": 198,
+      "name": "ADD7_sum",
+      "inA": 196,
+      "inB": 197,
+      "theta": 0.5,
+      "kind": "adder_xor",
+      "lane": 7,
+      "group": "adder"
+    },
+    {
+      "id": 199,
+      "name": "ADD7_cout",
+      "inA": 191,
+      "inB": 195,
+      "theta": 0.5,
+      "kind": "adder_carry",
+      "lane": 7,
+      "group": "adder"
+    }
+  ],
+  "regAQ": [
+    6,
+    14,
+    22,
+    30,
+    38,
+    46,
+    54,
+    62
+  ],
+  "regAQBar": [
+    7,
+    15,
+    23,
+    31,
+    39,
+    47,
+    55,
+    63
+  ],
+  "regAMasterQ": [
+    2,
+    10,
+    18,
+    26,
+    34,
+    42,
+    50,
+    58
+  ],
+  "regAMasterQBar": [
+    3,
+    11,
+    19,
+    27,
+    35,
+    43,
+    51,
+    59
+  ],
+  "regBQ": [
+    70,
+    78,
+    86,
+    94,
+    102,
+    110,
+    118,
+    126
+  ],
+  "regBQBar": [
+    71,
+    79,
+    87,
+    95,
+    103,
+    111,
+    119,
+    127
+  ],
+  "regBMasterQ": [
+    66,
+    74,
+    82,
+    90,
+    98,
+    106,
+    114,
+    122
+  ],
+  "regBMasterQBar": [
+    67,
+    75,
+    83,
+    91,
+    99,
+    107,
+    115,
+    123
+  ],
+  "adderSum": [
+    135,
+    144,
+    153,
+    162,
+    171,
+    180,
+    189,
+    198
+  ],
+  "adderCarryOut": [
+    136,
+    145,
+    154,
+    163,
+    172,
+    181,
+    190,
+    199
+  ]
+}

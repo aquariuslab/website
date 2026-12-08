@@ -1,0 +1,108 @@
+{
+  "run_id": "rv32-linux-6.5.12-u22-live",
+  "repo_commit": "5d5d6ecf2a1224701391d316c7c96de69d51ae5e",
+  "repo_commit_short": "5d5d6ec",
+  "reference": "checked in lockstep against mini-rv32ima with the RISC-V spec-conformance fixes listed in VENDOR.md",
+  "vendor_url": "https://boot.aquariuslab.org/vendor.md",
+  "kernel": {
+    "name": "Image",
+    "version": "6.5.12mini-rv32ima",
+    "source": "https://github.com/cnlohr/mini-rv32ima-images/raw/master/images/linux-6.5.12-rv32nommu-cnl-1.zip",
+    "bytes": 2492128,
+    "sha256": "fde1da0e0853490161a01b1cda0aa15901d36678ec4779f5295b4d617562ec56"
+  },
+  "dtb": {
+    "path": "boot/aquarius_16mb.dtb",
+    "bytes": 2048,
+    "sha256": "281f31c17a144cc5968b4e5f4ce3348fafb8a6c0586d3b6c5d261a545e2dc1d6"
+  },
+  "structure": {
+    "core_junctions": 41667,
+    "ram_junctions": 671088512,
+    "ram_mb": 16,
+    "ram_network": "32 × U_22",
+    "total_junctions": 671130179
+  },
+  "prompt": {
+    "instructions": 47804055,
+    "cycles": 55392603,
+    "wall_s": 378.146,
+    "full_state_sha256": "5e72d2ef980b428f522c50cac0e81e7a28bb83efbd554f562ecee8ec8c5458d1",
+    "mismatches": 0
+  },
+  "totals": {
+    "instructions": 51304055,
+    "cycles": 59329721,
+    "wall_s": 405.0,
+    "junction_evaluations": 2649177703379,
+    "core_evaluations": 2472091484907,
+    "ram_evaluations": 177086218472,
+    "uart_bytes": 3792,
+    "mismatches": 0
+  },
+  "checkpoints": [
+    {
+      "index": 1,
+      "event": "checkpoint",
+      "instructions": 10000000,
+      "cycles": 11024485,
+      "wall_s": 75.544,
+      "full_state_sha256": "988ee507975a9e5b0a9cc37a8e567ad7beef80a3c2490e26aae09e570fe42190",
+      "mismatches": 0
+    },
+    {
+      "index": 2,
+      "event": "checkpoint",
+      "instructions": 20000000,
+      "cycles": 21857768,
+      "wall_s": 149.305,
+      "full_state_sha256": "9b1bf5e3f4a67fd142e357e86a9f21118af0289f2b0d311497d35a05731394d9",
+      "mismatches": 0
+    },
+    {
+      "index": 3,
+      "event": "checkpoint",
+      "instructions": 30000000,
+      "cycles": 35035008,
+      "wall_s": 239.073,
+      "full_state_sha256": "0b44867e1b1c9dd26fba795db81066fb06c42cf3bc0059a60ce7cceb465cd9f7",
+      "mismatches": 0
+    },
+    {
+      "index": 4,
+      "event": "checkpoint",
+      "instructions": 40000000,
+      "cycles": 46473709,
+      "wall_s": 317.223,
+      "full_state_sha256": "c97948fd46686dd92fe006b64aaf7fdfd00abf4d14d0e0231818061beb4408f5",
+      "mismatches": 0
+    },
+    {
+      "index": 5,
+      "event": "prompt",
+      "instructions": 47804055,
+      "cycles": 55392603,
+      "wall_s": 378.146,
+      "full_state_sha256": "5e72d2ef980b428f522c50cac0e81e7a28bb83efbd554f562ecee8ec8c5458d1",
+      "mismatches": 0
+    },
+    {
+      "index": 6,
+      "event": "checkpoint",
+      "instructions": 50000000,
+      "cycles": 57833078,
+      "wall_s": 394.806,
+      "full_state_sha256": "6978f1fc7b0af218b2bfac62e8db89f7443e7bbfb0f493b509b07d2f2ad37b73",
+      "mismatches": 0
+    },
+    {
+      "index": 7,
+      "event": "complete",
+      "instructions": 51304055,
+      "cycles": 59329721,
+      "wall_s": 405.0,
+      "full_state_sha256": "a3a78a6adaa54f128c4a08d63264d73cb4c392e17109247f860cd7c4e68c5620",
+      "mismatches": 0
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "name": "aquarius-computer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:client": "vite",
+    "dev": "npm run build:client && wrangler dev",
+    "build": "npm run typecheck && npm run build:client",
+    "build:client": "vite build && node scripts/inject-sw-precache.mjs dist/client",
+    "typecheck": "tsc -p tsconfig.worker.json --noEmit && tsc -p tsconfig.client.json --noEmit",
+    "test": "vitest run",
+    "test:e2e": "node tests/browser.e2e.mjs",
+    "build:image": "python3 scripts/build-alpine-image.py",
+    "capture:state": "node scripts/capture-v86-state.mjs",
+    "build:visualizer": "node scripts/sync-visualizer.mjs"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261128.1",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "playwright-core": "^1.52.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.0",
+    "vitest": "^4.0.0",
+    "wrangler": "^4.169.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261127.1": true
+  }
+}

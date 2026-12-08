@@ -1,0 +1,22 @@
+name = "aquarius-boot"
+main = "src/index.ts"
+compatibility_date = "2026-11-28"
+routes = [ { pattern = "boot.aquariuslab.org", custom_domain = true } ]
+
+[[rules]]
+type = "Text"
+globs = ["**/*.svg", "**/*.md"]
+fallthrough = true
+
+[[rules]]
+type = "Data"
+globs = ["**/*.png", "**/*.ico"]
+fallthrough = true
+
+[[durable_objects.bindings]]
+name = "BOOT_STREAM"
+class_name = "BootStreamDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["BootStreamDO"]

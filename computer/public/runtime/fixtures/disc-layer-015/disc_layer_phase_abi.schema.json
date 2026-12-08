@@ -1,0 +1,516 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aquariuslab.org/schemas/disc_layer_phase_abi.v1.json",
+  "title": "Aquarius Wave 015 Shared Disc-Layer & Prime-Grouped Phase-Domain ABI (v1)",
+  "description": "Shared JSON interface between physical 3D optics/acoustics (lanes/physical) and GPU particle position-engine codecs (lanes/geometry/disc-layer-015). Enforces explicit units, sphere/ellipsoid containment, separation of layer selection vs simultaneous independent multi-layer symbols, prime-grouped CRT domain accounting, optical readout rank, and zero-counterfeit physical byte budgets.",
+  "type": "object",
+  "required": [
+    "schema",
+    "abi_version",
+    "provenance",
+    "units",
+    "cavity_geometry",
+    "disc_stack",
+    "acoustic_lens_drive",
+    "phase_domains_prime_grouping",
+    "optical_response",
+    "symbol_alphabet_and_budget",
+    "readout_and_margin"
+  ],
+  "properties": {
+    "schema": {
+      "const": "aquarius.disc_layer_phase_abi.v1"
+    },
+    "abi_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["geometry_lane", "physical_lane", "baseline_pass_h_ref", "canonical_physical_refs"],
+      "properties": {
+        "geometry_lane": { "type": "string" },
+        "physical_lane": { "type": "string" },
+        "baseline_pass_h_ref": { "type": "string" },
+        "canonical_physical_refs": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "generated_utc": { "type": "string" }
+      }
+    },
+    "units": {
+      "type": "object",
+      "required": [
+        "length_physical",
+        "length_normalized",
+        "angle",
+        "phase_integer",
+        "frequency",
+        "pressure",
+        "energy",
+        "extinction_and_crosstalk",
+        "storage",
+        "information"
+      ],
+      "properties": {
+        "length_physical": { "const": "um" },
+        "length_normalized": { "const": "unit_cavity_radius" },
+        "angle": { "const": "rad" },
+        "phase_integer": { "const": "u32_turns_mod_2p32" },
+        "frequency": { "const": "Hz" },
+        "pressure": { "const": "Pa" },
+        "energy": { "const": "aJ" },
+        "extinction_and_crosstalk": { "const": "dB" },
+        "storage": { "const": "bytes" },
+        "information": { "const": "bits" }
+      }
+    },
+    "cavity_geometry": {
+      "type": "object",
+      "required": [
+        "coordinate_system",
+        "radius_um",
+        "aspect_ratio_gamma",
+        "half_height_um",
+        "material_constants"
+      ],
+      "properties": {
+        "coordinate_system": {
+          "enum": ["normalized_spherical", "normalized_prolate_ellipsoidal"]
+        },
+        "radius_um": { "type": "number", "exclusiveMinimum": 0 },
+        "aspect_ratio_gamma": { "type": "number", "exclusiveMinimum": 0 },
+        "half_height_um": { "type": "number", "exclusiveMinimum": 0 },
+        "wall_clearance_frac": { "type": "number", "minimum": 0, "maximum": 0.5 },
+        "material_constants": {
+          "type": "object",
+          "required": [
+            "wavelength_nm",
+            "sapphire_n_o",
+            "sapphire_n_e",
+            "delta_n_fs",
+            "h_pi_um",
+            "L_beat_um",
+            "sapphire_v_L_m_s",
+            "fluid_name",
+            "fluid_n_opt",
+            "fluid_kappa_Pa_inv",
+            "fluid_c_sound_m_s",
+            "fluid_K_bulk_Pa",
+            "fluid_alpha_opt_m_inv"
+          ],
+          "properties": {
+            "wavelength_nm": { "type": "number" },
+            "sapphire_n_o": { "type": "number" },
+            "sapphire_n_e": { "type": "number" },
+            "delta_n_fs": { "type": "number" },
+            "h_pi_um": { "type": "number" },
+            "L_beat_um": { "type": "number" },
+            "sapphire_v_L_m_s": { "type": "number" },
+            "fluid_name": { "enum": ["water", "pentane"] },
+            "fluid_n_opt": { "type": "number" },
+            "fluid_kappa_Pa_inv": { "type": "number" },
+            "fluid_c_sound_m_s": { "type": "number" },
+            "fluid_K_bulk_Pa": { "type": "number" },
+            "fluid_alpha_opt_m_inv": { "type": "number" }
+          }
+        }
+      }
+    },
+    "disc_stack": {
+      "type": "object",
+      "required": [
+        "addressable_mode",
+        "layer_count_L",
+        "z_norm_bounds",
+        "rho_norm_bounds",
+        "layers"
+      ],
+      "properties": {
+        "addressable_mode": {
+          "enum": ["layer_selection", "simultaneous_birefringent_dual_layer", "simultaneous_acoustic_heterodyne_stack"]
+        },
+        "layer_count_L": { "type": "integer", "minimum": 1 },
+        "z_norm_bounds": {
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "rho_norm_bounds": {
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "layers": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "layer_index",
+              "z_norm",
+              "z_um",
+              "max_radius_norm",
+              "active_radius_norm",
+              "max_radius_um",
+              "active_radius_um",
+              "orientation_polarization",
+              "thickness_um"
+            ],
+            "properties": {
+              "layer_index": { "type": "integer", "minimum": 0 },
+              "z_norm": { "type": "number", "exclusiveMinimum": -1, "exclusiveMaximum": 1 },
+              "z_um": { "type": "number" },
+              "max_radius_norm": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+              "active_radius_norm": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+              "max_radius_um": { "type": "number", "exclusiveMinimum": 0 },
+              "active_radius_um": { "type": "number", "exclusiveMinimum": 0 },
+              "orientation_polarization": { "enum": ["o", "e", "dual_oe", "vortex_ring12", "vortex_trit3"] },
+              "axis_angle_deg": { "type": "number" },
+              "vortex_charge_m": { "type": "integer" },
+              "thickness_um": { "type": "number", "exclusiveMinimum": 0 },
+              "acoustic_channel_hz": { "type": "number", "minimum": 0 }
+            }
+          }
+        }
+      }
+    },
+    "acoustic_lens_drive": {
+      "type": "object",
+      "required": [
+        "mode_label",
+        "frequency_Hz",
+        "phase_rad",
+        "stroboscopic_phase_lock_rad",
+        "lens_displacement_um",
+        "radial_magnification_epsilon",
+        "axial_shift_norm",
+        "cavity_pressure_Pa",
+        "delta_n_photoelastic",
+        "point_cloud_signature"
+      ],
+      "properties": {
+        "mode_label": { "type": "string" },
+        "eigenmode_indices": {
+          "type": "array",
+          "items": { "type": "integer" }
+        },
+        "frequency_Hz": { "type": "number", "exclusiveMinimum": 0 },
+        "pump_overtone_Hz": { "type": "number", "minimum": 0 },
+        "phase_rad": { "type": "number" },
+        "stroboscopic_phase_lock_rad": { "type": "number" },
+        "lens_displacement_um": { "type": "number" },
+        "radial_magnification_epsilon": { "type": "number" },
+        "axial_shift_norm": { "type": "number" },
+        "cavity_pressure_Pa": { "type": "number", "minimum": 0 },
+        "delta_n_photoelastic": { "type": "number", "minimum": 0 },
+        "Q_bus_sapphire": { "type": "number", "minimum": 0 },
+        "point_cloud_signature": {
+          "type": "object",
+          "required": [
+            "rule",
+            "points_per_state",
+            "fractal_levels",
+            "stored_extra_independent_bits",
+            "snr_gain_factor"
+          ],
+          "properties": {
+            "rule": { "type": "string" },
+            "points_per_state": { "type": "integer", "minimum": 1 },
+            "fractal_levels": { "type": "integer", "minimum": 1 },
+            "stored_extra_independent_bits": { "const": 0 },
+            "snr_gain_factor": { "type": "number", "minimum": 1 }
+          }
+        }
+      }
+    },
+    "phase_domains_prime_grouping": {
+      "type": "object",
+      "required": [
+        "domain_count_D",
+        "phase_index_bits_log2_D",
+        "packing",
+        "prime_groups",
+        "crt_exactness",
+        "acoustic_coupling",
+        "optical_readout_modes"
+      ],
+      "properties": {
+        "domain_count_D": { "type": "integer", "minimum": 1 },
+        "phase_index_bits_log2_D": { "type": "number", "minimum": 0 },
+        "packing": {
+          "type": "object",
+          "required": [
+            "bubble_radius_norm",
+            "bubble_radius_um",
+            "min_septum_clearance_norm",
+            "min_septum_clearance_um",
+            "volume_packing_fraction",
+            "overlap_count",
+            "boundary_violation_count",
+            "axial_slice_count"
+          ],
+          "properties": {
+            "bubble_radius_norm": { "type": "number", "exclusiveMinimum": 0 },
+            "bubble_radius_um": { "type": "number", "exclusiveMinimum": 0 },
+            "min_septum_clearance_norm": { "type": "number", "minimum": 0 },
+            "min_septum_clearance_um": { "type": "number", "minimum": 0 },
+            "volume_packing_fraction": { "type": "number", "exclusiveMinimum": 0, "maximum": 0.7405 },
+            "overlap_count": { "type": "integer", "const": 0 },
+            "boundary_violation_count": { "type": "integer", "const": 0 },
+            "axial_slice_count": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "prime_groups": {
+          "type": "object",
+          "required": [
+            "single_particle_coprime_moduli",
+            "single_particle_crt_product_str",
+            "single_particle_crt_bits",
+            "domain_carrier_primes",
+            "domain_carrier_product",
+            "domain_carrier_bits_per_group",
+            "group_count",
+            "joint_mathematical_product_bits"
+          ],
+          "properties": {
+            "single_particle_coprime_moduli": {
+              "type": "array",
+              "items": { "type": "integer", "minimum": 2 },
+              "minItems": 2
+            },
+            "single_particle_crt_product_str": { "type": "string" },
+            "single_particle_crt_bits": { "type": "number", "minimum": 0 },
+            "domain_carrier_primes": {
+              "type": "array",
+              "items": { "type": "integer", "minimum": 2 },
+              "minItems": 2
+            },
+            "domain_carrier_product": { "type": "integer", "minimum": 2 },
+            "domain_carrier_bits_per_group": { "type": "number", "minimum": 0 },
+            "group_count": { "type": "integer", "minimum": 1 },
+            "joint_mathematical_product_bits": { "type": "number", "minimum": 0 }
+          }
+        },
+        "crt_exactness": {
+          "type": "object",
+          "required": ["samples_tested", "roundtrip_errors", "modular_add_errors", "modular_mul_errors"],
+          "properties": {
+            "samples_tested": { "type": "integer", "minimum": 1 },
+            "roundtrip_errors": { "type": "integer", "minimum": 0 },
+            "modular_add_errors": { "type": "integer", "minimum": 0 },
+            "modular_mul_errors": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "acoustic_coupling": {
+          "type": "object",
+          "required": [
+            "uniform_freq_max_crosstalk_dB",
+            "prime_detuned_max_crosstalk_dB",
+            "prime_detuning_suppression_dB",
+            "bubble_Q_3d",
+            "mode_stability_pass"
+          ],
+          "properties": {
+            "uniform_freq_max_crosstalk_dB": { "type": "number" },
+            "prime_detuned_max_crosstalk_dB": { "type": "number" },
+            "prime_detuning_suppression_dB": { "type": "number" },
+            "bubble_Q_3d": { "type": "number", "exclusiveMinimum": 0 },
+            "mode_stability_pass": { "type": "boolean" }
+          }
+        },
+        "optical_readout_modes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "mode_name",
+              "measurement_channels",
+              "domain_count_D",
+              "numerical_rank",
+              "full_rank_achieved",
+              "sigma_max",
+              "sigma_min",
+              "condition_number",
+              "crosstalk_worst_dB",
+              "demonstrated_independent_bits"
+            ],
+            "properties": {
+              "mode_name": { "type": "string" },
+              "measurement_channels": { "type": "integer", "minimum": 1 },
+              "domain_count_D": { "type": "integer", "minimum": 1 },
+              "numerical_rank": { "type": "integer", "minimum": 0 },
+              "full_rank_achieved": { "type": "boolean" },
+              "sigma_max": { "type": "number", "minimum": 0 },
+              "sigma_min": { "type": "number", "minimum": 0 },
+              "condition_number": { "type": "number" },
+              "crosstalk_worst_dB": { "type": "number" },
+              "demonstrated_independent_bits": { "type": "number", "minimum": 0 }
+            }
+          }
+        }
+      }
+    },
+    "optical_response": {
+      "type": "object",
+      "required": [
+        "finesse_3d_flat_window",
+        "finesse_3d_curved_ellipsoid_ceiling",
+        "eta_opt_uniform",
+        "dual_birefringent_er_o_dB",
+        "dual_birefringent_er_e_dB",
+        "dual_birefringent_crossed_er_dB",
+        "polarization_crosstalk_0p5deg_dB",
+        "photons_snr10_dual_rail_quad",
+        "optical_energy_aJ_snr10",
+        "bpm_unitary_energy_error"
+      ],
+      "properties": {
+        "finesse_3d_flat_window": { "type": "number", "exclusiveMinimum": 0 },
+        "finesse_3d_curved_ellipsoid_ceiling": { "type": "number", "exclusiveMinimum": 0 },
+        "eta_opt_uniform": { "type": "number", "minimum": 0, "maximum": 1 },
+        "dual_birefringent_er_o_dB": { "type": "number" },
+        "dual_birefringent_er_e_dB": { "type": "number" },
+        "dual_birefringent_crossed_er_dB": { "type": "number" },
+        "polarization_crosstalk_0p5deg_dB": { "type": "number" },
+        "photons_snr10_dual_rail_quad": { "type": "number", "exclusiveMinimum": 0 },
+        "optical_energy_aJ_snr10": { "type": "number", "exclusiveMinimum": 0 },
+        "bpm_unitary_energy_error": { "type": "number", "minimum": 0 }
+      }
+    },
+    "symbol_alphabet_and_budget": {
+      "type": "object",
+      "required": [
+        "pass_h_baseline",
+        "disc_layer_single_particle",
+        "multi_domain_constellation",
+        "packed_native_comparison"
+      ],
+      "properties": {
+        "pass_h_baseline": {
+          "type": "object",
+          "required": [
+            "three_ch_bits",
+            "three_ch_resident_bytes",
+            "four_ch_bits",
+            "four_ch_resident_bytes",
+            "shared_table_bytes",
+            "shared_constant_bytes"
+          ],
+          "properties": {
+            "three_ch_bits": { "type": "number" },
+            "three_ch_resident_bytes": { "type": "integer" },
+            "four_ch_bits": { "type": "number" },
+            "four_ch_resident_bytes": { "type": "integer" },
+            "shared_table_bytes": { "type": "integer" },
+            "shared_constant_bytes": { "type": "integer" }
+          }
+        },
+        "disc_layer_single_particle": {
+          "type": "object",
+          "required": [
+            "layer_selection_bits",
+            "in_disc_radial_bits",
+            "in_disc_azimuth_bits",
+            "vessel_sector_bits",
+            "simultaneous_multilayer_extra_bits",
+            "deterministic_cloud_extra_bits",
+            "total_independent_bits_3ch",
+            "total_independent_bits_4ch",
+            "resident_bytes_3ch",
+            "resident_bytes_4ch",
+            "shared_codebook_bytes",
+            "hidden_per_particle_arrays"
+          ],
+          "properties": {
+            "layer_selection_bits": { "type": "number", "minimum": 0 },
+            "in_disc_radial_bits": { "type": "number", "minimum": 0 },
+            "in_disc_azimuth_bits": { "type": "number", "minimum": 0 },
+            "vessel_sector_bits": { "type": "number", "minimum": 0 },
+            "simultaneous_multilayer_extra_bits": { "const": 0 },
+            "deterministic_cloud_extra_bits": { "const": 0 },
+            "total_independent_bits_3ch": { "type": "number", "minimum": 0 },
+            "total_independent_bits_4ch": { "type": "number", "minimum": 0 },
+            "resident_bytes_3ch": { "type": "integer", "minimum": 1 },
+            "resident_bytes_4ch": { "type": "integer", "minimum": 1 },
+            "shared_codebook_bytes": { "type": "integer", "minimum": 0 },
+            "hidden_per_particle_arrays": { "const": 0 }
+          }
+        },
+        "multi_domain_constellation": {
+          "type": "object",
+          "required": [
+            "domain_count_D",
+            "resident_bytes_per_domain",
+            "total_constellation_resident_bytes",
+            "index_selection_bits_only",
+            "independent_domain_bits_demonstrated"
+          ],
+          "properties": {
+            "domain_count_D": { "type": "integer", "minimum": 1 },
+            "resident_bytes_per_domain": { "type": "integer", "minimum": 1 },
+            "total_constellation_resident_bytes": { "type": "integer", "minimum": 1 },
+            "index_selection_bits_only": { "type": "number", "minimum": 0 },
+            "independent_domain_bits_demonstrated": { "type": "number", "minimum": 0 }
+          }
+        },
+        "packed_native_comparison": {
+          "type": "object",
+          "required": [
+            "native_raw_bits_at_12B",
+            "native_raw_bits_at_20B",
+            "pass_h_3ch_efficiency_vs_native_12B",
+            "disc_layer_3ch_efficiency_vs_native_12B",
+            "pass_h_4ch_efficiency_vs_native_20B",
+            "disc_layer_4ch_efficiency_vs_native_20B",
+            "net_gain_vs_pass_h_3ch_bits",
+            "net_gain_vs_pass_h_4ch_bits"
+          ],
+          "properties": {
+            "native_raw_bits_at_12B": { "const": 96 },
+            "native_raw_bits_at_20B": { "const": 160 },
+            "pass_h_3ch_efficiency_vs_native_12B": { "type": "number", "minimum": 0, "maximum": 1 },
+            "disc_layer_3ch_efficiency_vs_native_12B": { "type": "number", "minimum": 0, "maximum": 1 },
+            "pass_h_4ch_efficiency_vs_native_20B": { "type": "number", "minimum": 0, "maximum": 1 },
+            "disc_layer_4ch_efficiency_vs_native_20B": { "type": "number", "minimum": 0, "maximum": 1 },
+            "net_gain_vs_pass_h_3ch_bits": { "type": "number" },
+            "net_gain_vs_pass_h_4ch_bits": { "type": "number" }
+          }
+        }
+      }
+    },
+    "readout_and_margin": {
+      "type": "object",
+      "required": [
+        "fp32_roundtrip_samples",
+        "fp32_roundtrip_errors",
+        "fp32_collision_count",
+        "margin_layer_z",
+        "margin_radial_rho",
+        "margin_azimuth_phi",
+        "min_decode_margin_fp32",
+        "noise_free_pass",
+        "noisy_cloud_sigma_tested",
+        "noisy_single_point_error_rate",
+        "noisy_cloud_error_rate"
+      ],
+      "properties": {
+        "fp32_roundtrip_samples": { "type": "integer", "minimum": 1 },
+        "fp32_roundtrip_errors": { "type": "integer", "minimum": 0 },
+        "fp32_collision_count": { "type": "integer", "minimum": 0 },
+        "margin_layer_z": { "type": "number", "exclusiveMinimum": 0 },
+        "margin_radial_rho": { "type": "number", "exclusiveMinimum": 0 },
+        "margin_azimuth_phi": { "type": "number", "exclusiveMinimum": 0 },
+        "min_decode_margin_fp32": { "type": "number", "exclusiveMinimum": 0 },
+        "noise_free_pass": { "type": "boolean" },
+        "noisy_cloud_sigma_tested": { "type": "number", "minimum": 0 },
+        "noisy_single_point_error_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+        "noisy_cloud_error_rate": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    }
+  }
+}

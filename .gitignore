@@ -1,0 +1,12 @@
+node_modules/
+dist/
+dist-embed/
+.wrangler/
+.dev.vars*
+.env
+.env.*
+*.log
+.DS_Store
+__pycache__/
+e2e-out/
+computer/third_party/

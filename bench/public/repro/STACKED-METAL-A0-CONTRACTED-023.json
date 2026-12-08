@@ -1,0 +1,24 @@
+{
+  "schema": "aquarius.stacked-capacity-022.metal-hardware.v2",
+  "crtDepth": 1000000000000000, "inputBytesPerElement": 32, "outputBytesPerElement": 20, "independentPhaseChannels": 12,
+  "gpuExecuted": true,
+  "executionMode": "fused-common-spine",
+  "deviceName": "Apple M1",
+  "mathMode": "MTLMathModeSafe",
+  "retainGeometry": false,
+  "materializeSwirl1M": false,
+  "useVessel": true,
+  "irAndA0LoadMs": 3.602,
+  "shaderCompileMs": 20.283,
+  "baseAllocMs": 0.123,
+  "energyJoules": null,
+  "unrelatedRatiosMultiplied": false,
+  "plateauSweep": [
+    {"nElements":65536,"allPassed":true,"rv32DecodedStride":1000001,"rv32DecodedTicks":256,"batchAllocMs":1.755,"aquariusColdWithRv32GpuMs":7.4235,"aquariusWarmGpuMs":0.0781,"nativeAlgebraicColdGpuMs":0.0592,"nativeAlgebraicWarmGpuMs":0.0589,"nativeBitslicedColdGpuMs":0.1541,"nativeBitslicedWarmGpuMs":0.1520,"verifyMs":4.433,"warmRatioVsNativeAlgebraic":0.754228,"warmRatioVsNativeBitsliced":1.946534,"aquariusResidentGpuBytes":6816972,"nativeResidentGpuBytes":3408016,"mismatchesVsNativeAlgebraic":0,"mismatchesVsNativeBitsliced":0,"independentFullStateErrors":0,"discErrors":0,"m1InverseErrors":0,"crtInverseErrors":0,"bennettErrors":0,"a10AuditErrors":0,"m1LogicalTransitionsPerSweep":1000001,"logicalDepthIsNotHardwareSpeedup":true,"outputDigest64":"0332d1af7530fb5d"},
+    {"nElements":131072,"allPassed":true,"rv32DecodedStride":1000001,"rv32DecodedTicks":256,"batchAllocMs":3.606,"aquariusColdWithRv32GpuMs":7.4751,"aquariusWarmGpuMs":0.1247,"nativeAlgebraicColdGpuMs":0.0982,"nativeAlgebraicWarmGpuMs":0.0908,"nativeBitslicedColdGpuMs":0.1964,"nativeBitslicedWarmGpuMs":0.2029,"verifyMs":9.228,"warmRatioVsNativeAlgebraic":0.727995,"warmRatioVsNativeBitsliced":1.627314,"aquariusResidentGpuBytes":10486988,"nativeResidentGpuBytes":6815888,"mismatchesVsNativeAlgebraic":0,"mismatchesVsNativeBitsliced":0,"independentFullStateErrors":0,"discErrors":0,"m1InverseErrors":0,"crtInverseErrors":0,"bennettErrors":0,"a10AuditErrors":0,"m1LogicalTransitionsPerSweep":1000001,"logicalDepthIsNotHardwareSpeedup":true,"outputDigest64":"32c8cf3b882b2346"},
+    {"nElements":262144,"allPassed":true,"rv32DecodedStride":1000001,"rv32DecodedTicks":256,"batchAllocMs":6.803,"aquariusColdWithRv32GpuMs":6.9147,"aquariusWarmGpuMs":0.2799,"nativeAlgebraicColdGpuMs":0.2972,"nativeAlgebraicWarmGpuMs":0.2324,"nativeBitslicedColdGpuMs":0.5359,"nativeBitslicedWarmGpuMs":0.4721,"verifyMs":17.577,"warmRatioVsNativeAlgebraic":0.830245,"warmRatioVsNativeBitsliced":1.686418,"aquariusResidentGpuBytes":17827020,"nativeResidentGpuBytes":13631632,"mismatchesVsNativeAlgebraic":0,"mismatchesVsNativeBitsliced":0,"independentFullStateErrors":0,"discErrors":0,"m1InverseErrors":0,"crtInverseErrors":0,"bennettErrors":0,"a10AuditErrors":0,"m1LogicalTransitionsPerSweep":1000001,"logicalDepthIsNotHardwareSpeedup":true,"outputDigest64":"a42dcc2af89a811d"},
+    {"nElements":524288,"allPassed":true,"rv32DecodedStride":1000001,"rv32DecodedTicks":256,"batchAllocMs":13.308,"aquariusColdWithRv32GpuMs":7.9449,"aquariusWarmGpuMs":0.5269,"nativeAlgebraicColdGpuMs":0.5519,"nativeAlgebraicWarmGpuMs":0.4539,"nativeBitslicedColdGpuMs":1.3120,"nativeBitslicedWarmGpuMs":0.9840,"verifyMs":34.955,"warmRatioVsNativeAlgebraic":0.861338,"warmRatioVsNativeBitsliced":1.867285,"aquariusResidentGpuBytes":32507084,"nativeResidentGpuBytes":27263120,"mismatchesVsNativeAlgebraic":0,"mismatchesVsNativeBitsliced":0,"independentFullStateErrors":0,"discErrors":0,"m1InverseErrors":0,"crtInverseErrors":0,"bennettErrors":0,"a10AuditErrors":0,"m1LogicalTransitionsPerSweep":1000001,"logicalDepthIsNotHardwareSpeedup":true,"outputDigest64":"27eb53e833ff841b"},
+    {"nElements":1048576,"allPassed":true,"rv32DecodedStride":1000001,"rv32DecodedTicks":256,"batchAllocMs":26.418,"aquariusColdWithRv32GpuMs":8.5240,"aquariusWarmGpuMs":1.0101,"nativeAlgebraicColdGpuMs":1.0350,"nativeAlgebraicWarmGpuMs":0.9466,"nativeBitslicedColdGpuMs":2.6295,"nativeBitslicedWarmGpuMs":2.5223,"verifyMs":70.862,"warmRatioVsNativeAlgebraic":0.937105,"warmRatioVsNativeBitsliced":2.496966,"aquariusResidentGpuBytes":61867212,"nativeResidentGpuBytes":54526096,"mismatchesVsNativeAlgebraic":0,"mismatchesVsNativeBitsliced":0,"independentFullStateErrors":0,"discErrors":0,"m1InverseErrors":0,"crtInverseErrors":0,"bennettErrors":0,"a10AuditErrors":0,"m1LogicalTransitionsPerSweep":1000001,"logicalDepthIsNotHardwareSpeedup":true,"outputDigest64":"cc7d806687d95b82"}
+  ],
+  "allPassed": true
+}

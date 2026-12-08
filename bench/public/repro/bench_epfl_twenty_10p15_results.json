@@ -1,0 +1,2526 @@
+{
+  "schema": "aquarius.epfl_twenty_10p15_nvml_receipt.v2",
+  "completed_repeats": 3,
+  "gpu_count": 2,
+  "gpu_names": [
+    "Tesla T4",
+    "Tesla T4"
+  ],
+  "arch": "sm_75",
+  "sm_count_per_gpu": 40,
+  "cuda_version": "13.0",
+  "protocol": {
+    "nvml_counter": "nvmlDeviceGetTotalEnergyConsumption",
+    "idle_s_per_repeat": 65.0,
+    "active_min_s_per_repeat": 62.0,
+    "repeats": 3,
+    "tier2_workload": "50% live Fibonacci ytab hits + 50% loop-carried misses, unconditional branchless 2-adic evaluation"
+  },
+  "reference_accounting": {
+    "twenty": {
+      "blif_sha256": "0d660f45e23636f6e1aa5793f1aa62691bf2827c8189e9ac258ade87738766f5",
+      "ref_aig_sha256": "2752dad9e3325ae4b296e93a272a8b1b15b5ef9f09ec504968651c168dee93eb",
+      "n_inputs": 137,
+      "n_outputs": 60,
+      "fib_N": 90000,
+      "fib_width": 60,
+      "invert_output": true,
+      "contracted_lut6": 10286,
+      "ref_lut6": 4166467,
+      "lut6_contraction_ratio": 405.06192883531014,
+      "ref_aig_and_gates": 20732893,
+      "ref_aig_pos_used_and": 16289362,
+      "ref_aig_neg_only_and": 4443531,
+      "ref_aig_pi_inverters": 137,
+      "ref_aig_unused_and": 0,
+      "ref_a10_nand_junctions": 37022392,
+      "ref_a10_nand_naive_2x": 41465923,
+      "lop3_ops_per_32lanes": 49306,
+      "avg_lop3_per_lut6": 4.7935,
+      "per_lut6_exhaustive_proof": {
+        "total_luts": 10286,
+        "verified": 10286,
+        "mismatches": 0
+      },
+      "blif_vs_fib_oracle_check": {
+        "vectors": 512,
+        "mismatches": 0
+      },
+      "verify_pack_file": "epfl_twenty_verify_vectors.bin",
+      "verify_pack_sha256": "cc754b10e4b6d3a108d1c8e3dfd26c9cad9dc2ced1c08585f4a8366190420218",
+      "verify_pack_vectors": 4096,
+      "a0_curved": {
+        "tables_file": "epfl_twenty_a0_tables.bin",
+        "tables_sha256": "abb50f40dcb93aaf57cb3922703653cef3f94fcb670bbcc026c25c649872cc02",
+        "fl_entries": 1537,
+        "h_entries": 68,
+        "cuckoo_buckets": 16384,
+        "smem_bytes": 25680,
+        "cuckoo_bytes": 262144,
+        "nz_y_keys": 33714,
+        "y00_hex": "0xfffffffffffffff",
+        "max_kicks": 7,
+        "lop3_ops_per_eval": 2,
+        "fib_reset": 89990
+      }
+    },
+    "sixteen": {
+      "blif_sha256": "4edd7708b6412bc28f38f16705dc13ce35b8277842a8741f476761c6e97c3532",
+      "ref_aig_sha256": "38f0e12633ff4a0a0e057dcc664aba369c58ad7b830e809309a3a8114bcdc27b",
+      "n_inputs": 117,
+      "n_outputs": 50,
+      "fib_N": 100000,
+      "fib_width": 50,
+      "invert_output": false,
+      "contracted_lut6": 10642,
+      "ref_lut6": 3282958,
+      "lut6_contraction_ratio": 308.4906972373614,
+      "ref_aig_and_gates": 16216836,
+      "ref_aig_pos_used_and": 12127816,
+      "ref_aig_neg_only_and": 4089020,
+      "ref_aig_pi_inverters": 117,
+      "ref_aig_unused_and": 0,
+      "ref_a10_nand_junctions": 28344769,
+      "ref_a10_nand_naive_2x": 32433789,
+      "lop3_ops_per_32lanes": 50361,
+      "avg_lop3_per_lut6": 4.7323,
+      "per_lut6_exhaustive_proof": {
+        "total_luts": 10642,
+        "verified": 10642,
+        "mismatches": 0
+      },
+      "blif_vs_fib_oracle_check": {
+        "vectors": 512,
+        "mismatches": 0
+      },
+      "verify_pack_file": "epfl_sixteen_verify_vectors.bin",
+      "verify_pack_sha256": "12ea10820fe6ca64bc3f96d8323cb0fa99cc4dc2a7386c9d8b8b0af20f11d132",
+      "verify_pack_vectors": 4096,
+      "a0_curved": {
+        "tables_file": "epfl_sixteen_a0_tables.bin",
+        "tables_sha256": "23be8cb290a34fcff856173d3b4bf9b4e4ba186d31e268ac1fc880123c9e45df",
+        "fl_entries": 1537,
+        "h_entries": 68,
+        "cuckoo_buckets": 16384,
+        "smem_bytes": 25680,
+        "cuckoo_bytes": 262144,
+        "nz_y_keys": 37333,
+        "y00_hex": "0x3ffffffffffff",
+        "max_kicks": 7,
+        "lop3_ops_per_eval": 2,
+        "fib_reset": 99990
+      }
+    }
+  },
+  "winners": {
+    "tier1_blif_lop3": {
+      "twenty": {
+        "config": "b64_r156_s256_w256",
+        "n_blocks_per_gpu": 40
+      },
+      "sixteen": {
+        "config": "b32_r156_s512",
+        "n_blocks_per_gpu": 40
+      }
+    },
+    "tier2_a0_curved": {
+      "twenty": {
+        "block_size": 256,
+        "n_blocks_per_gpu": 80
+      },
+      "sixteen": {
+        "block_size": 512,
+        "n_blocks_per_gpu": 160
+      }
+    }
+  },
+  "compile_times_s": {
+    "tier2_a0_curved": 4.46,
+    "twenty_b32_r156_s512": 101.59,
+    "twenty_b64_r156_s256_w256": 129.75,
+    "sixteen_b32_r156_s512": 92.51
+  },
+  "ptxas": {
+    "tier2_a0_curved": {
+      "_Z22a0_curved_bench_kernelILj99998ELj99990ELm1125899906842623ELi0ELm1125899906842623ELi512EEvPK10ulonglong2S2_PK5uint2S5_Pmiii": {
+        "registers": 60,
+        "stack_frame_B": 0,
+        "spill_stores_B": 0,
+        "spill_loads_B": 0,
+        "smem_static_B": 25680
+      },
+      "_Z22a0_curved_bench_kernelILj99998ELj99990ELm1125899906842623ELi0ELm1125899906842623ELi256EEvPK10ulonglong2S2_PK5uint2S5_Pmiii": {
+        "registers": 72,
+        "stack_frame_B": 0,
+        "spill_stores_B": 0,
+        "spill_loads_B": 0,
+        "smem_static_B": 25680
+      },
+      "_Z22a0_curved_bench_kernelILj89998ELj89990ELm1152921504606846975ELi1ELm1152921504606846975ELi512EEvPK10ulonglong2S2_PK5uint2S5_Pmiii": {
+        "registers": 60,
+        "stack_frame_B": 0,
+        "spill_stores_B": 0,
+        "spill_loads_B": 0,
+        "smem_static_B": 25680
+      },
+      "_Z22a0_curved_bench_kernelILj89998ELj89990ELm1152921504606846975ELi1ELm1152921504606846975ELi256EEvPK10ulonglong2S2_PK5uint2S5_Pmiii": {
+        "registers": 72,
+        "stack_frame_B": 0,
+        "spill_stores_B": 0,
+        "spill_loads_B": 0,
+        "smem_static_B": 25680
+      },
+      "_Z23a0_curved_verify_kernelILj99998ELm1125899906842623ELi0ELm1125899906842623EEvPK10ulonglong2S2_PK5uint2S5_PKjPKmS9_Pmi": {
+        "registers": 40,
+        "stack_frame_B": 0,
+        "spill_stores_B": 0,
+        "spill_loads_B": 0,
+        "smem_static_B": 25680
+      },
+      "_Z23a0_curved_verify_kernelILj89998ELm1152921504606846975ELi1ELm1152921504606846975EEvPK10ulonglong2S2_PK5uint2S5_PKjPKmS9_Pmi": {
+        "registers": 40,
+        "stack_frame_B": 0,
+        "spill_stores_B": 0,
+        "spill_loads_B": 0,
+        "smem_static_B": 25680
+      }
+    },
+    "twenty_b32_r156_s512": {
+      "_Z27twenty_b32_r156_s512_kernelPjS_S_iiii": {
+        "registers": 255,
+        "stack_frame_B": 0,
+        "spill_stores_B": 28,
+        "spill_loads_B": 28,
+        "smem_static_B": 0
+      }
+    },
+    "twenty_b64_r156_s256_w256": {
+      "_Z32twenty_b64_r156_s256_w256_kernelPjS_S_iiii": {
+        "registers": 255,
+        "stack_frame_B": 0,
+        "spill_stores_B": 832,
+        "spill_loads_B": 928,
+        "smem_static_B": 0
+      }
+    },
+    "sixteen_b32_r156_s512": {
+      "_Z28sixteen_b32_r156_s512_kernelPjS_S_iiii": {
+        "registers": 255,
+        "stack_frame_B": 0,
+        "spill_stores_B": 412,
+        "spill_loads_B": 416,
+        "smem_static_B": 0
+      }
+    }
+  },
+  "sass": {
+    "tier2_a0_curved": {
+      "_Z22a0_curved_bench_kernelILj99998ELj99990ELm1125899906842623ELi0ELm1125899906842623ELi512EEvPK10ulonglong2S2_PK5uint2S5_Pmiii": {
+        "LOP3": 50,
+        "LDS": 17,
+        "STS": 58,
+        "LDG": 67,
+        "STG": 7,
+        "STL": 0,
+        "LDL": 0,
+        "IMAD": 156,
+        "LEA": 49,
+        "total_insns": 696
+      },
+      "_Z22a0_curved_bench_kernelILj99998ELj99990ELm1125899906842623ELi0ELm1125899906842623ELi256EEvPK10ulonglong2S2_PK5uint2S5_Pmiii": {
+        "LOP3": 50,
+        "LDS": 17,
+        "STS": 58,
+        "LDG": 67,
+        "STG": 7,
+        "STL": 0,
+        "LDL": 0,
+        "IMAD": 159,
+        "LEA": 49,
+        "total_insns": 696
+      },
+      "_Z22a0_curved_bench_kernelILj89998ELj89990ELm1152921504606846975ELi1ELm1152921504606846975ELi512EEvPK10ulonglong2S2_PK5uint2S5_Pmiii": {
+        "LOP3": 49,
+        "LDS": 17,
+        "STS": 58,
+        "LDG": 67,
+        "STG": 7,
+        "STL": 0,
+        "LDL": 0,
+        "IMAD": 156,
+        "LEA": 49,
+        "total_insns": 696
+      },
+      "_Z22a0_curved_bench_kernelILj89998ELj89990ELm1152921504606846975ELi1ELm1152921504606846975ELi256EEvPK10ulonglong2S2_PK5uint2S5_Pmiii": {
+        "LOP3": 49,
+        "LDS": 17,
+        "STS": 58,
+        "LDG": 67,
+        "STG": 7,
+        "STL": 0,
+        "LDL": 0,
+        "IMAD": 159,
+        "LEA": 49,
+        "total_insns": 696
+      },
+      "_Z23a0_curved_verify_kernelILj99998ELm1125899906842623ELi0ELm1125899906842623EEvPK10ulonglong2S2_PK5uint2S5_PKjPKmS9_Pmi": {
+        "LOP3": 34,
+        "LDS": 17,
+        "STS": 2,
+        "LDG": 7,
+        "STG": 1,
+        "STL": 0,
+        "LDL": 0,
+        "IMAD": 133,
+        "LEA": 46,
+        "total_insns": 416
+      },
+      "_Z23a0_curved_verify_kernelILj89998ELm1152921504606846975ELi1ELm1152921504606846975EEvPK10ulonglong2S2_PK5uint2S5_PKjPKmS9_Pmi": {
+        "LOP3": 34,
+        "LDS": 17,
+        "STS": 2,
+        "LDG": 7,
+        "STG": 1,
+        "STL": 0,
+        "LDL": 0,
+        "IMAD": 133,
+        "LEA": 46,
+        "total_insns": 416
+      }
+    },
+    "twenty_b32_r156_s512": {
+      "_Z27twenty_b32_r156_s512_kernelPjS_S_iiii": {
+        "LOP3": 47542,
+        "LDS": 12200,
+        "STS": 6965,
+        "LDG": 1433,
+        "STG": 1244,
+        "STL": 218,
+        "LDL": 224,
+        "IMAD": 79,
+        "LEA": 8,
+        "total_insns": 70080
+      }
+    },
+    "twenty_b64_r156_s256_w256": {
+      "_Z32twenty_b64_r156_s256_w256_kernelPjS_S_iiii": {
+        "LOP3": 49147,
+        "LDS": 9377,
+        "STS": 5078,
+        "LDG": 1780,
+        "STG": 2043,
+        "STL": 816,
+        "LDL": 856,
+        "IMAD": 85,
+        "LEA": 8,
+        "total_insns": 69360
+      }
+    },
+    "sixteen_b32_r156_s512": {
+      "_Z28sixteen_b32_r156_s512_kernelPjS_S_iiii": {
+        "LOP3": 48882,
+        "LDS": 9719,
+        "STS": 6143,
+        "LDG": 1437,
+        "STG": 1523,
+        "STL": 194,
+        "LDL": 208,
+        "IMAD": 90,
+        "LEA": 8,
+        "total_insns": 68376
+      }
+    }
+  },
+  "verify_gates": {
+    "twenty_a0_curved": {
+      "tier": "tier2_a0_curved",
+      "exhaustive_x_inputs": 131072,
+      "exhaustive_ytab_keys": 67429,
+      "near_miss_1bit_vectors": 65536,
+      "random_xy_overlap_vectors": 65536,
+      "blif_pack_vectors": 4096,
+      "vectors_verified_per_gpu": 333669,
+      "gpus_verified": [
+        0,
+        1
+      ],
+      "chain_iters_verified": 1000,
+      "mismatches": 0
+    },
+    "sixteen_a0_curved": {
+      "tier": "tier2_a0_curved",
+      "exhaustive_x_inputs": 131072,
+      "exhaustive_ytab_keys": 74827,
+      "near_miss_1bit_vectors": 65536,
+      "random_xy_overlap_vectors": 65536,
+      "blif_pack_vectors": 4096,
+      "vectors_verified_per_gpu": 341067,
+      "gpus_verified": [
+        0,
+        1
+      ],
+      "chain_iters_verified": 1000,
+      "mismatches": 0
+    },
+    "twenty_b32_r156_s512": {
+      "tier": "tier1_blif_lop3",
+      "vectors_verified_per_gpu": 4096,
+      "gpus_verified": [
+        0,
+        1
+      ],
+      "chain_iters_verified": 64,
+      "mismatches": 0
+    },
+    "twenty_b64_r156_s256_w256": {
+      "tier": "tier1_blif_lop3",
+      "vectors_verified_per_gpu": 4096,
+      "gpus_verified": [
+        0,
+        1
+      ],
+      "chain_iters_verified": 64,
+      "mismatches": 0
+    },
+    "sixteen_b32_r156_s512": {
+      "tier": "tier1_blif_lop3",
+      "vectors_verified_per_gpu": 4096,
+      "gpus_verified": [
+        0,
+        1
+      ],
+      "chain_iters_verified": 64,
+      "mismatches": 0
+    }
+  },
+  "probes": {
+    "twenty_a0_b256_g80": {
+      "tier": "tier2_a0_curved",
+      "circuit": "twenty",
+      "config": "a0_b256",
+      "n_blocks_per_gpu": 80,
+      "block_size": 256,
+      "M_total": 20480,
+      "iters_per_machine": 4471292,
+      "checkpoints": 2,
+      "mismatches": 0,
+      "dt_s": 8.167578660999993,
+      "gross_dE_J": 557.393,
+      "gross_power_W": 68.24458301963338,
+      "total_circuit_evals": 91572060160,
+      "total_lop3_inst": 183144120320,
+      "total_lop3_lane_ops": 183144120320,
+      "circuit_evals_per_s": 11211653289.273424,
+      "lop3_inst_per_s": 22423306578.54685,
+      "lop3_lane_ops_per_s": 22423306578.54685,
+      "contracted_lut6_per_s": 4.6712983445199176e+16,
+      "contracted_aig_and_per_s": 2.3245000799960394e+17,
+      "contracted_a10_junctions_per_s": 4.150822230435701e+17,
+      "gross_circuit_evals_per_J": 164286347.6218754,
+      "gross_lop3_inst_per_J": 328572695.2437508,
+      "gross_lop3_lane_ops_per_J": 328572695.2437508,
+      "gross_contracted_lut6_per_J": 684493645917072.4,
+      "gross_contracted_aig_and_per_J": 3406131266605147.0,
+      "gross_contracted_a10_junctions_per_J": 6082273561905339.0,
+      "sm_clocks_MHz": [
+        1575
+      ],
+      "temps_C": [
+        68
+      ]
+    },
+    "twenty_a0_b256_g160": {
+      "tier": "tier2_a0_curved",
+      "circuit": "twenty",
+      "config": "a0_b256",
+      "n_blocks_per_gpu": 160,
+      "block_size": 256,
+      "M_total": 40960,
+      "iters_per_machine": 3139560,
+      "checkpoints": 2,
+      "mismatches": 0,
+      "dt_s": 11.721880440999996,
+      "gross_dE_J": 792.347,
+      "gross_power_W": 67.59555380112755,
+      "total_circuit_evals": 128596377600,
+      "total_lop3_inst": 257192755200,
+      "total_lop3_lane_ops": 257192755200,
+      "circuit_evals_per_s": 10970626961.029593,
+      "lop3_inst_per_s": 21941253922.059185,
+      "lop3_lane_ops_per_s": 21941253922.059185,
+      "contracted_lut6_per_s": 4.570875520244008e+16,
+      "contracted_aig_and_per_s": 2.274528349259417e+17,
+      "contracted_a10_junctions_per_s": 4.061588518370063e+17,
+      "gross_circuit_evals_per_J": 162298055.77606782,
+      "gross_lop3_inst_per_J": 324596111.55213565,
+      "gross_lop3_lane_ops_per_J": 324596111.55213565,
+      "gross_contracted_lut6_per_J": 676209493555145.9,
+      "gross_contracted_aig_and_per_J": 3364908224513246.0,
+      "gross_contracted_a10_junctions_per_J": 6008662241779447.0,
+      "sm_clocks_MHz": [
+        1320
+      ],
+      "temps_C": [
+        72
+      ]
+    },
+    "twenty_a0_b512_g80": {
+      "tier": "tier2_a0_curved",
+      "circuit": "twenty",
+      "config": "a0_b512",
+      "n_blocks_per_gpu": 80,
+      "block_size": 512,
+      "M_total": 40960,
+      "iters_per_machine": 3063886,
+      "checkpoints": 2,
+      "mismatches": 0,
+      "dt_s": 11.759292941000012,
+      "gross_dE_J": 787.644,
+      "gross_power_W": 66.980557755628,
+      "total_circuit_evals": 125496770560,
+      "total_lop3_inst": 250993541120,
+      "total_lop3_lane_ops": 250993541120,
+      "circuit_evals_per_s": 10672135747.417458,
+      "lop3_inst_per_s": 21344271494.834915,
+      "lop3_lane_ops_per_s": 21344271494.834915,
+      "contracted_lut6_per_s": 4.4465101411135176e+16,
+      "contracted_aig_and_per_s": 2.2126424853268118e+17,
+      "contracted_a10_junctions_per_s": 3.951079931181021e+17,
+      "gross_circuit_evals_per_J": 159331843.52321607,
+      "gross_lop3_inst_per_J": 318663687.04643214,
+      "gross_lop3_lane_ops_per_J": 318663687.04643214,
+      "gross_contracted_lut6_per_J": 663850868088643.5,
+      "gross_contracted_aig_and_per_J": 3303410063259582.0,
+      "gross_contracted_a10_junctions_per_J": 5898845968999166.0,
+      "sm_clocks_MHz": [
+        1395
+      ],
+      "temps_C": [
+        75
+      ]
+    },
+    "twenty_a0_b512_g160": {
+      "tier": "tier2_a0_curved",
+      "circuit": "twenty",
+      "config": "a0_b512",
+      "n_blocks_per_gpu": 160,
+      "block_size": 512,
+      "M_total": 81920,
+      "iters_per_machine": 1468772,
+      "checkpoints": 2,
+      "mismatches": 0,
+      "dt_s": 11.578343974999996,
+      "gross_dE_J": 771.931,
+      "gross_power_W": 66.67024245149015,
+      "total_circuit_evals": 120321802240,
+      "total_lop3_inst": 240643604480,
+      "total_lop3_lane_ops": 240643604480,
+      "circuit_evals_per_s": 10391969913.814903,
+      "lop3_inst_per_s": 20783939827.629807,
+      "lop3_lane_ops_per_s": 20783939827.629807,
+      "contracted_lut6_per_s": 4.329779971090263e+16,
+      "contracted_aig_and_per_s": 2.1545560028234358e+17,
+      "contracted_a10_junctions_per_s": 3.847355838014615e+17,
+      "gross_circuit_evals_per_J": 155871188.27978146,
+      "gross_lop3_inst_per_J": 311742376.5595629,
+      "gross_lop3_lane_ops_per_J": 311742376.5595629,
+      "gross_contracted_lut6_per_J": 649432162218496.2,
+      "gross_contracted_aig_and_per_J": 3231660668387563.5,
+      "gross_contracted_a10_junctions_per_J": 5770724233999875.0,
+      "sm_clocks_MHz": [
+        1410
+      ],
+      "temps_C": [
+        79
+      ]
+    },
+    "twenty_b32_r156_s512_g40": {
+      "tier": "tier1_blif_lop3",
+      "circuit": "twenty",
+      "config": "b32_r156_s512",
+      "n_blocks_per_gpu": 40,
+      "block_size": 32,
+      "M_total": 40960,
+      "iters_per_machine": 13643,
+      "checkpoints": 1,
+      "mismatches": 0,
+      "dt_s": 6.0897260300000084,
+      "gross_dE_J": 384.405,
+      "gross_power_W": 63.12352938478571,
+      "total_circuit_evals": 558817280,
+      "total_lop3_inst": 861032650240,
+      "total_lop3_lane_ops": 27553044807680,
+      "circuit_evals_per_s": 91763944.26400809,
+      "lop3_inst_per_s": 141391032371.28696,
+      "lop3_lane_ops_per_s": 4524513035881.183,
+      "contracted_lut6_per_s": 382331445565829.0,
+      "contracted_aig_and_per_s": 1902532037683643.2,
+      "contracted_a10_junctions_per_s": 3397320716008259.0,
+      "gross_circuit_evals_per_J": 1453720.1129017575,
+      "gross_lop3_inst_per_J": 2239910121.460439,
+      "gross_lop3_lane_ops_per_J": 71677123886.73405,
+      "gross_contracted_lut6_per_J": 6056876877641.446,
+      "gross_contracted_aig_and_per_J": 30139823552740.055,
+      "gross_contracted_a10_junctions_per_J": 53820195878133.12,
+      "sm_clocks_MHz": [
+        1590
+      ],
+      "temps_C": [
+        80
+      ]
+    },
+    "twenty_b64_r156_s256_w256_g40": {
+      "tier": "tier1_blif_lop3",
+      "circuit": "twenty",
+      "config": "b64_r156_s256_w256",
+      "n_blocks_per_gpu": 40,
+      "block_size": 64,
+      "M_total": 81920,
+      "iters_per_machine": 10440,
+      "checkpoints": 1,
+      "mismatches": 0,
+      "dt_s": 6.0048810879999905,
+      "gross_dE_J": 413.172,
+      "gross_power_W": 68.80602528927226,
+      "total_circuit_evals": 855244800,
+      "total_lop3_inst": 1495261900800,
+      "total_lop3_lane_ops": 47848380825600,
+      "circuit_evals_per_s": 142424935.22629458,
+      "lop3_inst_per_s": 249007745347.04697,
+      "lop3_lane_ops_per_s": 7968247851105.503,
+      "contracted_lut6_per_s": 593408792597493.9,
+      "contracted_aig_and_per_s": 2952880942578696.5,
+      "contracted_a10_junctions_per_s": 5272911782522487.0,
+      "gross_circuit_evals_per_J": 2069948.5928378494,
+      "gross_lop3_inst_per_J": 3618981685.109349,
+      "gross_lop3_lane_ops_per_J": 115807413923.49916,
+      "gross_contracted_lut6_per_J": 8624372503755.336,
+      "gross_contracted_aig_and_per_J": 42916022690807.7,
+      "gross_contracted_a10_junctions_per_J": 76634448223891.25,
+      "sm_clocks_MHz": [
+        1500
+      ],
+      "temps_C": [
+        82
+      ]
+    },
+    "sixteen_a0_b256_g80": {
+      "tier": "tier2_a0_curved",
+      "circuit": "sixteen",
+      "config": "a0_b256",
+      "n_blocks_per_gpu": 80,
+      "block_size": 256,
+      "M_total": 20480,
+      "iters_per_machine": 5576210,
+      "checkpoints": 2,
+      "mismatches": 0,
+      "dt_s": 11.173552089999987,
+      "gross_dE_J": 744.599,
+      "gross_power_W": 66.63941725983406,
+      "total_circuit_evals": 114200780800,
+      "total_lop3_inst": 228401561600,
+      "total_lop3_lane_ops": 228401561600,
+      "circuit_evals_per_s": 10220633499.54814,
+      "lop3_inst_per_s": 20441266999.09628,
+      "lop3_lane_ops_per_s": 20441266999.09628,
+      "contracted_lut6_per_s": 3.3553910512409564e+16,
+      "contracted_aig_and_per_s": 1.6574633727827827e+17,
+      "contracted_a10_junctions_per_s": 2.897014955783536e+17,
+      "gross_circuit_evals_per_J": 153372192.0120763,
+      "gross_lop3_inst_per_J": 306744384.0241526,
+      "gross_lop3_lane_ops_per_J": 306744384.0241526,
+      "gross_contracted_lut6_per_J": 503514464743581.94,
+      "gross_contracted_aig_and_per_J": 2487211684820351.0,
+      "gross_contracted_a10_junctions_per_J": 4347299353605947.5,
+      "sm_clocks_MHz": [
+        975
+      ],
+      "temps_C": [
+        80
+      ]
+    },
+    "sixteen_a0_b256_g160": {
+      "tier": "tier2_a0_curved",
+      "circuit": "sixteen",
+      "config": "a0_b256",
+      "n_blocks_per_gpu": 160,
+      "block_size": 256,
+      "M_total": 40960,
+      "iters_per_machine": 2896570,
+      "checkpoints": 2,
+      "mismatches": 0,
+      "dt_s": 11.522623582999984,
+      "gross_dE_J": 765.688,
+      "gross_power_W": 66.45083860325572,
+      "total_circuit_evals": 118643507200,
+      "total_lop3_inst": 237287014400,
+      "total_lop3_lane_ops": 237287014400,
+      "circuit_evals_per_s": 10296570598.300362,
+      "lop3_inst_per_s": 20593141196.600723,
+      "lop3_lane_ops_per_s": 20593141196.600723,
+      "contracted_lut6_per_s": 3.380320881825496e+16,
+      "contracted_aig_and_per_s": 1.6697779675505885e+17,
+      "contracted_a10_junctions_per_s": 2.9185391510101555e+17,
+      "gross_circuit_evals_per_J": 154950197.99187136,
+      "gross_lop3_inst_per_J": 309900395.9837427,
+      "gross_lop3_lane_ops_per_J": 309900395.9837427,
+      "gross_contracted_lut6_per_J": 508694992098998.06,
+      "gross_contracted_aig_and_per_J": 2512801949001707.5,
+      "gross_contracted_a10_junctions_per_J": 4392027568583857.5,
+      "sm_clocks_MHz": [
+        1425
+      ],
+      "temps_C": [
+        76
+      ]
+    },
+    "sixteen_a0_b512_g80": {
+      "tier": "tier2_a0_curved",
+      "circuit": "sixteen",
+      "config": "a0_b512",
+      "n_blocks_per_gpu": 80,
+      "block_size": 512,
+      "M_total": 40960,
+      "iters_per_machine": 2925632,
+      "checkpoints": 2,
+      "mismatches": 0,
+      "dt_s": 11.43546960599997,
+      "gross_dE_J": 767.044,
+      "gross_power_W": 67.07586364424832,
+      "total_circuit_evals": 119833886720,
+      "total_lop3_inst": 239667773440,
+      "total_lop3_lane_ops": 239667773440,
+      "circuit_evals_per_s": 10479139978.398918,
+      "lop3_inst_per_s": 20958279956.797836,
+      "lop3_lane_ops_per_s": 20958279956.797836,
+      "contracted_lut6_per_s": 3.440257642520455e+16,
+      "contracted_aig_and_per_s": 1.6993849445073878e+17,
+      "contracted_a10_junctions_per_s": 2.9702880200638234e+17,
+      "gross_circuit_evals_per_J": 156228178.20098978,
+      "gross_lop3_inst_per_J": 312456356.40197957,
+      "gross_lop3_lane_ops_per_J": 312456356.40197957,
+      "gross_contracted_lut6_per_J": 512890547450365.0,
+      "gross_contracted_aig_and_per_J": 2533526744464226.5,
+      "gross_contracted_a10_junctions_per_J": 4428251622397891.0,
+      "sm_clocks_MHz": [
+        1275
+      ],
+      "temps_C": [
+        74
+      ]
+    },
+    "sixteen_a0_b512_g160": {
+      "tier": "tier2_a0_curved",
+      "circuit": "sixteen",
+      "config": "a0_b512",
+      "n_blocks_per_gpu": 160,
+      "block_size": 512,
+      "M_total": 81920,
+      "iters_per_machine": 793705,
+      "checkpoints": 1,
+      "mismatches": 0,
+      "dt_s": 6.087867512999992,
+      "gross_dE_J": 416.119,
+      "gross_power_W": 68.35217736118966,
+      "total_circuit_evals": 65020313600,
+      "total_lop3_inst": 130040627200,
+      "total_lop3_lane_ops": 130040627200,
+      "circuit_evals_per_s": 10680310217.191168,
+      "lop3_inst_per_s": 21360620434.382336,
+      "lop3_lane_ops_per_s": 21360620434.382336,
+      "contracted_lut6_per_s": 3.5063009870009484e+16,
+      "contracted_aig_and_per_s": 1.7320083922131357e+17,
+      "contracted_a10_junctions_per_s": 3.027309259546235e+17,
+      "gross_circuit_evals_per_J": 156254133.0725105,
+      "gross_lop3_inst_per_J": 312508266.145021,
+      "gross_lop3_lane_ops_per_J": 312508266.145021,
+      "gross_contracted_lut6_per_J": 512975756203462.94,
+      "gross_contracted_aig_and_per_J": 2533947650359079.0,
+      "gross_contracted_a10_junctions_per_J": 4428987307235570.5,
+      "sm_clocks_MHz": [
+        1095
+      ],
+      "temps_C": [
+        74
+      ]
+    },
+    "sixteen_b32_r156_s512_g40": {
+      "tier": "tier1_blif_lop3",
+      "circuit": "sixteen",
+      "config": "b32_r156_s512",
+      "n_blocks_per_gpu": 40,
+      "block_size": 32,
+      "M_total": 40960,
+      "iters_per_machine": 14655,
+      "checkpoints": 1,
+      "mismatches": 0,
+      "dt_s": 6.186954475999983,
+      "gross_dE_J": 371.69,
+      "gross_power_W": 60.07640777733776,
+      "total_circuit_evals": 600268800,
+      "total_lop3_inst": 944691782400,
+      "total_lop3_lane_ops": 30230137036800,
+      "circuit_evals_per_s": 97021693.35955556,
+      "lop3_inst_per_s": 152690921852.51804,
+      "lop3_lane_ops_per_s": 4886109499280.577,
+      "contracted_lut6_per_s": 318518144388299.75,
+      "contracted_aig_and_per_s": 1573384889654201.5,
+      "contracted_a10_junctions_per_s": 2750057486265436.0,
+      "gross_circuit_evals_per_J": 1614971.6161317227,
+      "gross_lop3_inst_per_J": 2541612048.750303,
+      "gross_lop3_lane_ops_per_J": 81331585560.00969,
+      "gross_contracted_lut6_per_J": 5301883986952.568,
+      "gross_contracted_aig_and_per_J": 26189729843463.1,
+      "gross_contracted_a10_junctions_per_J": 45775997400810.35,
+      "sm_clocks_MHz": [
+        1590
+      ],
+      "temps_C": [
+        74
+      ]
+    }
+  },
+  "idles": [
+    [
+      {
+        "gpu": 0,
+        "dt_s": 65.000132613,
+        "dE_J": 2111.192,
+        "power_W": 32.47981065776722,
+        "temp_start_C": 70,
+        "temp_end_C": 67
+      },
+      {
+        "gpu": 1,
+        "dt_s": 65.000132613,
+        "dE_J": 1916.81,
+        "power_W": 29.489324451264867,
+        "temp_start_C": 53,
+        "temp_end_C": 57
+      }
+    ],
+    [
+      {
+        "gpu": 0,
+        "dt_s": 65.00014019000014,
+        "dE_J": 2129.588,
+        "power_W": 32.7628216458466,
+        "temp_start_C": 72,
+        "temp_end_C": 70
+      },
+      {
+        "gpu": 1,
+        "dt_s": 65.00014019000014,
+        "dE_J": 2000.518,
+        "power_W": 30.77713362082513,
+        "temp_start_C": 66,
+        "temp_end_C": 64
+      }
+    ],
+    [
+      {
+        "gpu": 0,
+        "dt_s": 65.00017980300004,
+        "dE_J": 2131.676,
+        "power_W": 32.79492466729475,
+        "temp_start_C": 73,
+        "temp_end_C": 70
+      },
+      {
+        "gpu": 1,
+        "dt_s": 65.00017980300004,
+        "dE_J": 2009.645,
+        "power_W": 30.917529860544267,
+        "temp_start_C": 67,
+        "temp_end_C": 65
+      }
+    ]
+  ],
+  "results": {
+    "twenty_a0_curved_1gpu": [
+      {
+        "tier": "tier2_a0_curved",
+        "circuit": "twenty",
+        "config": "a0_b256",
+        "n_blocks_per_gpu": 80,
+        "block_size": 256,
+        "M_total": 20480,
+        "iters_per_machine": 35132904,
+        "checkpoints": 9,
+        "mismatches": 0,
+        "dt_s": 68.930365177,
+        "gross_dE_J": 4597.647,
+        "gross_power_W": 66.69987875726643,
+        "total_circuit_evals": 719521873920,
+        "total_lop3_inst": 1439043747840,
+        "total_lop3_lane_ops": 1439043747840,
+        "circuit_evals_per_s": 10438387669.532948,
+        "lop3_inst_per_s": 20876775339.065895,
+        "lop3_lane_ops_per_s": 20876775339.065895,
+        "contracted_lut6_per_s": 4.349119775831593e+16,
+        "contracted_aig_and_per_s": 2.1641797464494595e+17,
+        "contracted_a10_junctions_per_s": 3.8645408014941523e+17,
+        "gross_circuit_evals_per_J": 156497850.731037,
+        "gross_lop3_inst_per_J": 312995701.462074,
+        "gross_lop3_lane_ops_per_J": 312995701.462074,
+        "gross_contracted_lut6_per_J": 652043130641791.5,
+        "gross_contracted_aig_and_per_J": 3244653193936561.5,
+        "gross_contracted_a10_junctions_per_J": 5793924776921938.0,
+        "sm_clocks_MHz": [
+          1455
+        ],
+        "temps_C": [
+          75
+        ],
+        "idle_power_W": 32.47981065776722,
+        "net_dE_J": 2358.801790480289,
+        "net_power_W": 34.220068099499215,
+        "net_circuit_evals_per_J": 305037022.1117621,
+        "net_lop3_inst_per_J": 610074044.2235242,
+        "net_lop3_lane_ops_per_J": 610074044.2235242,
+        "net_contracted_lut6_per_J": 1270926686406927.0,
+        "net_contracted_aig_and_per_J": 6324299940481798.0,
+        "net_contracted_a10_junctions_per_J": 1.1293200207134324e+16
+      },
+      {
+        "tier": "tier2_a0_curved",
+        "circuit": "twenty",
+        "config": "a0_b256",
+        "n_blocks_per_gpu": 80,
+        "block_size": 256,
+        "M_total": 20480,
+        "iters_per_machine": 32321672,
+        "checkpoints": 8,
+        "mismatches": 0,
+        "dt_s": 63.6948711670002,
+        "gross_dE_J": 4239.407,
+        "gross_power_W": 66.55805910784859,
+        "total_circuit_evals": 661947842560,
+        "total_lop3_inst": 1323895685120,
+        "total_lop3_lane_ops": 1323895685120,
+        "circuit_evals_per_s": 10392482635.288692,
+        "lop3_inst_per_s": 20784965270.577385,
+        "lop3_lane_ops_per_s": 20784965270.577385,
+        "contracted_lut6_per_s": 4.329993594800338e+16,
+        "contracted_aig_and_per_s": 2.154662304817985e+17,
+        "contracted_a10_junctions_per_s": 3.84754565976851e+17,
+        "gross_circuit_evals_per_J": 156141611.91883674,
+        "gross_lop3_inst_per_J": 312283223.8376735,
+        "gross_lop3_lane_ops_per_J": 312283223.8376735,
+        "gross_contracted_lut6_per_J": 650558873386640.0,
+        "gross_contracted_aig_and_per_J": 3237267332760767.0,
+        "gross_contracted_a10_junctions_per_J": 5780735963971047.0,
+        "sm_clocks_MHz": [
+          1080
+        ],
+        "temps_C": [
+          74
+        ],
+        "idle_power_W": 32.7628216458466,
+        "net_dE_J": 2152.5832962003956,
+        "net_power_W": 33.79523746200199,
+        "net_circuit_evals_per_J": 307513230.1400037,
+        "net_lop3_inst_per_J": 615026460.2800074,
+        "net_lop3_lane_ops_per_J": 615026460.2800074,
+        "net_contracted_lut6_per_J": 1281243725441730.8,
+        "net_contracted_aig_and_per_J": 6375638896577072.0,
+        "net_contracted_a10_junctions_per_J": 1.1384875351429432e+16
+      },
+      {
+        "tier": "tier2_a0_curved",
+        "circuit": "twenty",
+        "config": "a0_b256",
+        "n_blocks_per_gpu": 80,
+        "block_size": 256,
+        "M_total": 20480,
+        "iters_per_machine": 31584033,
+        "checkpoints": 9,
+        "mismatches": 0,
+        "dt_s": 62.25500851299989,
+        "gross_dE_J": 4144.762,
+        "gross_power_W": 66.57716542010436,
+        "total_circuit_evals": 646840995840,
+        "total_lop3_inst": 1293681991680,
+        "total_lop3_lane_ops": 1293681991680,
+        "circuit_evals_per_s": 10390184039.649256,
+        "lop3_inst_per_s": 20780368079.29851,
+        "lop3_lane_ops_per_s": 20780368079.29851,
+        "contracted_lut6_per_s": 4.329035892512531e+16,
+        "contracted_aig_and_per_s": 2.1541857394435578e+17,
+        "contracted_a10_junctions_per_s": 3.846694664680383e+17,
+        "gross_circuit_evals_per_J": 156062277.11989254,
+        "gross_lop3_inst_per_J": 312124554.2397851,
+        "gross_lop3_lane_ops_per_J": 312124554.2397851,
+        "gross_contracted_lut6_per_J": 650228327564887.2,
+        "gross_contracted_aig_and_per_J": 3235622492863080.0,
+        "gross_contracted_a10_junctions_per_J": 5777798799945293.0,
+        "sm_clocks_MHz": [
+          1110
+        ],
+        "temps_C": [
+          74
+        ],
+        "idle_power_W": 32.79492466729475,
+        "net_dE_J": 2103.113685654375,
+        "net_power_W": 33.78224075280962,
+        "net_circuit_evals_per_J": 307563495.1416039,
+        "net_lop3_inst_per_J": 615126990.2832078,
+        "net_lop3_lane_ops_per_J": 615126990.2832078,
+        "net_contracted_lut6_per_J": 1281453152912153.0,
+        "net_contracted_aig_and_per_J": 6376681035476894.0,
+        "net_contracted_a10_junctions_per_J": 1.1386736282022556e+16
+      }
+    ],
+    "twenty_a0_curved_2gpu": [
+      {
+        "tier": "tier2_a0_curved",
+        "circuit": "twenty",
+        "config": "a0_b256",
+        "n_blocks_per_gpu": 80,
+        "block_size": 256,
+        "M_total": 40960,
+        "iters_per_machine": 37095835,
+        "checkpoints": 7,
+        "mismatches": 0,
+        "dt_s": 71.90323599299995,
+        "gross_dE_J": 9556.548999999999,
+        "gross_power_W": 132.90846883345228,
+        "total_circuit_evals": 1519445401600,
+        "total_lop3_inst": 3038890803200,
+        "total_lop3_lane_ops": 3038890803200,
+        "circuit_evals_per_s": 21131808334.021626,
+        "lop3_inst_per_s": 42263616668.04325,
+        "lop3_lane_ops_per_s": 42263616668.04325,
+        "contracted_lut6_per_s": 8.804498207402608e+16,
+        "contracted_aig_and_per_s": 4.3812352108577856e+17,
+        "contracted_a10_junctions_per_s": 7.823500918110156e+17,
+        "gross_circuit_evals_per_J": 158995198.12015826,
+        "gross_lop3_inst_per_J": 317990396.2403165,
+        "gross_lop3_lane_ops_per_J": 317990396.2403165,
+        "gross_contracted_lut6_per_J": 662448246126101.4,
+        "gross_contracted_aig_and_per_J": 3296430430139042.0,
+        "gross_contracted_a10_junctions_per_J": 5886382550922162.0,
+        "sm_clocks_MHz": [
+          1485,
+          1590
+        ],
+        "temps_C": [
+          78,
+          68
+        ],
+        "idle_power_W": 61.96913510903208,
+        "net_dE_J": 5100.7676539731665,
+        "net_power_W": 70.93933372442021,
+        "net_circuit_evals_per_J": 297885633.04122484,
+        "net_lop3_inst_per_J": 595771266.0824497,
+        "net_lop3_lane_ops_per_J": 595771266.0824497,
+        "net_contracted_lut6_per_J": 1241130659840373.0,
+        "net_contracted_aig_and_per_J": 6176030956080979.0,
+        "net_contracted_a10_junctions_per_J": 1.1028438677620378e+16
+      },
+      {
+        "tier": "tier2_a0_curved",
+        "circuit": "twenty",
+        "config": "a0_b256",
+        "n_blocks_per_gpu": 80,
+        "block_size": 256,
+        "M_total": 40960,
+        "iters_per_machine": 36647324,
+        "checkpoints": 7,
+        "mismatches": 0,
+        "dt_s": 71.05677770700004,
+        "gross_dE_J": 9449.997,
+        "gross_power_W": 132.9921972956149,
+        "total_circuit_evals": 1501074391040,
+        "total_lop3_inst": 3002148782080,
+        "total_lop3_lane_ops": 3002148782080,
+        "circuit_evals_per_s": 21124999464.929638,
+        "lop3_inst_per_s": 42249998929.859276,
+        "lop3_lane_ops_per_s": 42249998929.859276,
+        "contracted_lut6_per_s": 8.801661314564699e+16,
+        "contracted_aig_and_per_s": 4.3798235353144346e+17,
+        "contracted_a10_junctions_per_s": 7.820980111904154e+17,
+        "gross_circuit_evals_per_J": 158843901.33033904,
+        "gross_lop3_inst_per_J": 317687802.6606781,
+        "gross_lop3_lane_ops_per_J": 317687802.6606781,
+        "gross_contracted_lut6_per_J": 661817873044113.8,
+        "gross_contracted_aig_and_per_J": 3293293609984477.5,
+        "gross_contracted_a10_junctions_per_J": 5880781181861134.0,
+        "sm_clocks_MHz": [
+          1185,
+          1590
+        ],
+        "temps_C": [
+          77,
+          69
+        ],
+        "idle_power_W": 63.539955266671726,
+        "net_dE_J": 4935.052523103381,
+        "net_power_W": 69.45224202894318,
+        "net_circuit_evals_per_J": 304165838.96782064,
+        "net_lop3_inst_per_J": 608331677.9356413,
+        "net_lop3_lane_ops_per_J": 608331677.9356413,
+        "net_contracted_lut6_per_J": 1267296930586739.0,
+        "net_contracted_aig_and_per_J": 6306237793575056.0,
+        "net_contracted_a10_junctions_per_J": 1.1260946923275532e+16
+      },
+      {
+        "tier": "tier2_a0_curved",
+        "circuit": "twenty",
+        "config": "a0_b256",
+        "n_blocks_per_gpu": 80,
+        "block_size": 256,
+        "M_total": 40960,
+        "iters_per_machine": 32035776,
+        "checkpoints": 6,
+        "mismatches": 0,
+        "dt_s": 62.23203411500003,
+        "gross_dE_J": 8268.039,
+        "gross_power_W": 132.85824764656252,
+        "total_circuit_evals": 1312185384960,
+        "total_lop3_inst": 2624370769920,
+        "total_lop3_lane_ops": 2624370769920,
+        "circuit_evals_per_s": 21085368711.15577,
+        "lop3_inst_per_s": 42170737422.31154,
+        "lop3_lane_ops_per_s": 42170737422.31154,
+        "contracted_lut6_per_s": 8.785149291786304e+16,
+        "contracted_aig_and_per_s": 4.371606933539404e+17,
+        "contracted_a10_junctions_per_s": 7.806307858889436e+17,
+        "gross_circuit_evals_per_J": 158705756.58387676,
+        "gross_lop3_inst_per_J": 317411513.1677535,
+        "gross_lop3_lane_ops_per_J": 317411513.1677535,
+        "gross_contracted_lut6_per_J": 661242297516755.2,
+        "gross_contracted_aig_and_per_J": 3290429469737562.5,
+        "gross_contracted_a10_junctions_per_J": 5875666732904867.0,
+        "sm_clocks_MHz": [
+          1380,
+          1590
+        ],
+        "temps_C": [
+          78,
+          69
+        ],
+        "idle_power_W": 63.712454527839014,
+        "net_dE_J": 4303.083356273135,
+        "net_power_W": 69.14579311872349,
+        "net_circuit_evals_per_J": 304940731.1729311,
+        "net_lop3_inst_per_J": 609881462.3458622,
+        "net_lop3_lane_ops_per_J": 609881462.3458622,
+        "net_contracted_lut6_per_J": 1270525493387888.5,
+        "net_contracted_aig_and_per_J": 6322303550750144.0,
+        "net_contracted_a10_junctions_per_J": 1.1289635286250874e+16
+      }
+    ],
+    "sixteen_a0_curved_1gpu": [
+      {
+        "tier": "tier2_a0_curved",
+        "circuit": "sixteen",
+        "config": "a0_b512",
+        "n_blocks_per_gpu": 160,
+        "block_size": 512,
+        "M_total": 81920,
+        "iters_per_machine": 8870169,
+        "checkpoints": 7,
+        "mismatches": 0,
+        "dt_s": 70.20093425200002,
+        "gross_dE_J": 4660.051,
+        "gross_power_W": 66.38160944228795,
+        "total_circuit_evals": 726644244480,
+        "total_lop3_inst": 1453288488960,
+        "total_lop3_lane_ops": 1453288488960,
+        "circuit_evals_per_s": 10350919859.151276,
+        "lop3_inst_per_s": 20701839718.30255,
+        "lop3_lane_ops_per_s": 20701839718.30255,
+        "contracted_lut6_per_s": 3.398163515895955e+16,
+        "contracted_aig_and_per_s": 1.6785916980499933e+17,
+        "contracted_a10_junctions_per_s": 2.933944323451554e+17,
+        "gross_circuit_evals_per_J": 155930534.76882547,
+        "gross_lop3_inst_per_J": 311861069.53765094,
+        "gross_lop3_lane_ops_per_J": 311861069.53765094,
+        "gross_contracted_lut6_per_J": 511913396563593.75,
+        "gross_contracted_aig_and_per_J": 2528699909738340.5,
+        "gross_contracted_a10_junctions_per_J": 4419814988068826.5,
+        "sm_clocks_MHz": [
+          1455
+        ],
+        "temps_C": [
+          77
+        ],
+        "idle_power_W": 32.47981065776722,
+        "net_dE_J": 2379.9379474966745,
+        "net_power_W": 33.901798784520736,
+        "net_circuit_evals_per_J": 305320668.23184067,
+        "net_lop3_inst_per_J": 610641336.4636813,
+        "net_lop3_lane_ops_per_J": 610641336.4636813,
+        "net_contracted_lut6_per_J": 1002354930337067.2,
+        "net_contracted_aig_and_per_J": 4951335204126170.0,
+        "net_contracted_a10_junctions_per_J": 8654243811957162.0
+      },
+      {
+        "tier": "tier2_a0_curved",
+        "circuit": "sixteen",
+        "config": "a0_b512",
+        "n_blocks_per_gpu": 160,
+        "block_size": 512,
+        "M_total": 81920,
+        "iters_per_machine": 8854790,
+        "checkpoints": 7,
+        "mismatches": 0,
+        "dt_s": 70.09277965799993,
+        "gross_dE_J": 4646.804,
+        "gross_power_W": 66.29504526247797,
+        "total_circuit_evals": 725384396800,
+        "total_lop3_inst": 1450768793600,
+        "total_lop3_lane_ops": 1450768793600,
+        "circuit_evals_per_s": 10348917539.571558,
+        "lop3_inst_per_s": 20697835079.143116,
+        "lop3_lane_ops_per_s": 20697835079.143116,
+        "contracted_lut6_per_s": 3.3975061627876764e+16,
+        "contracted_aig_and_per_s": 1.678266985167555e+17,
+        "contracted_a10_junctions_per_s": 2.9333767705920416e+17,
+        "gross_circuit_evals_per_J": 156103936.55510324,
+        "gross_lop3_inst_per_J": 312207873.1102065,
+        "gross_lop3_lane_ops_per_J": 312207873.1102065,
+        "gross_contracted_lut6_per_J": 512482667345068.6,
+        "gross_contracted_aig_and_per_J": 2531511938068514.5,
+        "gross_contracted_a10_junctions_per_J": 4424730021645057.5,
+        "sm_clocks_MHz": [
+          1455
+        ],
+        "temps_C": [
+          78
+        ],
+        "idle_power_W": 32.7628216458466,
+        "net_dE_J": 2350.366761403324,
+        "net_power_W": 33.53222361663137,
+        "net_circuit_evals_per_J": 308626044.5441705,
+        "net_lop3_inst_per_J": 617252089.088341,
+        "net_lop3_lane_ops_per_J": 617252089.088341,
+        "net_contracted_lut6_per_J": 1013206341944640.9,
+        "net_contracted_aig_and_per_J": 5004937949701508.0,
+        "net_contracted_a10_junctions_per_J": 8747933939988223.0
+      },
+      {
+        "tier": "tier2_a0_curved",
+        "circuit": "sixteen",
+        "config": "a0_b512",
+        "n_blocks_per_gpu": 160,
+        "block_size": 512,
+        "M_total": 81920,
+        "iters_per_machine": 8805328,
+        "checkpoints": 7,
+        "mismatches": 0,
+        "dt_s": 69.70234215799996,
+        "gross_dE_J": 4627.408,
+        "gross_power_W": 66.38812781227176,
+        "total_circuit_evals": 721332469760,
+        "total_lop3_inst": 1442664939520,
+        "total_lop3_lane_ops": 1442664939520,
+        "circuit_evals_per_s": 10348755112.488144,
+        "lop3_inst_per_s": 20697510224.976288,
+        "lop3_lane_ops_per_s": 20697510224.976288,
+        "contracted_lut6_per_s": 3.3974528386583852e+16,
+        "contracted_aig_and_per_s": 1.678240644633818e+17,
+        "contracted_a10_junctions_per_s": 2.9333307310104544e+17,
+        "gross_circuit_evals_per_J": 155882617.17142728,
+        "gross_lop3_inst_per_J": 311765234.34285456,
+        "gross_lop3_lane_ops_per_J": 311765234.34285456,
+        "gross_contracted_lut6_per_J": 511756085103874.56,
+        "gross_contracted_aig_and_per_J": 2527922837919820.0,
+        "gross_contracted_a10_junctions_per_J": 4418456774839539.5,
+        "sm_clocks_MHz": [
+          1455
+        ],
+        "temps_C": [
+          77
+        ],
+        "idle_power_W": 32.79492466729475,
+        "net_dE_J": 2341.5249397943885,
+        "net_power_W": 33.59320314497702,
+        "net_circuit_evals_per_J": 308060980.9021897,
+        "net_lop3_inst_per_J": 616121961.8043793,
+        "net_lop3_lane_ops_per_J": 616121961.8043793,
+        "net_contracted_lut6_per_J": 1011351261740690.9,
+        "net_contracted_aig_and_per_J": 4995774405289942.0,
+        "net_contracted_a10_junctions_per_J": 8731917341585979.0
+      }
+    ],
+    "sixteen_a0_curved_2gpu": [
+      {
+        "tier": "tier2_a0_curved",
+        "circuit": "sixteen",
+        "config": "a0_b512",
+        "n_blocks_per_gpu": 160,
+        "block_size": 512,
+        "M_total": 163840,
+        "iters_per_machine": 8773576,
+        "checkpoints": 7,
+        "mismatches": 0,
+        "dt_s": 69.58953442100005,
+        "gross_dE_J": 9183.919000000002,
+        "gross_power_W": 131.97270360280737,
+        "total_circuit_evals": 1437462691840,
+        "total_lop3_inst": 2874925383680,
+        "total_lop3_lane_ops": 2874925383680,
+        "circuit_evals_per_s": 20656305632.7363,
+        "lop3_inst_per_s": 41312611265.4726,
+        "lop3_lane_ops_per_s": 41312611265.4726,
+        "contracted_lut6_per_s": 6.7813783827436696e+16,
+        "contracted_aig_and_per_s": 3.349799208119608e+17,
+        "contracted_a10_junctions_per_s": 5.854982115533093e+17,
+        "gross_circuit_evals_per_J": 156519530.69708037,
+        "gross_lop3_inst_per_J": 313039061.39416075,
+        "gross_lop3_lane_ops_per_J": 313039061.39416075,
+        "gross_contracted_lut6_per_J": 513847045458225.6,
+        "gross_contracted_aig_and_per_J": 2538251560111518.0,
+        "gross_contracted_a10_junctions_per_J": 4436509941597152.5,
+        "sm_clocks_MHz": [
+          1455,
+          1590
+        ],
+        "temps_C": [
+          77,
+          67
+        ],
+        "idle_power_W": 61.96913510903208,
+        "net_dE_J": 4871.515739290411,
+        "net_power_W": 70.0035684937753,
+        "net_circuit_evals_per_J": 295075037.9899998,
+        "net_lop3_inst_per_J": 590150075.9799995,
+        "net_lop3_lane_ops_per_J": 590150075.9799995,
+        "net_contracted_lut6_per_J": 968718956569573.8,
+        "net_contracted_aig_and_per_J": 4785183498777596.0,
+        "net_contracted_a10_junctions_per_J": 8363833789492768.0
+      },
+      {
+        "tier": "tier2_a0_curved",
+        "circuit": "sixteen",
+        "config": "a0_b512",
+        "n_blocks_per_gpu": 160,
+        "block_size": 512,
+        "M_total": 163840,
+        "iters_per_machine": 8903818,
+        "checkpoints": 7,
+        "mismatches": 0,
+        "dt_s": 70.52667848300007,
+        "gross_dE_J": 9304.16,
+        "gross_power_W": 131.9239782750112,
+        "total_circuit_evals": 1458801541120,
+        "total_lop3_inst": 2917603082240,
+        "total_lop3_lane_ops": 2917603082240,
+        "circuit_evals_per_s": 20684393090.646305,
+        "lop3_inst_per_s": 41368786181.29261,
+        "lop3_lane_ops_per_s": 41368786181.29261,
+        "contracted_lut6_per_s": 6.790599377208201e+16,
+        "contracted_aig_and_per_s": 3.3543541051054426e+17,
+        "contracted_a10_junctions_per_s": 5.862943440595656e+17,
+        "gross_circuit_evals_per_J": 156790246.63376382,
+        "gross_lop3_inst_per_J": 313580493.26752764,
+        "gross_lop3_lane_ops_per_J": 313580493.26752764,
+        "gross_contracted_lut6_per_J": 514735794508288.0,
+        "gross_contracted_aig_and_per_J": 2542641716059300.0,
+        "gross_contracted_a10_junctions_per_J": 4444183322287063.0,
+        "sm_clocks_MHz": [
+          1500,
+          1590
+        ],
+        "temps_C": [
+          77,
+          68
+        ],
+        "idle_power_W": 63.539955266671726,
+        "net_dE_J": 4822.898004083236,
+        "net_power_W": 68.38402300833945,
+        "net_circuit_evals_per_J": 302474060.17811847,
+        "net_lop3_inst_per_J": 604948120.3562369,
+        "net_lop3_lane_ops_per_J": 604948120.3562369,
+        "net_contracted_lut6_per_J": 993009635654235.4,
+        "net_contracted_aig_and_per_J": 4905172228162678.0,
+        "net_contracted_a10_junctions_per_J": 8573557364240866.0
+      },
+      {
+        "tier": "tier2_a0_curved",
+        "circuit": "sixteen",
+        "config": "a0_b512",
+        "n_blocks_per_gpu": 160,
+        "block_size": 512,
+        "M_total": 163840,
+        "iters_per_machine": 8944369,
+        "checkpoints": 7,
+        "mismatches": 0,
+        "dt_s": 70.8746280800001,
+        "gross_dE_J": 9354.588,
+        "gross_power_W": 131.98782488764473,
+        "total_circuit_evals": 1465445416960,
+        "total_lop3_inst": 2930890833920,
+        "total_lop3_lane_ops": 2930890833920,
+        "circuit_evals_per_s": 20676587047.566177,
+        "lop3_inst_per_s": 41353174095.132355,
+        "lop3_lane_ops_per_s": 41353174095.132355,
+        "contracted_lut6_per_s": 6.788036686050376e+16,
+        "contracted_aig_and_per_s": 3.353088211901049e+17,
+        "contracted_a10_junctions_per_s": 5.860730835716553e+17,
+        "gross_circuit_evals_per_J": 156655260.17393818,
+        "gross_lop3_inst_per_J": 313310520.34787637,
+        "gross_lop3_lane_ops_per_J": 313310520.34787637,
+        "gross_contracted_lut6_per_J": 514292639630111.75,
+        "gross_contracted_aig_and_per_J": 2540452662778087.0,
+        "gross_contracted_a10_junctions_per_J": 4440357162265177.5,
+        "sm_clocks_MHz": [
+          1515,
+          1590
+        ],
+        "temps_C": [
+          77,
+          68
+        ],
+        "idle_power_W": 63.712454527839014,
+        "net_dE_J": 4838.991481275491,
+        "net_power_W": 68.2753703598057,
+        "net_circuit_evals_per_J": 302841082.20288265,
+        "net_lop3_inst_per_J": 605682164.4057653,
+        "net_lop3_lane_ops_per_J": 605682164.4057653,
+        "net_contracted_lut6_per_J": 994214553546611.2,
+        "net_contracted_aig_and_per_J": 4911124164146667.0,
+        "net_contracted_a10_junctions_per_J": 8583960518750720.0
+      }
+    ],
+    "twenty_blif_lop3_1gpu": [
+      {
+        "tier": "tier1_blif_lop3",
+        "circuit": "twenty",
+        "config": "b64_r156_s256_w256",
+        "n_blocks_per_gpu": 40,
+        "block_size": 64,
+        "M_total": 81920,
+        "iters_per_machine": 110622,
+        "checkpoints": 6,
+        "mismatches": 0,
+        "dt_s": 63.12665521099996,
+        "gross_dE_J": 4365.297,
+        "gross_power_W": 69.15140657158305,
+        "total_circuit_evals": 9062154240,
+        "total_lop3_inst": 15843760727040,
+        "total_lop3_lane_ops": 507000343265280,
+        "circuit_evals_per_s": 143555114.86724392,
+        "lop3_inst_per_s": 250983687858.67798,
+        "lop3_lane_ops_per_s": 8031478011477.695,
+        "contracted_lut6_per_s": 598117648775581.1,
+        "contracted_aig_and_per_s": 2976312836145277.0,
+        "contracted_a10_junctions_per_s": 5314753736220132.0,
+        "gross_circuit_evals_per_J": 2075953.6498891143,
+        "gross_lop3_inst_per_J": 3629480589.0733213,
+        "gross_lop3_lane_ops_per_J": 116143378850.34628,
+        "gross_contracted_lut6_per_J": 8649392375792.548,
+        "gross_contracted_aig_and_per_J": 43040524896110.47,
+        "gross_contracted_a10_junctions_per_J": 76856769800025.55,
+        "sm_clocks_MHz": [
+          1560
+        ],
+        "temps_C": [
+          77
+        ],
+        "idle_power_W": 32.47981065776722,
+        "net_dE_J": 2314.9551912885668,
+        "net_power_W": 36.67159591381583,
+        "net_circuit_evals_per_J": 3914613.239211667,
+        "net_lop3_inst_per_J": 6844089590.442972,
+        "net_lop3_lane_ops_per_J": 219010866894.1751,
+        "net_contracted_lut6_per_J": 16310106878938.516,
+        "net_contracted_aig_and_per_J": 81161257424958.89,
+        "net_contracted_a10_junctions_per_J": 144928345870484.1
+      },
+      {
+        "tier": "tier1_blif_lop3",
+        "circuit": "twenty",
+        "config": "b64_r156_s256_w256",
+        "n_blocks_per_gpu": 40,
+        "block_size": 64,
+        "M_total": 81920,
+        "iters_per_machine": 110532,
+        "checkpoints": 6,
+        "mismatches": 0,
+        "dt_s": 63.00676707000002,
+        "gross_dE_J": 4358.181,
+        "gross_power_W": 69.17004637229037,
+        "total_circuit_evals": 9054781440,
+        "total_lop3_inst": 15830870538240,
+        "total_lop3_lane_ops": 506587857223680,
+        "circuit_evals_per_s": 143711252.9506586,
+        "lop3_inst_per_s": 251256670900.95303,
+        "lop3_lane_ops_per_s": 8040213468830.497,
+        "contracted_lut6_per_s": 598768192947571.6,
+        "contracted_aig_and_per_s": 2979550030321939.0,
+        "contracted_a10_junctions_per_s": 5320534341550439.0,
+        "gross_circuit_evals_per_J": 2077651.5339771342,
+        "gross_lop3_inst_per_J": 3632449074.1068354,
+        "gross_lop3_lane_ops_per_J": 116238370371.41873,
+        "gross_contracted_lut6_per_J": 8656466553815.108,
+        "gross_contracted_aig_and_per_J": 43075726945233.79,
+        "gross_contracted_a10_junctions_per_J": 76919629530302.78,
+        "sm_clocks_MHz": [
+          1560
+        ],
+        "temps_C": [
+          77
+        ],
+        "idle_power_W": 32.7628216458466,
+        "net_dE_J": 2293.901528004188,
+        "net_power_W": 36.40722472644377,
+        "net_circuit_evals_per_J": 3947327.873257979,
+        "net_lop3_inst_per_J": 6901286016.41138,
+        "net_lop3_lane_ops_per_J": 220841152525.16415,
+        "net_contracted_lut6_per_J": 16446411322109.55,
+        "net_contracted_aig_and_per_J": 81839526432175.23,
+        "net_contracted_a10_junctions_per_J": 146139519876283.22
+      },
+      {
+        "tier": "tier1_blif_lop3",
+        "circuit": "twenty",
+        "config": "b64_r156_s256_w256",
+        "n_blocks_per_gpu": 40,
+        "block_size": 64,
+        "M_total": 81920,
+        "iters_per_machine": 110568,
+        "checkpoints": 6,
+        "mismatches": 0,
+        "dt_s": 62.985634248999986,
+        "gross_dE_J": 4361.458,
+        "gross_power_W": 69.24528191234727,
+        "total_circuit_evals": 9057730560,
+        "total_lop3_inst": 15836026613760,
+        "total_lop3_lane_ops": 506752851640320,
+        "circuit_evals_per_s": 143806292.78403762,
+        "lop3_inst_per_s": 251422833199.64227,
+        "lop3_lane_ops_per_s": 8045530662388.553,
+        "contracted_lut6_per_s": 599164173277030.9,
+        "contracted_aig_and_per_s": 2981520481018124.5,
+        "contracted_a10_junctions_per_s": 5324052943517412.0,
+        "gross_circuit_evals_per_J": 2076766.659222673,
+        "gross_lop3_inst_per_J": 3630902008.86034,
+        "gross_lop3_lane_ops_per_J": 116188864283.53088,
+        "gross_contracted_lut6_per_J": 8652779752351.513,
+        "gross_contracted_aig_and_per_J": 43057380931631.14,
+        "gross_contracted_a10_junctions_per_J": 76886869350272.22,
+        "sm_clocks_MHz": [
+          1560
+        ],
+        "temps_C": [
+          77
+        ],
+        "idle_power_W": 32.79492466729475,
+        "net_dE_J": 2295.848869682265,
+        "net_power_W": 36.45035724505252,
+        "net_circuit_evals_per_J": 3945264.289654026,
+        "net_lop3_inst_per_J": 6897678162.914806,
+        "net_lop3_lane_ops_per_J": 220725701213.2738,
+        "net_contracted_lut6_per_J": 16437813469121.941,
+        "net_contracted_aig_and_per_J": 81796742374117.92,
+        "net_contracted_a10_junctions_per_J": 146063121075172.9
+      }
+    ],
+    "twenty_blif_lop3_2gpu": [
+      {
+        "tier": "tier1_blif_lop3",
+        "circuit": "twenty",
+        "config": "b64_r156_s256_w256",
+        "n_blocks_per_gpu": 40,
+        "block_size": 64,
+        "M_total": 163840,
+        "iters_per_machine": 110730,
+        "checkpoints": 6,
+        "mismatches": 0,
+        "dt_s": 63.24458724099998,
+        "gross_dE_J": 8465.348,
+        "gross_power_W": 133.85094866287804,
+        "total_circuit_evals": 18142003200,
+        "total_lop3_inst": 31718457907200,
+        "total_lop3_lane_ops": 1014990653030400,
+        "circuit_evals_per_s": 286854638.34032214,
+        "lop3_inst_per_s": 501520514100.81256,
+        "lop3_lane_ops_per_s": 16048656451226.002,
+        "contracted_lut6_per_s": 1195170384441887.0,
+        "contracted_aig_and_per_s": 5947326523263596.0,
+        "contracted_a10_junctions_per_s": 1.0620044867653636e+16,
+        "gross_circuit_evals_per_J": 2143090.065523591,
+        "gross_lop3_inst_per_J": 3746858121.7452607,
+        "gross_lop3_lane_ops_per_J": 119899459895.84834,
+        "gross_contracted_lut6_per_J": 8929114036031.879,
+        "gross_contracted_aig_and_per_J": 44432457017863.6,
+        "gross_contracted_a10_junctions_per_J": 79342320497120.08,
+        "sm_clocks_MHz": [
+          1545,
+          1590
+        ],
+        "temps_C": [
+          77,
+          66
+        ],
+        "idle_power_W": 61.96913510903208,
+        "net_dE_J": 4546.135628347506,
+        "net_power_W": 71.88181355384597,
+        "net_circuit_evals_per_J": 3990642.753127564,
+        "net_lop3_inst_per_J": 6977015315.913369,
+        "net_lop3_lane_ops_per_J": 223264490109.2278,
+        "net_contracted_lut6_per_J": 16626881339695.143,
+        "net_contracted_aig_and_per_J": 82737569201819.2,
+        "net_contracted_a10_junctions_per_J": 147743140338247.9
+      },
+      {
+        "tier": "tier1_blif_lop3",
+        "circuit": "twenty",
+        "config": "b64_r156_s256_w256",
+        "n_blocks_per_gpu": 40,
+        "block_size": 64,
+        "M_total": 163840,
+        "iters_per_machine": 110718,
+        "checkpoints": 6,
+        "mismatches": 0,
+        "dt_s": 63.024668776,
+        "gross_dE_J": 8478.636999999999,
+        "gross_power_W": 134.52886250199052,
+        "total_circuit_evals": 18140037120,
+        "total_lop3_inst": 31715020523520,
+        "total_lop3_lane_ops": 1014880656752640,
+        "circuit_evals_per_s": 287824394.3569567,
+        "lop3_inst_per_s": 503215980971.52057,
+        "lop3_lane_ops_per_s": 16102911391088.658,
+        "contracted_lut6_per_s": 1199210840883246.2,
+        "contracted_aig_and_per_s": 5967432370992587.0,
+        "contracted_a10_junctions_per_s": 1.065594755504584e+16,
+        "gross_circuit_evals_per_J": 2139499.2048839927,
+        "gross_lop3_inst_per_J": 3740580062.9888983,
+        "gross_lop3_lane_ops_per_J": 119698562015.64474,
+        "gross_contracted_lut6_per_J": 8914152833675.395,
+        "gross_contracted_aig_and_per_J": 44358008088444.9,
+        "gross_contracted_a10_junctions_per_J": 79209378246903.5,
+        "sm_clocks_MHz": [
+          1575,
+          1590
+        ],
+        "temps_C": [
+          77,
+          67
+        ],
+        "idle_power_W": 63.539955266671726,
+        "net_dE_J": 4474.052365276157,
+        "net_power_W": 70.98890723531879,
+        "net_circuit_evals_per_J": 4054498.1683244836,
+        "net_lop3_inst_per_J": 7088656531.976559,
+        "net_lop3_lane_ops_per_J": 226837009023.24988,
+        "net_contracted_lut6_per_J": 16892932819884.406,
+        "net_contracted_aig_and_per_J": 84061476692567.5,
+        "net_contracted_a10_junctions_per_J": 150107220550991.0
+      },
+      {
+        "tier": "tier1_blif_lop3",
+        "circuit": "twenty",
+        "config": "b64_r156_s256_w256",
+        "n_blocks_per_gpu": 40,
+        "block_size": 64,
+        "M_total": 163840,
+        "iters_per_machine": 110778,
+        "checkpoints": 6,
+        "mismatches": 0,
+        "dt_s": 63.02781708199973,
+        "gross_dE_J": 8482.823,
+        "gross_power_W": 134.58855776273793,
+        "total_circuit_evals": 18149867520,
+        "total_lop3_inst": 31732207441920,
+        "total_lop3_lane_ops": 1015430638141440,
+        "circuit_evals_per_s": 287965986.4530429,
+        "lop3_inst_per_s": 503463532627.7622,
+        "lop3_lane_ops_per_s": 16110833044088.39,
+        "contracted_lut6_per_s": 1199800779679050.2,
+        "contracted_aig_and_per_s": 5970367984770388.0,
+        "contracted_a10_junctions_per_s": 1.0661189633131244e+16,
+        "gross_circuit_evals_per_J": 2139602.290416763,
+        "gross_lop3_inst_per_J": 3740760291.935833,
+        "gross_lop3_lane_ops_per_J": 119704329341.94666,
+        "gross_contracted_lut6_per_J": 8914582336145.861,
+        "gross_contracted_aig_and_per_J": 44360145349765.68,
+        "gross_contracted_a10_junctions_per_J": 79213194719907.25,
+        "sm_clocks_MHz": [
+          1575,
+          1590
+        ],
+        "temps_C": [
+          77,
+          67
+        ],
+        "idle_power_W": 63.712454527839014,
+        "net_dE_J": 4467.1660701741375,
+        "net_power_W": 70.8761032348989,
+        "net_circuit_evals_per_J": 4062948.910984294,
+        "net_lop3_inst_per_J": 7103431335.0886965,
+        "net_lop3_lane_ops_per_J": 227309802722.8383,
+        "net_contracted_lut6_per_J": 16928142560301.998,
+        "net_contracted_aig_and_per_J": 84236685035903.89,
+        "net_contracted_a10_junctions_per_J": 150420087258433.62
+      }
+    ],
+    "sixteen_blif_lop3_2gpu": [
+      {
+        "tier": "tier1_blif_lop3",
+        "circuit": "sixteen",
+        "config": "b32_r156_s512",
+        "n_blocks_per_gpu": 40,
+        "block_size": 32,
+        "M_total": 81920,
+        "iters_per_machine": 149106,
+        "checkpoints": 6,
+        "mismatches": 0,
+        "dt_s": 62.922480359999895,
+        "gross_dE_J": 7498.794,
+        "gross_power_W": 119.17511765424646,
+        "total_circuit_evals": 12214763520,
+        "total_lop3_inst": 19223365800960,
+        "total_lop3_lane_ops": 615147705630720,
+        "circuit_evals_per_s": 194123999.087693,
+        "lop3_inst_per_s": 305508709939.22833,
+        "lop3_lane_ops_per_s": 9776278718055.307,
+        "contracted_lut6_per_s": 637300935796934.4,
+        "contracted_aig_and_per_s": 3148077056869267.0,
+        "contracted_a10_junctions_per_s": 5502399911496869.0,
+        "gross_circuit_evals_per_J": 1628897.0626476738,
+        "gross_lop3_inst_per_J": 2563527655.3749843,
+        "gross_lop3_lane_ops_per_J": 82032884971.9995,
+        "gross_contracted_lut6_per_J": 5347600642995.682,
+        "gross_contracted_aig_and_per_J": 26415556525839.05,
+        "gross_contracted_a10_junctions_per_J": 46170710965526.84,
+        "sm_clocks_MHz": [
+          1590,
+          1590
+        ],
+        "temps_C": [
+          76,
+          69
+        ],
+        "idle_power_W": 61.96913510903208,
+        "net_dE_J": 3599.542313175749,
+        "net_power_W": 57.20598254521438,
+        "net_circuit_evals_per_J": 3393421.2900593313,
+        "net_lop3_inst_per_J": 5340502799.646188,
+        "net_lop3_lane_ops_per_J": 170896089588.678,
+        "net_contracted_lut6_per_J": 11140459571570.604,
+        "net_contracted_aig_and_per_J": 55030556539800.61,
+        "net_contracted_a10_junctions_per_J": 96185742586413.75
+      },
+      {
+        "tier": "tier1_blif_lop3",
+        "circuit": "sixteen",
+        "config": "b32_r156_s512",
+        "n_blocks_per_gpu": 40,
+        "block_size": 32,
+        "M_total": 81920,
+        "iters_per_machine": 154128,
+        "checkpoints": 6,
+        "mismatches": 0,
+        "dt_s": 64.57750619299986,
+        "gross_dE_J": 7702.125,
+        "gross_power_W": 119.26947096688758,
+        "total_circuit_evals": 12626165760,
+        "total_lop3_inst": 19870822932480,
+        "total_lop3_lane_ops": 635866333839360,
+        "circuit_evals_per_s": 195519562.52792963,
+        "lop3_inst_per_s": 307705021514.65826,
+        "lop3_lane_ops_per_s": 9846560688469.064,
+        "contracted_lut6_per_s": 641882511957566.9,
+        "contracted_aig_and_per_s": 3170708680307180.5,
+        "contracted_a10_junctions_per_s": 5541956834835222.0,
+        "gross_circuit_evals_per_J": 1639309.3802035153,
+        "gross_lop3_inst_per_J": 2579914365.5134134,
+        "gross_lop3_lane_ops_per_J": 82557259696.42923,
+        "gross_contracted_lut6_per_J": 5381783844214.172,
+        "gross_contracted_aig_and_per_J": 26584411372022.055,
+        "gross_contracted_a10_junctions_per_J": 46465845701401.81,
+        "sm_clocks_MHz": [
+          1590,
+          1590
+        ],
+        "temps_C": [
+          78,
+          70
+        ],
+        "idle_power_W": 63.539955266671726,
+        "net_dE_J": 3598.873145263572,
+        "net_power_W": 55.72951570021585,
+        "net_circuit_evals_per_J": 3508366.438705161,
+        "net_lop3_inst_per_J": 5521401319.363457,
+        "net_lop3_lane_ops_per_J": 176684842219.6306,
+        "net_contracted_lut6_per_J": 11517819666878.617,
+        "net_contracted_aig_and_per_J": 56894603164385.65,
+        "net_contracted_a10_junctions_per_J": 99443836272450.45
+      },
+      {
+        "tier": "tier1_blif_lop3",
+        "circuit": "sixteen",
+        "config": "b32_r156_s512",
+        "n_blocks_per_gpu": 40,
+        "block_size": 32,
+        "M_total": 81920,
+        "iters_per_machine": 155244,
+        "checkpoints": 6,
+        "mismatches": 0,
+        "dt_s": 65.49027625899998,
+        "gross_dE_J": 7758.161,
+        "gross_power_W": 118.46279238948601,
+        "total_circuit_evals": 12717588480,
+        "total_lop3_inst": 20014702295040,
+        "total_lop3_lane_ops": 640470473441280,
+        "circuit_evals_per_s": 194190484.54925838,
+        "lop3_inst_per_s": 305613343512.03754,
+        "lop3_lane_ops_per_s": 9779626992385.201,
+        "contracted_lut6_per_s": 637519204774864.2,
+        "contracted_aig_and_per_s": 3149155240695857.5,
+        "contracted_a10_junctions_per_s": 5504284426546798.0,
+        "gross_circuit_evals_per_J": 1639252.9724505588,
+        "gross_lop3_inst_per_J": 2579825592.049456,
+        "gross_lop3_lane_ops_per_J": 82554418945.5826,
+        "gross_contracted_lut6_per_J": 5381598659930.342,
+        "gross_contracted_aig_and_per_J": 26583496616743.23,
+        "gross_contracted_a10_junctions_per_J": 46464246836674.45,
+        "sm_clocks_MHz": [
+          1590,
+          1590
+        ],
+        "temps_C": [
+          77,
+          70
+        ],
+        "idle_power_W": 63.712454527839014,
+        "net_dE_J": 3585.614751832849,
+        "net_power_W": 54.750337861647004,
+        "net_circuit_evals_per_J": 3546836.2777956515,
+        "net_lop3_inst_per_J": 5581944430.814588,
+        "net_lop3_lane_ops_per_J": 178622221786.0668,
+        "net_contracted_lut6_per_J": 11644114532879.455,
+        "net_contracted_aig_and_per_J": 57518462235862.516,
+        "net_contracted_a10_junctions_per_J": 100534254974937.56
+      }
+    ]
+  },
+  "summary": {
+    "twenty_a0_curved_1gpu": {
+      "tier": "tier2_a0_curved",
+      "circuit": "twenty",
+      "config": "a0_b256",
+      "circuit_evals_per_s": {
+        "mean": 10407018114.823631,
+        "stdev": 27191131.044404324,
+        "min": 10390184039.649256,
+        "max": 10438387669.532948
+      },
+      "lop3_inst_per_s": {
+        "mean": 20814036229.647263,
+        "stdev": 54382262.08880865,
+        "min": 20780368079.29851,
+        "max": 20876775339.065895
+      },
+      "lop3_lane_ops_per_s": {
+        "mean": 20814036229.647263,
+        "stdev": 54382262.08880865,
+        "min": 20780368079.29851,
+        "max": 20876775339.065895
+      },
+      "net_lop3_lane_ops_per_J": {
+        "mean": 613409164.9289131,
+        "stdev": 2888736.6027419674,
+        "min": 610074044.2235242,
+        "max": 615126990.2832078
+      },
+      "gross_lop3_lane_ops_per_J": {
+        "mean": 312467826.5131775,
+        "stdev": 463985.97131578636,
+        "min": 312124554.2397851,
+        "max": 312995701.462074
+      },
+      "contracted_lut6_per_s": {
+        "mean": 4.336049754381487e+16,
+        "stdev": 113290950189184.47,
+        "min": 4.329035892512531e+16,
+        "max": 4.349119775831593e+16
+      },
+      "net_contracted_lut6_per_J": {
+        "mean": 1277874521586937.0,
+        "stdev": 6017912863508.364,
+        "min": 1270926686406927.0,
+        "max": 1281453152912153.0
+      },
+      "gross_contracted_lut6_per_J": {
+        "mean": 650943443864439.6,
+        "stdev": 966591118975.0985,
+        "min": 650228327564887.2,
+        "max": 652043130641791.5
+      },
+      "contracted_aig_and_per_s": {
+        "mean": 2.1576759302370006e+17,
+        "stdev": 563750810492605.1,
+        "min": 2.1541857394435578e+17,
+        "max": 2.1641797464494595e+17
+      },
+      "net_contracted_aig_and_per_J": {
+        "mean": 6358873290845255.0,
+        "stdev": 29945933444916.65,
+        "min": 6324299940481798.0,
+        "max": 6376681035476894.0
+      },
+      "gross_contracted_aig_and_per_J": {
+        "mean": 3239181006520136.0,
+        "stdev": 4809885748395.545,
+        "min": 3235622492863080.0,
+        "max": 3244653193936561.5
+      },
+      "contracted_a10_junctions_per_s": {
+        "mean": 3.852927041981015e+17,
+        "stdev": 1006680712449306.0,
+        "min": 3.846694664680383e+17,
+        "max": 3.8645408014941523e+17
+      },
+      "net_contracted_a10_junctions_per_J": {
+        "mean": 1.1354937280195438e+16,
+        "stdev": 53473969445731.63,
+        "min": 1.1293200207134324e+16,
+        "max": 1.1386736282022556e+16
+      },
+      "gross_contracted_a10_junctions_per_J": {
+        "mean": 5784153180279426.0,
+        "stdev": 8588935256276.514,
+        "min": 5777798799945293.0,
+        "max": 5793924776921938.0
+      },
+      "gross_power_W": {
+        "mean": 66.61170109507313,
+        "stdev": 0.0769593261041892,
+        "min": 66.55805910784859,
+        "max": 66.69987875726643
+      },
+      "net_power_W": {
+        "mean": 33.93251543810361,
+        "stdev": 0.24911268217260593,
+        "min": 33.78224075280962,
+        "max": 34.220068099499215
+      },
+      "total_mismatches": 0,
+      "total_circuit_evals": 2028310712320
+    },
+    "twenty_a0_curved_2gpu": {
+      "tier": "tier2_a0_curved",
+      "circuit": "twenty",
+      "config": "a0_b256",
+      "circuit_evals_per_s": {
+        "mean": 21114058836.702343,
+        "stdev": 25078529.711421058,
+        "min": 21085368711.15577,
+        "max": 21131808334.021626
+      },
+      "lop3_inst_per_s": {
+        "mean": 42228117673.404686,
+        "stdev": 50157059.422842115,
+        "min": 42170737422.31154,
+        "max": 42263616668.04325
+      },
+      "lop3_lane_ops_per_s": {
+        "mean": 42228117673.404686,
+        "stdev": 50157059.422842115,
+        "min": 42170737422.31154,
+        "max": 42263616668.04325
+      },
+      "net_lop3_lane_ops_per_J": {
+        "mean": 604661468.7879844,
+        "stdev": 7738038.255182203,
+        "min": 595771266.0824497,
+        "max": 609881462.3458622
+      },
+      "gross_lop3_lane_ops_per_J": {
+        "mean": 317696570.6895827,
+        "stdev": 289541.12259426445,
+        "min": 317411513.1677535,
+        "max": 317990396.2403165
+      },
+      "contracted_lut6_per_s": {
+        "mean": 8.79710293791787e+16,
+        "stdev": 104488866451157.77,
+        "min": 8.785149291786304e+16,
+        "max": 8.804498207402608e+16
+      },
+      "net_contracted_lut6_per_J": {
+        "mean": 1259651027938333.5,
+        "stdev": 16120140517477.084,
+        "min": 1241130659840373.0,
+        "max": 1270525493387888.5
+      },
+      "gross_contracted_lut6_per_J": {
+        "mean": 661836138895656.8,
+        "stdev": 603181766215.962,
+        "min": 661242297516755.2,
+        "max": 662448246126101.4
+      },
+      "contracted_aig_and_per_s": {
+        "mean": 4.3775552265705414e+17,
+        "stdev": 519950473104228.56,
+        "min": 4.371606933539404e+17,
+        "max": 4.3812352108577856e+17
+      },
+      "net_contracted_aig_and_per_J": {
+        "mean": 6268190766802060.0,
+        "stdev": 80215959587299.61,
+        "min": 6176030956080979.0,
+        "max": 6322303550750144.0
+      },
+      "gross_contracted_aig_and_per_J": {
+        "mean": 3293384503287027.5,
+        "stdev": 3001512556923.186,
+        "min": 3290429469737562.5,
+        "max": 3296430430139042.0
+      },
+      "contracted_a10_junctions_per_s": {
+        "mean": 7.816929629634582e+17,
+        "stdev": 928467157759915.8,
+        "min": 7.806307858889436e+17,
+        "max": 7.823500918110156e+17
+      },
+      "net_contracted_a10_junctions_per_J": {
+        "mean": 1.1193006962382262e+16,
+        "stdev": 143240342797175.97,
+        "min": 1.1028438677620378e+16,
+        "max": 1.1289635286250874e+16
+      },
+      "gross_contracted_a10_junctions_per_J": {
+        "mean": 5880943488562721.0,
+        "stdev": 5359752470402.068,
+        "min": 5875666732904867.0,
+        "max": 5886382550922162.0
+      },
+      "gross_power_W": {
+        "mean": 132.91963792520988,
+        "stdev": 0.06766970207065157,
+        "min": 132.85824764656252,
+        "max": 132.9921972956149
+      },
+      "net_power_W": {
+        "mean": 69.84578962402895,
+        "stdev": 0.9593522597404414,
+        "min": 69.14579311872349,
+        "max": 70.93933372442021
+      },
+      "total_mismatches": 0,
+      "total_circuit_evals": 4332705177600
+    },
+    "sixteen_a0_curved_1gpu": {
+      "tier": "tier2_a0_curved",
+      "circuit": "sixteen",
+      "config": "a0_b512",
+      "circuit_evals_per_s": {
+        "mean": 10349530837.070326,
+        "stdev": 1205666.784555812,
+        "min": 10348755112.488144,
+        "max": 10350919859.151276
+      },
+      "lop3_inst_per_s": {
+        "mean": 20699061674.14065,
+        "stdev": 2411333.569111624,
+        "min": 20697510224.976288,
+        "max": 20701839718.30255
+      },
+      "lop3_lane_ops_per_s": {
+        "mean": 20699061674.14065,
+        "stdev": 2411333.569111624,
+        "min": 20697510224.976288,
+        "max": 20701839718.30255
+      },
+      "net_lop3_lane_ops_per_J": {
+        "mean": 614671795.7854673,
+        "stdev": 3535922.606324508,
+        "min": 610641336.4636813,
+        "max": 617252089.088341
+      },
+      "gross_lop3_lane_ops_per_J": {
+        "mean": 311944725.66357064,
+        "stdev": 232875.56794054192,
+        "min": 311765234.34285456,
+        "max": 312207873.1102065
+      },
+      "contracted_lut6_per_s": {
+        "mean": 3.3977075057806724e+16,
+        "stdev": 3958153415690.6016,
+        "min": 3.3974528386583852e+16,
+        "max": 3.398163515895955e+16
+      },
+      "net_contracted_lut6_per_J": {
+        "mean": 1008970844674133.0,
+        "stdev": 5804142703906.917,
+        "min": 1002354930337067.2,
+        "max": 1013206341944640.9
+      },
+      "gross_contracted_lut6_per_J": {
+        "mean": 512050716337512.3,
+        "stdev": 382260354387.4653,
+        "min": 511756085103874.56,
+        "max": 512482667345068.6
+      },
+      "contracted_aig_and_per_s": {
+        "mean": 1.678366442617122e+17,
+        "stdev": 19552100515775.477,
+        "min": 1.678240644633818e+17,
+        "max": 1.6785916980499933e+17
+      },
+      "net_contracted_aig_and_per_J": {
+        "mean": 4984015853039207.0,
+        "stdev": 28670738507728.73,
+        "min": 4951335204126170.0,
+        "max": 5004937949701508.0
+      },
+      "gross_contracted_aig_and_per_J": {
+        "mean": 2529378228575558.5,
+        "stdev": 1888252446849.5032,
+        "min": 2527922837919820.0,
+        "max": 2531511938068514.5
+      },
+      "contracted_a10_junctions_per_s": {
+        "mean": 2.93355060835135e+17,
+        "stdev": 34174346499184.727,
+        "min": 2.9333307310104544e+17,
+        "max": 2.933944323451554e+17
+      },
+      "net_contracted_a10_junctions_per_J": {
+        "mean": 8711365031177121.0,
+        "stdev": 50112454739073.4,
+        "min": 8654243811957162.0,
+        "max": 8747933939988223.0
+      },
+      "gross_contracted_a10_junctions_per_J": {
+        "mean": 4421000594851141.0,
+        "stdev": 3300402089509.451,
+        "min": 4418456774839539.5,
+        "max": 4424730021645057.5
+      },
+      "gross_power_W": {
+        "mean": 66.35492750567923,
+        "stdev": 0.05196185692334747,
+        "min": 66.29504526247797,
+        "max": 66.38812781227176
+      },
+      "net_power_W": {
+        "mean": 33.675741848709706,
+        "stdev": 0.19813109142816987,
+        "min": 33.53222361663137,
+        "max": 33.901798784520736
+      },
+      "total_mismatches": 0,
+      "total_circuit_evals": 2173361111040
+    },
+    "sixteen_a0_curved_2gpu": {
+      "tier": "tier2_a0_curved",
+      "circuit": "sixteen",
+      "config": "a0_b512",
+      "circuit_evals_per_s": {
+        "mean": 20672428590.31626,
+        "stdev": 14498134.293283792,
+        "min": 20656305632.7363,
+        "max": 20684393090.646305
+      },
+      "lop3_inst_per_s": {
+        "mean": 41344857180.63252,
+        "stdev": 28996268.586567584,
+        "min": 41312611265.4726,
+        "max": 41368786181.29261
+      },
+      "lop3_lane_ops_per_s": {
+        "mean": 41344857180.63252,
+        "stdev": 28996268.586567584,
+        "min": 41312611265.4726,
+        "max": 41368786181.29261
+      },
+      "net_lop3_lane_ops_per_J": {
+        "mean": 600260120.2473339,
+        "stdev": 8763244.34683055,
+        "min": 590150075.9799995,
+        "max": 605682164.4057653
+      },
+      "gross_lop3_lane_ops_per_J": {
+        "mean": 313310025.00318825,
+        "stdev": 270716.27656859806,
+        "min": 313039061.39416075,
+        "max": 313580493.26752764
+      },
+      "contracted_lut6_per_s": {
+        "mean": 6.786671482000749e+16,
+        "stdev": 47596765963211.87,
+        "min": 6.7813783827436696e+16,
+        "max": 6.790599377208201e+16
+      },
+      "net_contracted_lut6_per_J": {
+        "mean": 985314381923473.5,
+        "stdev": 14384681567191.01,
+        "min": 968718956569573.8,
+        "max": 994214553546611.2
+      },
+      "gross_contracted_lut6_per_J": {
+        "mean": 514291826532208.44,
+        "stdev": 444375082945.52673,
+        "min": 513847045458225.6,
+        "max": 514735794508288.0
+      },
+      "contracted_aig_and_per_s": {
+        "mean": 3.3524138417087e+17,
+        "stdev": 235113866140155.47,
+        "min": 3.349799208119608e+17,
+        "max": 3.3543541051054426e+17
+      },
+      "net_contracted_aig_and_per_J": {
+        "mean": 4867159963695647.0,
+        "stdev": 71056048200239.16,
+        "min": 4785183498777596.0,
+        "max": 4911124164146667.0
+      },
+      "gross_contracted_aig_and_per_J": {
+        "mean": 2540448646316301.5,
+        "stdev": 2195080729821.8835,
+        "min": 2538251560111518.0,
+        "max": 2542641716059300.0
+      },
+      "contracted_a10_junctions_per_s": {
+        "mean": 5.8595521306151e+17,
+        "stdev": 410946267474095.4,
+        "min": 5.854982115533093e+17,
+        "max": 5.862943440595656e+17
+      },
+      "net_contracted_a10_junctions_per_J": {
+        "mean": 8507117224161451.0,
+        "stdev": 124196068350733.66,
+        "min": 8363833789492768.0,
+        "max": 8583960518750720.0
+      },
+      "gross_contracted_a10_junctions_per_J": {
+        "mean": 4440350142049797.5,
+        "stdev": 3836695161938.308,
+        "min": 4436509941597152.5,
+        "max": 4444183322287063.0
+      },
+      "gross_power_W": {
+        "mean": 131.96150225515444,
+        "stdev": 0.033364653873909994,
+        "min": 131.9239782750112,
+        "max": 131.98782488764473
+      },
+      "net_power_W": {
+        "mean": 68.88765395397348,
+        "stdev": 0.9679361004809017,
+        "min": 68.2753703598057,
+        "max": 70.0035684937753
+      },
+      "total_mismatches": 0,
+      "total_circuit_evals": 4361709649920
+    },
+    "twenty_blif_lop3_1gpu": {
+      "tier": "tier1_blif_lop3",
+      "circuit": "twenty",
+      "config": "b64_r156_s256_w256",
+      "circuit_evals_per_s": {
+        "mean": 143690886.86731339,
+        "stdev": 126821.40783134523,
+        "min": 143555114.86724392,
+        "max": 143806292.78403762
+      },
+      "lop3_inst_per_s": {
+        "mean": 251221063986.42444,
+        "stdev": 221727415.7481369,
+        "min": 250983687858.67798,
+        "max": 251422833199.64227
+      },
+      "lop3_lane_ops_per_s": {
+        "mean": 8039074047565.582,
+        "stdev": 7095277303.940381,
+        "min": 8031478011477.695,
+        "max": 8045530662388.553
+      },
+      "net_lop3_lane_ops_per_J": {
+        "mean": 220192573544.20435,
+        "stdev": 1025014734.7218028,
+        "min": 219010866894.1751,
+        "max": 220841152525.16415
+      },
+      "gross_lop3_lane_ops_per_J": {
+        "mean": 116190204501.7653,
+        "stdev": 47509940.092587605,
+        "min": 116143378850.34628,
+        "max": 116238370371.41873
+      },
+      "contracted_lut6_per_s": {
+        "mean": 598683338333394.5,
+        "stdev": 528397210622.8592,
+        "min": 598117648775581.1,
+        "max": 599164173277030.9
+      },
+      "net_contracted_lut6_per_J": {
+        "mean": 16398110556723.336,
+        "stdev": 76334567836.20375,
+        "min": 16310106878938.516,
+        "max": 16446411322109.55
+      },
+      "gross_contracted_lut6_per_J": {
+        "mean": 8652879560653.057,
+        "stdev": 3538144986.643768,
+        "min": 8649392375792.548,
+        "max": 8656466553815.108
+      },
+      "contracted_aig_and_per_s": {
+        "mean": 2979127782495113.5,
+        "stdev": 2629374678677.015,
+        "min": 2976312836145277.0,
+        "max": 2981520481018124.5
+      },
+      "net_contracted_aig_and_per_J": {
+        "mean": 81599175410417.34,
+        "stdev": 379850944973.1023,
+        "min": 81161257424958.89,
+        "max": 81839526432175.23
+      },
+      "gross_contracted_aig_and_per_J": {
+        "mean": 43057877590991.8,
+        "stdev": 17606279235.277443,
+        "min": 43040524896110.47,
+        "max": 43075726945233.79
+      },
+      "contracted_a10_junctions_per_s": {
+        "mean": 5319780340429328.0,
+        "stdev": 4695231874724.001,
+        "min": 5314753736220132.0,
+        "max": 5324052943517412.0
+      },
+      "net_contracted_a10_junctions_per_J": {
+        "mean": 145710328940646.75,
+        "stdev": 678293694293.6455,
+        "min": 144928345870484.1,
+        "max": 146139519876283.22
+      },
+      "gross_contracted_a10_junctions_per_J": {
+        "mean": 76887756226866.84,
+        "stdev": 31439248324.383347,
+        "min": 76856769800025.55,
+        "max": 76919629530302.78
+      },
+      "gross_power_W": {
+        "mean": 69.18891161874024,
+        "stdev": 0.0496997791102711,
+        "min": 69.15140657158305,
+        "max": 69.24528191234727
+      },
+      "net_power_W": {
+        "mean": 36.509725961770705,
+        "stdev": 0.1418326992329371,
+        "min": 36.40722472644377,
+        "max": 36.67159591381583
+      },
+      "total_mismatches": 0,
+      "total_circuit_evals": 27174666240
+    },
+    "twenty_blif_lop3_2gpu": {
+      "tier": "tier1_blif_lop3",
+      "circuit": "twenty",
+      "config": "b64_r156_s256_w256",
+      "circuit_evals_per_s": {
+        "mean": 287548339.7167739,
+        "stdev": 604920.0609889315,
+        "min": 286854638.34032214,
+        "max": 287965986.4530429
+      },
+      "lop3_inst_per_s": {
+        "mean": 502733342566.6984,
+        "stdev": 1057608207.8796126,
+        "min": 501520514100.81256,
+        "max": 503463532627.7622
+      },
+      "lop3_lane_ops_per_s": {
+        "mean": 16087466962134.35,
+        "stdev": 33843462652.147602,
+        "min": 16048656451226.002,
+        "max": 16110833044088.39
+      },
+      "net_lop3_lane_ops_per_J": {
+        "mean": 225803767285.10532,
+        "stdev": 2211748155.3156047,
+        "min": 223264490109.2278,
+        "max": 227309802722.8383
+      },
+      "gross_lop3_lane_ops_per_J": {
+        "mean": 119767450417.81325,
+        "stdev": 114359924.06211142,
+        "min": 119698562015.64474,
+        "max": 119899459895.84834
+      },
+      "contracted_lut6_per_s": {
+        "mean": 1198060668334727.8,
+        "stdev": 2520379471748.2603,
+        "min": 1195170384441887.0,
+        "max": 1199800779679050.2
+      },
+      "net_contracted_lut6_per_J": {
+        "mean": 16815985573293.85,
+        "stdev": 164712597662.66858,
+        "min": 16626881339695.143,
+        "max": 16928142560301.998
+      },
+      "gross_contracted_lut6_per_J": {
+        "mean": 8919283068617.71,
+        "stdev": 8516575504.089011,
+        "min": 8914152833675.395,
+        "max": 8929114036031.879
+      },
+      "contracted_aig_and_per_s": {
+        "mean": 5961708959675524.0,
+        "stdev": 12541742898036.973,
+        "min": 5947326523263596.0,
+        "max": 5970367984770388.0
+      },
+      "net_contracted_aig_and_per_J": {
+        "mean": 83678576976763.53,
+        "stdev": 819631755895.8578,
+        "min": 82737569201819.2,
+        "max": 84236685035903.89
+      },
+      "gross_contracted_aig_and_per_J": {
+        "mean": 44383536818691.39,
+        "stdev": 42379610507.58639,
+        "min": 44358008088444.9,
+        "max": 44432457017863.6
+      },
+      "contracted_a10_junctions_per_s": {
+        "mean": 1.0645727351943574e+16,
+        "stdev": 22395587626595.707,
+        "min": 1.0620044867653636e+16,
+        "max": 1.0661189633131244e+16
+      },
+      "net_contracted_a10_junctions_per_J": {
+        "mean": 149423482715890.84,
+        "stdev": 1463603181785.807,
+        "min": 147743140338247.9,
+        "max": 150420087258433.62
+      },
+      "gross_contracted_a10_junctions_per_J": {
+        "mean": 79254964487976.94,
+        "stdev": 75676585656.38884,
+        "min": 79209378246903.5,
+        "max": 79342320497120.08
+      },
+      "gross_power_W": {
+        "mean": 134.3227896425355,
+        "stdev": 0.4097149174755632,
+        "min": 133.85094866287804,
+        "max": 134.58855776273793
+      },
+      "net_power_W": {
+        "mean": 71.24894134135455,
+        "stdev": 0.5509778703682366,
+        "min": 70.8761032348989,
+        "max": 71.88181355384597
+      },
+      "total_mismatches": 0,
+      "total_circuit_evals": 54431907840
+    },
+    "sixteen_blif_lop3_2gpu": {
+      "tier": "tier1_blif_lop3",
+      "circuit": "sixteen",
+      "config": "b32_r156_s512",
+      "circuit_evals_per_s": {
+        "mean": 194611348.721627,
+        "stdev": 787238.4121845932,
+        "min": 194123999.087693,
+        "max": 195519562.52792963
+      },
+      "lop3_inst_per_s": {
+        "mean": 306275691655.30804,
+        "stdev": 1238941052.3758965,
+        "min": 305508709939.22833,
+        "max": 307705021514.65826
+      },
+      "lop3_lane_ops_per_s": {
+        "mean": 9800822132969.857,
+        "stdev": 39646113676.02869,
+        "min": 9776278718055.307,
+        "max": 9846560688469.064
+      },
+      "net_lop3_lane_ops_per_J": {
+        "mean": 175401051198.12515,
+        "stdev": 4019871791.867932,
+        "min": 170896089588.678,
+        "max": 178622221786.0668
+      },
+      "gross_lop3_lane_ops_per_J": {
+        "mean": 82381521204.67044,
+        "stdev": 301931175.1286785,
+        "min": 82032884971.9995,
+        "max": 82557259696.42923
+      },
+      "contracted_lut6_per_s": {
+        "mean": 638900884176455.1,
+        "stdev": 2584470643188.753,
+        "min": 637300935796934.4,
+        "max": 641882511957566.9
+      },
+      "net_contracted_lut6_per_J": {
+        "mean": 11434131257109.559,
+        "stdev": 262049408432.85754,
+        "min": 11140459571570.604,
+        "max": 11644114532879.455
+      },
+      "gross_contracted_lut6_per_J": {
+        "mean": 5370327715713.398,
+        "stdev": 19682440119.10197,
+        "min": 5347600642995.682,
+        "max": 5381783844214.172
+      },
+      "contracted_aig_and_per_s": {
+        "mean": 3155980325957435.0,
+        "stdev": 12766516223297.988,
+        "min": 3148077056869267.0,
+        "max": 3170708680307180.5
+      },
+      "net_contracted_aig_and_per_J": {
+        "mean": 56481207313349.59,
+        "stdev": 1294446130731.0896,
+        "min": 55030556539800.61,
+        "max": 57518462235862.516
+      },
+      "gross_contracted_aig_and_per_J": {
+        "mean": 26527821504868.113,
+        "stdev": 97225399621.71252,
+        "min": 26415556525839.05,
+        "max": 26584411372022.055
+      },
+      "contracted_a10_junctions_per_s": {
+        "mean": 5516213724292963.0,
+        "stdev": 22314090941299.336,
+        "min": 5502399911496869.0,
+        "max": 5541956834835222.0
+      },
+      "net_contracted_a10_junctions_per_J": {
+        "mean": 98721277944600.6,
+        "stdev": 2262511414588.9214,
+        "min": 96185742586413.75,
+        "max": 100534254974937.56
+      },
+      "gross_contracted_a10_junctions_per_J": {
+        "mean": 46366934501201.04,
+        "stdev": 169936447110.27997,
+        "min": 46170710965526.84,
+        "max": 46465845701401.81
+      },
+      "gross_power_W": {
+        "mean": 118.96912700354002,
+        "stdev": 0.44102912935939215,
+        "min": 118.46279238948601,
+        "max": 119.26947096688758
+      },
+      "net_power_W": {
+        "mean": 55.89527870235908,
+        "stdev": 1.236185961998774,
+        "min": 54.750337861647004,
+        "max": 57.20598254521438
+      },
+      "total_mismatches": 0,
+      "total_circuit_evals": 37558517760
+    }
+  }
+}

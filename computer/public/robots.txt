@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://computer.aquariuslab.org/sitemap.xml
+Sitemap: https://aquariuslab.org/sitemap.xml

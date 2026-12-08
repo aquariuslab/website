@@ -1,0 +1,359 @@
+{
+  "schema": "aquarius.research.v1",
+  "updated": "2026-12-08",
+  "allowedStatuses": [
+    "proved",
+    "measured",
+    "simulated",
+    "submitted"
+  ],
+  "page": {
+    "kicker": "aquarius♒︎lab",
+    "title": "research",
+    "lede": "one exact Theorem A18(c) quotient spine across four build stages (gross wall power, 1 TOPS/W = 10^12 ops/J): stock GPUs today hold a flat 22.04 mJ boundary pass while scaling interior reversible depth across 15 orders of magnitude (4.76e10 TOPS/W CRT, 57.585 bits/particle, 5,784/11,355 TOPS/W on 405x EPFL twenty, 57.7 s live WebGPU Linux); physical prototypes progress from the 240 x 80 mm CNC cast-PMMA benchtop ring to the 300 K monocrystalline sapphire resonator (11.7M TOPS/W gate, 23,400 TOPS/W gross INT8 at 3 um, 492 TOPS/W gross INT8 at 10 um water). every entry lists its status and primary record.",
+    "description": "Aquarius 2.2.0 (290 Lean 4.35.0 proofs across 22 modules, Theorems A0–A26, DOI 10.5281/zenodo.24958314), IETF draft-lmtlssss-softspace-03 (Posted 173872, DOI 10.5281/zenodo.24985270), harmonic-cavity (<4,4,4>=47, <4,4,5>=62), denserender 859× 4K, NeonMath-Softspace², softspace-ipr-math, computer.aquariuslab.org, and the 6.7M× sapphire core."
+  },
+  "entries": [
+    {
+      "id": "paper",
+      "title": "Aquarius: Exact Reading and Writing in a Closed Circulation",
+      "version": "2.2.0",
+      "date": "2026-12-07",
+      "status": "proved",
+      "doi": "10.5281/zenodo.24958314",
+      "conceptDoi": "10.5281/zenodo.24620018",
+      "repoPath": "aquariuslab/computer:paper/",
+      "repoUrl": "https://github.com/aquariuslab/computer/tree/main/paper",
+      "livePage": "https://aquariuslab.org/",
+      "receiptUrl": "https://github.com/aquariuslab/computer/blob/main/paper/evidence/lean_receipt.json",
+      "extraLinks": [
+        {
+          "label": "aquarius.pdf",
+          "href": "https://aquariuslab.org/aquarius.pdf?v=220"
+        },
+        {
+          "label": "zenodo 2.2.0",
+          "href": "https://doi.org/10.5281/zenodo.24958314"
+        }
+      ],
+      "summary": "290 machine-checked Lean 4.35.0 declarations across 22 modules (root Aquarius.lean + 21 submodules) with zero sorry and standard axioms alone (proved). Theorems A0 to A26 unify one closed circulation from steady Navier-Stokes and magneto-thermal coupling through twelve-vessel rings, carry-trit junctions, zero-erasure reversible water networks, multi-channel odd-harmonic clocks, shadow-seam quotient spines, zero-work switching at rest, boundary-locked erasure nesting, Theorem A20 (The Monad in the Cup), Aquarius 2.0 co-rotating conjugate transport and Kronecker-separable binary tensor resonance (A21–A22), Aquarius 2.1 counter-rotating dual-lens dyadic partitions, Q64.64 conservation, and asymmetric cooperative equilibrium (A23–A25), and Aquarius 2.2 Mycelial Anastomosis K_8 cycle-space collective resonance (A26, 479.53–532.31 PH/s native softspace on Apple M1 Metal; 1.648 EH/s on RTX 3070)."
+    },
+    {
+      "id": "softspace-ietf",
+      "title": "softspace & softerspace: IETF draft-lmtlssss-softspace-03 (IMP-1–IMP-8 & Intentional Programming)",
+      "version": "03",
+      "date": "2026-12-08",
+      "status": "submitted",
+      "doi": "10.5281/zenodo.24985270",
+      "conceptDoi": "10.5281/zenodo.24782016",
+      "repoPath": "colony-technology/softspace",
+      "repoUrl": "https://github.com/colony-technology/softspace",
+      "livePage": "https://datatracker.ietf.org/doc/html/draft-lmtlssss-softspace-03",
+      "receiptUrl": "https://github.com/colony-technology/softspace/blob/main/receipts/ietf-datatracker-receipts-02.json",
+      "extraLinks": [
+        {
+          "label": "IETF HTML (-02)",
+          "href": "https://datatracker.ietf.org/doc/html/draft-lmtlssss-softspace-02"
+        },
+        {
+          "label": "zenodo (-02)",
+          "href": "https://doi.org/10.5281/zenodo.24959973"
+        }
+      ],
+      "summary": "Posted IETF Internet-Draft draft-lmtlssss-softspace-03 (Submission 173872, 48 pages, Zenodo DOI 10.5281/zenodo.24985270): specifies softspace, softerspace (N2–N5), Intentional Softspace Programming (exact K=Q(sqrt(2),sqrt(3),sqrt(5)) nested-cavity compilation, ker(C_T) fiber projection, input-anchored damped ODE recurrence, 13.88M verified particles, plain-FP32 crossover bounds), Nested Softspace Thinking (.n4ss v3), IMP-1–IMP-8, particleaccelerator/harmonic-cavity (<4,4,4>=47, <3,4,5>=48, <4,4,5>=62), and deterministic CBOR/COSE schema aquarius.softspace.v2."
+    },
+    {
+      "id": "softspace-ipr-math",
+      "title": "certified math discovery over a Pure-Softspace (N2+N5) IPR hybrid swarm",
+      "version": "1.0",
+      "date": "2026-12-07",
+      "status": "proved",
+      "doi": null,
+      "conceptDoi": null,
+      "repoPath": "libdense/softspace-ipr-math",
+      "repoUrl": "https://github.com/libdense/softspace-ipr-math",
+      "livePage": "https://datatracker.ietf.org/doc/html/draft-lmtlssss-softspace-02",
+      "receiptUrl": "https://github.com/libdense/softspace-ipr-math/blob/main/docs/CLAIMS.md",
+      "extraLinks": [],
+      "summary": "Joint certified discovery suite (Aquarius Lab, lmtlssss, Merlin Numa, greebledMind) replaying 28 infinite Andrews-Curtis certificate families (8,959 of 8,967 sweep instances verified, 94 archived rank-2 certificates, complete 102-presentation Miller-Schupp census across lengths 14–16), 80 classical reversible circuit certificates (proven-minimal TC = 7 Keccak chi_5 and Ascon, exact minimum TC across 17 four-bit permutations, Zolotarev parity law), and 8 F_2 fast matrix multiplication schemes discovered strictly from schoolbook multiplication with 0 B external disk writes and inv_errors = 0."
+    },
+    {
+      "id": "neonmath-softspace2",
+      "title": "NeonMath-Softspace²: Nested Softspace Thinking & Pure-Softspace training (0 B disk)",
+      "version": "2.0",
+      "date": "2026-12-07",
+      "status": "measured",
+      "doi": null,
+      "conceptDoi": null,
+      "repoPath": "libdense/pure-softspace-ai-training",
+      "repoUrl": "https://github.com/libdense/pure-softspace-ai-training",
+      "livePage": "https://datatracker.ietf.org/doc/html/draft-lmtlssss-softspace-02",
+      "receiptUrl": "https://github.com/libdense/pure-softspace-ai-training/blob/main/benchmarks/neonmath_softspace2_report.json",
+      "extraLinks": [],
+      "summary": "266,944-parameter Causal RoPE+SwiGLU Math Transformer sealed in 1.02 MB v3 .n4ss (magic 0x4E345333, N4 Full-H32, 0 B external disk across all 6 training phases, 0 Pass H MAC/inv errors, full BPTT grad-check PASS) combining Level 1 latent recurrent Softspace thinking (k_think = 2, 6 effective layers) with Level 2 test-time Softspace^2 N2+N5 parallel thought swarms (B = 16, zero ground-truth peeking): 40.6% Pass@1 and 60.7% Softspace^2 (425/700 strictly unseen math problems, 2.14x v1: ADD 92.0%, SOLVE 78.0%, SUB 73.0%, DIFF 68.0%, GCD 58.0%)."
+    },
+    {
+      "id": "denserender",
+      "title": "denserender & denserender-hybrid: 859× 4K analytic reversible phase rendering",
+      "version": "2.0",
+      "date": "2026-12-07",
+      "status": "measured",
+      "doi": null,
+      "conceptDoi": null,
+      "repoPath": "colony-technology/denserender",
+      "repoUrl": "https://github.com/colony-technology/denserender",
+      "livePage": "https://aquariuslab.org/research",
+      "receiptUrl": "https://github.com/colony-technology/denserender",
+      "extraLinks": [],
+      "summary": "Native Apple Metal and Rust wgpu 4K render engine over the bijective integer phase lattice Z_M x Z_M (M = 1,474,560,000), expanding a 5.16 MB pack 11,577x into 59.7 GB of bit-identical 4K video in 7.1–7.2 s on 4 GPUs (845x–859x faster and 538x–565x less GPU energy than Unreal Engine 5.8.4). Extended by denserender-hybrid with paired 32 B Pass-H v2 MAC-sealed phase records, 75.458 dB N4 Full-H32 LUTs (0.99999954 correlation in 1.00x PH_HOLO Scout mode), and a 10,000-round IPR champion scene."
+    },
+    {
+      "id": "matched-width-speed",
+      "title": "Theorem A0 curved-target synthesis past 10¹⁵ junctions/J and compiled LUT-3 silicon",
+      "version": "1.4.0",
+      "date": "2026-12-01",
+      "status": "measured",
+      "doi": null,
+      "conceptDoi": null,
+      "repoPath": "aquariuslab/computer:bench/engine-opt/",
+      "repoUrl": "https://github.com/aquariuslab/computer/tree/main/bench/engine-opt",
+      "livePage": "https://bench.aquariuslab.org/",
+      "receiptUrl": "https://bench.aquariuslab.org/repro/bench_epfl_twenty_10p15_results.json",
+      "extraLinks": [
+        {
+          "label": "engine-opt/REPORT.md",
+          "href": "https://github.com/aquariuslab/computer/blob/main/bench/engine-opt/REPORT.md"
+        },
+        {
+          "label": "bench_full_results.json",
+          "href": "https://github.com/aquariuslab/computer/blob/main/bench/engine-opt/results/bench_full_results.json"
+        },
+        {
+          "label": "lsils/benchmarks#97",
+          "href": "https://github.com/lsils/benchmarks/pull/97"
+        },
+        {
+          "label": "lsils/benchmarks#101",
+          "href": "https://github.com/lsils/benchmarks/pull/101"
+        }
+      ],
+      "summary": "1.135 × 10¹⁶ net (5.784 × 10¹⁵ gross) contracted Theorem A10 junctions/J on 1× Tesla T4 and 1.119 × 10¹⁶ net (5.881 × 10¹⁵ gross) on 2× Tesla T4 (7.817 × 10¹⁷ A10-j/s, 1.278 × 10¹⁵ net LUT-6/J, 6.359 × 10¹⁵ net AIG-AND/J, 0 mismatches across 1.302 × 10¹³ evaluations, measured via 3 × 62+ s idle-subtracted NVML) unifying Theorem A0 structural contraction on EPFL twenty (4,166,467 to 10,286 LUT-6, 405.06×; 37,022,392 proved A10 junctions) with a 25.1 KB shared-memory sm_75 hyperbolic CUDA kernel (section 10). EPFL sixteen (3,282,958 to 10,642 LUT-6, 308.49×; 28,344,769 A10 junctions) independently clears 10¹⁵ at 8.711 × 10¹⁵ net (1× T4) and 8.507 × 10¹⁵ net (4.440 × 10¹⁵ gross, 2× T4). paired with automated k = 3 LUT-3 mapping (16 LOP3/tick vs 20.4 from nvcc -O3, 1.11×–1.14× faster and 1.09×–1.13× more energy-efficient than matched-width native C at 1.084 × 10¹³ ticks/s and 1.456 × 10¹¹ ticks/J on 2× T4) and the full 180,737-junction AQ-8R computer (4.031 × 10¹³ strict je/s at 1.028 × 10¹² je/J on 1× T4; 9.620 × 10¹³ compiled je/s at 1.246 × 10¹² je/J on 2× T4, 0 mismatches across 1,000 programs × 24 cycles)."
+    },
+    {
+      "id": "frequency-channels",
+      "title": "multi-channel particle engine: Pass G/H state density & M1 encoded depth",
+      "version": "pass-h",
+      "date": "2026-12-01",
+      "status": "measured",
+      "doi": null,
+      "conceptDoi": null,
+      "repoPath": "aquariuslab/computer:bench/engine-opt/",
+      "repoUrl": "https://github.com/aquariuslab/computer/tree/main/bench/engine-opt",
+      "livePage": "https://bench.aquariuslab.org/",
+      "receiptUrl": "https://github.com/aquariuslab/computer/blob/main/bench/engine-opt/REPORT.md",
+      "extraLinks": [
+        {
+          "label": "bench_pass_h_results.json",
+          "href": "https://bench.aquariuslab.org/repro/bench_pass_h_results.json"
+        },
+        {
+          "label": "bench_pass_g_results.json",
+          "href": "https://github.com/aquariuslab/computer/blob/689d62f/bench/engine-opt/results/bench_pass_g_results.json"
+        },
+        {
+          "label": "bench_pass_f_results.json",
+          "href": "https://github.com/aquariuslab/computer/blob/689d62f/bench/engine-opt/results/bench_pass_f_results.json"
+        },
+        {
+          "label": "bench_pass_e_results.json",
+          "href": "https://github.com/aquariuslab/computer/blob/689d62f/bench/engine-opt/results/bench_pass_e_results.json"
+        },
+        {
+          "label": "bench_pass_c_results.json",
+          "href": "https://github.com/aquariuslab/computer/blob/689d62f/bench/engine-opt/results/bench_pass_c_results.json"
+        },
+        {
+          "label": "bench_dram_537m_results.json",
+          "href": "https://github.com/aquariuslab/computer/blob/689d62f/bench/engine-opt/results/bench_dram_537m_results.json"
+        },
+        {
+          "label": "bench_particles_results.json",
+          "href": "https://github.com/aquariuslab/computer/blob/689d62f/bench/engine-opt/results/bench_particles_results.json"
+        }
+      ],
+      "summary": "52.00 bits/particle at 1.843 × 10¹⁰ net bits/J on dual Tesla T4s (Pass G efficiency peak), 57.585 bits/particle (216,172,782,113,783,808 or 216.2 quadrillion distinguishable states) with Error-Free Transformations (Pass H density ceiling), and 1,000,001 reversible Gray-code steps verified from one unchanged 20-bit Apple M1 Metal position sweep (encoded computational depth), all measured with zero errors. Pass G 3-channel local-frame coordinates (131072, 1048576, 32768; bench/engine-opt/REPORT.md section 8) deliver 1.841 × 10¹⁰ net bits/J on one T4 (1.191 × 10¹⁰ updates/s, 2.095× native uint8 GPU DRAM) and 1.843 × 10¹⁰ net bits/J on two T4s (2.380 × 10¹⁰ updates/s, 2.293× native uint8 GPU DRAM, 269× the original particle baseline), with 0 errors across 8.437 × 10¹³ checks and every decode margin at least 8.61× (55.58 b/p 4-ch). Pass H EFT (section 9) adds FMA TwoProd/FastTwoSum error-free transforms to reach 57.585 bits/particle in 4 channels (262144, 1048576, 65536, Z/12) at 1.483 × 10¹⁰ net bits/J on one T4 (9.303 × 10⁹ updates/s) and 1.464 × 10¹⁰ on two (1.849 × 10¹⁰ updates/s), min_margin 9.51× and 0 errors across 8.357 × 10¹³ checks (6.88–7.21 nJ gross/update), with 54.00 b/p 3-channel reaching 1.488 × 10¹⁰ net bits/J on one T4. On the encoded computational depth axis (repro/reversible-depth-m1/, measured on Apple M1 Metal), one unchanged 20-bit position sweep (1,048,576 materialized float2 coordinates, 0 geometry mismatches) recovers exact endpoints and exact inverses for 1, 1,001, and 1,000,001 reversible Gray-code steps across every starting state (3,145,728 / 3,145,728 exact), paired with 20-bit Theorem A14 CSWAP verification across 2,097,150 controlled swaps (0 mismatches). Earlier passes scale monotonically on the same fixed board-power ceiling: Pass F 49.58 b/p (1.703 × 10¹⁰ net b/J, 0 errors across 8.35 × 10¹³ checks), Pass E 36.00 b/p (8.96 × 10⁹ net b/J, 0 errors across 6.26 × 10¹³ checks), Pass C 30.00 b/p (6.13 × 10⁹ net b/J, 0 errors across 1.042 × 10¹⁴ checks), and 1-channel K = 12 (3.431 × 10⁹ net b/J, 0 errors across 6.805 × 10¹³ checks)."
+    },
+    {
+      "id": "aq-array",
+      "title": "aquarius computer: offline/online native softspace virtual computer (browser PWA + local app)",
+      "version": "2.0.0",
+      "date": "2026-12-08",
+      "status": "measured",
+      "doi": null,
+      "conceptDoi": null,
+      "repoPath": "aquariuslab/computer",
+      "repoUrl": "https://github.com/aquariuslab/computer",
+      "livePage": "https://computer.aquariuslab.org/",
+      "receiptUrl": null,
+      "summary": "Unified native softspace virtual computer at computer.aquariuslab.org and aquariuslab/computer: runs completely offline once loaded (Service Worker PWA + WebGPU Pass H + Linux 6.5.12 RV32IMA + AQ-8R) with an instant internet on/off airgap toggle for httpc network access, designed as one shared interface across browser and Linux/macOS/Windows local installs."
+    },
+    {
+      "id": "riscv-boot",
+      "title": "RISC-V junction core and Linux 6.5.12 boot",
+      "version": "5d5d6ec",
+      "date": "2026-12-01",
+      "status": "measured",
+      "doi": null,
+      "conceptDoi": null,
+      "repoPath": "aquarius-rv32",
+      "repoUrl": null,
+      "livePage": "https://boot.aquariuslab.org/",
+      "receiptUrl": "https://boot.aquariuslab.org/receipt.json",
+      "extraLinks": [
+        {
+          "label": "VENDOR.md",
+          "href": "https://boot.aquariuslab.org/vendor.md"
+        }
+      ],
+      "summary": "Linux 6.5.12 booted live in WebGPU in 57.7 s to an interactive shell on 41,667 Theorem A10 core junctions and 671,088,512 Theorem A13 RAM junctions (16 MB in 32 × U_22 networks) in 47,804,055 instructions (51,304,055 total across 7/7 SHA-256 checkpoints, 0 mismatches, measured). every checkpoint is checked in lockstep against mini-rv32ima with the RISC-V spec-conformance fixes listed in VENDOR.md."
+    },
+    {
+      "id": "engine",
+      "title": "Aquarius Engine 1.4.0, Curved-Target Kernel Library v1 & @aquarius.kernel",
+      "version": "1.4.0",
+      "date": "2026-12-01",
+      "status": "measured",
+      "doi": null,
+      "conceptDoi": null,
+      "repoPath": "aquariuslab/computer",
+      "repoUrl": "https://github.com/aquariuslab/computer",
+      "livePage": null,
+      "receiptUrl": null,
+      "summary": "Fixed-cost resident GPU particle engine across Apple M1 Metal, NVIDIA CUDA 13, WebGPU WGSL, and C++17 reference (exact digest cc7d806687d95b82, 0 errors across 8 inverse/Bennett/CRT audits): on 1x Tesla T4 (44.96 W NVML), one resident pass over 1,048,576 particles costs 0.4902 ms and 22.04 mJ (4.17x vs bit-sliced native CUDA; 2.50x on M1 Metal), advancing 1,000,001 M1 Gray transitions/particle (47.6 TOPS/W) and 10^15 exact 64-bit CRT steps across 12 A17 channels inside that same 22.04 mJ pass (4.76e10 TOPS/W / 4.76e22 CRT-steps/J), plus Kernel Library v1 (@aquarius.kernel) and 6/6 bare-metal Apple M1 Metal acceptance."
+    },
+    {
+      "id": "particle-compute",
+      "title": "Pass D in-particle computing and particle registers",
+      "version": "058bc9a",
+      "date": "2026-12-01",
+      "status": "measured",
+      "doi": null,
+      "conceptDoi": null,
+      "repoPath": "aquariuslab/computer:bench/engine-opt/",
+      "repoUrl": "https://github.com/aquariuslab/computer/tree/058bc9a/bench/engine-opt",
+      "livePage": null,
+      "receiptUrl": "https://github.com/aquariuslab/computer/blob/058bc9a/bench/engine-opt/REPORT.md",
+      "extraLinks": [
+        {
+          "label": "bench_pass_d_results.json",
+          "href": "https://github.com/aquariuslab/computer/blob/058bc9a/bench/engine-opt/results/bench_pass_d_results.json"
+        },
+        {
+          "label": "bench_pass_c_results.json",
+          "href": "https://github.com/aquariuslab/computer/blob/058bc9a/bench/engine-opt/results/bench_pass_c_results.json"
+        },
+        {
+          "label": "particle_compute_results.json",
+          "href": "https://github.com/aquariuslab/computer/blob/058bc9a/bench/job_particle_compute/results/particle_compute_results.json"
+        },
+        {
+          "label": "particles_radix_results.json",
+          "href": "https://github.com/aquariuslab/computer/blob/058bc9a/bench/job_particles/results/particles_radix_results.json"
+        }
+      ],
+      "summary": "200-junction Fibonacci processor executed inside 13 circulating particles at 36.0 nJ/step (219× gain over the initial streaming particle-computing tier) and word-held 8-bit A10 adder at 2.53 nJ/add (3,115× gain), measured via NVML on Tesla T4 with 0 errors (bench/engine-opt/REPORT.md section 5). the 13-particle Fibonacci processor runs at 9.3 × 10⁸ steps/s (4.304 × 10¹¹ junction evaluations/s), and 32-bit word-held A10 adds execute inside 4 particles at 6.86 × 10⁹ adds/s and 4.8 nJ each with 0 mismatches across every machine, scaling across 4,194,304 parallel 200-junction Fibonacci machines (855,638,016 live particles holding all 204 signals) with 0 errors over 2.1 × 10⁹ verified steps."
+    },
+    {
+      "id": "aquarius-mark",
+      "title": "AquariusMark: standardized hardware proving ground",
+      "version": "1.4.0",
+      "date": "2026-12-01",
+      "status": "measured",
+      "doi": null,
+      "conceptDoi": null,
+      "repoPath": "aquarius-bench",
+      "repoUrl": null,
+      "livePage": "https://bench.aquariuslab.org/",
+      "receiptUrl": "https://bench.aquariuslab.org/",
+      "summary": "standardized WebGPU browser benchmark, downloadable standalone CUDA/NVML CLI harness (`aquarius-mark`), and Apple M1 Metal repro bundle (`swirl_capacity.mm`, `Pass-H-Reversible-Capacity.pdf`, `The-Narnia-Box.png`, `bench_epfl_twenty_10p15_results.json`) proving Aquarius directly on visitor hardware. executes (1) matched-width native vs. Aquarius LUT-3 silicon shootout (1.11×–1.14×), (2) flat-watts state-density climb sweeping 1 to 57.585 bits/particle (269× bits/J, 216.2 quadrillion states), (3) interactive 20-bit WebGPU swirl depth test verifying 1, 1,001, and 1,000,001 reversible Gray-code steps from one single position sweep (0 mismatches), (4) live Pass D 13-particle processor and 41,667-junction RV32IMA Linux 6.5.12 boot checkpoint verification, (5) unified black-ink Theorem A18(c) homologation score card, and (6) live Dual-T4 NVML 1.135 × 10¹⁶ contracted Theorem A10 junctions/J receipt and Engine 1.4.0 Curved-Target Kernel Library v1 acceptance."
+    },
+    {
+      "id": "energy-bench",
+      "title": "GPU energy benchmark suite",
+      "version": "1.4.0",
+      "date": "2026-12-01",
+      "status": "measured",
+      "doi": null,
+      "conceptDoi": null,
+      "repoPath": "aquariuslab/computer:bench/",
+      "repoUrl": "https://github.com/aquariuslab/computer/tree/main/bench",
+      "livePage": "https://bench.aquariuslab.org/",
+      "receiptUrl": "https://github.com/aquariuslab/computer/blob/main/bench/REPORT.md",
+      "extraLinks": [
+        {
+          "label": "engine-opt/REPORT.md",
+          "href": "https://github.com/aquariuslab/computer/blob/main/bench/engine-opt/REPORT.md"
+        },
+        {
+          "label": "bench_epfl_twenty_10p15_results.json",
+          "href": "https://bench.aquariuslab.org/repro/bench_epfl_twenty_10p15_results.json"
+        },
+        {
+          "label": "bench_pass_h_results.json",
+          "href": "https://bench.aquariuslab.org/repro/bench_pass_h_results.json"
+        },
+        {
+          "label": "bench_pass_g_results.json",
+          "href": "https://github.com/aquariuslab/computer/blob/689d62f/bench/engine-opt/results/bench_pass_g_results.json"
+        },
+        {
+          "label": "bench_pass_d_results.json",
+          "href": "https://github.com/aquariuslab/computer/blob/058bc9a/bench/engine-opt/results/bench_pass_d_results.json"
+        }
+      ],
+      "summary": "Tesla T4 board energy measured through NVML across three repeats (idle-subtracted, 0 errors on every row), spanning Theorem A0 curved-target EPFL twenty at 1.135 × 10¹⁶ net (5.784 × 10¹⁵ gross) contracted Theorem A10 junctions/J on 1× T4 and 1.119 × 10¹⁶ net (5.881 × 10¹⁵ gross) on 2× T4 (1.278 × 10¹⁵ net LUT-6/J, 0 mismatches across 1.302 × 10¹³ evaluations; EPFL sixteen 8.711 × 10¹⁵ net / 4.440 × 10¹⁵ gross), Pass G peak efficiency (52.00 bits/particle at 1.841 × 10¹⁰ net bits/J on one T4 and 1.843 × 10¹⁰ on two, 269× baseline, 2.095× and 2.293× native uint8 DRAM, 0 errors across 8.437 × 10¹³ checks), Pass H EFT density ceiling (57.585 bits/particle, 216.2 quadrillion states, at 1.483 × 10¹⁰ / 1.464 × 10¹⁰ net bits/J, min_margin 9.51×, 0 errors across 8.357 × 10¹³ checks), Pass D in-particle computing (13-particle Fibonacci at 36.0 nJ/step, 219× gain; 8-bit word-held adder at 2.53 nJ/add, 3,115× gain), compiled LUT-3 (1.084 × 10¹³ ticks/s, 1.11×–1.14× native), and dual-T4 VRAM capacity ceilings (8,589,934,592 native machines; 134,217,728 junction machines = 26.84 billion junctions). full comparative tables live in bench/REPORT.md and bench/engine-opt/REPORT.md."
+    },
+    {
+      "id": "prototype",
+      "title": "Aquarius benchtop prototype and simulated fluidic gates",
+      "version": "1.5.0",
+      "date": "2026-11-29",
+      "status": "simulated",
+      "doi": "10.5281/zenodo.24665054",
+      "conceptDoi": "10.5281/zenodo.24644515",
+      "repoPath": "aquariuslab/computer:prototype/",
+      "repoUrl": "https://github.com/aquariuslab/computer/tree/088af8b/prototype",
+      "livePage": null,
+      "receiptUrl": "https://github.com/aquariuslab/computer/blob/088af8b/prototype/REPORT.md",
+      "summary": "11.7M TOPS/W gate-level and 23,400 TOPS/W gross INT8 (1,000 CSWAPs/MAC incl. full Bennett uncompute) at 2 W static in 3 um n-pentane (1.91M gate / 3,820 INT8 at 20 W), 11.6M gate / 23,200 INT8 in 3 um water, and 246,000 gate / 492 INT8 already at relaxed 10 um water (P_bus 4.17 mW/L, dT_core 1.34 mK), all at 6.7 million x measured Tesla T4 packed NAND (1.731 TOPS/W) in 300 K 3D simulation counting fluid drag, sapphire clock bus, and static perimeter power, alongside the 240 x 80 mm CNC cast-PMMA D12 benchtop validation ring (c = 0.10, K = 936.50, ready for lab fab)."
+    },
+    {
+      "id": "epfl-round-two",
+      "title": "EPFL benchmarks round two",
+      "version": "round-2",
+      "date": "2026-11-29",
+      "status": "submitted",
+      "doi": null,
+      "conceptDoi": null,
+      "repoPath": null,
+      "repoUrl": null,
+      "livePage": "https://github.com/lsils/benchmarks/pull/101",
+      "receiptUrl": "https://github.com/lsils/benchmarks/pull/101",
+      "summary": "four LUT-6 netlists submitted in lsils/benchmarks#101 beating the 2026 table and rival PRs: depth rows `sin` (153,392 LUTs / 10 levels) and `log2` (7,982 / 22), and size rows `priority` (79 / 21) and `arbiter` (237 / 65). equivalence checked exhaustively across all 2^24 inputs for `sin` and all 2^32 inputs for `log2`, and with stock ABC `cec` for `priority` and `arbiter`."
+    },
+    {
+      "id": "epfl-round-one",
+      "title": "EPFL benchmarks round one",
+      "version": "round-1",
+      "date": "2026-11-28",
+      "status": "submitted",
+      "doi": null,
+      "conceptDoi": null,
+      "repoPath": null,
+      "repoUrl": null,
+      "livePage": "https://github.com/lsils/benchmarks/pull/97",
+      "receiptUrl": "https://github.com/lsils/benchmarks/pull/97",
+      "summary": "ten LUT-6 netlists submitted in lsils/benchmarks#97 rebuilt from recovered mathematical functions, including 308× contraction on `sixteen` and 405× on `twenty`, across five size rows (`arbiter`, `priority`, `sixteen`, `twenty`, `twentythree`) and five depth rows (`multiplier`, `square`, `sixteen`, `twenty`, `twentythree`). every row improves on both the 2026 table and the best open pull request, with equivalence checkers on the pull request page."
+    }
+  ]
+}

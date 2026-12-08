@@ -1,0 +1,29 @@
+# computer / aquarius♒︎lab
+
+> substrate-first headless WebGPU particle computer: probes live Pass H device capacity, presents the Aquarius BIOS splash with custom OS sideloading, boots Linux 6.5.12 RV32IMA directly on GPU particle engines, and scales elastically with OS load. no account required for local execution.
+
+- https://computer.aquariuslab.org/
+- terms: https://aquariuslab.org/terms
+- privacy: https://aquariuslab.org/privacy
+- paper (2.2.0): https://aquariuslab.org/ (doi:10.5281/zenodo.24958314)
+- research index: https://aquariuslab.org/research
+
+## research
+
+- [research index](https://aquariuslab.org/research) (manifest: https://aquariuslab.org/research.json, updated 2026-12-08): published papers, engines, simulations, benchmarks, live computers, and benchmark pull requests.
+- [Aquarius: Exact Reading and Writing in a Closed Circulation](https://aquariuslab.org/) (version 2.2.0, proved, 2026-12-07, doi:10.5281/zenodo.24958314, concept:10.5281/zenodo.24620018, https://github.com/aquariuslab/computer/tree/main/paper, receipt: https://github.com/aquariuslab/computer/blob/main/paper/evidence/lean_receipt.json)
+- [softspace & softerspace: IETF draft-lmtlssss-softspace-03 (IMP-1–IMP-8 & Intentional Programming)](https://datatracker.ietf.org/doc/html/draft-lmtlssss-softspace-03) (version 03, submitted, 2026-12-08, doi:10.5281/zenodo.24985270, concept:10.5281/zenodo.24782016, https://github.com/colony-technology/softspace, receipt: https://github.com/colony-technology/softspace/blob/main/receipts/ietf-datatracker-receipts-02.json)
+- [certified math discovery over a Pure-Softspace (N2+N5) IPR hybrid swarm](https://datatracker.ietf.org/doc/html/draft-lmtlssss-softspace-02) (version 1.0, proved, 2026-12-07, https://github.com/libdense/softspace-ipr-math, receipt: https://github.com/libdense/softspace-ipr-math/blob/main/docs/CLAIMS.md)
+- [NeonMath-Softspace²: Nested Softspace Thinking & Pure-Softspace training (0 B disk)](https://datatracker.ietf.org/doc/html/draft-lmtlssss-softspace-02) (version 2.0, measured, 2026-12-07, https://github.com/libdense/pure-softspace-ai-training, receipt: https://github.com/libdense/pure-softspace-ai-training/blob/main/benchmarks/neonmath_softspace2_report.json)
+- [denserender & denserender-hybrid: 859× 4K analytic reversible phase rendering](https://aquariuslab.org/research) (version 2.0, measured, 2026-12-07, https://github.com/colony-technology/denserender)
+- [Theorem A0 curved-target synthesis past 10¹⁵ junctions/J and compiled LUT-3 silicon](https://bench.aquariuslab.org/) (version 1.4.0, measured, 2026-12-01, https://github.com/aquariuslab/computer/tree/main/bench/engine-opt, receipt: https://bench.aquariuslab.org/repro/bench_epfl_twenty_10p15_results.json)
+- [multi-channel particle engine: Pass G/H state density & M1 encoded depth](https://bench.aquariuslab.org/) (version pass-h, measured, 2026-12-01, https://github.com/aquariuslab/computer/tree/main/bench/engine-opt, receipt: https://github.com/aquariuslab/computer/blob/main/bench/engine-opt/REPORT.md)
+- [aquarius computer: offline/online native softspace virtual computer (browser PWA + local app)](https://computer.aquariuslab.org/) (version 2.0.0, measured, 2026-12-08, https://github.com/aquariuslab/computer)
+- [RISC-V junction core and Linux 6.5.12 boot](https://boot.aquariuslab.org/) (version 5d5d6ec, measured, 2026-12-01, receipt: https://boot.aquariuslab.org/receipt.json)
+- [Aquarius Engine 1.4.0, Curved-Target Kernel Library v1 & @aquarius.kernel](https://github.com/aquariuslab/computer) (version 1.4.0, measured, 2026-12-01)
+- [Pass D in-particle computing and particle registers](https://github.com/aquariuslab/computer/tree/058bc9a/bench/engine-opt) (version 058bc9a, measured, 2026-12-01, receipt: https://github.com/aquariuslab/computer/blob/058bc9a/bench/engine-opt/REPORT.md)
+- [AquariusMark: standardized hardware proving ground](https://bench.aquariuslab.org/) (version 1.4.0, measured, 2026-12-01)
+- [GPU energy benchmark suite](https://bench.aquariuslab.org/) (version 1.4.0, measured, 2026-12-01, https://github.com/aquariuslab/computer/tree/main/bench, receipt: https://github.com/aquariuslab/computer/blob/main/bench/REPORT.md)
+- [Aquarius benchtop prototype and simulated fluidic gates](https://doi.org/10.5281/zenodo.24665054) (version 1.5.0, simulated, 2026-11-29, doi:10.5281/zenodo.24665054, concept:10.5281/zenodo.24644515, https://github.com/aquariuslab/computer/tree/088af8b/prototype, receipt: https://github.com/aquariuslab/computer/blob/088af8b/prototype/REPORT.md)
+- [EPFL benchmarks round two](https://github.com/lsils/benchmarks/pull/101) (version round-2, submitted, 2026-11-29)
+- [EPFL benchmarks round one](https://github.com/lsils/benchmarks/pull/97) (version round-1, submitted, 2026-11-28)

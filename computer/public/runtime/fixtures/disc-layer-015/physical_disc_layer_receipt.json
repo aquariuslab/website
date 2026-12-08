@@ -1,0 +1,311 @@
+{
+  "schema": "aquarius.disc-layer-receipt.v1",
+  "version": "1.0.0",
+  "timestamp": "2026-12-01T03:20:24.470Z",
+  "status": "PASS",
+  "abiSchema": "aquarius.disc-layer-optics-abi.v1",
+  "provenance": {
+    "sourceRepo": "aquarius-prototype-design",
+    "sourceFiles": [
+      "REPORT.md (§§17.3, 18.0-18.6, 19.2, 19.5c/e/f)",
+      "jobs/s19_5_shadow_waveoptics_3d/run.py",
+      "jobs/s19_5_shadow_waveoptics_3d/s19_5_shadow_waveoptics_3d_results.json",
+      "sim/s19_5_shadow_hologram_readout.py",
+      "data/s19_5_shadow_hologram_readout.json",
+      "sim/s19_2_sapphire_monolithic_clock.py",
+      "data/s19_2_sapphire_monolithic_clock.json",
+      "sim/sapphire_shadow_unifier.py",
+      "sim/cavity_3d_ring_lbm.py"
+    ],
+    "geometryCodecFile": "lanes/geometry/kernels/ts/geometry_runtime.mjs",
+    "wetBenchFabricated": false
+  },
+  "regimeSeparation": {
+    "physicalSimulation": "simulated_300K_in_silico (wide-angle 3D split-step angular-spectrum Jones BPM + calibrated 7-mechanism sapphire monolithic clock)",
+    "gpuCodecImplementation": "Pass H 57.585 b/p research ceiling (56.585 b/p active GPU profile; 32-bit guest word payload; zero hidden per-particle layer arrays)",
+    "hostReferenceExecution": "measured_host_cpu_reference (Python BPM 0.686s + Node TS verification; no fabricated board wattage)",
+    "fabricationStatus": "wet_bench_fabricated: false; CAD + 3D CFD/FSI/BPM complete; R05 & outbound release hold untouched"
+  },
+  "sourceCalibration": {
+    "boundedBpmGrid": "96x96",
+    "unitaryEnergyError": 4.575013476904069e-15,
+    "birefringentShadowOOnlyER_dB": 37.57,
+    "curvedEllipsoidFinesseCeiling": 3.57,
+    "planarWindowMicroConcaveFinesse3D": 29658.9,
+    "pentane10umCw4DualRailPi2PhotonsSNR10": 398.71,
+    "pentane10umCw4DualRailPi2OpticalEnergyAJ": 148.874,
+    "pentane10umCw4FullPiAcousticEnergyAJ": 4.0747,
+    "sourceS19_5Anchors": {
+      "unitary_energy_error": 3.458610700475405e-14,
+      "stage1_z15mm_thick_smooth_ER_axis_dB": 31.27,
+      "stage1_z15mm_thick_smooth_ER_flank_dB": 39.83,
+      "birefringent_co_located_ER_o_dB": 53.19,
+      "birefringent_co_located_ER_e_dB": 52.81,
+      "birefringent_co_located_ER_total_dB": 53,
+      "birefringent_crossed_z2_z8_intersection_ER_dB": 45.4,
+      "birefringent_misalign_0p5deg_xtalk_dB": -41.18,
+      "birefringent_misalign_1p0deg_xtalk_dB": -35.16,
+      "stage2_pentane_30um_curved_ellipsoid_finesse_ceil": 3.3,
+      "stage2_pentane_30um_flat_window_finesse_3d": 29658.9,
+      "stage2_pentane_10um_flat_window_finesse_3d": 29876.9,
+      "stage2_pentane_10um_adjacent_rail_xtalk_dB": -91.31,
+      "stage2_pentane_10um_Cw4_dual_rail_photons_SNR10": 398.7,
+      "stage2_pentane_10um_Cw4_dual_rail_E_opt_aJ": 148.87
+    }
+  },
+  "discStackAnalysis": {
+    "cavityR_um": 30,
+    "stroboscopicPointCloudSamples": 48,
+    "coaxialUniformScalarDiscs": {
+      "L1_rankSNR10": 1,
+      "L2_rankSNR10": 1,
+      "L4_rankSNR10": 1,
+      "L8_rankSNR10": 1,
+      "L8_conditionNumber": 2915.795,
+      "L8_maxCrosstalk_dB": -0.01
+    },
+    "coaxialSpatiallyStructuredDiscs": {
+      "L4_coherentComplexRankSNR10": 4,
+      "L4_coherentComplexCond": 1.065,
+      "L4_intensityOnlyCond": 3.715,
+      "L8_coherentComplexCond": 1.072,
+      "L8_intensityOnlyCond": 4.646
+    },
+    "birefringentJonesDualLayers": {
+      "misalign0p5deg_rankSNR10": 2,
+      "misalign0p5deg_cond": 1,
+      "misalign0p5deg_directSingleAnalyzerLeakage_dB": -41.18,
+      "misalign2p0deg_directSingleAnalyzerLeakage_dB": -29.14
+    },
+    "sharedDeterministicPointCloudExtraIndependentBits": 0
+  },
+  "primeBubblePhaseDomains": {
+    "equatorial3PrimeCRT105": {
+      "moduli": [
+        3,
+        5,
+        7
+      ],
+      "productM": 105,
+      "crtIndexBits": 6.7142,
+      "fitsStrictlyInsideSphere": true,
+      "scalarRankSNR10": 3,
+      "jonesOERankSNR10": 6,
+      "opticalMaxCrosstalk_dB": -79.22,
+      "acousticMaxCoupling_dB": -27.64
+    },
+    "equatorial7PrimeCRT510510": {
+      "moduli": [
+        2,
+        3,
+        5,
+        7,
+        11,
+        13,
+        17
+      ],
+      "productM": 510510,
+      "crtIndexBits": 18.9616,
+      "fitsStrictlyInsideSphere": true,
+      "scalarRankSNR10": 7,
+      "jonesOERankSNR10": 14,
+      "conditionNumber": 1.378,
+      "opticalMaxCrosstalk_dB": -89.78,
+      "acousticMaxCoupling_dB": -39.86
+    },
+    "layered3x7_21Bubbles": {
+      "fitsStrictlyInsideSphere": true,
+      "scalarRankSNR10": 19,
+      "conditionNumber": 61.158,
+      "opticalMaxCrosstalk_dB": -0.04
+    },
+    "sphere100PhaseDomains5Layer": {
+      "fitsStrictlyInsideSphere": true,
+      "bubbleRadiusUm": 9.2,
+      "minSeptumUm": 3.959,
+      "scalarRankSNR10": 88,
+      "scalarRankSNR100": 98,
+      "scalarRankSNR1000": 99,
+      "conditionNumber": 1567.714,
+      "opticalMaxCrosstalk_dB": -0.03,
+      "acousticMaxCoupling_dB": -34.82
+    },
+    "capacityHonestyDistinction": {
+      "single_100_valued_phase_index_bits": 6.6439,
+      "prime_crt_3_5_7_bits": 6.7142,
+      "theoretical_100_independent_binary_domains_bits": 100,
+      "observed_100_domain_single_view_bpm_rank_snr10": 88,
+      "observed_100_domain_single_view_bpm_rank_snr100": 98,
+      "observed_100_domain_single_view_bpm_rank_snr1000": 99,
+      "key_physical_finding": "Single-view axial transmission through 100 packed bubbles across 5 layers suffers axial shadowing along z, reducing effective single-view optical rank at SNR=10..1000 strictly below 100. Transverse equatorial non-overlapping bubbles (e.g. 3 or 7 bubbles) + orthogonal Jones o/e polarization achieve full rank with low condition number. Prime CRT is a lossless algebraic packing/addressing aid, never proof of physical channel independence."
+    },
+    "crtExactnessSweeps": [
+      {
+        "moduli": [
+          3,
+          5,
+          7
+        ],
+        "pairwise_coprime": true,
+        "product_M": 105,
+        "bits_log2_M": 6.7142,
+        "roundtrip_checked": 105,
+        "roundtrip_mismatches": 0,
+        "finest_modulus_phase_bin_rad": 0.8976,
+        "half_bin_noise_margin_rad": 0.4488,
+        "single_residue_error_global_jump": 15
+      },
+      {
+        "moduli": [
+          2,
+          3,
+          5,
+          7
+        ],
+        "pairwise_coprime": true,
+        "product_M": 210,
+        "bits_log2_M": 7.7142,
+        "roundtrip_checked": 210,
+        "roundtrip_mismatches": 0,
+        "finest_modulus_phase_bin_rad": 0.8976,
+        "half_bin_noise_margin_rad": 0.4488,
+        "single_residue_error_global_jump": 120
+      },
+      {
+        "moduli": [
+          2,
+          3,
+          5,
+          7,
+          11
+        ],
+        "pairwise_coprime": true,
+        "product_M": 2310,
+        "bits_log2_M": 11.1737,
+        "roundtrip_checked": 2310,
+        "roundtrip_mismatches": 0,
+        "finest_modulus_phase_bin_rad": 0.5712,
+        "half_bin_noise_margin_rad": 0.2856,
+        "single_residue_error_global_jump": 210
+      },
+      {
+        "moduli": [
+          2,
+          3,
+          5,
+          7,
+          11,
+          13,
+          17
+        ],
+        "pairwise_coprime": true,
+        "product_M": 510510,
+        "bits_log2_M": 18.9616,
+        "roundtrip_checked": 4118,
+        "roundtrip_mismatches": 0,
+        "finest_modulus_phase_bin_rad": 0.3696,
+        "half_bin_noise_margin_rad": 0.1848,
+        "single_residue_error_global_jump": 450450
+      }
+    ]
+  },
+  "eftReverseTransfer": {
+    "pythonBpmAudit": {
+      "cavity_passes_simulated": 19020,
+      "total_optical_path_rad": 6096612.75,
+      "naive_fp32_phase_error_rad": 0.11040974095174208,
+      "pass_h_u32_phase_error_rad": 0.0000047515579214597344,
+      "pass_h_eft_fp32_phase_error_rad": 2.435815747217292e-10,
+      "eft_error_reduction_factor": 453276242.6,
+      "u32_error_reduction_factor": 23236.5,
+      "crt_collision_sweeps": {
+        "coarse_primes_3_5_7_11_13": {
+          "moduli": [
+            3,
+            5,
+            7,
+            11,
+            13
+          ],
+          "product_M": 15015,
+          "half_bin_rad": 0.24166,
+          "symbols_tested": 1000,
+          "naive_fp32_collisions": 0,
+          "pass_h_eft_collisions": 0,
+          "pass_h_u32_collisions": 0
+        },
+        "fine_primes_17_19_23_31": {
+          "moduli": [
+            17,
+            19,
+            23,
+            31
+          ],
+          "product_M": 230299,
+          "half_bin_rad": 0.10134,
+          "symbols_tested": 1000,
+          "naive_fp32_collisions": 1000,
+          "pass_h_eft_collisions": 0,
+          "pass_h_u32_collisions": 0
+        }
+      }
+    },
+    "typescriptVerification": {
+      "cavityPasses": 19020,
+      "naiveFp32ErrRad": 0.11040974095174208,
+      "passHEftFp32ErrRad": 2.435815747217292e-10,
+      "passHU32ErrRad": 0.0000047515579214597344
+    }
+  },
+  "gpuStorageAndCapacityComparison": {
+    "gpuMemoryBudgetBytes": 16777216,
+    "passHSharedTablesBytes": 32932,
+    "crtCodebookBytes": 82,
+    "hiddenPerParticleLayerArrays": false,
+    "particleStorageModes": {
+      "passH_5D_coord_20B": {
+        "residentBytesPerParticle": 20,
+        "maxParticlesInBudget": 837210,
+        "logicalResearchCeilingBitsPerParticle": 57.584962500721154,
+        "usableGuestWordBitsPerParticle": 32,
+        "guestWordBytesStoredInBudget": 3348840,
+        "storageRatioVsNativePackedUint32": 0.1996
+      },
+      "passH_3D_coord_12B": {
+        "residentBytesPerParticle": 12,
+        "maxParticlesInBudget": 1395350,
+        "logicalResearchCeilingBitsPerParticle": 54,
+        "usableGuestWordBitsPerParticle": 32,
+        "guestWordBytesStoredInBudget": 5581400,
+        "storageRatioVsNativePackedUint32": 0.3327
+      },
+      "nativePackedUint32_4B": {
+        "residentBytesPerWord": 4,
+        "maxWordsInBudget": 4194304,
+        "guestWordBytesStoredInBudget": 16777216,
+        "storageRatioVsNativePackedUint32": 1
+      }
+    },
+    "honestyStatement": "In fixed physical GPU RAM, storing 32-bit guest words as explicit FP32 particle coordinates (12 B or 20 B/particle) uses 3x-5x more resident bytes than packed native uint32 (4 B/word), while packing up to 54-57.585 logical state bits (including CRT phase-domain tags and polarization/layer metadata) into one particle without hidden per-particle layer arrays. Geometric/optical capacity advantage requires eligible composed maps or physical optical/acoustic substrate execution, never equating alphabet size to guest RAM."
+  },
+  "testsSummary": {
+    "pythonBpmCommand": "python3 lanes/physical/disc-layer-015/physics_bpm_engine.py",
+    "pythonBpmRuntimeS": 0.686,
+    "nodeTestCommand": "node --test lanes/physical/disc-layer-015/discLayerOptics.test.ts",
+    "nodeTestsPassed": 5,
+    "nodeTestsFailed": 0
+  },
+  "artifacts": [
+    "lanes/physical/disc-layer-015/schema/disc_layer_optics_abi.schema.json",
+    "lanes/physical/disc-layer-015/schema/disc_layer_receipt.schema.json",
+    "lanes/physical/disc-layer-015/physics_bpm_engine.py",
+    "lanes/physical/disc-layer-015/observed_bpm_analysis.json",
+    "lanes/physical/disc-layer-015/discLayerOptics.ts",
+    "lanes/physical/disc-layer-015/discLayerOptics.test.ts",
+    "lanes/physical/disc-layer-015/abi_pentane_10um_crt105.json",
+    "lanes/physical/disc-layer-015/abi_pentane_30um_crt510510.json",
+    "lanes/physical/disc-layer-015/emit_receipt.mjs",
+    "lanes/physical/disc-layer-015/receipt.json",
+    "lanes/physical/disc-layer-015/HANDOFF-CARBON.md"
+  ]
+}

@@ -1,0 +1,350 @@
+{
+  "schema": "aquarius.disc_layer_phase_abi.v1",
+  "abi_version": "1.0.0",
+  "provenance": {
+    "geometry_lane": "lanes/geometry/disc-layer-015",
+    "physical_lane": "lanes/physical",
+    "baseline_pass_h_ref": "lanes/geometry/kernels/ts/geometry_runtime.mjs + fixtures/pass_gh_metal_receipt.json",
+    "canonical_physical_refs": [
+      "aquarius-prototype-design/REPORT.md §§17.3,18.0-18.6,19.2,19.5",
+      "aquarius-prototype-design/jobs/s19_5_shadow_waveoptics_3d/run.py",
+      "aquarius-prototype-design/jobs/s19_5_shadow_waveoptics_3d/s19_5_shadow_waveoptics_3d_results.json",
+      "aquarius-prototype-design/sim/s19_5_shadow_hologram_readout.py",
+      "aquarius-prototype-design/sim/sapphire_shadow_unifier.py",
+      "aquarius-prototype-design/sim/s19_2_sapphire_monolithic_clock.py",
+      "aquarius-prototype-design/sim/cavity_3d_ring_lbm.py"
+    ],
+    "generated_utc": "2026-12-01T03:25:35.424Z"
+  },
+  "units": {
+    "length_physical": "um",
+    "length_normalized": "unit_cavity_radius",
+    "angle": "rad",
+    "phase_integer": "u32_turns_mod_2p32",
+    "frequency": "Hz",
+    "pressure": "Pa",
+    "energy": "aJ",
+    "extinction_and_crosstalk": "dB",
+    "storage": "bytes",
+    "information": "bits"
+  },
+  "cavity_geometry": {
+    "coordinate_system": "normalized_spherical",
+    "radius_um": 100,
+    "aspect_ratio_gamma": 1,
+    "half_height_um": 100,
+    "wall_clearance_frac": 0.06,
+    "material_constants": {
+      "wavelength_nm": 532,
+      "sapphire_n_o": 1.768,
+      "sapphire_n_e": 1.76,
+      "delta_n_fs": -0.0015,
+      "h_pi_um": 177.333333,
+      "L_beat_um": 66.5,
+      "sapphire_v_L_m_s": 11100,
+      "fluid_name": "pentane",
+      "fluid_n_opt": 1.357,
+      "fluid_kappa_Pa_inv": 6.33e-10,
+      "fluid_c_sound_m_s": 1005,
+      "fluid_K_bulk_Pa": 627225525,
+      "fluid_alpha_opt_m_inv": 0.02
+    }
+  },
+  "disc_stack": {
+    "addressable_mode": "layer_selection",
+    "layer_count_L": 7,
+    "z_norm_bounds": [
+      -0.85,
+      0.85
+    ],
+    "rho_norm_bounds": [
+      0.2,
+      0.94
+    ],
+    "layers": [
+      {
+        "layer_index": 0,
+        "z_norm": -0.75131,
+        "z_um": -75.131,
+        "max_radius_norm": 0.659949,
+        "active_radius_norm": 0.620352,
+        "max_radius_um": 65.995,
+        "active_radius_um": 62.035,
+        "orientation_polarization": "o",
+        "axis_angle_deg": 0,
+        "thickness_um": 25.322,
+        "acoustic_channel_hz": 4252285.7
+      },
+      {
+        "layer_index": 1,
+        "z_norm": -0.50088,
+        "z_um": -50.088,
+        "max_radius_norm": 0.865517,
+        "active_radius_norm": 0.813586,
+        "max_radius_um": 86.552,
+        "active_radius_um": 81.359,
+        "orientation_polarization": "e",
+        "axis_angle_deg": 90,
+        "thickness_um": 25.322,
+        "acoustic_channel_hz": 7087142.9
+      },
+      {
+        "layer_index": 2,
+        "z_norm": -0.25044,
+        "z_um": -25.044,
+        "max_radius_norm": 0.968132,
+        "active_radius_norm": 0.910044,
+        "max_radius_um": 96.813,
+        "active_radius_um": 91.004,
+        "orientation_polarization": "o",
+        "axis_angle_deg": 0,
+        "thickness_um": 25.322,
+        "acoustic_channel_hz": 9922000
+      },
+      {
+        "layer_index": 3,
+        "z_norm": 0,
+        "z_um": 0,
+        "max_radius_norm": 1,
+        "active_radius_norm": 0.94,
+        "max_radius_um": 100,
+        "active_radius_um": 94,
+        "orientation_polarization": "e",
+        "axis_angle_deg": 90,
+        "thickness_um": 25.322,
+        "acoustic_channel_hz": 15591714.3
+      },
+      {
+        "layer_index": 4,
+        "z_norm": 0.25044,
+        "z_um": 25.044,
+        "max_radius_norm": 0.968132,
+        "active_radius_norm": 0.910044,
+        "max_radius_um": 96.813,
+        "active_radius_um": 91.004,
+        "orientation_polarization": "o",
+        "axis_angle_deg": 0,
+        "thickness_um": 25.322,
+        "acoustic_channel_hz": 18426571.4
+      },
+      {
+        "layer_index": 5,
+        "z_norm": 0.50088,
+        "z_um": 50.088,
+        "max_radius_norm": 0.865517,
+        "active_radius_norm": 0.813586,
+        "max_radius_um": 86.552,
+        "active_radius_um": 81.359,
+        "orientation_polarization": "e",
+        "axis_angle_deg": 90,
+        "thickness_um": 25.322,
+        "acoustic_channel_hz": 4252285.7
+      },
+      {
+        "layer_index": 6,
+        "z_norm": 0.75131,
+        "z_um": 75.131,
+        "max_radius_norm": 0.659949,
+        "active_radius_norm": 0.620352,
+        "max_radius_um": 65.995,
+        "active_radius_um": 62.035,
+        "orientation_polarization": "o",
+        "axis_angle_deg": 0,
+        "thickness_um": 25.322,
+        "acoustic_channel_hz": 7087142.9
+      }
+    ]
+  },
+  "acoustic_lens_drive": {
+    "mode_label": "sapphire_monolithic_k0_12p47MHz_water_10um",
+    "eigenmode_indices": [
+      1,
+      0,
+      1
+    ],
+    "frequency_Hz": 12470000,
+    "pump_overtone_Hz": 37410000,
+    "phase_rad": 0,
+    "stroboscopic_phase_lock_rad": 0.35,
+    "lens_displacement_um": 1.2,
+    "radial_magnification_epsilon": 0.017999999225139618,
+    "axial_shift_norm": 0.012000000104308128,
+    "cavity_pressure_Pa": 71.9,
+    "delta_n_photoelastic": 4.55e-8,
+    "Q_bus_sapphire": 4140000,
+    "point_cloud_signature": {
+      "rule": "2_level_zero_mean_stroboscopic_harmonic_fractal_M19",
+      "points_per_state": 19,
+      "fractal_levels": 2,
+      "stored_extra_independent_bits": 0,
+      "snr_gain_factor": 4.3589
+    }
+  },
+  "phase_domains_prime_grouping": {
+    "domain_count_D": 100,
+    "phase_index_bits_log2_D": 6.643856,
+    "packing": {
+      "bubble_radius_norm": 0.126612,
+      "bubble_radius_um": 12.661,
+      "min_septum_clearance_norm": 0.018992,
+      "min_septum_clearance_um": 1.899,
+      "volume_packing_fraction": 0.20297,
+      "overlap_count": 0,
+      "boundary_violation_count": 0,
+      "axial_slice_count": 7
+    },
+    "prime_groups": {
+      "single_particle_coprime_moduli": [
+        524287,
+        262139,
+        1048573
+      ],
+      "single_particle_crt_product_str": "144111752115912689",
+      "single_particle_crt_bits": 56.999966,
+      "domain_carrier_primes": [
+        3,
+        5,
+        7,
+        11,
+        13
+      ],
+      "domain_carrier_product": 15015,
+      "domain_carrier_bits_per_group": 13.874117,
+      "group_count": 20,
+      "joint_mathematical_product_bits": 277.4823
+    },
+    "crt_exactness": {
+      "samples_tested": 4096,
+      "roundtrip_errors": 0,
+      "modular_add_errors": 0,
+      "modular_mul_errors": 0
+    },
+    "acoustic_coupling": {
+      "uniform_freq_max_crosstalk_dB": -8.43,
+      "prime_detuned_max_crosstalk_dB": -10.78,
+      "prime_detuning_suppression_dB": 2.35,
+      "bubble_Q_3d": 93.06,
+      "mode_stability_pass": true
+    },
+    "optical_readout_modes": [
+      {
+        "mode_name": "single_view_scalar_intensity_12x12",
+        "measurement_channels": 144,
+        "domain_count_D": 100,
+        "numerical_rank": 79,
+        "full_rank_achieved": false,
+        "sigma_max": 3.74137,
+        "sigma_min": 0,
+        "condition_number": 1000000000,
+        "crosstalk_worst_dB": 0,
+        "noise_amp_factor_worst": 1000000,
+        "demonstrated_independent_bits": 219.211
+      },
+      {
+        "mode_name": "single_view_dual_oe_polarization_12x12x2",
+        "measurement_channels": 288,
+        "domain_count_D": 100,
+        "numerical_rank": 89,
+        "full_rank_achieved": false,
+        "sigma_max": 2.73261,
+        "sigma_min": 0,
+        "condition_number": 1000000000,
+        "crosstalk_worst_dB": 0,
+        "noise_amp_factor_worst": 1000000,
+        "demonstrated_independent_bits": 246.9593
+      },
+      {
+        "mode_name": "dual_oe_plus_5_prime_acoustic_heterodyne",
+        "measurement_channels": 1440,
+        "domain_count_D": 100,
+        "numerical_rank": 100,
+        "full_rank_achieved": true,
+        "sigma_max": 1.65757,
+        "sigma_min": 0.156223,
+        "condition_number": 10.61,
+        "crosstalk_worst_dB": -0.16,
+        "noise_amp_factor_worst": 5.326,
+        "demonstrated_independent_bits": 277.4823
+      },
+      {
+        "mode_name": "multi_view_4angle_sapphire_facets_dual_oe",
+        "measurement_channels": 800,
+        "domain_count_D": 100,
+        "numerical_rank": 100,
+        "full_rank_achieved": true,
+        "sigma_max": 4.48208,
+        "sigma_min": 0.65463,
+        "condition_number": 6.847,
+        "crosstalk_worst_dB": -4.94,
+        "noise_amp_factor_worst": 1.871,
+        "demonstrated_independent_bits": 277.4823
+      }
+    ]
+  },
+  "optical_response": {
+    "finesse_3d_flat_window": 29876.9,
+    "finesse_3d_curved_ellipsoid_ceiling": 3.15,
+    "eta_opt_uniform": 1,
+    "dual_birefringent_er_o_dB": 53.19,
+    "dual_birefringent_er_e_dB": 52.81,
+    "dual_birefringent_crossed_er_dB": 45.4,
+    "polarization_crosstalk_0p5deg_dB": -41.18,
+    "photons_snr10_dual_rail_quad": 399,
+    "optical_energy_aJ_snr10": 148.9,
+    "bpm_unitary_energy_error": 2.220446049250313e-16
+  },
+  "symbol_alphabet_and_budget": {
+    "pass_h_baseline": {
+      "three_ch_bits": 54,
+      "three_ch_resident_bytes": 12,
+      "four_ch_bits": 57.585,
+      "four_ch_resident_bytes": 20,
+      "shared_table_bytes": 32768,
+      "shared_constant_bytes": 164
+    },
+    "disc_layer_single_particle": {
+      "layer_selection_bits": 18.999997,
+      "in_disc_radial_bits": 17.999972,
+      "in_disc_azimuth_bits": 19.999996,
+      "vessel_sector_bits": 3.584963,
+      "simultaneous_multilayer_extra_bits": 0,
+      "deterministic_cloud_extra_bits": 0,
+      "total_independent_bits_3ch": 57,
+      "total_independent_bits_4ch": 60.5849,
+      "resident_bytes_3ch": 12,
+      "resident_bytes_4ch": 20,
+      "shared_codebook_bytes": 128,
+      "hidden_per_particle_arrays": 0
+    },
+    "multi_domain_constellation": {
+      "domain_count_D": 100,
+      "resident_bytes_per_domain": 12,
+      "total_constellation_resident_bytes": 1200,
+      "index_selection_bits_only": 6.643856,
+      "independent_domain_bits_demonstrated": 277.4823
+    },
+    "packed_native_comparison": {
+      "native_raw_bits_at_12B": 96,
+      "native_raw_bits_at_20B": 160,
+      "pass_h_3ch_efficiency_vs_native_12B": 0.5625,
+      "disc_layer_3ch_efficiency_vs_native_12B": 0.5938,
+      "pass_h_4ch_efficiency_vs_native_20B": 0.3599,
+      "disc_layer_4ch_efficiency_vs_native_20B": 0.3787,
+      "net_gain_vs_pass_h_3ch_bits": 3,
+      "net_gain_vs_pass_h_4ch_bits": 2.9999
+    }
+  },
+  "readout_and_margin": {
+    "fp32_roundtrip_samples": 16384,
+    "fp32_roundtrip_errors": 0,
+    "fp32_collision_count": 0,
+    "margin_layer_z": 54.4,
+    "margin_radial_rho": 11.84,
+    "margin_azimuth_phi": 14.95,
+    "min_decode_margin_fp32": 11.84,
+    "noise_free_pass": true,
+    "noisy_cloud_sigma_tested": 0.00014,
+    "noisy_single_point_error_rate": 0.63086,
+    "noisy_cloud_error_rate": 0.02734
+  }
+}

@@ -1,0 +1,41 @@
+name = "aquarius-account"
+main = "src/worker/account.ts"
+compatibility_date = "2026-11-28"
+routes = [ { pattern = "account.aquariuslab.org", custom_domain = true } ]
+
+[[rules]]
+type = "Text"
+globs = ["**/*.md"]
+fallthrough = true
+
+[assets]
+directory = "./public-account"
+binding = "ASSETS"
+run_worker_first = [
+  "/",
+  "/signin",
+  "/auth",
+  "/auth/x",
+  "/auth/x/*",
+  "/signout",
+  "/account",
+  "/account/*",
+  "/api/*",
+  "/privacy",
+  "/terms"
+]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "aquariuslab-accounts"
+database_id = "9a892f5b-d7e3-46df-b389-c8218e01f211"
+migrations_dir = "migrations"
+
+[vars]
+ACCOUNT_ORIGIN = "https://account.aquariuslab.org"
+APP_ORIGIN = "https://computer.aquariuslab.org"
+COOKIE_DOMAIN = ".aquariuslab.org"
+COOKIE_SECURE = "true"
+EMAIL_FROM = "signin@aquariuslab.org"
+MAX_EMAILS_PER_DAY = "95"
+TURNSTILE_SITE_KEY = "1x00000000000000000000AA"

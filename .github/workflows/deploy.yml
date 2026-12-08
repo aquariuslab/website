@@ -1,0 +1,162 @@
+name: deploy
+
+# Builds and deploys every aquariuslab.org Cloudflare Worker from this repository.
+# Credentials live only in repository secrets: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-aquariuslab-org
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: '24'
+  WRANGLER: wrangler@4
+  # aquariuslab.org zone identifier (public, not a credential)
+  ZONE_ID: b78982048b1b4e793fdca471948283e7
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: zero credentials in the tree
+        run: |
+          set -eu
+          if git ls-files | grep -E '(^|/)\.env($|\.)|(^|/)\.dev\.vars' ; then
+            echo "environment files must not be committed" >&2; exit 1
+          fi
+          if git grep -nIE '(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|AKIA[0-9A-Z]{16}|re_[A-Za-z0-9]{20,}|xox[abp]-[A-Za-z0-9-]{10,})' -- . ':!.github/workflows/deploy.yml'; then
+            echo "credential pattern found" >&2; exit 1
+          fi
+          if git grep -nIE '/(Users|home)/[A-Za-z0-9_.-]+/' -- . ':!.github/workflows/deploy.yml' ; then
+            echo "personal home path found" >&2; exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: computer · install
+        working-directory: computer
+        run: npm ci --no-audit --no-fund
+
+      - name: computer · typecheck and tests
+        working-directory: computer
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: bench · install and tests
+        working-directory: bench
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+
+      - name: visualizer-redirect · target check
+        working-directory: visualizer-redirect
+        run: |
+          node --input-type=module -e "
+            const { redirectTarget } = await import('./src/index.js');
+            const cases = [
+              ['https://visualizer.aquariuslab.org/', 'https://computer.aquariuslab.org/?visualizer=1'],
+              ['https://visualizer.aquariuslab.org/?vessel=sapphire', 'https://computer.aquariuslab.org/?visualizer=1&vessel=sapphire'],
+            ];
+            for (const [from, to] of cases) {
+              const got = redirectTarget(from);
+              if (got !== to) { console.error(from, '->', got, 'expected', to); process.exit(1); }
+            }
+            console.log('redirect targets conform');
+          "
+
+      - name: apex · build
+        working-directory: apex
+        run: python3 build.py site
+
+  deploy:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: apex · aquariuslab.org
+        working-directory: apex
+        run: |
+          python3 build.py site
+          npx --yes "$WRANGLER" deploy
+
+      - name: computer · build
+        working-directory: computer
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      # Deploy-time public vars (Turnstile site key, X client id) are kept from the live worker:
+      # the placeholder test key line is removed and wrangler keeps existing vars.
+      - name: computer · computer.aquariuslab.org
+        working-directory: computer
+        run: |
+          sed -i '/^TURNSTILE_SITE_KEY = /d' wrangler.toml wrangler.account.toml
+          CI=1 npx wrangler d1 migrations apply aquariuslab-accounts --remote --config wrangler.toml
+          npx wrangler deploy --config wrangler.toml --keep-vars
+
+      - name: account · account.aquariuslab.org
+        working-directory: computer
+        run: npx wrangler deploy --config wrangler.account.toml --keep-vars
+
+      - name: visualizer-redirect · visualizer.aquariuslab.org
+        working-directory: visualizer-redirect
+        run: npx --yes "$WRANGLER" deploy
+
+      - name: bench · bench.aquariuslab.org
+        working-directory: bench
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npx --yes "$WRANGLER" deploy
+
+      - name: boot · boot.aquariuslab.org
+        working-directory: boot/worker
+        run: npx --yes "$WRANGLER" deploy
+
+      - name: purge aquariuslab.org cache
+        run: |
+          set -eu
+          curl -fsS -X POST \
+            -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            -H 'content-type: application/json' \
+            --data '{"purge_everything":true}' \
+            "https://api.cloudflare.com/client/v4/zones/${ZONE_ID}/purge_cache" \
+            | python3 -c 'import json,sys; d=json.load(sys.stdin); print("purge", d["success"]); sys.exit(0 if d["success"] else 1)'
+
+      - name: live smoke checks
+        run: |
+          set -eu
+          sleep 10
+          code() { curl -s -o /dev/null -w '%{http_code}' "$1"; }
+          for url in https://aquariuslab.org/ https://computer.aquariuslab.org/ https://computer.aquariuslab.org/visualizer/ \
+                     https://computer.aquariuslab.org/sw.js https://account.aquariuslab.org/signin \
+                     https://bench.aquariuslab.org/ https://boot.aquariuslab.org/; do
+            c="$(code "$url")"; echo "$c $url"; [ "$c" = "200" ]
+          done
+          loc="$(curl -s -o /dev/null -w '%{redirect_url}' 'https://visualizer.aquariuslab.org/?vessel=sapphire')"
+          echo "visualizer -> $loc"
+          [ "$loc" = "https://computer.aquariuslab.org/?visualizer=1&vessel=sapphire" ]
+          curl -fsS https://computer.aquariuslab.org/sw.js | grep -q '"/visualizer/"'
+          curl -fsS https://aquariuslab.org/ | grep -q 'data-primary="true">computer<'

@@ -1,0 +1,119 @@
+{
+  "schema": "aquarius.release-manifest.v2",
+  "wave": "GROUP-026",
+  "package": "aquarius",
+  "version": "1.4.0",
+  "contractVersion": "aquarius.runtime.v1",
+  "canonicalNaming": {
+    "hvcp": "HVCP (hvcp.aquariuslab.org, Human Value Contribution & Prosperity)"
+  },
+  "outboundPosture": "VERIFIED_READY_FOR_SUPERVISOR_DEPLOY",
+  "localExecutionOnly": true,
+  "remoteWorkloadCalls": 0,
+  "securityAndHygieneAudit": {
+    "preArchiveLeakScanPassed": true,
+    "hostNativeBinariesExcludedByDefault": true,
+    "strictR05CanonicalGatePassed": true
+  },
+  "deterministicPackaging": {
+    "archiveFormat": "posix-ustar-pax-gzip",
+    "fixedMtimeEpoch": 0,
+    "fixedUid": 0,
+    "fixedGid": 0,
+    "sortedUtf8Paths": true,
+    "gzipHeaderMtimeZeroed": true,
+    "sourceTreeSha256": "aa24bde43632d463de0db540703d81969f6ca3be7ee89bc830a672c7e9ce907d",
+    "packagedFileCount": 184,
+    "totalUncompressedBytes": 8840817
+  },
+  "sourceSnapshot": {
+    "consumedReadOnly": true,
+    "runtimeManifestUpdated": "2026-11-30T11:25:00-08:00",
+    "runtimeManifestStatus": "pinned_and_integrated",
+    "overlayMode": "none",
+    "overlayAppliedFiles": [],
+    "carbonSnapshot": null,
+    "includedNativeBinaries": []
+  },
+  "prerequisiteR05": {
+    "status": "PASS_R05_RECOVERED_CHAIN",
+    "verifiedRecoveryChain": true,
+    "uninterruptedColdBoot": false,
+    "verifiedCheckpointsReached": 7,
+    "promptInstructions": 47804055,
+    "referenceInstructions": 51304055,
+    "liveShellFinalInstructions": 56804055,
+    "promptReached": true,
+    "r05CommandsVerified": true,
+    "r05Checks": {
+      "pwd": true,
+      "uname": true,
+      "meminfo": true,
+      "free": true,
+      "fileRw": true,
+      "calc": true
+    },
+    "resetToPromptMs": 2791161.788638,
+    "clickToPromptMs": null,
+    "requiredBootInstructions": 47804055,
+    "note": "Verified 7/7 exact canonical Linux 6.5.12 checkpoints + all 6 live BusyBox shell commands on Tesla T4 CUDA A0 (recovered chain; clickToPromptMs preserved null)."
+  },
+  "artifacts": {
+    "tarball": {
+      "filename": "aquarius-1.4.0.tar.gz",
+      "bytes": 2636089,
+      "sha256": "3baf40dcab21117a4dd2feede206ca4c20e2de019d010c6a74ed4f2d3ddccc87"
+    },
+    "installer": {
+      "filename": "install.sh",
+      "sha256": "1c073715eb1ee2114d56472f329fd0239bc4aa941b0a728c43f4dea745a04b5a"
+    },
+    "checksumsFile": "SHA256SUMS"
+  },
+  "cliCommands": [
+    "aq boot",
+    "aq info",
+    "aq geometry",
+    "aq capacity",
+    "aq run",
+    "aq compile",
+    "aq bench",
+    "aq serve",
+    "aq mcp"
+  ],
+  "restRoutes": [
+    "GET /v1/health",
+    "GET /v1/info",
+    "GET /v1/geometry",
+    "POST /v1/a17-anchor",
+    "GET /v1/capacity",
+    "POST /v1/boot",
+    "POST /v1/advance",
+    "POST /v1/submit",
+    "POST /v1/stacked",
+    "POST /v1/stacked/execute",
+    "POST /v1/compile",
+    "GET|POST /v1/queue",
+    "GET|POST /v1/operating-points",
+    "GET|POST /v1/memory",
+    "GET|POST /v1/bench",
+    "GET /v1/openapi.json"
+  ],
+  "mcpTools": [
+    "aquarius_info",
+    "aquarius_geometry",
+    "aquarius_a17_anchor",
+    "aquarius_capacity",
+    "aquarius_cold_boot",
+    "aquarius_advance",
+    "aquarius_submit",
+    "aquarius_stacked_capacity",
+    "aquarius_compile",
+    "aquarius_memory",
+    "aquarius_bench",
+    "aquarius_queue",
+    "aquarius_operating_points"
+  ],
+  "installPreviewCommand": "sh installer/install.sh --preview --version 1.4.0",
+  "offlineInstallCommand": "sh installer/install.sh --from-tarball release/group026/aquarius-1.4.0.tar.gz --checksum-file release/group026/SHA256SUMS"
+}

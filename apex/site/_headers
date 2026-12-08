@@ -1,0 +1,44 @@
+/plates/*
+  Cache-Control: public, max-age=31536000, immutable
+/katex/*
+  Cache-Control: public, max-age=31536000, immutable
+/og.jpg
+  Cache-Control: public, max-age=86400
+/og/*
+  Cache-Control: public, max-age=86400
+/aquarius.css
+  Cache-Control: public, max-age=300
+/llms.txt
+  Cache-Control: public, max-age=300
+/sitemap.xml
+  Cache-Control: public, max-age=300
+/research.json
+  Cache-Control: public, max-age=300
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/research
+  Cache-Control: no-cache
+/research.html
+  Cache-Control: no-cache
+/terms
+  Cache-Control: no-cache
+/terms.html
+  Cache-Control: no-cache
+/privacy
+  Cache-Control: no-cache
+/privacy.html
+  Cache-Control: no-cache
+/donate
+  Cache-Control: no-cache
+/donate.html
+  Cache-Control: no-cache
+/404.html
+  Cache-Control: no-cache
+
+/install.sh
+  Cache-Control: no-cache
+  Content-Type: text/plain; charset=utf-8
+/releases/*
+  Cache-Control: public, max-age=3600
