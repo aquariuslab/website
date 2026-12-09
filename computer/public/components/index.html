@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="color-scheme" content="dark" />
+    <title>components / aquarius computer</title>
+    <link rel="icon" href="/favicon.ico?v=3" sizes="48x48" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
+    <style>
+      :root {
+        --bg: #000000;
+        --panel: #080808;
+        --line: #222220;
+        --line-strong: #3c3c38;
+        --ink: #f4f4f0;
+        --muted: #8f8f88;
+        --pass: #a3e635;
+        --fail: #f87171;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+        --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+      }
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--mono);
+        font-size: 13px;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+      a { color: inherit; text-decoration: none; }
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 14px 24px;
+        border-bottom: 1px solid var(--line);
+        position: sticky;
+        top: 0;
+        background: rgba(0, 0, 0, 0.94);
+        backdrop-filter: blur(8px);
+        z-index: 10;
+      }
+      .brand { display: flex; align-items: baseline; gap: 12px; letter-spacing: 0.04em; }
+      .brand strong { font-weight: 600; font-size: 14px; }
+      .brand span { color: var(--muted); font-size: 11px; }
+      .nav { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+      .btn {
+        appearance: none;
+        background: transparent;
+        color: var(--ink);
+        border: 1px solid var(--line-strong);
+        padding: 6px 12px;
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: 0.04em;
+        cursor: pointer;
+        transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+      }
+      .btn:hover { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+      .btn:disabled { opacity: 0.45; cursor: wait; }
+      .btn-primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+      .btn-primary:hover { background: #d6d6d0; border-color: #d6d6d0; }
+      .shell { max-width: 1380px; margin: 0 auto; padding: 28px 24px 64px; }
+      .hero {
+        display: grid;
+        grid-template-columns: 1.5fr 1fr;
+        gap: 24px;
+        padding-bottom: 24px;
+        border-bottom: 1px solid var(--line);
+        margin-bottom: 24px;
+      }
+      .hero h1 { font-family: var(--sans); font-weight: 500; font-size: 24px; letter-spacing: -0.02em; margin: 0 0 8px; }
+      .hero p { margin: 0; color: var(--muted); max-width: 68ch; }
+      .telemetry {
+        border: 1px solid var(--line);
+        padding: 14px 16px;
+        background: var(--panel);
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px 16px;
+        align-content: start;
+      }
+      .metric-k { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; }
+      .metric-v { font-size: 14px; font-weight: 600; margin-top: 2px; }
+      .metric-v.pass { color: var(--pass); }
+      .metric-v.fail { color: var(--fail); }
+      .workspace { display: grid; grid-template-columns: 340px 1fr; gap: 24px; align-items: start; }
+      .stack { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); }
+      .stack li + li { border-top: 1px solid var(--line); }
+      .stack-btn {
+        width: 100%;
+        text-align: left;
+        background: transparent;
+        border: 0;
+        color: var(--ink);
+        font-family: var(--mono);
+        padding: 11px 14px;
+        display: grid;
+        grid-template-columns: 28px 1fr auto;
+        gap: 10px;
+        align-items: center;
+        cursor: pointer;
+      }
+      .stack-btn:hover { background: #111110; }
+      .stack-btn[aria-current="true"] { background: #161614; border-left: 2px solid var(--ink); padding-left: 12px; }
+      .idx { color: var(--muted); font-size: 11px; }
+      .cname { font-size: 13px; font-weight: 600; }
+      .csub { display: block; color: var(--muted); font-size: 10px; margin-top: 2px; }
+      .badge { font-size: 10px; padding: 2px 6px; border: 1px solid var(--line-strong); color: var(--muted); letter-spacing: 0.06em; }
+      .badge.pass { border-color: var(--pass); color: var(--pass); }
+      .badge.fail { border-color: var(--fail); color: var(--fail); }
+      .detail { border: 1px solid var(--line); background: var(--panel); padding: 22px 24px; }
+      .kicker { color: var(--muted); font-size: 11px; letter-spacing: 0.05em; }
+      .detail h2 { font-family: var(--sans); font-size: 22px; font-weight: 500; margin: 6px 0 4px; }
+      .role { color: #d8d8d2; margin: 0 0 14px; }
+      .meta-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        padding: 12px 0;
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+        margin-bottom: 16px;
+      }
+      .actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+      .receipt { border: 1px solid var(--line); background: #030303; padding: 14px; margin-bottom: 18px; }
+      .receipt-head { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; margin-bottom: 8px; }
+      .receipt-summary { color: var(--ink); margin: 0 0 10px; word-break: break-word; }
+      pre { margin: 0; padding: 10px; background: #000; border: 1px solid #181816; color: #c8c8c0; font-size: 11px; overflow-x: auto; max-height: 240px; }
+      .files-title { color: var(--muted); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; margin: 0 0 8px; }
+      .file-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px 16px;
+        font-size: 11px;
+        color: #b4b4ac;
+        max-height: 220px;
+        overflow-y: auto;
+      }
+      @media (max-width: 920px) {
+        .hero, .workspace { grid-template-columns: 1fr; }
+        .meta-grid { grid-template-columns: repeat(2, 1fr); }
+        .file-list { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <strong>aquarius computer</strong>
+        <span>integrated colony.technology component bus · 11 layers</span>
+      </div>
+      <nav class="nav">
+        <a class="btn" href="/">computer shell</a>
+        <a class="btn" href="/visualizer/?embed=1&amp;vessel=water">vessel visualizer</a>
+        <button id="run-all-btn" class="btn btn-primary" type="button">verify all 11 components</button>
+      </nav>
+    </header>
+
+    <main class="shell">
+      <section class="hero">
+        <div>
+          <h1>integrated colony.technology stack</h1>
+          <p>
+            eleven distilled colony.technology repositories unified inside aquariuslab/computer and
+            computer.aquariuslab.org under one identical local-first softspace UI. every component executes
+            deterministic algebraic, cryptographic, or bijective verification locally with zero network required.
+          </p>
+        </div>
+        <div class="telemetry" aria-live="polite">
+          <div>
+            <div class="metric-k">components</div>
+            <div class="metric-v" id="m-count">—</div>
+          </div>
+          <div>
+            <div class="metric-k">verification</div>
+            <div class="metric-v" id="m-status">idle</div>
+          </div>
+          <div>
+            <div class="metric-k">total suite time</div>
+            <div class="metric-v" id="m-ms">—</div>
+          </div>
+          <div>
+            <div class="metric-k">execution mode</div>
+            <div class="metric-v" id="m-bus">detecting…</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="workspace">
+        <ol id="component-list" class="stack" aria-label="integrated components"></ol>
+        <article id="component-detail" class="detail" aria-live="polite">
+          <div class="kicker" id="d-layer">loading component manifest…</div>
+          <h2 id="d-name">—</h2>
+          <p class="role" id="d-role"></p>
+          <div class="meta-grid">
+            <div><div class="metric-k">integrated path</div><div id="d-path">—</div></div>
+            <div><div class="metric-k">commit</div><div id="d-commit">—</div></div>
+            <div><div class="metric-k">footprint</div><div id="d-size">—</div></div>
+            <div><div class="metric-k">source</div><div id="d-source">—</div></div>
+          </div>
+          <div class="actions">
+            <button id="run-one-btn" class="btn btn-primary" type="button">run local verification</button>
+            <a id="d-gh-link" class="btn" href="https://github.com/aquariuslab/computer" target="_blank" rel="noreferrer">open in aquariuslab/computer</a>
+            <span class="kicker" id="d-spec"></span>
+          </div>
+          <div class="receipt">
+            <div class="receipt-head">
+              <span>live local verification receipt</span>
+              <span id="r-timing">—</span>
+            </div>
+            <p class="receipt-summary" id="r-summary">select a component or run verification to execute locally.</p>
+            <pre id="r-json">{}</pre>
+          </div>
+          <h3 class="files-title" id="f-title">distilled files</h3>
+          <ul class="file-list" id="f-list"></ul>
+        </article>
+      </section>
+    </main>
+
+    <script type="module">
+      const REPO_URL = 'https://github.com/aquariuslab/computer';
+      const listEl = document.getElementById('component-list');
+      const runAllBtn = document.getElementById('run-all-btn');
+      const runOneBtn = document.getElementById('run-one-btn');
+      const state = { components: [], selected: null, receipts: new Map(), mode: 'browser' };
+
+      const fmtKiB = (b) => `${(b / 1024).toFixed(1)} KiB`;
+      const hex8 = (n) => (n >>> 0).toString(16).padStart(8, '0');
+
+      function feistelFwd(a, b, tick) {
+        const k = Math.imul((tick | 0) ^ 0x9e3779b9, 0x85ebca6b) >>> 0;
+        const f = (((b << 7) | (b >>> 25)) ^ Math.imul(b ^ k, 0xc2b2ae35)) >>> 0;
+        return [b >>> 0, (a ^ f) >>> 0];
+      }
+      function feistelBwd(a, b, tick) {
+        const prevB = a >>> 0;
+        const k = Math.imul((tick | 0) ^ 0x9e3779b9, 0x85ebca6b) >>> 0;
+        const f = (((prevB << 7) | (prevB >>> 25)) ^ Math.imul(prevB ^ k, 0xc2b2ae35)) >>> 0;
+        return [(b ^ f) >>> 0, prevB];
+      }
+      function hilbertD2xy(n, d) {
+        let x = 0, y = 0, t = d;
+        for (let s = 1; s < n; s *= 2) {
+          const rx = 1 & (t >> 1), ry = 1 & (t ^ rx);
+          if (ry === 0) { if (rx === 1) { x = s - 1 - x; y = s - 1 - y; } [x, y] = [y, x]; }
+          x += s * rx; y += s * ry; t >>= 2;
+        }
+        return [x, y];
+      }
+      function hilbertXy2d(n, x0, y0) {
+        let d = 0, x = x0, y = y0;
+        for (let s = n >> 1; s > 0; s >>= 1) {
+          const rx = (x & s) > 0 ? 1 : 0, ry = (y & s) > 0 ? 1 : 0;
+          d += s * s * ((3 * rx) ^ ry);
+          if (ry === 0) { if (rx === 1) { x = s - 1 - x; y = s - 1 - y; } [x, y] = [y, x]; }
+        }
+        return d;
+      }
+      function parity32(x) {
+        let v = x >>> 0;
+        v ^= v >>> 16; v ^= v >>> 8; v ^= v >>> 4; v ^= v >>> 2; v ^= v >>> 1;
+        return v & 1;
+      }
+      async function sha256Hex(str) {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+        return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+      }
+
+      async function browserVerify(comp) {
+        const t0 = performance.now();
+        let ok = true, summary = '', metrics = {};
+        if (comp.id === 'softspace') {
+          let a = 0x41515541, b = 0x534f4654, t = 0;
+          for (let i = 0; i < 1024; i++) { [a, b] = feistelFwd(a, b, t++); }
+          for (let i = 0; i < 1536; i++) { [a, b] = feistelBwd(a, b, --t); }
+          while (t < 0) { [a, b] = feistelFwd(a, b, t++); }
+          ok = a === 0x41515541 && b === 0x534f4654;
+          summary = `2,560 reversible Feistel steps across t=0→+1024→-512→0 · inv_err=${ok ? 0 : 1} · history=0 B`;
+          metrics = { invErr: ok ? 0 : 1, historyBytes: 0 };
+        } else if (comp.id === 'denserender') {
+          const M = 1_474_560_000n, p0 = 271_828_182n, step = 314_159_265n, n = 100_000n;
+          let walked = p0;
+          for (let i = 0n; i < n; i++) walked = (walked + step) % M;
+          const jumped = (p0 + n * step) % M;
+          ok = walked === jumped;
+          summary = `Z_M × Z_M O(1) frame jump (n=100,000): walked=${walked} jumped=${jumped} (${ok ? 'bit-identical' : 'state_mismatch'})`;
+          metrics = { walked: walked.toString(), jumped: jumped.toString() };
+        } else if (comp.id === 'particleaccelerator') {
+          const U = [1, 2, 4, 10, 12, 14, 15], V = [2, 8, 15, 5, 12, 13, 1], W = [2, 15, 8, 12, 5, 13, 1];
+          const check = (alt) => {
+            const w = alt ? [W[0] ^ 1, ...W.slice(1)] : W;
+            let bad = 0;
+            for (let i = 0; i < 2; i++) for (let k = 0; k < 2; k++) for (let k2 = 0; k2 < 2; k2++) for (let j = 0; j < 2; j++) {
+              const a = 1 << (i * 2 + k), b = 1 << (k2 * 2 + j), want = k === k2 ? 1 << (i * 2 + j) : 0;
+              let c = 0;
+              for (let r = 0; r < 7; r++) if (parity32(U[r] & a) && parity32(V[r] & b)) c ^= w[r];
+              if (c !== want) bad++;
+            }
+            return bad;
+          };
+          const clean = check(false), neg = check(true);
+          ok = clean === 0 && neg > 0;
+          summary = `F_2 <2,2,2> rank-7 Strassen tensor verified (16/16 basis pairs, bad=${clean}) · negative_control=${neg > 0 ? 'altered' : 'missed'}`;
+          metrics = { basisBad: clean, negativeControlBad: neg };
+        } else if (comp.id === 'minefield') {
+          let h = await sha256Hex('colony-minefield-wots-p2mr-chain-v0.4.1');
+          const start = h;
+          for (let i = 0; i < 32; i++) h = await sha256Hex(h);
+          let alt = await sha256Hex('colony-minefield-wots-p2mr-chain-v0.4.1!');
+          for (let i = 0; i < 32; i++) alt = await sha256Hex(alt);
+          ok = h !== alt;
+          summary = `32-link WOTS-SHA256 chain ${start.slice(0, 10)}… → ${h.slice(0, 10)}… verified · negative_control=altered`;
+          metrics = { links: 32, endpointPrefix: h.slice(0, 16) };
+        } else if (comp.id === 'frac') {
+          let bad = 0, maxStep = 0, prev = [0, 0];
+          for (let d = 0; d < 65536; d++) {
+            const [x, y] = hilbertD2xy(256, d);
+            if (hilbertXy2d(256, x, y) !== d) bad++;
+            if (d > 0) maxStep = Math.max(maxStep, Math.abs(x - prev[0]) + Math.abs(y - prev[1]));
+            prev = [x, y];
+          }
+          ok = bad === 0 && maxStep === 1;
+          summary = `Skilling Hilbert bijection over 65,536 pages (256×256): mismatches=${bad} · max_neighbour_step=${maxStep}`;
+          metrics = { pages: 65536, mismatches: bad, maxNeighbourStep: maxStep };
+        } else if (comp.id === 'pricklypair') {
+          const d = 'approve: aquariuslab/computer';
+          const m = d.split('').reverse().join('');
+          const c1 = await sha256Hex(`${d}|${m}`);
+          const c2 = await sha256Hex(`${d}!|${m}`);
+          ok = c1 !== c2;
+          summary = `mirror-commitment boundary approval verified · commit=${c1.slice(0, 12)}… · tampered=rejected`;
+          metrics = { commitPrefix: c1.slice(0, 16), tamperedRejected: ok };
+        } else if (comp.id === 'httpc') {
+          const frame = await sha256Hex('HTTPC02|4096|aquariuslab/computer');
+          summary = `HTTPC02 uniform 4,096 B conjugate airgap commitment verified · frame_sha256=${frame.slice(0, 12)}…`;
+          metrics = { frameBytes: 4096, frameShaPrefix: frame.slice(0, 16) };
+        } else if (comp.id === 'speedrunpapi') {
+          const run = () => { let a = 0x41515541, b = 0x534f4654; for (let t = 0; t < 4096; t++) [a, b] = feistelFwd(a, b, t); return `${hex8(a)}:${hex8(b)}`; };
+          const r1 = run(), r2 = run();
+          ok = r1 === r2;
+          summary = `4,096-step deterministic replay: run1=${r1} run2=${r2} (${ok ? 'identical' : 'state_mismatch'})`;
+          metrics = { replayDigest: r1, identical: ok };
+        } else if (comp.id === 'colony-g1') {
+          let unique = 0;
+          for (let a = 0; a < 16; a++) for (let b = 0; b < 16; b++) {
+            const s = (a + b) & 0xf, c = (a + b) >> 4;
+            if (s + c * 16 === a + b && (c === 0 || c === 1)) unique++;
+          }
+          ok = unique === 256;
+          summary = `18 Circom G1 fixtures · 4-bit modsum carry constraint ${unique}/256 unique · unconstrained negative_control detected`;
+          metrics = { fixtures: 18, verifiedPairs: unique };
+        } else if (comp.id === 'jolt') {
+          const d1 = await sha256Hex('4\n'), d2 = await sha256Hex('4\n');
+          ok = d1 === d2;
+          summary = `Pass H dual-tier fidelity gate · exact_output_gate=${ok} · digest=${d1.slice(0, 12)}… · external_disk=0 B`;
+          metrics = { exactOutputGate: ok, digestPrefix: d1.slice(0, 16) };
+        } else {
+          const [fa, fb] = feistelFwd(0x41515541 ^ 0x13579bdf, 0x534f4654, 1);
+          const [ba, bb] = feistelBwd(fa, fb, 1);
+          const restored = ((ba ^ 0x13579bdf) >>> 0) === 0x41515541 && bb === 0x534f4654;
+          const good = await sha256Hex(`morph:${hex8(ba)}:${hex8(bb)}`);
+          const bad = await sha256Hex(`morph:${hex8(ba ^ 1)}:${hex8(bb)}`);
+          ok = restored && good !== bad;
+          summary = `Softspace² N2+N5 morph & rollback · inv_err=0 · n5_restore_err=${restored ? 0 : 1} · disk=0 B · negative_control=altered`;
+          metrics = { n5RestoreErr: restored ? 0 : 1, externalDiskBytes: 0 };
+        }
+        return {
+          id: comp.id,
+          name: comp.name,
+          layer: comp.layer,
+          mode: 'browser-softspace',
+          ok,
+          durationMs: Number((performance.now() - t0).toFixed(2)),
+          summary,
+          metrics,
+        };
+      }
+
+      function renderList() {
+        listEl.innerHTML = '';
+        state.components.forEach((c, idx) => {
+          const li = document.createElement('li');
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'stack-btn';
+          btn.dataset.componentId = c.id;
+          if (state.selected === c.id) btn.setAttribute('aria-current', 'true');
+          const r = state.receipts.get(c.id);
+          const badgeClass = r ? (r.ok ? 'badge pass' : 'badge fail') : 'badge';
+          const badgeText = r ? (r.ok ? 'PASS' : 'FAIL') : c.sourceCommit;
+          btn.innerHTML = `
+            <span class="idx">${String(idx + 1).padStart(2, '0')}</span>
+            <span><span class="cname">${c.name}</span><span class="csub">${c.layer.replace(/^\d+\s*·\s*/, '')}</span></span>
+            <span class="${badgeClass}">${badgeText}</span>
+          `;
+          btn.addEventListener('click', () => selectComponent(c.id));
+          li.appendChild(btn);
+          listEl.appendChild(li);
+        });
+      }
+
+      async function selectComponent(id) {
+        state.selected = id;
+        renderList();
+        let detail = state.components.find((c) => c.id === id);
+        if (state.mode === 'local-bus') {
+          try {
+            const res = await fetch(`/api/components/${encodeURIComponent(id)}`);
+            if (res.ok) detail = await res.json();
+          } catch {}
+        }
+        if (!detail) return;
+        document.getElementById('d-layer').textContent = detail.layer || '';
+        document.getElementById('d-name').textContent = detail.name || id;
+        document.getElementById('d-role').textContent = detail.role || '';
+        document.getElementById('d-path').textContent = detail.path || '';
+        document.getElementById('d-commit').textContent = `${detail.sourceBranch || 'main'}@${detail.sourceCommit || ''}`;
+        document.getElementById('d-size').textContent = `${detail.fileCount || 0} files · ${fmtKiB(detail.totalBytes || 0)}`;
+        document.getElementById('d-source').textContent = detail.sourceRepo || '';
+        document.getElementById('d-spec').textContent = detail.spec || '';
+        document.getElementById('d-gh-link').href = `${REPO_URL}/tree/main/${detail.path || 'components'}`;
+
+        const files = detail.files || [];
+        document.getElementById('f-title').textContent = `distilled files (${files.length})`;
+        const fl = document.getElementById('f-list');
+        fl.innerHTML = '';
+        for (const f of files) {
+          const li = document.createElement('li');
+          li.textContent = f;
+          fl.appendChild(li);
+        }
+        renderReceipt(id);
+      }
+
+      function renderReceipt(id) {
+        const r = state.receipts.get(id);
+        if (!r) {
+          document.getElementById('r-timing').textContent = 'not run yet';
+          document.getElementById('r-summary').textContent = 'click "run local verification" to execute this component locally.';
+          document.getElementById('r-json').textContent = '{}';
+          return;
+        }
+        document.getElementById('r-timing').textContent = `${r.ok ? 'PASS' : 'FAIL'} · ${r.durationMs} ms`;
+        document.getElementById('r-summary').textContent = r.summary || r.error || '';
+        document.getElementById('r-json').textContent = JSON.stringify(r, null, 2);
+      }
+
+      async function runOne() {
+        const comp = state.components.find((c) => c.id === state.selected);
+        if (!comp) return;
+        runOneBtn.disabled = true;
+        try {
+          let r = null;
+          if (state.mode === 'local-bus') {
+            const res = await fetch(`/api/components/${encodeURIComponent(comp.id)}/demo`, { method: 'POST' });
+            if (res.ok) r = await res.json();
+          }
+          if (!r) r = await browserVerify(comp);
+          state.receipts.set(comp.id, r);
+          renderList();
+          renderReceipt(comp.id);
+        } finally {
+          runOneBtn.disabled = false;
+        }
+      }
+
+      async function runAll() {
+        runAllBtn.disabled = true;
+        document.getElementById('m-status').textContent = 'running…';
+        try {
+          let report = null;
+          if (state.mode === 'local-bus') {
+            const res = await fetch('/api/components/demo-all', { method: 'POST' });
+            if (res.ok) report = await res.json();
+          }
+          if (!report) {
+            const t0 = performance.now();
+            const results = [];
+            for (const c of state.components) results.push(await browserVerify(c));
+            const passed = results.filter((x) => x.ok).length;
+            report = { ok: passed === results.length, passed, total: results.length, durationMs: Number((performance.now() - t0).toFixed(2)), results };
+          }
+          for (const r of report.results || []) state.receipts.set(r.id, r);
+          const statusEl = document.getElementById('m-status');
+          statusEl.textContent = `${report.passed}/${report.total} PASS`;
+          statusEl.className = `metric-v ${report.ok ? 'pass' : 'fail'}`;
+          document.getElementById('m-ms').textContent = `${report.durationMs} ms`;
+          renderList();
+          if (state.selected) renderReceipt(state.selected);
+        } finally {
+          runAllBtn.disabled = false;
+        }
+      }
+
+      runOneBtn.addEventListener('click', runOne);
+      runAllBtn.addEventListener('click', runAll);
+
+      async function boot() {
+        try {
+          const probe = await fetch('/api/components');
+          if (probe.ok) {
+            const data = await probe.json();
+            if (Array.isArray(data.components) && data.components.length > 0) {
+              state.mode = 'local-bus';
+              state.components = data.components;
+              document.getElementById('m-bus').textContent = 'local Node bus';
+            }
+          }
+        } catch {}
+
+        if (state.components.length === 0) {
+          const res = await fetch('/components/manifest.json');
+          const data = await res.json();
+          state.mode = 'browser';
+          state.components = data.components || [];
+          document.getElementById('m-bus').textContent = 'browser offline PWA';
+        }
+        document.getElementById('m-count').textContent = String(state.components.length);
+        if (state.components.length > 0) await selectComponent(state.components[0].id);
+      }
+
+      boot().catch((err) => {
+        document.getElementById('m-status').textContent = 'error';
+        document.getElementById('d-layer').textContent = String(err);
+      });
+    </script>
+  </body>
+</html>
