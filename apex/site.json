@@ -23,6 +23,11 @@
       "href": "https://aquariuslab.org/research"
     },
     {
+      "id": "blog",
+      "label": "blog",
+      "href": "https://aquariuslab.org/blog/"
+    },
+    {
       "id": "bench",
       "label": "bench",
       "href": "https://bench.aquariuslab.org/"
@@ -160,6 +165,22 @@
       "description": "bitcoin & lightning / aquarius♒︎lab",
       "ogImage": "https://aquariuslab.org/og/aquarius-20261208.jpg",
       "ogImageAlt": "aquarius♒︎lab donate: Aquarius glass vessel seen from the pole: core ring, amber inner vortex, and cobalt outer circulation inside a D12 graduation ring, captioned Paper 2.2.0 · 290 Lean 4.35.0 proofs · Theorems A0–A26."
+    },
+    "blog": {
+      "title": "blog / aquarius♒︎lab",
+      "url": "https://aquariuslab.org/blog/",
+      "type": "website",
+      "description": "long-form technical monographs and engineering essays from aquarius♒︎lab: Plato (from inference to innerface), Sophia 160 B HWM1-ORACLE, and reversible softspace.",
+      "ogImage": "https://aquariuslab.org/og/aquarius-20261208.jpg",
+      "ogImageAlt": "Aquarius glass vessel seen from the pole: core ring, amber inner vortex, and cobalt outer circulation."
+    },
+    "plato": {
+      "title": "Plato: From Inference to Innerface / aquarius♒︎lab",
+      "url": "https://aquariuslab.org/blog/plato-from-inference-to-innerface",
+      "type": "article",
+      "description": "Plato unifies the computer and the model into one reversible negative-space innerface backed by the Cup, commuting U(32) Monads, and Sophia 160 B HWM1-ORACLE ticks.",
+      "ogImage": "https://aquariuslab.org/og/computer-20261208.jpg",
+      "ogImageAlt": "Plato innerface and Aquarius closed-circulation architecture monograph."
     }
   }
 }

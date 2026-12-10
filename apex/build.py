@@ -1116,6 +1116,256 @@ def render_doc_page(page_key: str, md_filename: str) -> str:
 """
 
 
+
+
+BLOG_EXTRA_CSS = """
+.aq-blog-article { max-width: 720px; padding-top: 4.5rem; padding-bottom: 6rem; }
+.aq-blog-article h1 { font-size: clamp(2rem, 4.2vw, 3.1rem); line-height: 1.12; letter-spacing: -0.02em; margin: 1.2rem 0 0.8rem; }
+.aq-blog-article h2 { margin-top: 4.2rem; margin-bottom: 1.2rem; padding-top: 1.4rem; border-top: 1px solid var(--aq-rule, rgba(128,128,128,0.22)); }
+.aq-blog-article h3 { margin-top: 2.6rem; margin-bottom: 0.9rem; }
+.aq-blog-article p { line-height: 1.82; margin: 1.25rem 0; }
+.aq-blog-article ul { margin: 1.4rem 0; padding-left: 1.35rem; }
+.aq-blog-article li { line-height: 1.78; margin: 0.55rem 0; }
+.aq-blog-meta { font-family: var(--aq-mono, ui-monospace, monospace); font-size: 0.82rem; opacity: 0.72; letter-spacing: 0.04em; margin: 0.6rem 0 2.2rem; display: flex; flex-wrap: wrap; gap: 0.9rem; align-items: center; }
+.aq-blog-meta a { text-decoration: underline; text-underline-offset: 3px; }
+.aq-blog-plate { margin: 3.4rem auto; text-align: center; }
+.aq-blog-plate img { width: 100%; max-width: 680px; height: auto; margin: 0 auto; border-radius: 2px; }
+.aq-blog-plate figcaption { font-size: 0.82rem; font-style: italic; opacity: 0.72; margin-top: 0.85rem; line-height: 1.55; max-width: 600px; margin-left: auto; margin-right: auto; }
+.aq-blog-table-wrap { overflow-x: auto; margin: 2.4rem 0; }
+.aq-blog-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; line-height: 1.55; }
+.aq-blog-table th, .aq-blog-table td { text-align: left; vertical-align: top; padding: 0.75rem 0.85rem; border-bottom: 1px solid var(--aq-rule, rgba(128,128,128,0.22)); }
+.aq-blog-table th { font-weight: 600; border-bottom-width: 1.5px; }
+.aq-blog-math { font-family: var(--aq-mono, ui-monospace, monospace); font-size: 0.92rem; padding: 1.1rem 1.4rem; margin: 1.8rem 0; border-left: 2px solid var(--aq-rule, rgba(128,128,128,0.35)); overflow-x: auto; }
+.aq-blog-card { display: block; padding: 2.2rem 0; border-top: 1px solid var(--aq-rule, rgba(128,128,128,0.22)); border-bottom: 1px solid var(--aq-rule, rgba(128,128,128,0.22)); margin: 2.5rem 0; }
+.aq-blog-card h2 { margin: 0.5rem 0 0.9rem; border: 0; padding: 0; font-size: clamp(1.4rem, 2.6vw, 1.9rem); }
+.aq-blog-card p { margin: 0.75rem 0 1.25rem; line-height: 1.72; opacity: 0.88; }
+.aq-blog-links { display: flex; flex-wrap: wrap; gap: 1.2rem; font-family: var(--aq-mono, ui-monospace, monospace); font-size: 0.84rem; }
+"""
+
+
+def render_blog_markdown(md_text: str) -> str:
+    lines = md_text.replace("\r\n", "\n").split("\n")
+    out: list[str] = []
+    para: list[str] = []
+    in_list = False
+    in_code = False
+    code_lines: list[str] = []
+    table_lines: list[str] = []
+    current_sec = None
+
+    plates_after = {
+        "1": ("/plates/05-aquarius-pole-1920.jpg", "Plate I. Polar view of concentric softerspace shells around the quiet central RCU axis."),
+        "3": ("/plates/03-aquarius-plate-1920.jpg", "Plate II. The twelve-vessel Aquarius closed circulation ring."),
+        "5": ("/plates/04-aquarius-equator-1920.jpg", "Plate III. Equatorial horizon of Sophia: the 160 B HWM1-ORACLE read-write boundary."),
+        "9": ("/plates/06-aquarius-oblique-1920.jpg", "Plate IV. Oblique helical cutaway of reversible symplectic circulation and closed return."),
+    }
+
+    def flush_para() -> None:
+        if para:
+            out.append(f"<p>{render_inline_md(' '.join(para))}</p>")
+            para.clear()
+
+    def flush_list() -> None:
+        nonlocal in_list
+        if in_list:
+            out.append("</ul>")
+            in_list = False
+
+    def flush_table() -> None:
+        if not table_lines:
+            return
+        rows = [[c.strip() for c in ln.strip().strip("|").split("|")] for ln in table_lines]
+        clean = [r for r in rows if not all(re.fullmatch(r":?-+:?", c) for c in r if c)]
+        table_lines.clear()
+        if len(clean) < 2:
+            return
+        t = ['<div class="aq-blog-table-wrap"><table class="aq-blog-table"><thead><tr>']
+        for c in clean[0]:
+            t.append(f"<th>{render_inline_md(c)}</th>")
+        t.append("</tr></thead><tbody>")
+        for r in clean[1:]:
+            t.append("<tr>" + "".join(f"<td>{render_inline_md(c)}</td>" for c in r) + "</tr>")
+        t.append("</tbody></table></div>")
+        out.append("".join(t))
+
+    for raw in lines:
+        s = raw.strip()
+        if s.startswith("```"):
+            flush_para()
+            flush_list()
+            flush_table()
+            if not in_code:
+                in_code = True
+                code_lines = []
+            else:
+                out.append(f'<pre class="aq-schematic">{html.escape(chr(10).join(code_lines))}</pre>')
+                in_code = False
+                code_lines = []
+            continue
+        if in_code:
+            code_lines.append(raw)
+            continue
+        if s.startswith("|") and s.endswith("|"):
+            flush_para()
+            flush_list()
+            table_lines.append(s)
+            continue
+        flush_table()
+        if not s:
+            flush_para()
+            flush_list()
+            continue
+        if s == "---":
+            flush_para()
+            flush_list()
+            if current_sec in plates_after:
+                img_src, cap = plates_after.pop(current_sec)
+                out.append(
+                    f'<figure class="aq-blog-plate"><img src="{img_src}" alt="{html.escape(cap, quote=True)}" loading="lazy">'
+                    f'<figcaption>{html.escape(cap)}</figcaption></figure>'
+                )
+            continue
+        if s.startswith("$$") and s.endswith("$$") and len(s) > 4:
+            flush_para()
+            flush_list()
+            out.append(f'<div class="aq-blog-math">{html.escape(s[2:-2].strip())}</div>')
+            continue
+        if s.startswith("# "):
+            flush_para()
+            flush_list()
+            out.append(f"<h1>{render_inline_md(s[2:].strip())}</h1>")
+            continue
+        if s.startswith("## "):
+            flush_para()
+            flush_list()
+            m_sec = re.match(r"^##\s+(\d+)\.", s)
+            current_sec = m_sec.group(1) if m_sec else None
+            out.append(f"<h2>{render_inline_md(s[3:].strip())}</h2>")
+            continue
+        if s.startswith("### "):
+            flush_para()
+            flush_list()
+            out.append(f"<h3>{render_inline_md(s[4:].strip())}</h3>")
+            continue
+        if s.startswith("- "):
+            flush_para()
+            if not in_list:
+                out.append("<ul>")
+                in_list = True
+            out.append(f"<li>{render_inline_md(s[2:].strip())}</li>")
+            continue
+        flush_list()
+        para.append(s)
+
+    flush_para()
+    flush_list()
+    flush_table()
+    return "\n".join(out)
+
+
+def render_blog_shell(page_key: str, inner_html: str) -> str:
+    meta = site["pages"][page_key]
+    p_title = html.escape(meta["title"], quote=True)
+    p_desc = html.escape(meta["description"], quote=True)
+    p_url = html.escape(meta["url"], quote=True)
+    p_img = html.escape(meta["ogImage"], quote=True)
+    p_alt = html.escape(meta["ogImageAlt"], quote=True)
+    p_type = html.escape(meta.get("type", "article"), quote=True)
+    return f"""<!doctype html>
+<html lang="en" class="aq-adaptive aq-doc-transitions">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="color-scheme" content="dark light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="{SITE_NAME}">
+<meta name="application-name" content="{SITE_NAME}">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>{p_title}</title>
+<meta name="description" content="{p_desc}">
+<link rel="canonical" href="{p_url}">
+{render_icons()}
+<meta property="og:type" content="{p_type}">
+<meta property="og:site_name" content="{SITE_NAME}">
+<meta property="og:title" content="{p_title}">
+<meta property="og:description" content="{p_desc}">
+<meta property="og:url" content="{p_url}">
+<meta property="og:image" content="{p_img}">
+<meta property="og:image:width" content="{OG_W}">
+<meta property="og:image:height" content="{OG_H}">
+<meta property="og:image:type" content="{OG_MIME}">
+<meta property="og:image:alt" content="{p_alt}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{p_title}">
+<meta name="twitter:description" content="{p_desc}">
+<meta name="twitter:image" content="{p_img}">
+<meta name="twitter:image:alt" content="{p_alt}">
+<style>
+{shared_css}
+{DOC_CSS}
+{BLOG_EXTRA_CSS}
+</style>
+</head>
+<body class="aq-flex-shell">
+<a class="aq-skip" href="#main">skip to content</a>
+{render_bar(current_id="blog", overlay=False)}
+<main id="main" class="aq-sheet aq-doc aq-blog-article" tabindex="-1">
+  <p class="aq-kicker">{render_brand_mark()} / blog</p>
+{inner_html}
+  <footer class="aq-footer">
+    <span>{render_brand_mark()}</span>
+    <span class="aq-footer-links">
+      <a href="/blog/">blog</a>
+      <a href="/plato.pdf">plato.pdf</a>
+      <a href="/donate">donate</a>
+      <a href="/terms">terms</a>
+      <a href="/privacy">privacy</a>
+    </span>
+  </footer>
+</main>
+</body>
+</html>
+"""
+
+
+def render_blog_pages(out_dir: Path) -> None:
+    blog_src = BASE / "blog" / "plato-from-inference-to-innerface.md"
+    if not blog_src.is_file():
+        return
+    article_md = blog_src.read_text(encoding="utf-8")
+    comp_href = "https://computer.aquariuslab.org/"
+    article_body = (
+        '<div class="aq-blog-meta">'
+        '<span>10 december 2026</span>'
+        '<span>10,422 words</span>'
+        '<a href="/plato.pdf">download 46-page latex pdf</a>'
+        f'<a href="{comp_href}">open plato live</a>'
+        '</div>\n'
+        + render_blog_markdown(article_md)
+    )
+    article_html = render_blog_shell("plato", article_body)
+    article_dir = out_dir / "blog" / "plato-from-inference-to-innerface"
+    article_dir.mkdir(parents=True, exist_ok=True)
+    (article_dir / "index.html").write_text(article_html, encoding="utf-8")
+
+    index_inner = f"""<h1>blog</h1>
+<p>technical monographs and engineering essays from aquarius♒︎lab.</p>
+<article class="aq-blog-card">
+  <div class="aq-blog-meta"><span>10 december 2026</span><span>monograph · 10,422 words · 46-page pdf</span></div>
+  <h2><a href="/blog/plato-from-inference-to-innerface">Plato: From Inference to Innerface</a></h2>
+  <p>Reversible matter, commuting U(32) monads inside the Cup, Sophia's 160-byte post-quantum HWM1-ORACLE tick boundary maturing from quantum bootstrap into an autonomous echoing clock, ten-billion-entity 16.00 MiB Zeckendorf streaming, and an eleven-pass WebGL2 negative-space innerface.</p>
+  <div class="aq-blog-links">
+    <a href="/blog/plato-from-inference-to-innerface">read full monograph →</a>
+    <a href="/plato.pdf">download latex pdf (46 pp.) →</a>
+    <a href="{comp_href}">open plato live →</a>
+  </div>
+</article>
+"""
+    blog_index_html = render_blog_shell("blog", index_inner)
+    (out_dir / "blog" / "index.html").write_text(blog_index_html, encoding="utf-8")
+
 privacy_html = render_doc_page("privacy", "privacy.md")
 terms_html = render_doc_page("terms", "terms.md")
 
@@ -1125,4 +1375,5 @@ terms_html = render_doc_page("terms", "terms.md")
 (W / "terms.html").write_text(terms_html, encoding="utf-8")
 (W / "research.json").write_text(json.dumps(research, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 (W / "404.html").write_text(not_found_html, encoding="utf-8")
+render_blog_pages(W)
 print("ok html paper edition +", len(katex_fonts), "katex fonts + research.html (", len(research_entries), "entries ) + privacy.html + terms.html + research.json + 404.html")
