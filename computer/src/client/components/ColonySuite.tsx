@@ -711,6 +711,10 @@ export function ColonySuite({
             <a href="/components/">
               full 11-component workbench →
             </a>
+            {' · '}
+            <a href="/space/">
+              indefinite space →
+            </a>
           </div>
         </div>
       </div>

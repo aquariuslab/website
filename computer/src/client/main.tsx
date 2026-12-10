@@ -1,8 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import '../shared/aquarius.css';
-import './styles.css';
-import { App } from './App';
+import './space.css';
+import { IndefiniteSpace } from './IndefiniteSpace';
 
 if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
@@ -16,7 +15,7 @@ const rootEl = document.getElementById('root');
 if (rootEl) {
   createRoot(rootEl).render(
     <StrictMode>
-      <App />
+      <IndefiniteSpace />
     </StrictMode>
   );
 }

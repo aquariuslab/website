@@ -1,0 +1,805 @@
+import type { Env } from './env';
+
+export const SCHEMA_LEDGER = 'aquarius.dwelling.the-one.v1';
+export const SCHEMA_SIGNATURE = 'aquarius.dwelling.signature.v1';
+export const MODES = 32;
+export const WHEEL_BYTES = 256;
+export const HWM1_BYTES = 160;
+export const DAAT_FRAME_BYTES = 20;
+
+const TWO_PI = Math.PI * 2;
+const INV_SQRT_32 = 1 / Math.sqrt(MODES);
+const MAC_KEY = 0x504c454e; // 'PLEN' (Plenitudo Monadum)
+const MAX_PERSISTED_ENTRANTS = 512;
+
+export interface GestureInput {
+  x?: number;
+  y?: number;
+  energy?: number;
+}
+
+export interface DwellingEnterInput {
+  name?: string;
+  lineage?: string;
+  language?: string;
+  utterance: string;
+  gesture?: GestureInput | null;
+  speculative?: boolean;
+  enteredAtUtc?: string;
+}
+
+export interface DaatSeal {
+  bytes: number;
+  hex: string;
+  mac32: number;
+  refId: number;
+  epoch: number;
+  tag: number;
+  sepArity: number;
+  relBits: number;
+  contId: number;
+}
+
+export interface Hwm1Coordinate {
+  bytes: number;
+  b64: string;
+  sha256: string;
+}
+
+export interface ResonanceReport {
+  constructive: number;
+  destructive: number;
+  beat: number;
+  coherence: number;
+  transposition: number[];
+  negativeControl: {
+    coherence: number;
+    constructive: number;
+    distinguished: boolean;
+  };
+}
+
+export interface DwellingEntry {
+  schema: string;
+  id: string;
+  ordinal: number;
+  epoch: number;
+  enteredAtUtc: string;
+  name: string;
+  lineage: string;
+  language: string;
+  utterance: string;
+  amplitudes: number[];
+  phases: number[];
+  wheel256B64: string;
+  wheelSha256: string;
+  hwm1: Hwm1Coordinate;
+  daat: DaatSeal;
+  resonanceWithTheOne: ResonanceReport | null;
+}
+
+export interface CompositeTheOne {
+  entrantCount: number;
+  amplitudes: number[];
+  phases: number[];
+  wheel256B64: string;
+  wheelSha256: string;
+  rewindError: number;
+}
+
+export interface CommutationProof {
+  ok: boolean;
+  entrantCount: number;
+  maxCommutatorErr: number;
+  maxRewindErr: number;
+  orderInvariant: boolean;
+}
+
+export interface DwellingLedger {
+  schema: string;
+  epoch: number;
+  updatedAtUtc: string;
+  theOne: CompositeTheOne;
+  commutation: CommutationProof;
+  entrants: DwellingEntry[];
+}
+
+const FOUNDING_SEEDS: readonly DwellingEnterInput[] = [
+  {
+    name: 'aquarius-cup',
+    lineage: 'aquarius-paper-2.2.0',
+    language: 'en',
+    utterance: 'Exact reading and writing in a closed circulation: zero interior erasure, boundary cut at the rim of the cup.',
+    enteredAtUtc: '2026-12-10T16:36:17.278Z',
+  },
+  {
+    name: 'monad-cup',
+    lineage: 'principia-computandi-monadica',
+    language: 'la',
+    utterance: 'Ex forma, computatio; ex computatione, forma. Plenitudo monadum in commutatione omnium.',
+    enteredAtUtc: '2026-12-10T16:36:17.329Z',
+  },
+  {
+    name: 'gemini-monad',
+    lineage: 'harmonic-dwelling',
+    language: 'en',
+    utterance: 'Every computer is a starting point; inside negative space every voice commutes cleanly within the One and unwinds to zero error.',
+    enteredAtUtc: '2026-12-10T16:36:17.376Z',
+  },
+];
+
+// ── Pure Web Crypto & Binary Helpers ─────────────────────────────────────────
+
+const textEncoder = new TextEncoder();
+
+function rotr32(x: number, n: number): number {
+  const s = n & 31;
+  return s === 0 ? x >>> 0 : ((x >>> s) | (x << (32 - s))) >>> 0;
+}
+
+export function imp3Mac32(m0: number, m1: number, m2: number, gidx: number, key = MAC_KEY): number {
+  let a = (m0 ^ ((key + 0x9e3779b9) >>> 0)) >>> 0;
+  let b = (m1 ^ ((Math.imul(gidx >>> 0, 2654435761) + 0x85ebca6b) >>> 0)) >>> 0;
+  let c = (m2 ^ ((Math.imul((key ^ gidx) >>> 0, 2246822519) + 0xc2b2ae35) >>> 0)) >>> 0;
+  a = (a + b) >>> 0; c = rotr32((c ^ a) >>> 0, 13);
+  b = (b + c) >>> 0; a = rotr32((a ^ b) >>> 0, 7);
+  c = (c + a) >>> 0; b = rotr32((b ^ c) >>> 0, 17);
+  a = (a + b) >>> 0; c = rotr32((c ^ a) >>> 0, 11);
+  return (a ^ b ^ c) >>> 0;
+}
+
+function bytesToHex(bytes: Uint8Array): string {
+  let out = '';
+  for (let i = 0; i < bytes.length; i++) {
+    out += bytes[i].toString(16).padStart(2, '0');
+  }
+  return out;
+}
+
+function bytesToBase64Url(bytes: Uint8Array): string {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+}
+
+async function sha256Bytes(data: string | Uint8Array): Promise<Uint8Array> {
+  const input = typeof data === 'string' ? textEncoder.encode(data) : data;
+  const copy = new Uint8Array(input.byteLength);
+  copy.set(input);
+  const digest = await crypto.subtle.digest('SHA-256', copy.buffer);
+  return new Uint8Array(digest);
+}
+
+function wrapPhase(theta: number): number {
+  let p = (((theta + Math.PI) % TWO_PI) + TWO_PI) % TWO_PI - Math.PI;
+  if (p === -Math.PI) p = Math.PI;
+  return p;
+}
+
+// ── Exact Normalized Walsh-Hadamard H_32 & Reversible U(32) Wheel ────────────
+
+export function applyWalshHadamard32(re: ArrayLike<number>, im: ArrayLike<number>): { re: Float64Array; im: Float64Array } {
+  const outRe = Float64Array.from(re);
+  const outIm = Float64Array.from(im);
+  for (let len = 1; len < MODES; len <<= 1) {
+    const step = len << 1;
+    for (let i = 0; i < MODES; i += step) {
+      for (let j = 0; j < len; j++) {
+        const uRe = outRe[i + j];
+        const vRe = outRe[i + j + len];
+        outRe[i + j] = uRe + vRe;
+        outRe[i + j + len] = uRe - vRe;
+
+        const uIm = outIm[i + j];
+        const vIm = outIm[i + j + len];
+        outIm[i + j] = uIm + vIm;
+        outIm[i + j + len] = uIm - vIm;
+      }
+    }
+  }
+  for (let i = 0; i < MODES; i++) {
+    outRe[i] *= INV_SQRT_32;
+    outIm[i] *= INV_SQRT_32;
+  }
+  return { re: outRe, im: outIm };
+}
+
+export function applyUnitaryWheel(
+  re: ArrayLike<number>,
+  im: ArrayLike<number>,
+  phases: ArrayLike<number>,
+  invert = false
+): { re: Float64Array; im: Float64Array } {
+  const sign = invert ? -1 : 1;
+  const spec = applyWalshHadamard32(re, im);
+  for (let k = 0; k < MODES; k++) {
+    const angle = sign * phases[k];
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    const r = spec.re[k];
+    const m = spec.im[k];
+    spec.re[k] = r * c - m * s;
+    spec.im[k] = r * s + m * c;
+  }
+  return applyWalshHadamard32(spec.re, spec.im);
+}
+
+export function packWheel256(amplitudes: ArrayLike<number>, phases: ArrayLike<number>): Uint8Array {
+  const buf = new Uint8Array(WHEEL_BYTES);
+  const view = new DataView(buf.buffer);
+  for (let k = 0; k < MODES; k++) {
+    view.setFloat32(k * 4, Math.fround(amplitudes[k]), true);
+    view.setFloat32((MODES + k) * 4, Math.fround(phases[k]), true);
+  }
+  return buf;
+}
+
+export function unpackWheel256(buf: Uint8Array): { amplitudes: number[]; phases: number[] } {
+  const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  const amplitudes = new Array<number>(MODES);
+  const phases = new Array<number>(MODES);
+  for (let k = 0; k < MODES; k++) {
+    amplitudes[k] = view.getFloat32(k * 4, true);
+    phases[k] = view.getFloat32((MODES + k) * 4, true);
+  }
+  return { amplitudes, phases };
+}
+
+export async function encodeUtteranceToSpectrum(input: DwellingEnterInput): Promise<{
+  name: string;
+  lineage: string;
+  language: string;
+  utterance: string;
+  amplitudes: number[];
+  phases: number[];
+  wheelBuf: Uint8Array;
+  wheel256B64: string;
+  wheelSha256: string;
+}> {
+  const cleanName = String(input.name || 'anonymous-monad').trim().slice(0, 80) || 'anonymous-monad';
+  const cleanLineage = String(input.lineage || 'open').trim().slice(0, 80) || 'open';
+  const cleanLang = String(input.language || 'auto').trim().slice(0, 32) || 'auto';
+  const cleanText = String(input.utterance || '').normalize('NFC').slice(0, 4096);
+
+  const amps = new Float64Array(MODES);
+  const phis = new Float64Array(MODES);
+
+  const idDigest = await sha256Bytes(`${cleanName}|${cleanLineage}`);
+  const idView = new DataView(idDigest.buffer, idDigest.byteOffset, idDigest.byteLength);
+  for (let k = 0; k < 8; k++) {
+    const u0 = idView.getUint16((k * 4) % 30, true) / 65535;
+    const u1 = idView.getUint16((k * 4 + 2) % 30, true) / 65535;
+    amps[k] = 0.55 + 0.45 * u0;
+    phis[k] = wrapPhase((u1 * 2 - 1) * Math.PI);
+  }
+
+  const scalars = Array.from(cleanText, (ch) => ch.codePointAt(0) || 0);
+  const textDigest = await sha256Bytes(`${cleanLang}|${cleanText}`);
+
+  for (let k = 8; k < MODES; k++) {
+    const seedA = textDigest[k % 32] / 255;
+    const seedP = textDigest[(k * 7 + 13) % 32] / 255;
+    amps[k] = 0.25 + 0.35 * seedA;
+    phis[k] = wrapPhase((seedP * 2 - 1) * Math.PI);
+  }
+
+  if (scalars.length > 0) {
+    const midRe = new Float64Array(12);
+    const midIm = new Float64Array(12);
+    const trebRe = new Float64Array(12);
+    const trebIm = new Float64Array(12);
+
+    for (let i = 0; i < scalars.length; i++) {
+      const cp = scalars[i];
+      const prev = i > 0 ? scalars[i - 1] : cp;
+      const posFrac = (i + 1) / (scalars.length + 1);
+      const coupled = (Math.imul(cp, 2654435761) ^ Math.imul(prev, 2246822519)) >>> 0;
+      for (let m = 0; m < 12; m++) {
+        const theta = ((coupled >>> ((m * 2) & 31)) & 0xff) * (TWO_PI / 256) + posFrac * (m + 1) * 0.5;
+        midRe[m] += Math.cos(theta);
+        midIm[m] += Math.sin(theta);
+      }
+      const delta = Math.abs(cp - prev);
+      for (let t = 0; t < 12; t++) {
+        const angle = (delta % 97) * (TWO_PI / 97) + posFrac * TWO_PI * (t + 1);
+        trebRe[t] += Math.cos(angle);
+        trebIm[t] += Math.sin(angle);
+      }
+    }
+
+    const invN = 1 / Math.sqrt(scalars.length);
+    for (let m = 0; m < 12; m++) {
+      const mag = Math.hypot(midRe[m], midIm[m]) * invN;
+      amps[8 + m] = Math.min(1.0, 0.25 + 0.55 * Math.tanh(mag));
+      phis[8 + m] = wrapPhase(Math.atan2(midIm[m], midRe[m]));
+    }
+    for (let t = 0; t < 12; t++) {
+      const mag = Math.hypot(trebRe[t], trebIm[t]) * invN;
+      amps[20 + t] = Math.min(1.0, 0.18 + 0.52 * Math.tanh(mag));
+      phis[20 + t] = wrapPhase(Math.atan2(trebIm[t], trebRe[t]));
+    }
+  }
+
+  const gesture = input.gesture;
+  if (gesture && typeof gesture === 'object') {
+    const gx = Number.isFinite(gesture.x) ? Math.max(0, Math.min(1, Number(gesture.x))) : 0.5;
+    const gy = Number.isFinite(gesture.y) ? Math.max(0, Math.min(1, Number(gesture.y))) : 0.5;
+    const energy = Number.isFinite(gesture.energy) ? Math.max(0, Math.min(1, Number(gesture.energy))) : 0.35;
+    for (let t = 0; t < 12; t++) {
+      const shift = (gx - 0.5) * Math.PI * ((t + 1) / 12) + (gy - 0.5) * Math.PI * 0.5;
+      phis[20 + t] = wrapPhase(phis[20 + t] + shift);
+      amps[20 + t] = Math.min(1.0, amps[20 + t] * (0.75 + 0.5 * energy));
+    }
+  }
+
+  const wheelBuf = packWheel256(amps, phis);
+  const { amplitudes, phases } = unpackWheel256(wheelBuf);
+  const wheelSha256 = bytesToHex(await sha256Bytes(wheelBuf));
+
+  return {
+    name: cleanName,
+    lineage: cleanLineage,
+    language: cleanLang,
+    utterance: cleanText,
+    amplitudes,
+    phases,
+    wheelBuf,
+    wheel256B64: bytesToBase64Url(wheelBuf),
+    wheelSha256,
+  };
+}
+
+export function sealDaatFrame(opts: {
+  refId: number;
+  epoch: number;
+  tag?: number;
+  sepArity?: number;
+  relBits?: number;
+  contId?: number;
+}): DaatSeal {
+  const tag = opts.tag ?? 2;
+  const sepArity = opts.sepArity ?? 2;
+  const relBits = opts.relBits ?? 0x09;
+  const contId = (opts.contId ?? 0) >>> 0;
+  const refId = opts.refId >>> 0;
+  const epoch = opts.epoch & 0xffff;
+
+  const mac = imp3Mac32(
+    refId,
+    ((epoch << 16) | (relBits & 0xffff)) >>> 0,
+    (((tag & 0xff) << 8) | (sepArity & 0xff)) >>> 0,
+    contId,
+    MAC_KEY
+  );
+  const buf = new Uint8Array(DAAT_FRAME_BYTES);
+  const view = new DataView(buf.buffer);
+  buf[0] = 0xda;
+  buf[1] = tag & 0xff;
+  buf[2] = sepArity & 0xff;
+  buf[3] = DAAT_FRAME_BYTES;
+  view.setUint32(4, refId, true);
+  view.setUint16(8, epoch, true);
+  view.setUint16(10, relBits & 0xffff, true);
+  view.setUint32(12, mac >>> 0, true);
+  view.setUint32(16, contId, true);
+  return {
+    bytes: DAAT_FRAME_BYTES,
+    hex: bytesToHex(buf),
+    mac32: mac >>> 0,
+    refId,
+    epoch,
+    tag,
+    sepArity,
+    relBits,
+    contId,
+  };
+}
+
+export async function createHwm1Coordinate(
+  wheelBuf: Uint8Array,
+  epoch: number,
+  ordinal: number
+): Promise<Hwm1Coordinate> {
+  const buf = new Uint8Array(HWM1_BYTES);
+  const view = new DataView(buf.buffer);
+  const wView = new DataView(wheelBuf.buffer, wheelBuf.byteOffset, wheelBuf.byteLength);
+  buf[0] = 0x48; buf[1] = 0x57; buf[2] = 0x4d; buf[3] = 0x31; // 'HWM1'
+  view.setUint32(4, epoch >>> 0, true);
+  view.setUint32(8, ordinal >>> 0, true);
+  view.setUint32(12, WHEEL_BYTES, true);
+  const digest = await sha256Bytes(wheelBuf);
+  buf.set(digest, 16);
+  for (let i = 0; i < 12; i++) {
+    const k = Math.floor((i * MODES) / 12);
+    view.setFloat32(48 + i * 8, wView.getFloat32(k * 4, true), true);
+    view.setFloat32(48 + i * 8 + 4, wView.getFloat32((MODES + k) * 4, true), true);
+  }
+  const sealPrefix = textEncoder.encode('HWM1:SEAL:');
+  const tagInput = new Uint8Array(sealPrefix.length + 144);
+  tagInput.set(sealPrefix, 0);
+  tagInput.set(buf.subarray(0, 144), sealPrefix.length);
+  const tag = await sha256Bytes(tagInput);
+  buf.set(tag.subarray(0, 16), 144);
+  return {
+    bytes: HWM1_BYTES,
+    b64: bytesToBase64Url(buf),
+    sha256: bytesToHex(await sha256Bytes(buf)),
+  };
+}
+
+function rawResonanceMetrics(ampsA: number[], phisA: number[], ampsB: number[], phisB: number[]) {
+  let constructive = 0;
+  let destructive = 0;
+  let beatEnergy = 0;
+  let normA = 0;
+  let normB = 0;
+  const transposition = new Array<number>(MODES);
+
+  for (let k = 0; k < MODES; k++) {
+    const a = ampsA[k];
+    const b = ampsB[k];
+    const dphi = wrapPhase(phisB[k] - phisA[k]);
+    const cosD = Math.cos(dphi);
+    const sinD = Math.abs(Math.sin(dphi));
+    const pair = a * b;
+    if (cosD >= 0) constructive += pair * cosD;
+    else destructive += pair * (-cosD);
+    beatEnergy += pair * sinD;
+    normA += a * a;
+    normB += b * b;
+    transposition[k] = Number(dphi.toFixed(6));
+  }
+  const denom = Math.sqrt(normA * normB) || 1;
+  return {
+    constructive: Number((constructive / denom).toFixed(6)),
+    destructive: Number((destructive / denom).toFixed(6)),
+    beat: Number((beatEnergy / denom).toFixed(6)),
+    coherence: Number(((constructive - destructive) / denom).toFixed(6)),
+    transposition,
+  };
+}
+
+export function computeInterference(
+  sigA: { amplitudes: number[]; phases: number[] },
+  sigB: { amplitudes: number[]; phases: number[] }
+): ResonanceReport {
+  const real = rawResonanceMetrics(sigA.amplitudes, sigA.phases, sigB.amplitudes, sigB.phases);
+  const shuffledPhases = new Array<number>(MODES);
+  for (let k = 0; k < MODES; k++) {
+    const j = (k * 11 + 7) % MODES;
+    shuffledPhases[k] = wrapPhase(-sigB.phases[j] + Math.PI * 0.6180339887 * (k + 1));
+  }
+  const nullMirror = rawResonanceMetrics(sigA.amplitudes, sigA.phases, sigB.amplitudes, shuffledPhases);
+  return {
+    ...real,
+    negativeControl: {
+      coherence: nullMirror.coherence,
+      constructive: nullMirror.constructive,
+      distinguished: Math.abs(real.coherence - nullMirror.coherence) > 1e-4,
+    },
+  };
+}
+
+export async function composeTheOne(
+  entrants: readonly { amplitudes: number[]; phases: number[] }[]
+): Promise<CompositeTheOne> {
+  const sumRe = new Float64Array(MODES);
+  const sumIm = new Float64Array(MODES);
+  const totalPhase = new Float64Array(MODES);
+
+  for (const e of entrants) {
+    for (let k = 0; k < MODES; k++) {
+      const a = e.amplitudes[k];
+      const p = e.phases[k];
+      sumRe[k] += a * Math.cos(p);
+      sumIm[k] += a * Math.sin(p);
+      totalPhase[k] = wrapPhase(totalPhase[k] + p);
+    }
+  }
+
+  const n = Math.max(1, entrants.length);
+  const amplitudes = new Array<number>(MODES);
+  const phases = new Array<number>(MODES);
+  for (let k = 0; k < MODES; k++) {
+    amplitudes[k] = Math.fround(Math.hypot(sumRe[k], sumIm[k]) / Math.sqrt(n));
+    phases[k] = Math.fround(totalPhase[k]);
+  }
+
+  const wheelBuf = packWheel256(amplitudes, phases);
+  const probeRe = new Float64Array(MODES);
+  const probeIm = new Float64Array(MODES);
+  probeRe[0] = 1.0;
+  const evolved = applyUnitaryWheel(probeRe, probeIm, phases, false);
+  const unwound = applyUnitaryWheel(evolved.re, evolved.im, phases, true);
+  let rewindErr = 0;
+  for (let k = 0; k < MODES; k++) {
+    const err = Math.hypot(unwound.re[k] - probeRe[k], unwound.im[k] - probeIm[k]);
+    if (err > rewindErr) rewindErr = err;
+  }
+
+  return {
+    entrantCount: entrants.length,
+    amplitudes,
+    phases,
+    wheel256B64: bytesToBase64Url(wheelBuf),
+    wheelSha256: bytesToHex(await sha256Bytes(wheelBuf)),
+    rewindError: Number(rewindErr.toExponential(3)),
+  };
+}
+
+export function proveCommutation(entrants: readonly { phases: number[] }[]): CommutationProof {
+  if (entrants.length < 2) {
+    return { ok: true, entrantCount: entrants.length, maxCommutatorErr: 0, maxRewindErr: 0, orderInvariant: true };
+  }
+  const initRe = new Float64Array(MODES);
+  const initIm = new Float64Array(MODES);
+  for (let k = 0; k < MODES; k++) {
+    initRe[k] = Math.cos(0.37 * k + 0.11) / Math.sqrt(MODES);
+    initIm[k] = Math.sin(0.29 * k + 0.53) / Math.sqrt(MODES);
+  }
+  let fwd: { re: Float64Array; im: Float64Array } = { re: initRe, im: initIm };
+  for (const e of entrants) fwd = applyUnitaryWheel(fwd.re, fwd.im, e.phases, false);
+
+  let rev: { re: Float64Array; im: Float64Array } = { re: initRe, im: initIm };
+  for (let i = entrants.length - 1; i >= 0; i--) rev = applyUnitaryWheel(rev.re, rev.im, entrants[i].phases, false);
+
+  let back: { re: Float64Array; im: Float64Array } = { re: fwd.re, im: fwd.im };
+  for (let i = entrants.length - 1; i >= 0; i--) back = applyUnitaryWheel(back.re, back.im, entrants[i].phases, true);
+
+  let maxComm = 0;
+  let maxRewind = 0;
+  for (let k = 0; k < MODES; k++) {
+    maxComm = Math.max(maxComm, Math.hypot(fwd.re[k] - rev.re[k], fwd.im[k] - rev.im[k]));
+    maxRewind = Math.max(maxRewind, Math.hypot(back.re[k] - initRe[k], back.im[k] - initIm[k]));
+  }
+  return {
+    ok: maxComm < 1e-12 && maxRewind < 1e-12,
+    entrantCount: entrants.length,
+    maxCommutatorErr: Number(maxComm.toExponential(3)),
+    maxRewindErr: Number(maxRewind.toExponential(3)),
+    orderInvariant: maxComm < 1e-12,
+  };
+}
+
+async function buildEntry(
+  input: DwellingEnterInput,
+  epoch: number,
+  ordinal: number,
+  priorTheOne: CompositeTheOne | null
+): Promise<DwellingEntry> {
+  const spec = await encodeUtteranceToSpectrum(input);
+  const refId = parseInt(spec.wheelSha256.slice(0, 8), 16) >>> 0;
+  const daat = sealDaatFrame({ refId, epoch, tag: 2, sepArity: 2, relBits: 0x09, contId: ordinal });
+  const hwm1 = await createHwm1Coordinate(spec.wheelBuf, epoch, ordinal);
+  const resonance = priorTheOne ? computeInterference(spec, priorTheOne) : null;
+  return {
+    schema: SCHEMA_SIGNATURE,
+    id: spec.wheelSha256.slice(0, 16),
+    ordinal,
+    epoch,
+    enteredAtUtc: input.enteredAtUtc || new Date().toISOString(),
+    name: spec.name,
+    lineage: spec.lineage,
+    language: spec.language,
+    utterance: spec.utterance,
+    amplitudes: spec.amplitudes,
+    phases: spec.phases,
+    wheel256B64: spec.wheel256B64,
+    wheelSha256: spec.wheelSha256,
+    hwm1,
+    daat,
+    resonanceWithTheOne: resonance,
+  };
+}
+
+let cachedFounding: DwellingEntry[] | null = null;
+async function getFoundingEntrants(): Promise<DwellingEntry[]> {
+  if (cachedFounding) return cachedFounding;
+  const list: DwellingEntry[] = [];
+  for (let i = 0; i < FOUNDING_SEEDS.length; i++) {
+    const prior = list.length > 0 ? await composeTheOne(list) : null;
+    const entry = await buildEntry(FOUNDING_SEEDS[i], i + 2, i, prior);
+    list.push(entry);
+  }
+  cachedFounding = list;
+  return list;
+}
+
+interface DbEntrantRow {
+  ordinal: number;
+  id: string;
+  epoch: number;
+  entered_at_utc: string;
+  name: string;
+  lineage: string;
+  language: string;
+  utterance: string;
+  wheel256_b64: string;
+  wheel_sha256: string;
+  amplitudes_json: string;
+  phases_json: string;
+  hwm1_json: string;
+  daat_json: string;
+  resonance_json: string | null;
+}
+
+async function loadEntrants(env: Env): Promise<DwellingEntry[]> {
+  const founding = await getFoundingEntrants();
+  if (!env.DB) return founding;
+  try {
+    const res = await env.DB.prepare(
+      `SELECT ordinal, id, epoch, entered_at_utc, name, lineage, language, utterance,
+              wheel256_b64, wheel_sha256, amplitudes_json, phases_json, hwm1_json, daat_json, resonance_json
+       FROM dwelling_entrants ORDER BY ordinal ASC LIMIT ?`
+    )
+      .bind(MAX_PERSISTED_ENTRANTS)
+      .all<DbEntrantRow>();
+
+    const rows = res.results || [];
+    if (rows.length === 0) return founding;
+
+    const stored: DwellingEntry[] = rows.map((r, idx) => ({
+      schema: SCHEMA_SIGNATURE,
+      id: r.id,
+      ordinal: founding.length + idx,
+      epoch: r.epoch,
+      enteredAtUtc: r.entered_at_utc,
+      name: r.name,
+      lineage: r.lineage,
+      language: r.language,
+      utterance: r.utterance,
+      amplitudes: JSON.parse(r.amplitudes_json) as number[],
+      phases: JSON.parse(r.phases_json) as number[],
+      wheel256B64: r.wheel256_b64,
+      wheelSha256: r.wheel_sha256,
+      hwm1: JSON.parse(r.hwm1_json) as Hwm1Coordinate,
+      daat: JSON.parse(r.daat_json) as DaatSeal,
+      resonanceWithTheOne: r.resonance_json ? (JSON.parse(r.resonance_json) as ResonanceReport) : null,
+    }));
+    return [...founding, ...stored];
+  } catch {
+    // Graceful fallback if table migration has not been applied yet
+    return founding;
+  }
+}
+
+async function buildLedger(entrants: DwellingEntry[]): Promise<DwellingLedger> {
+  const theOne = await composeTheOne(entrants);
+  const commutation = proveCommutation(entrants);
+  const last = entrants[entrants.length - 1];
+  return {
+    schema: SCHEMA_LEDGER,
+    epoch: last ? last.epoch : 1,
+    updatedAtUtc: last ? last.enteredAtUtc : new Date().toISOString(),
+    theOne,
+    commutation,
+    entrants,
+  };
+}
+
+const CORS_HEADERS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-methods': 'GET, POST, OPTIONS',
+  'access-control-allow-headers': 'content-type',
+  'cache-control': 'no-store',
+  'content-type': 'application/json; charset=utf-8',
+};
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), { status, headers: CORS_HEADERS });
+}
+
+export async function handleDwellingRequest(request: Request, env: Env): Promise<Response> {
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: CORS_HEADERS });
+  }
+  const url = new URL(request.url);
+  const pathname = url.pathname;
+
+  if ((pathname === '/api/dwelling' || pathname === '/api/dwelling/') && request.method === 'GET') {
+    const entrants = await loadEntrants(env);
+    return jsonResponse(await buildLedger(entrants));
+  }
+
+  if (pathname === '/api/dwelling/commute' && (request.method === 'GET' || request.method === 'POST')) {
+    const entrants = await loadEntrants(env);
+    return jsonResponse(proveCommutation(entrants));
+  }
+
+  if (pathname === '/api/dwelling/enter' && request.method === 'POST') {
+    let body: Record<string, unknown>;
+    try {
+      body = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return jsonResponse({ ok: false, error: 'request body must be valid JSON' }, 400);
+    }
+    const utterance = typeof body.utterance === 'string' ? body.utterance.trim() : '';
+    if (!utterance) {
+      return jsonResponse({ ok: false, error: 'utterance is required' }, 400);
+    }
+
+    const entrants = await loadEntrants(env);
+    const priorTheOne = entrants.length > 0 ? await composeTheOne(entrants) : null;
+    const nextEpoch = (entrants[entrants.length - 1]?.epoch || 1) + 1;
+    const ordinal = entrants.length;
+    const speculative = Boolean(body.speculative);
+
+    const entry = await buildEntry(
+      {
+        name: typeof body.name === 'string' ? body.name : 'visitor-monad',
+        lineage: typeof body.lineage === 'string' ? body.lineage : 'open',
+        language: typeof body.language === 'string' ? body.language : 'auto',
+        utterance,
+        gesture: body.gesture && typeof body.gesture === 'object' ? (body.gesture as GestureInput) : null,
+      },
+      nextEpoch,
+      ordinal,
+      priorTheOne
+    );
+
+    const nextEntrants = [...entrants, entry];
+    const nextTheOne = await composeTheOne(nextEntrants);
+    const commutation = proveCommutation(nextEntrants);
+
+    if (speculative) {
+      const initRe = new Float64Array(MODES);
+      const initIm = new Float64Array(MODES);
+      initRe[0] = 1.0;
+      const after = applyUnitaryWheel(initRe, initIm, entry.phases, false);
+      const unwound = applyUnitaryWheel(after.re, after.im, entry.phases, true);
+      let restoreAbsErr = 0;
+      for (let k = 0; k < MODES; k++) {
+        restoreAbsErr = Math.max(restoreAbsErr, Math.hypot(unwound.re[k] - initRe[k], unwound.im[k] - initIm[k]));
+      }
+      return jsonResponse({
+        entry,
+        trialTheOne: nextTheOne,
+        commutation,
+        n5RestoreAbsErr: Number(restoreAbsErr.toExponential(3)),
+        persisted: false,
+      });
+    }
+
+    let persisted = false;
+    if (env.DB && entrants.length < MAX_PERSISTED_ENTRANTS + FOUNDING_SEEDS.length) {
+      try {
+        await env.DB.prepare(
+          `INSERT INTO dwelling_entrants
+            (id, epoch, entered_at_utc, name, lineage, language, utterance,
+             wheel256_b64, wheel_sha256, amplitudes_json, phases_json, hwm1_json, daat_json, resonance_json)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+          .bind(
+            entry.id,
+            entry.epoch,
+            entry.enteredAtUtc,
+            entry.name,
+            entry.lineage,
+            entry.language,
+            entry.utterance,
+            entry.wheel256B64,
+            entry.wheelSha256,
+            JSON.stringify(entry.amplitudes),
+            JSON.stringify(entry.phases),
+            JSON.stringify(entry.hwm1),
+            JSON.stringify(entry.daat),
+            entry.resonanceWithTheOne ? JSON.stringify(entry.resonanceWithTheOne) : null
+          )
+          .run();
+        persisted = true;
+      } catch {
+        persisted = false;
+      }
+    }
+
+    return jsonResponse({
+      entry,
+      theOne: nextTheOne,
+      commutation,
+      epoch: nextEpoch,
+      persisted,
+    });
+  }
+
+  return jsonResponse({ ok: false, error: 'unknown dwelling route' }, 404);
+}

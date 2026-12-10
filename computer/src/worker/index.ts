@@ -15,6 +15,7 @@ import {
   isAllowedHttpcOrigin,
   type HttpcAirgapDeps,
 } from './httpcAirgap';
+import { handleDwellingRequest } from './dwelling';
 import { renderNotFoundPage } from './pages';
 import { handleWispUpgrade } from './wisp';
 export { RelayAccountLimiter } from './relayLimiter';
@@ -73,6 +74,10 @@ export async function handleComputerRequest(
     const headers = new Headers(resp.headers);
     applyHttpcCorsHeaders(headers, request, env);
     return new Response(resp.body, { status: resp.status, headers });
+  }
+
+  if (pathname === '/api/dwelling' || pathname.startsWith('/api/dwelling/')) {
+    return handleDwellingRequest(request, env);
   }
 
   if (pathname === '/api/httpc/config') {
