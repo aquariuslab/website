@@ -199,5 +199,35 @@ describe('Plato pure-native softspace innerface, Sophia HWM1-ORACLE spine, and d
     expect(n5.persisted).toBe(false);
     expect(n5.n5RestoreAbsErr).toBeLessThan(1e-12);
     expect(n5.commutation.ok).toBe(true);
+
+    // Universal Softspace substrate endpoint: Pass-H anti-splice, nested N5, block-ring, 10^15 probe & 64-epoch exact rewind
+    const subRes = await handleComputerRequest(
+      new Request(new URL('/api/dwelling/substrate?probe=999999999999999', ORIGIN)),
+      env
+    );
+    expect(subRes.status).toBe(200);
+    const sub = (await subRes.json()) as {
+      ok: boolean;
+      passHVault: { toggledFwd: boolean; toggledBack: boolean; spliceRejected: boolean };
+      nestedN5: { ok: boolean };
+      boundaryRing: { ok: boolean };
+      quadrillionLattice: {
+        population: string;
+        momentumSum0: string;
+        momentumSum64: string;
+        rewindBitMismatches: number;
+      };
+      customProbe: { id: string; cell: number; y: number } | null;
+    };
+    expect(sub.ok).toBe(true);
+    expect(sub.passHVault.spliceRejected).toBe(true);
+    expect(sub.nestedN5.ok).toBe(true);
+    expect(sub.boundaryRing.ok).toBe(true);
+    expect(sub.quadrillionLattice.population).toBe('1000000000000000');
+    expect(sub.quadrillionLattice.momentumSum0).toBe('0');
+    expect(sub.quadrillionLattice.momentumSum64).toBe('0');
+    expect(sub.quadrillionLattice.rewindBitMismatches).toBe(0);
+    expect(sub.customProbe?.id).toBe('999999999999999');
+    expect(sub.customProbe?.cell).toBe(18431);
   });
 });

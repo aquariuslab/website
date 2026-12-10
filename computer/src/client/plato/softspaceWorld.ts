@@ -121,9 +121,12 @@ export class SoftspaceUniversalWorld {
   private touchWorld: [number, number, number] = [0, 0.5, 0];
   private touchVel: [number, number, number] = [0, 0, 0];
 
-  // Wave PDE grid (32 x 32 = 1,024 nodes -> matches COUNT 1:1 with zero waste)
-  private waveCur = new Float32Array(COUNT);
-  private wavePrev = new Float32Array(COUNT);
+  // Exact pairwise-odd reversible integer field lattice (32 x 32 = 1,024 cells) + 10^15 addressing
+  // Zero floating-point drift on forward/backward reversal (restore_abs_err == 0)
+  private latField = new Int32Array(COUNT);
+  private latMom = new Int32Array(COUNT);
+  latEpoch = 0;
+  readonly addressablePopulation = 1_000_000_000_000_000n; // 1000T (10^15) O(1) procedural entities
   private doubleSlit = false;
 
   constructor() {
@@ -201,8 +204,86 @@ export class SoftspaceUniversalWorld {
     if (this.ringLen < RING_CAP) this.ringLen++;
   }
 
+  /**
+   * Exact pairwise-odd reversible integer kick-and-drift evolution (zero rounding drift).
+   * Running stepReversibleLattice(-1) after N forward epochs restores latField & latMom bit-exact.
+   */
+  stepReversibleLattice(direction: 1 | -1): void {
+    const N = 32;
+    const f = this.latField;
+    const p = this.latMom;
+    const fwd = direction > 0;
+    const kick = () => {
+      for (let z = 0; z < N; z++) {
+        const row = z * N;
+        const north = z > 0 ? row - N : row;
+        const south = z + 1 < N ? row + N : row;
+        for (let x = 0; x < N; x++) {
+          const i = row + x;
+          const c = f[i];
+          const delta =
+            (Math.trunc((f[row + (x > 0 ? x - 1 : x)] - c) / 4) +
+              Math.trunc((f[row + (x + 1 < N ? x + 1 : x)] - c) / 4) +
+              Math.trunc((f[north + x] - c) / 4) +
+              Math.trunc((f[south + x] - c) / 4)) |
+            0;
+          p[i] = fwd ? (p[i] + delta) | 0 : (p[i] - delta) | 0;
+        }
+      }
+    };
+    const drift = () => {
+      for (let i = 0; i < COUNT; i++) {
+        f[i] = fwd ? (f[i] + p[i]) | 0 : (f[i] - p[i]) | 0;
+      }
+    };
+    for (let sub = 0; sub < 2; sub++) {
+      if (fwd) {
+        kick();
+        drift();
+      } else {
+        drift();
+        kick();
+      }
+    }
+    this.latEpoch += direction;
+  }
+
+  /**
+   * O(1) quadrillion-scale (10^15) procedural entity addressing over the 1,024 active softspace cells.
+   * Subtracts cell base ID in 64-bit BigInt before double conversion to preserve exact neighbor separation.
+   */
+  probeEntity(id: bigint): { id: bigint; cell: number; x: number; y: number; z: number } | null {
+    const pop = this.addressablePopulation;
+    if (id < 0n || id >= pop) return null;
+    const cellsBig = BigInt(COUNT);
+    const base = pop / cellsBig;
+    const rem = pop % cellsBig;
+    const split = (base + 1n) * rem;
+    const cell = Number(id < split ? id / (base + 1n) : rem + (id - split) / base);
+    const cBig = BigInt(cell);
+    const lo = cBig * base + (cBig < rem ? cBig : rem);
+    const hi = (cBig + 1n) * base + (cBig + 1n < rem ? cBig + 1n : rem);
+    const level = (Number(id - lo) + 0.5) / Number(hi - lo);
+    let mix = (id ^ BigInt(this.seed >>> 0)) + 0x9e3779b97f4a7c15n;
+    mix = ((mix ^ (mix >> 30n)) * 0xbf58476d1ce4e5b9n) & 0xffffffffffffffffn;
+    mix = ((mix ^ (mix >> 27n)) * 0x94d049bb133111ebn) & 0xffffffffffffffffn;
+    mix ^= mix >> 31n;
+    const u = (Number(mix & 0xffffffn) + 0.5) / 16777216;
+    const v = (Number((mix >> 24n) & 0xffffffn) + 0.5) / 16777216;
+    const cx = cell % 32;
+    const cz = Math.floor(cell / 32);
+    const hVal = 0.285 + this.latField[cell] / (1 << 22);
+    return { id, cell, x: (cx + u) / 32, y: hVal * level, z: (cz + v) / 32 };
+  }
+
   /** Self-inverse N2 XOR rewind (unspills fluid or reverses any manifold bit-exact) */
   rewindSteps(steps = 1): boolean {
+    if (this.law === 'wave') {
+      for (let s = 0; s < steps; s++) this.stepReversibleLattice(-1);
+      this.simTime -= steps * 0.045;
+      this.wake(0.8);
+      return true;
+    }
     if (this.law !== 'fluid') {
       this.simTime -= steps * 0.045;
       this.wake(0.8);
@@ -306,8 +387,9 @@ export class SoftspaceUniversalWorld {
     this.vx.fill(0);
     this.vy.fill(0);
     this.vz.fill(0);
-    this.waveCur.fill(0);
-    this.wavePrev.fill(0);
+    this.latField.fill(0);
+    this.latMom.fill(0);
+    this.latEpoch = 0;
     this.n3a.fill(1);
 
     const prof = SHELL_PROFILES[this.shell];
@@ -585,37 +667,32 @@ export class SoftspaceUniversalWorld {
 
     if (this.law === 'wave') {
       const N = 32;
+      const Q = 1 << 20;
       if (touch) {
         const gx = Math.max(2, Math.min(N - 3, Math.round((tx / 2.2 + 0.5) * (N - 1))));
         const gz = Math.max(2, Math.min(N - 3, Math.round((tz / 2.2 + 0.5) * (N - 1))));
-        this.waveCur[gz * N + gx] += 0.9;
+        const idx = gz * N + gx;
+        // Pairwise zero-sum impulse preserves exact total momentum == 0
+        const imp = Math.round(0.32 * Q);
+        this.latMom[idx] = (this.latMom[idx] + imp) | 0;
+        this.latMom[idx + 1] = (this.latMom[idx + 1] - imp) | 0;
       }
       if (this.doubleSlit) {
-        const s = Math.sin(t * 8.5) * 0.55;
-        this.waveCur[8 * N + 13] = s;
-        this.waveCur[8 * N + 19] = s;
+        const s = Math.round(Math.sin(t * 8.5) * 0.24 * Q);
+        this.latField[8 * N + 13] = s;
+        this.latField[8 * N + 19] = s;
       }
-      const cur = this.waveCur;
-      const prev = this.wavePrev;
-      for (let z = 1; z < N - 1; z++) {
-        const row = z * N;
-        for (let x = 1; x < N - 1; x++) {
-          const idx = row + x;
-          const lap = cur[idx - 1] + cur[idx + 1] + cur[idx - N] + cur[idx + N] - 4 * cur[idx];
-          prev[idx] = (2 * cur[idx] - prev[idx] + 0.20 * lap) * 0.990;
-        }
-      }
-      this.waveCur = prev;
-      this.wavePrev = cur;
+      this.stepReversibleLattice(this.timeDirection);
       const m = this.symmetry;
+      const invQ = 1 / Q;
       for (let i = 0; i < COUNT; i++) {
         const wx = this.baseA[i];
         const wz = this.baseB[i];
         const chladni = this.doubleSlit
           ? 0
-          : 0.16 * (Math.cos(m * wx + t * 1.4) * Math.cos((m - 2) * wz) - Math.cos((m - 2) * wx) * Math.cos(m * wz - t * 1.1));
+          : 0.14 * (Math.cos(m * wx + t * 1.4) * Math.cos((m - 2) * wz) - Math.cos((m - 2) * wx) * Math.cos(m * wz - t * 1.1));
         this.px[i] = wx;
-        this.py[i] = 0.45 + this.waveCur[i] * 0.52 + chladni;
+        this.py[i] = 0.45 + Math.tanh(this.latField[i] * invQ) * 0.48 + chladni;
         this.pz[i] = wz;
       }
       return;

@@ -4,6 +4,10 @@ import {
   generatePlatoCorrespondence,
   latchWorkerQrng,
 } from './oracle';
+import {
+  ReversibleIntegerLattice,
+  runUniversalSubstrateSelfAudit,
+} from './softspaceSubstrate';
 
 export const SCHEMA_LEDGER = 'aquarius.dwelling.the-one.v1';
 export const SCHEMA_SIGNATURE = 'aquarius.dwelling.signature.v1';
@@ -795,6 +799,26 @@ export async function handleDwellingRequest(request: Request, env: Env): Promise
       tickHeight: spine.tickHeight,
       worldStateRootHex: spine.worldStateRootHex,
       dkChainAnchorHex: spine.dkChainAnchorHex,
+    });
+  }
+
+  if (pathname === '/api/dwelling/substrate' && request.method === 'GET') {
+    const popParam = url.searchParams.get('population');
+    let population = 1_000_000_000_000_000n;
+    if (popParam && /^\d+$/.test(popParam)) {
+      const parsed = BigInt(popParam);
+      if (parsed >= 1n && parsed <= 1_000_000_000_000_000n) population = parsed;
+    }
+    const audit = runUniversalSubstrateSelfAudit(population);
+    const probeParam = url.searchParams.get('probe');
+    let customProbe = null;
+    if (probeParam && /^\d+$/.test(probeParam)) {
+      const lat = new ReversibleIntegerLattice(192, 96, population, 0x4151554152495553n);
+      customProbe = lat.probe(BigInt(probeParam));
+    }
+    return jsonResponse({
+      ...audit,
+      customProbe,
     });
   }
 
