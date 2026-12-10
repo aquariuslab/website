@@ -1,132 +1,141 @@
-// plato/compiler.ts — Universal Multilingual Prompt -> Softspace Array Genome Compiler
+// plato/compiler.ts — Universal Softspace World & Typography Compiler + Resident Turn-End Model
 //
-// Compiles any natural expression (typed or spoken in any language) into either:
-//   - a live physical Vessel + Full-Contact Softspace Fluid/Material array (WebGL2 optical),
-//   - a boundless 3D Universe/Field/Structure/Sculpture array unfolded from geometry + physics,
-//   - an in-place physical mutation of the active array (spill, reverse, freeze, zero-g, etc.),
-//   - or terse geometric correspondence when the person asks Plato a direct question.
+// Zero narrow constraining form gates. Every natural prompt in any Unicode script compiles into
+// a continuous Universal Softspace Field Genome (boundary envelope + reversible medium + optical
+// extinction + force field + harmonic coupling), a dynamic typography/texture adjustment, an
+// in-place physical mutation, or terse geometric correspondence.
 
-export type PlatoEngineKind = 'harmonic' | 'vessel' | 'universe';
+import { DEFAULT_TEXT_STYLE, type TextStyleConfig } from './glyphs';
 
-export type VesselShapeId = 'tumbler' | 'goblet' | 'bowl' | 'flask' | 'open';
+export type SoftspaceFieldKind = 'stillness' | 'manifold';
 
-export type UniverseArchetype =
-  | 'galaxy'
-  | 'black_hole'
-  | 'solar_system'
-  | 'double_slit'
-  | 'cymatics'
-  | 'dna_helix'
-  | 'cloth'
-  | 'crystal'
-  | 'magnetic_field'
-  | 'tornado'
+export type BoundaryShellKind =
+  | 'open'
+  | 'tumbler'
+  | 'goblet'
+  | 'bowl'
+  | 'flask'
+  | 'sphere'
+  | 'torus'
+  | 'horizon';
+
+export type DynamicsLaw =
+  | 'harmonic'
+  | 'fluid'
+  | 'orbital'
+  | 'wave'
+  | 'membrane'
+  | 'lattice'
+  | 'dipole'
+  | 'vortex'
   | 'flock'
-  | 'atomic_orbital'
-  | 'fireworks'
-  | 'rain'
-  | 'torus_knot'
+  | 'ballistic'
+  | 'helix'
   | 'sculpture';
 
-export interface FluidMaterialSpec {
+export interface OpticalMediumSpec {
   id: string;
-  viscosity: number;     // 0.004 .. 0.92
-  cohesion: number;      // -0.02 .. 0.30
-  gravityScale: number;  // -0.4 .. 2.2
-  stiffness: number;     // 0.25 .. 1.0
-  thermalJitter: number; // 0 .. 0.35
-  absorption: [number, number, number]; // Beer-Lambert RGB extinction sigma
-  tint: [number, number, number];       // Subsurface / scattering tint
-  ior: number;                          // Refractive index (1.33 water, 1.49 honey, 2.2 mercury)
-  metallic: number;                     // 0 dielectric .. 1 liquid metal
-  emissive: number;                     // 0 .. 1 self-luminous (plasma/lava/biolum)
+  viscosity: number;
+  cohesion: number;
+  gravity: number;
+  stiffness: number;
+  thermal: number;
+  ior: number;
+  metallic: number;
+  emissive: number;
+  absorption: [number, number, number];
+  tint: [number, number, number];
+  accent: [number, number, number];
 }
 
-export interface VesselDimensions {
-  shape: VesselShapeId;
-  rBase: number;
-  rRim: number;
-  height: number;
-  base: number;
-  wall: number;
-  bevel: number;
-  visible: boolean;
-}
-
-export interface PlatoDirective {
+export interface UniversalWorldGenome {
   raw: string;
-  kind: PlatoEngineKind;
+  fieldKind: SoftspaceFieldKind;
+  law: DynamicsLaw;
+  shell: BoundaryShellKind;
+  shellVisible: boolean;
   isQuestion: boolean;
-  // Vessel + Fluid
-  material?: FluidMaterialSpec;
-  vessel?: VesselDimensions;
-  // Universe / Boundless 3D Array
-  archetype?: UniverseArchetype;
+  isTextStyleOnly: boolean;
+  textStylePatch?: Partial<TextStyleConfig>;
+  medium?: OpticalMediumSpec;
   seed: number;
-  palette: [number, number, number][]; // 3 RGB colors [0..1]
-  symmetry: number;                    // 2 .. 12
-  curlStrength: number;
-  // Incremental live physical controls
+  symmetry: number;
+  curl: number;
+  palette: [number, number, number][];
+  // Incremental physical mutations applied smoothly in place
   tiltTargetRad?: number;
   gravityOverride?: number;
   viscosityOverride?: number;
   timeDirection?: 1 | -1;
   timeScale?: number;
-  action?: 'spill' | 'refill' | 'shatter' | 'reverse' | 'forward' | 'dissolve' | 'pulse' | 'freeze' | 'boil';
+  action?:
+    | 'spill'
+    | 'refill'
+    | 'shatter'
+    | 'reverse'
+    | 'forward'
+    | 'dissolve'
+    | 'freeze'
+    | 'boil'
+    | 'pulse'
+    | 'double_slit';
 }
 
-export const VESSEL_SHAPES: Record<VesselShapeId, VesselDimensions> = {
-  tumbler: { shape: 'tumbler', rBase: 0.33, rRim: 0.38, height: 1.0, base: 0.085, wall: 0.030, bevel: 0.014, visible: true },
-  goblet:  { shape: 'goblet',  rBase: 0.24, rRim: 0.42, height: 1.06, base: 0.14, wall: 0.022, bevel: 0.010, visible: true },
-  bowl:    { shape: 'bowl',    rBase: 0.36, rRim: 0.56, height: 0.58, base: 0.06, wall: 0.028, bevel: 0.012, visible: true },
-  flask:   { shape: 'flask',   rBase: 0.44, rRim: 0.22, height: 1.05, base: 0.07, wall: 0.026, bevel: 0.011, visible: true },
-  open:    { shape: 'open',    rBase: 0.33, rRim: 0.38, height: 1.0, base: 0.085, wall: 0.030, bevel: 0.014, visible: false },
-};
-
-export const FLUID_MATERIALS: Record<string, FluidMaterialSpec> = {
+export const OPTICAL_MEDIA: Record<string, OpticalMediumSpec> = {
   water: {
-    id: 'water', viscosity: 0.016, cohesion: 0.045, gravityScale: 1.0, stiffness: 0.62, thermalJitter: 0.008,
-    absorption: [1.15, 0.22, 0.13], tint: [0.84, 0.96, 1.0], ior: 1.333, metallic: 0.0, emissive: 0.0,
+    id: 'water', viscosity: 0.018, cohesion: 0.055, gravity: 1.0, stiffness: 0.65, thermal: 0.008,
+    ior: 1.333, metallic: 0.0, emissive: 0.04,
+    absorption: [1.15, 0.24, 0.14], tint: [0.74, 0.92, 1.0], accent: [0.92, 0.98, 1.0],
   },
   honey: {
-    id: 'honey', viscosity: 0.36, cohesion: 0.14, gravityScale: 0.72, stiffness: 0.46, thermalJitter: 0.002,
-    absorption: [0.22, 1.45, 5.2], tint: [1.0, 0.72, 0.18], ior: 1.49, metallic: 0.0, emissive: 0.04,
+    id: 'honey', viscosity: 0.36, cohesion: 0.16, gravity: 0.72, stiffness: 0.46, thermal: 0.002,
+    ior: 1.49, metallic: 0.0, emissive: 0.08,
+    absorption: [0.22, 1.45, 5.2], tint: [1.0, 0.72, 0.22], accent: [1.0, 0.90, 0.56],
   },
   mercury: {
-    id: 'mercury', viscosity: 0.012, cohesion: 0.24, gravityScale: 1.48, stiffness: 0.78, thermalJitter: 0.004,
-    absorption: [2.4, 2.3, 2.1], tint: [0.88, 0.92, 0.97], ior: 2.1, metallic: 0.96, emissive: 0.02,
+    id: 'mercury', viscosity: 0.014, cohesion: 0.26, gravity: 1.48, stiffness: 0.80, thermal: 0.004,
+    ior: 2.1, metallic: 0.96, emissive: 0.06,
+    absorption: [2.3, 2.2, 2.0], tint: [0.88, 0.92, 0.97], accent: [1.0, 1.0, 1.0],
   },
   wine: {
-    id: 'wine', viscosity: 0.024, cohesion: 0.055, gravityScale: 1.0, stiffness: 0.58, thermalJitter: 0.008,
-    absorption: [0.42, 4.8, 4.2], tint: [0.85, 0.12, 0.24], ior: 1.34, metallic: 0.0, emissive: 0.02,
+    id: 'wine', viscosity: 0.024, cohesion: 0.06, gravity: 1.0, stiffness: 0.58, thermal: 0.008,
+    ior: 1.34, metallic: 0.0, emissive: 0.06,
+    absorption: [0.42, 4.8, 4.2], tint: [0.86, 0.16, 0.30], accent: [1.0, 0.48, 0.60],
   },
   oil: {
-    id: 'oil', viscosity: 0.15, cohesion: 0.085, gravityScale: 0.92, stiffness: 0.52, thermalJitter: 0.004,
-    absorption: [0.35, 0.92, 3.8], tint: [0.95, 0.84, 0.32], ior: 1.47, metallic: 0.0, emissive: 0.02,
+    id: 'oil', viscosity: 0.16, cohesion: 0.09, gravity: 0.92, stiffness: 0.52, thermal: 0.004,
+    ior: 1.47, metallic: 0.0, emissive: 0.05,
+    absorption: [0.35, 0.92, 3.8], tint: [0.95, 0.84, 0.34], accent: [1.0, 0.94, 0.68],
   },
   gold: {
-    id: 'gold', viscosity: 0.06, cohesion: 0.20, gravityScale: 1.4, stiffness: 0.74, thermalJitter: 0.015,
-    absorption: [0.18, 0.95, 4.5], tint: [1.0, 0.80, 0.30], ior: 2.0, metallic: 0.92, emissive: 0.22,
+    id: 'gold', viscosity: 0.07, cohesion: 0.22, gravity: 1.35, stiffness: 0.75, thermal: 0.014,
+    ior: 2.0, metallic: 0.94, emissive: 0.24,
+    absorption: [0.18, 0.95, 4.5], tint: [1.0, 0.80, 0.30], accent: [1.0, 0.95, 0.72],
   },
   ice: {
-    id: 'ice', viscosity: 0.92, cohesion: 0.30, gravityScale: 0.45, stiffness: 0.82, thermalJitter: 0.0005,
-    absorption: [0.75, 0.28, 0.14], tint: [0.86, 0.95, 1.0], ior: 1.31, metallic: 0.0, emissive: 0.06,
+    id: 'ice', viscosity: 0.92, cohesion: 0.30, gravity: 0.45, stiffness: 0.86, thermal: 0.001,
+    ior: 1.31, metallic: 0.0, emissive: 0.10,
+    absorption: [0.75, 0.28, 0.14], tint: [0.84, 0.95, 1.0], accent: [0.96, 0.99, 1.0],
   },
   steam: {
-    id: 'steam', viscosity: 0.008, cohesion: 0.002, gravityScale: -0.32, stiffness: 0.24, thermalJitter: 0.28,
-    absorption: [0.35, 0.32, 0.28], tint: [0.86, 0.91, 0.96], ior: 1.05, metallic: 0.0, emissive: 0.16,
+    id: 'steam', viscosity: 0.008, cohesion: 0.004, gravity: -0.32, stiffness: 0.24, thermal: 0.28,
+    ior: 1.05, metallic: 0.0, emissive: 0.22,
+    absorption: [0.35, 0.32, 0.28], tint: [0.86, 0.91, 0.96], accent: [0.96, 0.98, 1.0],
   },
   plasma: {
-    id: 'plasma', viscosity: 0.008, cohesion: -0.015, gravityScale: 0.0, stiffness: 0.38, thermalJitter: 0.24,
-    absorption: [0.4, 1.8, 0.2], tint: [0.76, 0.44, 1.0], ior: 1.15, metallic: 0.0, emissive: 0.88,
+    id: 'plasma', viscosity: 0.008, cohesion: -0.012, gravity: 0.0, stiffness: 0.38, thermal: 0.24,
+    ior: 1.15, metallic: 0.0, emissive: 0.92,
+    absorption: [0.4, 1.8, 0.2], tint: [0.76, 0.46, 1.0], accent: [0.96, 0.82, 1.0],
   },
   sand: {
-    id: 'sand', viscosity: 0.52, cohesion: 0.006, gravityScale: 1.35, stiffness: 0.80, thermalJitter: 0.001,
-    absorption: [0.55, 0.95, 2.2], tint: [0.88, 0.74, 0.52], ior: 1.55, metallic: 0.05, emissive: 0.0,
+    id: 'sand', viscosity: 0.54, cohesion: 0.008, gravity: 1.35, stiffness: 0.82, thermal: 0.001,
+    ior: 1.55, metallic: 0.05, emissive: 0.04,
+    absorption: [0.55, 0.95, 2.2], tint: [0.88, 0.74, 0.52], accent: [0.96, 0.88, 0.72],
   },
   ink: {
-    id: 'ink', viscosity: 0.028, cohesion: 0.055, gravityScale: 1.0, stiffness: 0.60, thermalJitter: 0.008,
-    absorption: [7.5, 6.2, 4.4], tint: [0.16, 0.22, 0.38], ior: 1.35, metallic: 0.08, emissive: 0.0,
+    id: 'ink', viscosity: 0.028, cohesion: 0.06, gravity: 1.0, stiffness: 0.60, thermal: 0.008,
+    ior: 1.35, metallic: 0.12, emissive: 0.04,
+    absorption: [7.5, 6.2, 4.4], tint: [0.34, 0.44, 0.64], accent: [0.64, 0.76, 0.96],
   },
 };
 
@@ -156,14 +165,14 @@ function hsvToRgb(h: number, s: number, v: number): [number, number, number] {
   }
 }
 
-function extractColorTint(s: string): [number, number, number] | null {
-  if (/\b(emerald|jade|green|forest|acid|mint)\b|緑|أخضر/.test(s)) return [0.22, 0.92, 0.56];
-  if (/\b(crimson|red|ruby|blood|scarlet|lava|magma|fire)\b|赤|أحمر/.test(s)) return [0.98, 0.28, 0.16];
-  if (/\b(amber|gold|golden|orange|sun|honey|copper|bronze)\b|金|ذهبي/.test(s)) return [1.0, 0.72, 0.22];
-  if (/\b(violet|purple|amethyst|indigo|magenta|neon|ultraviolet)\b|紫/.test(s)) return [0.76, 0.42, 1.0];
-  if (/\b(sapphire|cobalt|blue|azure|cyan|ocean|aqua)\b|青|أزرق/.test(s)) return [0.26, 0.74, 1.0];
-  if (/\b(silver|white|pearl|ivory|diamond|crystal|frost)\b|白|銀/.test(s)) return [0.90, 0.95, 1.0];
-  if (/\b(obsidian|black|ink|shadow|void)\b|黒/.test(s)) return [0.24, 0.30, 0.42];
+function extractColorRgb01(s: string): [number, number, number] | null {
+  if (/\b(emerald|jade|green|forest|mint|phosphor)\b|緑|أخضر/.test(s)) return [0.28, 0.92, 0.58];
+  if (/\b(crimson|red|ruby|blood|scarlet|lava|magma|fire)\b|赤|أحمر/.test(s)) return [0.98, 0.30, 0.22];
+  if (/\b(amber|gold|golden|orange|sun|copper|bronze|ochre)\b|金|ذهبي/.test(s)) return [1.0, 0.76, 0.28];
+  if (/\b(violet|purple|amethyst|indigo|magenta|ultraviolet)\b|紫/.test(s)) return [0.76, 0.46, 1.0];
+  if (/\b(sapphire|cobalt|blue|azure|cyan|ocean|aqua)\b|青|أزرق/.test(s)) return [0.36, 0.78, 1.0];
+  if (/\b(silver|white|pearl|ivory|diamond|frost)\b|白|銀/.test(s)) return [0.92, 0.96, 1.0];
+  if (/\b(obsidian|ink|shadow)\b|黒/.test(s)) return [0.38, 0.46, 0.62];
   return null;
 }
 
@@ -171,62 +180,200 @@ function paletteFromSeed(seed: number, explicitTint: [number, number, number] | 
   if (explicitTint) {
     return [
       explicitTint,
-      [Math.min(1, explicitTint[0] * 0.65 + 0.35), Math.min(1, explicitTint[1] * 0.65 + 0.35), Math.min(1, explicitTint[2] * 0.65 + 0.35)],
-      [explicitTint[0] * 0.35, explicitTint[1] * 0.45, Math.min(1, explicitTint[2] * 0.7 + 0.25)],
+      [
+        Math.min(1, explicitTint[0] * 0.62 + 0.38),
+        Math.min(1, explicitTint[1] * 0.62 + 0.38),
+        Math.min(1, explicitTint[2] * 0.62 + 0.38),
+      ],
+      [explicitTint[0] * 0.42, explicitTint[1] * 0.52, Math.min(1, explicitTint[2] * 0.72 + 0.25)],
     ];
   }
-  const h0 = ((seed & 0xffff) / 65536);
-  const h1 = (h0 + 0.11) % 1;
-  const h2 = (h0 + 0.54) % 1;
+  const h0 = (seed & 0xffff) / 65536;
   return [
-    hsvToRgb(h0, 0.62, 0.95),
-    hsvToRgb(h1, 0.45, 0.98),
-    hsvToRgb(h2, 0.72, 0.85),
+    hsvToRgb(h0, 0.52, 0.95),
+    hsvToRgb((h0 + 0.10) % 1, 0.35, 0.98),
+    hsvToRgb((h0 + 0.52) % 1, 0.62, 0.86),
   ];
+}
+
+/**
+ * Extracts dynamic typography/texture modification directives when the person asks to
+ * restyle the geometric text itself (e.g. "hand drawn text", "chalk lettering", "gold ink font",
+ * "blueprint typography", "bigger italic text", "reset text style").
+ */
+export function parseTextStyleDirective(rawPrompt: string): Partial<TextStyleConfig> | null {
+  const s = String(rawPrompt || '').toLowerCase();
+  const mentionsText = /\b(text|type|font|lettering|glyph|glyphs|typography|writing|script|words)\b/.test(s);
+  const explicitTextureCmd = /\b(hand[\s-]?drawn|sketchy?|chalk|blueprint|hairline|italic|bold\s+text|glowing\s+text|reset\s+text)\b/.test(s);
+  if (!mentionsText && !explicitTextureCmd) return null;
+
+  if (/\b(reset|default|normal|clean|pure)\b/.test(s) && mentionsText) {
+    return { ...DEFAULT_TEXT_STYLE };
+  }
+
+  const patch: Partial<TextStyleConfig> = {};
+  if (/\b(hand[\s-]?drawn|handwritten|sketch|sketchy|pencil|pen|organic|nib)\b/.test(s)) {
+    patch.texture = 'hand';
+  } else if (/\b(chalk|pastel|grain|dusty|textured)\b/.test(s)) {
+    patch.texture = 'chalk';
+  } else if (/\b(blueprint|architectural|drafting|technical|schematic)\b/.test(s)) {
+    patch.texture = 'blueprint';
+    patch.promptRgb = [184, 232, 255];
+    patch.replyRgb = [148, 214, 250];
+  } else if (/\b(glow|glowing|luminous|neon|radiant)\b/.test(s)) {
+    patch.texture = 'glow';
+    patch.glow = 0.88;
+  } else if (/\b(pure|crisp|minimal|hairline)\b/.test(s)) {
+    patch.texture = 'pure';
+    patch.glow = 0.0;
+  }
+
+  if (/\b(bold|thick|heavy)\b/.test(s)) patch.weight = 1.65;
+  else if (/\b(thin|hairline|fine|light|delicate)\b/.test(s)) patch.weight = 0.78;
+
+  if (/\b(italic|slanted|oblique|cursive)\b/.test(s)) patch.slant = 0.18;
+  else if (/\b(upright|roman)\b/.test(s)) patch.slant = 0.0;
+
+  if (/\b(large|larger|big|bigger|huge)\b/.test(s)) patch.scaleMult = 1.32;
+  else if (/\b(small|smaller|tiny|compact)\b/.test(s)) patch.scaleMult = 0.82;
+
+  if (/\b(wide|spaced|airy)\b/.test(s)) patch.tracking = 0.90;
+  else if (/\b(tight|condensed)\b/.test(s)) patch.tracking = 0.66;
+
+  const col = extractColorRgb01(s);
+  if (col) {
+    const rgb: [number, number, number] = [
+      Math.round(col[0] * 255),
+      Math.round(col[1] * 255),
+      Math.round(col[2] * 255),
+    ];
+    patch.promptRgb = rgb;
+    patch.replyRgb = [
+      Math.min(255, Math.round(rgb[0] * 0.85 + 38)),
+      Math.min(255, Math.round(rgb[1] * 0.85 + 38)),
+      Math.min(255, Math.round(rgb[2] * 0.85 + 38)),
+    ];
+  }
+
+  return Object.keys(patch).length > 0 ? patch : null;
+}
+
+/**
+ * Resident End-of-Turn Model for Live Speech Transcription.
+ * Evaluates syntactic and semantic completeness of a live spoken transcript to decide
+ * how long to wait after the last spoken word before committing automatically (equivalent
+ * to pressing Enter when typing).
+ */
+export function evaluateSpeechTurnEnd(transcript: string): {
+  complete: boolean;
+  recommendedPauseMs: number;
+} {
+  const clean = String(transcript || '').trim();
+  if (!clean) return { complete: false, recommendedPauseMs: 2400 };
+  const lower = clean.toLowerCase();
+  const words = lower.split(/\s+/).filter(Boolean);
+  const lastWord = words[words.length - 1]?.replace(/[.,!?;:]+$/, '') || '';
+
+  // Explicit sentence-ending punctuation
+  if (/[.!?。？！]$/.test(clean)) {
+    return { complete: true, recommendedPauseMs: 650 };
+  }
+
+  // Trailing function words indicate the person is still mid-clause -> hold patiently
+  const dangling = new Set([
+    'a', 'an', 'the', 'of', 'in', 'on', 'at', 'to', 'for', 'with', 'without', 'from',
+    'by', 'into', 'onto', 'over', 'under', 'and', 'or', 'but', 'so', 'then', 'that',
+    'which', 'who', 'where', 'when', 'while', 'if', 'as', 'like', 'make', 'show',
+    'turn', 'change', 'give', 'create', 'fill', 'pour', 'set', 'very', 'more', 'less',
+  ]);
+  if (dangling.has(lastWord)) {
+    return { complete: false, recommendedPauseMs: 2350 };
+  }
+
+  // Crisp self-contained physical imperatives or materializations commit swiftly
+  const fastComplete = /^(spill|spill it|pour|pour it|reverse|rewind|unspill|freeze|boil|shatter|dissolve|reset|refill|stand up|zero gravity|slow motion|pause|resume|play|a glass of water|glass of water|golden honey|mercury|wine|plasma|double slit|black hole|a spinning black hole|dna helix|silk cloth|crystal|tornado|rain|fireworks|galaxy|solar system|magnetic field)$/i;
+  if (fastComplete.test(lower)) {
+    return { complete: true, recommendedPauseMs: 720 };
+  }
+
+  // Complete questions or multi-word phrases
+  if (/^(who|what|why|how|where|when)\b/.test(lower) && words.length >= 3) {
+    return { complete: true, recommendedPauseMs: 950 };
+  }
+  if (words.length >= 3) {
+    return { complete: true, recommendedPauseMs: 1180 };
+  }
+  return { complete: true, recommendedPauseMs: 1450 };
 }
 
 export function compilePlatoPrompt(
   rawPrompt: string,
-  activeKind: PlatoEngineKind,
-  activeArchetype?: UniverseArchetype
-): PlatoDirective {
+  activeFieldKind: SoftspaceFieldKind,
+  activeLaw: DynamicsLaw = 'harmonic',
+  activeShell: BoundaryShellKind = 'open'
+): UniversalWorldGenome {
   const raw = String(rawPrompt || '').normalize('NFC').trim();
   const s = raw.toLowerCase();
   const seed = fnv1a32(raw || 'plato');
-  const explicitColor = extractColorTint(s);
+  const explicitColor = extractColorRgb01(s);
   const palette = paletteFromSeed(seed, explicitColor);
   const symmetry = 3 + ((seed >>> 16) % 8);
-
   const has = (rx: RegExp) => rx.test(s);
 
-  // Detect correspondence questions (unless the user explicitly asks to visualize/materialize something)
-  const asksToShow = has(/\b(show|render|simulate|materialize|create|make|draw|spawn|pour|spill|build|give me|a glass|cup of)\b/);
-  const isQuestion =
-    !asksToShow &&
-    (s.endsWith('?') ||
-      has(/^(what|who|why|how|where|when|explain|define|describe|tell me|are you|can you|do you)\b/));
+  // 1. Dynamic text texture/style request (can apply live without destroying the active world)
+  const textStylePatch = parseTextStyleDirective(raw);
+  const mentionsWorldForm = has(
+    /\b(water|honey|mercury|wine|oil|ice|steam|sand|glass|cup|goblet|bowl|flask|black hole|galaxy|solar|double slit|cymatics|dna|cloth|crystal|magnetic|tornado|flock|atom|firework|rain|torus|spill|reverse|gravity|dissolve)\b/
+  );
+  if (textStylePatch && !mentionsWorldForm) {
+    return {
+      raw,
+      fieldKind: activeFieldKind,
+      law: activeLaw,
+      shell: activeShell,
+      shellVisible: activeShell !== 'open',
+      isQuestion: false,
+      isTextStyleOnly: true,
+      textStylePatch,
+      seed,
+      symmetry,
+      curl: 0.45,
+      palette,
+    };
+  }
 
-  // 1. Dissolve / return to pure negative space / harmonic standing wave
+  // 2. Dissolve back to pure #000000 harmonic stillness
   if (has(/\b(dissolve|clear|silence|empty space|void|vanish|reset|the one|aquarius|dwelling)\b|無|静|صمت/)) {
     return {
       raw,
-      kind: 'harmonic',
+      fieldKind: 'stillness',
+      law: 'harmonic',
+      shell: 'open',
+      shellVisible: false,
       isQuestion: false,
+      isTextStyleOnly: false,
       seed,
-      palette,
       symmetry: 12,
-      curlStrength: 0.4,
+      curl: 0.4,
+      palette,
       action: 'dissolve',
     };
   }
 
-  // 2. Time / physics incremental controls that apply to whatever is active
+  // Detect correspondence questions (unless asking to materialize something)
+  const asksToMaterialize = has(/\b(show|render|simulate|materialize|create|make|draw|spawn|pour|spill|build|give me|a glass|cup of)\b/);
+  const isQuestion =
+    !asksToMaterialize &&
+    (s.endsWith('?') ||
+      has(/^(what|who|why|how|where|when|explain|define|describe|tell me|are you|can you|do you)\b/));
+
+  // 3. Universal incremental physical modifiers
   let timeDirection: 1 | -1 | undefined;
   let timeScale: number | undefined;
   let gravityOverride: number | undefined;
   let viscosityOverride: number | undefined;
   let tiltTargetRad: number | undefined;
-  let action: PlatoDirective['action'];
+  let action: UniversalWorldGenome['action'];
 
   if (has(/\b(reverse|rewind|backward|backwards|undo|unspill|unpour|t\s*<\s*0)\b|逆|عكس/)) {
     timeDirection = -1;
@@ -249,7 +396,7 @@ export function compilePlatoPrompt(
   else if (has(/\b(less viscous|superfluid|thin|runny)\b/)) viscosityOverride = 0.005;
 
   if (has(/\b(spill|tip|pour out|dump|tilt|knock over|knock)\b|こぼ|اسكب/)) {
-    tiltTargetRad = 1.48;
+    tiltTargetRad = 1.44;
     action = action || 'spill';
   } else if (has(/\b(stand up|upright|refill|fill it|restore glass|straighten)\b/)) {
     tiltTargetRad = 0;
@@ -260,46 +407,53 @@ export function compilePlatoPrompt(
     action = action || 'shatter';
   }
 
-  // 3. Check for explicit Universe / Geometric / Physical Field Archetypes first
-  //    (unless the user explicitly names a vessel like glass/cup/bowl/flask)
+  // 4. Universal Dynamics & Boundary Shell Resolution (no rigid form wall)
   const namesVessel = has(/\b(glass|cup|tumbler|vessel|mug|goblet|chalice|bowl|basin|flask|bottle|beaker|vial)\b|グラス|verre|vaso|كوب/);
-  let archetype: UniverseArchetype | null = null;
+
+  let detectedLaw: DynamicsLaw | null = null;
+  let detectedShell: BoundaryShellKind | null = null;
+
   if (!namesVessel) {
-    if (has(/\b(black hole|event horizon|singularity|accretion|gargantua)\b/)) archetype = 'black_hole';
-    else if (has(/\b(solar system|planets|planetary|orbits|kepler|earth and moon)\b/)) archetype = 'solar_system';
-    else if (has(/\b(galaxy|milky way|spiral|nebula|cosmos|stars|universe|constellation)\b|銀河|星|مجرة/)) archetype = 'galaxy';
-    else if (has(/\b(double slit|two slit|interference|diffraction|quantum wave|wave tank)\b|干渉/)) archetype = 'double_slit';
-    else if (has(/\b(cymatics|chladni|standing wave|acoustic|sound wave|resonance|ripple|frequency)\b|波|موجة/)) archetype = 'cymatics';
-    else if (has(/\b(dna|double helix|helix|genome|rna|strand|spiral staircase)\b/)) archetype = 'dna_helix';
-    else if (has(/\b(cloth|fabric|silk|flag|curtain|ribbon|membrane|sheet|net|sail)\b/)) archetype = 'cloth';
-    else if (has(/\b(crystal|lattice|diamond|quartz|polyhedron|icosahedron|cube|prism|geometry|architecture|cathedral|dome|bridge|building|city)\b/)) archetype = 'crystal';
-    else if (has(/\b(magnetic|magnet|dipole|electromagnetic|field lines|flux|solenoid|aurora|plasma field)\b/)) archetype = 'magnetic_field';
-    else if (has(/\b(tornado|cyclone|hurricane|vortex|whirlpool|maelstrom|smoke|turbulence|wind)\b/)) archetype = 'tornado';
-    else if (has(/\b(flock|birds|murmuration|swarm|school of fish|fireflies|bees|crowd|boids)\b/)) archetype = 'flock';
-    else if (has(/\b(atom|atomic|orbital|electron|hydrogen|quantum|quark|nucleus)\b/)) archetype = 'atomic_orbital';
-    else if (has(/\b(firework|fireworks|explosion|supernova|spark|sparks|burst|bloom)\b/)) archetype = 'fireworks';
-    else if (has(/\b(rain|raindrops|storm|waterfall|snow|snowfall|shower)\b/)) archetype = 'rain';
-    else if (has(/\b(torus|knot|trefoil|mobius|klein|manifold|loop|ring|circulation)\b/)) archetype = 'torus_knot';
+    if (has(/\b(black hole|event horizon|singularity|accretion|gargantua)\b/)) {
+      detectedLaw = 'orbital';
+      detectedShell = 'horizon';
+    } else if (has(/\b(solar system|planets|planetary|orbits|kepler|earth and moon|galaxy|milky way|spiral|nebula|cosmos|stars|universe|constellation)\b|銀河|星|مجرة/)) {
+      detectedLaw = 'orbital';
+      detectedShell = 'open';
+    } else if (has(/\b(double slit|two slit|interference|diffraction|quantum wave|wave tank)\b|干渉/)) {
+      detectedLaw = 'wave';
+      detectedShell = 'open';
+      action = action || 'double_slit';
+    } else if (has(/\b(cymatics|chladni|standing wave|acoustic|sound wave|resonance|ripple|frequency)\b|波|موجة/)) {
+      detectedLaw = 'wave';
+      detectedShell = 'open';
+    } else if (has(/\b(dna|double helix|helix|genome|rna|strand|spiral staircase)\b/)) {
+      detectedLaw = 'helix';
+      detectedShell = 'open';
+    } else if (has(/\b(cloth|fabric|silk|flag|curtain|ribbon|membrane|sheet|net|sail)\b/)) {
+      detectedLaw = 'membrane';
+      detectedShell = 'open';
+    } else if (has(/\b(crystal|lattice|diamond|quartz|polyhedron|icosahedron|cube|prism|geometry|architecture|cathedral|dome|bridge|building|city)\b/)) {
+      detectedLaw = 'lattice';
+      detectedShell = 'open';
+    } else if (has(/\b(magnetic|magnet|dipole|electromagnetic|field lines|flux|solenoid|aurora|plasma field)\b/)) {
+      detectedLaw = 'dipole';
+      detectedShell = 'open';
+    } else if (has(/\b(tornado|cyclone|hurricane|vortex|whirlpool|maelstrom|smoke|turbulence|wind)\b/)) {
+      detectedLaw = 'vortex';
+      detectedShell = 'open';
+    } else if (has(/\b(flock|birds|murmuration|swarm|school of fish|fireflies|bees|crowd|boids)\b/)) {
+      detectedLaw = 'flock';
+      detectedShell = 'open';
+    } else if (has(/\b(firework|fireworks|explosion|supernova|spark|sparks|burst|bloom|rain|raindrops|storm|waterfall|snow|snowfall)\b/)) {
+      detectedLaw = 'ballistic';
+      detectedShell = 'open';
+    } else if (has(/\b(torus|knot|trefoil|mobius|klein|manifold|loop|ring|circulation)\b/)) {
+      detectedLaw = 'sculpture';
+      detectedShell = 'torus';
+    }
   }
 
-  if (archetype) {
-    return {
-      raw,
-      kind: 'universe',
-      archetype,
-      isQuestion: false,
-      seed,
-      palette,
-      symmetry,
-      curlStrength: 0.55 + ((seed % 100) / 100) * 0.6,
-      gravityOverride,
-      timeDirection,
-      timeScale,
-      action,
-    };
-  }
-
-  // 4. Check for Vessel / Full-Contact Fluid Materialization
   let matKey: string | null = null;
   if (has(/\b(honey|syrup|molasses|treacle|caramel|nectar)\b|蜂蜜|عسل|miel/)) matKey = 'honey';
   else if (has(/\b(mercury|quicksilver|liquid metal|gallium)\b|水銀|زئبق/)) matKey = 'mercury';
@@ -319,17 +473,19 @@ export function compilePlatoPrompt(
     matKey = 'water';
   }
 
-  let vesselShape: VesselShapeId | null = null;
-  if (has(/\b(shatter|no glass|remove glass|without glass|break glass|floating|sphere of|orb of|open)\b/)) vesselShape = 'open';
-  else if (has(/\b(wine|goblet|chalice|champagne)\b/)) vesselShape = 'goblet';
-  else if (has(/\b(bowl|basin|pool|dish|pond)\b/)) vesselShape = 'bowl';
-  else if (has(/\b(flask|bottle|beaker|vial|alembic)\b/)) vesselShape = 'flask';
-  else if (has(/\b(glass|cup|tumbler|vessel|mug)\b|グラス|verre|vaso|كوب/)) vesselShape = 'tumbler';
+  if (has(/\b(shatter|no glass|remove glass|without glass|break glass|floating|sphere of|orb of|open)\b/)) detectedShell = 'open';
+  else if (has(/\b(wine|goblet|chalice|champagne)\b/)) detectedShell = 'goblet';
+  else if (has(/\b(bowl|basin|pool|dish|pond)\b/)) detectedShell = 'bowl';
+  else if (has(/\b(flask|bottle|beaker|vial|alembic)\b/)) detectedShell = 'flask';
+  else if (has(/\b(sphere|orb|lens|bubble)\b/)) detectedShell = 'sphere';
+  else if (has(/\b(glass|cup|tumbler|vessel|mug)\b|グラス|verre|vaso|كوب/)) detectedShell = 'tumbler';
 
+  // Pure in-place modifier on active manifold
   const pureModifier =
     !isQuestion &&
+    !detectedLaw &&
     !matKey &&
-    !vesselShape &&
+    !detectedShell &&
     (tiltTargetRad !== undefined ||
       gravityOverride !== undefined ||
       viscosityOverride !== undefined ||
@@ -337,15 +493,20 @@ export function compilePlatoPrompt(
       timeScale !== undefined ||
       action !== undefined);
 
-  if (pureModifier && activeKind === 'vessel') {
+  if (pureModifier && activeFieldKind === 'manifold') {
     return {
       raw,
-      kind: 'vessel',
+      fieldKind: 'manifold',
+      law: activeLaw,
+      shell: action === 'shatter' ? 'open' : activeShell,
+      shellVisible: action === 'shatter' ? false : activeShell !== 'open',
       isQuestion: false,
+      isTextStyleOnly: false,
+      textStylePatch: textStylePatch || undefined,
       seed,
-      palette,
       symmetry,
-      curlStrength: 0.5,
+      curl: 0.5,
+      palette,
       tiltTargetRad,
       gravityOverride,
       viscosityOverride,
@@ -355,30 +516,41 @@ export function compilePlatoPrompt(
     };
   }
 
-  if (matKey || vesselShape) {
-    const baseMat = { ...FLUID_MATERIALS[matKey || 'water'] };
+  // Fluid / optical vessel materialization inside the exact same universal manifold
+  if (!detectedLaw && (matKey || (detectedShell && detectedShell !== 'open'))) {
+    const baseMat = { ...OPTICAL_MEDIA[matKey || 'water'] };
     if (explicitColor && (matKey === 'water' || !matKey)) {
       baseMat.tint = explicitColor;
+      baseMat.accent = [
+        Math.min(1, explicitColor[0] * 0.65 + 0.35),
+        Math.min(1, explicitColor[1] * 0.65 + 0.35),
+        Math.min(1, explicitColor[2] * 0.65 + 0.35),
+      ];
       baseMat.absorption = [
         Math.max(0.12, (1 - explicitColor[0]) * 3.8 + 0.15),
         Math.max(0.12, (1 - explicitColor[1]) * 3.8 + 0.15),
         Math.max(0.12, (1 - explicitColor[2]) * 3.8 + 0.15),
       ];
-      if (has(/\b(glow|glowing|luminous|neon|bioluminescent|radiant)\b/)) baseMat.emissive = 0.65;
+      if (has(/\b(glow|glowing|luminous|neon|bioluminescent|radiant)\b/)) baseMat.emissive = 0.72;
     }
-    if (gravityOverride !== undefined) baseMat.gravityScale = gravityOverride;
+    if (gravityOverride !== undefined) baseMat.gravity = gravityOverride;
     if (viscosityOverride !== undefined) baseMat.viscosity = viscosityOverride;
-    const shape = vesselShape || (activeKind === 'vessel' ? undefined : 'tumbler');
+    const shell: BoundaryShellKind =
+      detectedShell || (activeFieldKind === 'manifold' && activeLaw === 'fluid' ? activeShell : 'tumbler');
     return {
       raw,
-      kind: 'vessel',
+      fieldKind: 'manifold',
+      law: 'fluid',
+      shell,
+      shellVisible: shell !== 'open',
       isQuestion: false,
-      material: baseMat,
-      vessel: shape ? { ...VESSEL_SHAPES[shape] } : undefined,
+      isTextStyleOnly: false,
+      textStylePatch: textStylePatch || undefined,
+      medium: baseMat,
       seed,
-      palette,
       symmetry,
-      curlStrength: 0.4,
+      curl: 0.4,
+      palette: [baseMat.tint, baseMat.accent, palette[2]],
       tiltTargetRad,
       gravityOverride,
       viscosityOverride,
@@ -388,75 +560,63 @@ export function compilePlatoPrompt(
     };
   }
 
-  if (pureModifier && activeKind === 'universe') {
-    return {
-      raw,
-      kind: 'universe',
-      archetype: activeArchetype || 'sculpture',
-      isQuestion: false,
-      seed,
-      palette,
-      symmetry,
-      curlStrength: 0.65,
-      gravityOverride,
-      timeDirection,
-      timeScale,
-      action,
-    };
-  }
-
-  // 5. Direct question with no new array request -> correspond in scratch-compiled geometry while keeping active space
+  // Direct question -> answer geometrically without tearing down the active world
   if (isQuestion) {
     return {
       raw,
-      kind: activeKind,
-      archetype: activeArchetype,
+      fieldKind: activeFieldKind,
+      law: activeLaw,
+      shell: activeShell,
+      shellVisible: activeShell !== 'open',
       isQuestion: true,
+      isTextStyleOnly: false,
+      textStylePatch: textStylePatch || undefined,
       seed,
-      palette,
       symmetry,
-      curlStrength: 0.5,
+      curl: 0.5,
+      palette,
     };
   }
 
-  // 6. ANY arbitrary unseen concept, object, poem, or multilingual prompt:
-  //    geometrically unfold a unique, responsive 3D softspace sculpture directly from its harmonic seed!
+  // Any explicit universal dynamics law OR any arbitrary unseen phrase -> unfold directly
+  const law: DynamicsLaw = detectedLaw || 'sculpture';
+  const shell: BoundaryShellKind = detectedShell || 'open';
   return {
     raw,
-    kind: 'universe',
-    archetype: 'sculpture',
+    fieldKind: 'manifold',
+    law,
+    shell,
+    shellVisible: shell !== 'open',
     isQuestion: false,
+    isTextStyleOnly: false,
+    textStylePatch: textStylePatch || undefined,
     seed,
-    palette,
     symmetry,
-    curlStrength: 0.45 + ((seed % 100) / 100) * 0.75,
+    curl: 0.48 + ((seed % 100) / 100) * 0.65,
+    palette,
     gravityOverride,
     timeDirection,
     timeScale,
-    action: 'pulse',
+    action: action || 'pulse',
   };
 }
 
-/**
- * Local zero-latency correspondence synthesizer (also backed by /api/dwelling/correspond when online).
- * Keeps replies terse, concrete, and compiled purely as canvas vector geometry.
- */
-export function synthesizeLocalCorrespondence(prompt: string, activeKind: PlatoEngineKind): string {
+export function synthesizeLocalCorrespondence(prompt: string, activeLaw: DynamicsLaw): string {
   const s = prompt.toLowerCase();
   if (/\b(who are you|what are you|name)\b/.test(s)) {
-    return 'Plato. One reversible softspace where model and computer coincide. Prompt any form to unfold it.';
+    return 'Plato. One native softspace innerface where model and computer coincide.';
   }
   if (/\b(how|work|control|interact|use|help)\b/.test(s)) {
-    return 'Type or speak any form. Drag to touch, tilt, or bend it. Scroll to reverse time. Escape to dissolve.';
+    return 'Speak or type anything. Drag to tilt or bend, scroll to reverse time, Shift+Enter for a new line, Escape for stillness.';
   }
   if (/\b(sophia|tick|oracle|qrng)\b/.test(s)) {
-    return 'Sophia latches 160-byte HWM1 ticks from quantum entropy until all 32 modes saturate into an echoing clock.';
+    return 'Sophia seals 160-byte HWM1 ticks from quantum entropy until all 32 modes lock into an autonomous echoing clock.';
   }
   if (/\b(water|glass|molecule|10b)\b/.test(s)) {
-    return 'Prompt a glass of water to unfold full-contact fluid inside the vessel. Grab the glass to spill, scroll to unspill.';
+    return 'Full-contact softspace matter resolves inside the boundary shell. Grab to tilt, tap to splash, scroll up to rewind.';
   }
-  if (activeKind === 'vessel') {
-    return 'Every molecule resolves by full contact inside the cup. Drag to pour, scroll to reverse time, or speak a new substance.';
+  if (activeLaw === 'fluid') {
+    return 'Active softspace fluid is live. Drag to pour, scroll up to rewind, or speak a new substance or text style.';
   }
-  return 'Unfolded in negative space. Prompt any material, field, or world to materialize it directly.';
+  return 'Unfolded natively in softspace. Speak or type any material, world, or typographic texture.';
 }

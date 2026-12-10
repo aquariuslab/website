@@ -1,15 +1,40 @@
-// plato/glyphs.ts — Scratch-Compiled Geometric Vector Typography for Plato's Innerface
+// plato/glyphs.ts — Pure Native Softspace Scratch-Compiled Geometric Typography
 //
-// Zero DOM text nodes, zero UI chrome. Every glyph in live user prompting or Plato's
-// correspondence is compiled from scratch into normalized geometric polylines (parametric
-// architectural single-stroke vectors for ASCII/Latin, and real-time geometric contour
-// point-sampling for non-Latin Unicode scripts), rendered directly onto the canvas with
-// progressive geometric unfolding and phase-coupled luminescence.
+// Zero cursor, zero static DOM chrome. Every typed, spoken, or corresponded glyph renders
+// instantly in-line from normalized geometric polylines (or real-time Unicode contour
+// geometry) directly inside the softspace canvas.
+//
+// Texture, weight, slant, scale, and chromatic tint mutate dynamically on user request
+// (e.g. "hand drawn", "chalk", "blueprint", "gold ink", "italic", "glow", "large").
+// Returns exact geometric line bounds so actual text (and ONLY actual text) can be
+// dynamically selectable on demand.
 
 type Stroke = readonly (readonly [number, number])[];
 
-// Parametric architectural single-stroke glyph library in normalized [0..1] x [0..1] cell
-// (y = 0 top, y = 1 baseline). Compiled geometrically per stroke with zero system font dependency.
+export type TextTextureKind = 'pure' | 'hand' | 'chalk' | 'blueprint' | 'glow';
+
+export interface TextStyleConfig {
+  texture: TextTextureKind;
+  weight: number;          // stroke width multiplier (0.7 .. 2.2)
+  slant: number;           // italic horizontal shear (0 .. 0.24)
+  scaleMult: number;       // 0.75 .. 1.65
+  tracking: number;        // character advance multiplier (0.68 .. 1.05)
+  promptRgb: [number, number, number];
+  replyRgb: [number, number, number];
+  glow: number;            // 0 .. 1
+}
+
+export const DEFAULT_TEXT_STYLE: TextStyleConfig = {
+  texture: 'pure',
+  weight: 1.0,
+  slant: 0.0,
+  scaleMult: 1.0,
+  tracking: 0.74,
+  promptRgb: [244, 246, 248],
+  replyRgb: [192, 228, 242],
+  glow: 0.0,
+};
+
 const STROKE_MAP: Record<string, readonly Stroke[]> = {
   A: [[[0.08, 1], [0.5, 0.04], [0.92, 1]], [[0.24, 0.68], [0.76, 0.68]]],
   B: [[[0.14, 1], [0.14, 0.05], [0.64, 0.05], [0.82, 0.17], [0.82, 0.36], [0.62, 0.48], [0.14, 0.48]], [[0.62, 0.48], [0.86, 0.60], [0.86, 0.85], [0.66, 1], [0.14, 1]]],
@@ -78,7 +103,6 @@ const STROKE_MAP: Record<string, readonly Stroke[]> = {
   ':': [[[0.48, 0.42], [0.52, 0.42]], [[0.48, 0.92], [0.52, 0.92]]],
   ';': [[[0.48, 0.42], [0.52, 0.42]], [[0.50, 0.92], [0.40, 1.12]]],
   '-': [[[0.22, 0.54], [0.78, 0.54]]],
-  '—': [[[0.04, 0.54], [0.96, 0.54]]],
   '_': [[[0.10, 1.04], [0.90, 1.04]]],
   '/': [[[0.80, 0.06], [0.20, 1]]],
   '\\': [[[0.20, 0.06], [0.80, 1]]],
@@ -97,7 +121,7 @@ const STROKE_MAP: Record<string, readonly Stroke[]> = {
 };
 
 interface SampledContourGlyph {
-  points: Float32Array; // [x0, y0, x1, y1, ...] in [0..1] x [0..1]
+  points: Float32Array;
 }
 
 const unicodeCache = new Map<string, SampledContourGlyph>();
@@ -123,11 +147,9 @@ function sampleUnicodeGeometry(ch: string): SampledContourGlyph {
     samplerCtx.textBaseline = 'middle';
     samplerCtx.fillText(ch, 20, 22);
     const data = samplerCtx.getImageData(0, 0, 40, 40).data;
-    // Extract boundary/skeleton pixels as pure geometric coordinates
     for (let y = 1; y < 39; y += 2) {
       for (let x = 1; x < 39; x += 2) {
-        const a = data[(y * 40 + x) * 4 + 3];
-        if (a > 96) {
+        if (data[(y * 40 + x) * 4 + 3] > 96) {
           pts.push(x / 40, y / 40);
         }
       }
@@ -140,6 +162,7 @@ function sampleUnicodeGeometry(ch: string): SampledContourGlyph {
 }
 
 export interface GeometricPhrase {
+  id: number;
   text: string;
   bornMs: number;
   holdMs: number;
@@ -148,16 +171,43 @@ export interface GeometricPhrase {
   kind: 'prompt' | 'reply';
 }
 
+export interface GeometricTextRect {
+  id: number;
+  text: string;
+  lines: string[];
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  fontSize: number;
+  lineHeight: number;
+  charWidth: number;
+  alpha: number;
+}
+
 function wrapLines(text: string, maxChars: number): string[] {
   const rawLines = text.split('\n');
   const out: string[] = [];
   for (const raw of rawLines) {
+    if (raw === '') {
+      out.push('');
+      continue;
+    }
     const words = raw.split(/\s+/);
     let cur = '';
     for (const w of words) {
       if (!w) continue;
       if (!cur) {
-        cur = w;
+        if (w.length <= maxChars) {
+          cur = w;
+        } else {
+          // Wrap unbroken long tokens cleanly
+          for (let i = 0; i < w.length; i += maxChars) {
+            const chunk = w.slice(i, i + maxChars);
+            if (i + maxChars < w.length) out.push(chunk);
+            else cur = chunk;
+          }
+        }
       } else if (cur.length + 1 + w.length <= maxChars) {
         cur += ' ' + w;
       } else {
@@ -165,15 +215,16 @@ function wrapLines(text: string, maxChars: number): string[] {
         cur = w;
       }
     }
-    if (cur) out.push(cur);
+    out.push(cur);
   }
   return out.length ? out : [''];
 }
 
 /**
- * Renders live typing or Plato's correspondence directly onto the 2D canvas by compiling
- * every glyph from scratch as geometric polylines (or contour micro-points for non-Latin scripts).
- * Zero DOM elements, zero static text chrome.
+ * Renders live typing, live speech transcription, or Plato correspondence directly onto
+ * the canvas by compiling every glyph from scratch as geometric vectors.
+ * ZERO cursor. Instant in-line rendering while typing/speaking.
+ * Supports dynamic texture & style modifications on request.
  */
 export function drawGeometricPhrase(
   ctx: CanvasRenderingContext2D,
@@ -181,38 +232,63 @@ export function drawGeometricPhrase(
   width: number,
   height: number,
   nowMs: number,
-  isLiveTyping: boolean
-): boolean {
-  const age = nowMs - phrase.bornMs;
+  isLiveInput: boolean,
+  style: TextStyleConfig = DEFAULT_TEXT_STYLE,
+  safeTopPx = 0,
+  safeBottomPx = 0
+): GeometricTextRect | null {
+  const age = Math.max(0, nowMs - phrase.bornMs);
   let alpha = 1;
-  if (!isLiveTyping) {
-    if (age > phrase.holdMs + phrase.fadeMs) return false;
+  if (!isLiveInput) {
+    if (age > phrase.holdMs + phrase.fadeMs) return null;
     if (age > phrase.holdMs) {
       alpha = Math.max(0, 1 - (age - phrase.holdMs) / phrase.fadeMs);
       alpha = alpha * alpha;
     }
   }
 
-  const unfold = isLiveTyping ? 1 : Math.min(1, age / 420);
-  const scale = Math.max(13, Math.min(22, width * (phrase.kind === 'prompt' ? 0.017 : 0.0145)));
-  const charW = scale * 0.74;
-  const maxChars = Math.max(22, Math.floor((Math.min(width * 0.78, 760)) / charW));
+  // Live typing and live transcription render INSTANTLY (unfold = 1); replies unfold briskly over 240ms
+  const unfold = isLiveInput ? 1 : Math.min(1, age / 240);
+  const baseScale = Math.max(13, Math.min(23, width * (phrase.kind === 'prompt' ? 0.018 : 0.0155)));
+  const scale = baseScale * style.scaleMult;
+  const charW = scale * style.tracking;
+  const maxWidth = Math.min(width * 0.82, 780);
+  const maxChars = Math.max(16, Math.floor(maxWidth / charW));
   const lines = wrapLines(phrase.text, maxChars);
   const lineH = scale * 1.72;
   const totalH = lines.length * lineH;
-  const baseY = height * phrase.yFrac - totalH * 0.5;
+
+  const usableTop = safeTopPx + 24;
+  const usableBottom = height - safeBottomPx - 24;
+  const idealCenterY = height * phrase.yFrac;
+  const clampedCenterY = Math.max(
+    usableTop + totalH * 0.5,
+    Math.min(usableBottom - totalH * 0.5, idealCenterY)
+  );
+  const baseY = clampedCenterY - totalH * 0.5;
+
+  const rgb = phrase.kind === 'prompt' ? style.promptRgb : style.replyRgb;
+  const [cr, cg, cb] = rgb;
+  const strokeBaseW = (phrase.kind === 'prompt' ? 1.18 : 1.06) * style.weight;
+  const handAmp = style.texture === 'hand' ? scale * 0.028 : style.texture === 'chalk' ? scale * 0.036 : 0;
 
   ctx.save();
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  ctx.lineWidth = phrase.kind === 'prompt' ? 1.15 : 1.05;
+  if (style.texture === 'glow' || style.glow > 0.05) {
+    const gAmt = Math.max(style.glow, style.texture === 'glow' ? 0.85 : 0);
+    ctx.shadowColor = `rgba(${cr}, ${cg}, ${cb}, ${(0.55 * gAmt * alpha).toFixed(3)})`;
+    ctx.shadowBlur = Math.round(scale * 0.72 * gAmt);
+  }
 
   const totalChars = Math.max(1, lines.reduce((s, l) => s + Array.from(l).length, 0));
   let charIdx = 0;
+  let maxLineW = 0;
 
   for (let li = 0; li < lines.length; li++) {
     const chars = Array.from(lines[li]);
     const lineW = chars.length * charW;
+    if (lineW > maxLineW) maxLineW = lineW;
     const startX = (width - lineW) * 0.5;
     const y0 = baseY + li * lineH;
 
@@ -220,62 +296,73 @@ export function drawGeometricPhrase(
       const ch = chars[ci];
       const frac = charIdx / totalChars;
       charIdx++;
-      const reveal = Math.max(0, Math.min(1, (unfold * 1.35 - frac * 0.55) * 2.4));
+      const reveal = isLiveInput ? 1 : Math.max(0, Math.min(1, (unfold * 1.35 - frac * 0.5) * 2.5));
       if (reveal <= 0.01 || ch === ' ') continue;
 
       const x0 = startX + ci * charW;
-      const lift = (1 - reveal) * 5;
-      const a = alpha * reveal * (phrase.kind === 'prompt' ? 0.88 : 0.78);
+      const a = alpha * reveal * (phrase.kind === 'prompt' ? 0.90 : 0.82);
       const strokes = STROKE_MAP[ch];
 
       if (strokes) {
-        ctx.strokeStyle =
-          phrase.kind === 'prompt'
-            ? `rgba(244, 246, 248, ${a.toFixed(3)})`
-            : `rgba(188, 228, 244, ${a.toFixed(3)})`;
-        ctx.beginPath();
-        for (let si = 0; si < strokes.length; si++) {
-          const st = strokes[si];
-          const maxSeg = Math.max(1, Math.ceil((st.length - 1) * reveal));
-          for (let pi = 0; pi <= maxSeg && pi < st.length; pi++) {
-            const px = x0 + st[pi][0] * (charW * 0.78);
-            const py = y0 + lift + st[pi][1] * scale;
-            if (pi === 0) ctx.moveTo(px, py);
-            else ctx.lineTo(px, py);
+        const passes = style.texture === 'blueprint' || style.texture === 'chalk' ? 2 : 1;
+        for (let pass = 0; pass < passes; pass++) {
+          const passAlpha = pass === 0 ? a : a * (style.texture === 'blueprint' ? 0.34 : 0.42);
+          const ox = pass === 1 ? (style.texture === 'blueprint' ? 1.15 : 0.65) : 0;
+          const oy = pass === 1 ? (style.texture === 'blueprint' ? 1.15 : -0.55) : 0;
+          ctx.lineWidth = pass === 0 ? strokeBaseW : strokeBaseW * 0.65;
+          ctx.strokeStyle = `rgba(${cr}, ${cg}, ${cb}, ${passAlpha.toFixed(3)})`;
+          ctx.beginPath();
+          for (let si = 0; si < strokes.length; si++) {
+            const st = strokes[si];
+            const maxSeg = Math.max(1, Math.ceil((st.length - 1) * reveal));
+            for (let pi = 0; pi <= maxSeg && pi < st.length; pi++) {
+              const nx = st[pi][0];
+              const ny = st[pi][1];
+              // Deterministic organic hand-drawn nib perturbation when requested
+              let jx = 0;
+              let jy = 0;
+              if (handAmp > 0) {
+                const seed = charIdx * 17 + si * 7 + pi * 13 + pass * 31;
+                jx = Math.sin(seed * 1.91) * handAmp;
+                jy = Math.cos(seed * 2.37) * handAmp;
+              }
+              const slantX = (1 - ny) * scale * style.slant;
+              const px = x0 + nx * (charW * 0.78) + slantX + ox + jx;
+              const py = y0 + ny * scale + oy + jy;
+              if (pi === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
           }
+          ctx.stroke();
         }
-        ctx.stroke();
       } else {
         const contour = sampleUnicodeGeometry(ch);
-        ctx.fillStyle =
-          phrase.kind === 'prompt'
-            ? `rgba(244, 246, 248, ${(a * 0.92).toFixed(3)})`
-            : `rgba(188, 228, 244, ${(a * 0.86).toFixed(3)})`;
+        ctx.fillStyle = `rgba(${cr}, ${cg}, ${cb}, ${(a * 0.92).toFixed(3)})`;
         const pts = contour.points;
-        const r = Math.max(0.85, scale * 0.048);
+        const r = Math.max(0.85, scale * 0.048 * style.weight);
         for (let i = 0; i < pts.length; i += 2) {
-          const px = x0 + pts[i] * charW * 1.12;
-          const py = y0 + lift + pts[i + 1] * scale * 1.12;
+          const ny = pts[i + 1];
+          const px = x0 + pts[i] * charW * 1.12 + (1 - ny) * scale * style.slant;
+          const py = y0 + ny * scale * 1.12;
           ctx.fillRect(px, py, r, r);
         }
       }
     }
   }
 
-  // Subtle breathing geometric cursor hairline while typing (zero box/border)
-  if (isLiveTyping && lines.length > 0) {
-    const lastChars = Array.from(lines[lines.length - 1]);
-    const cx = (width + lastChars.length * charW) * 0.5 + 3;
-    const cy = baseY + (lines.length - 1) * lineH;
-    const pulse = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(nowMs * 0.006));
-    ctx.strokeStyle = `rgba(216, 244, 255, ${(pulse * alpha).toFixed(3)})`;
-    ctx.lineWidth = 1.0;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy + scale * 0.08);
-    ctx.lineTo(cx, cy + scale * 1.02);
-    ctx.stroke();
-  }
-
   ctx.restore();
-  return true;
+
+  return {
+    id: phrase.id,
+    text: phrase.text,
+    lines,
+    x: (width - Math.max(charW * 2, maxLineW)) * 0.5,
+    y: baseY,
+    width: Math.max(charW * 2, maxLineW),
+    height: totalH,
+    fontSize: scale,
+    lineHeight: lineH,
+    charWidth: charW,
+    alpha,
+  };
 }
