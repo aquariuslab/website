@@ -15,7 +15,9 @@ import {
   hermiteReconBasis,
   n5RootInit,
   n5RootRead,
+  RateMeter,
   runIprScoutWaveSearch,
+  scaleInvariantIsoThreshold,
   type CellSurfaceSample,
   type N5Root,
 } from './softspaceSubstrate';
@@ -139,6 +141,8 @@ export class SoftspaceUniversalWorld {
   readonly addressablePopulation = 1_000_000_000_000_000n; // 1000T (10^15) O(1) procedural entities
   opticalPolicyRoot: N5Root = n5RootInit(BASELINE_POLICY64, 0x51a70123);
   opticalPolicyWord: bigint = BASELINE_POLICY64;
+  readonly frameRateMeter = new RateMeter(256);
+  readonly boundaryIsoThreshold = scaleInvariantIsoThreshold(1);
   private doubleSlit = false;
 
   constructor() {
@@ -1227,7 +1231,7 @@ export class SoftspaceUniversalWorld {
 
       if (isFluid) {
         // Beer-Lambert volumetric density shading + Fresnel grazing rim
-        const dNorm = Math.min(1, this.dens[i] / 6.0);
+        const dNorm = Math.min(1, Math.max(this.boundaryIsoThreshold * 255, this.dens[i] / 6.0));
         const extR = Math.exp(-this.medium.absorption[0] * (0.25 + dNorm * 0.65));
         const extG = Math.exp(-this.medium.absorption[1] * (0.25 + dNorm * 0.65));
         const extB = Math.exp(-this.medium.absorption[2] * (0.25 + dNorm * 0.65));

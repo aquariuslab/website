@@ -218,6 +218,10 @@ describe('Plato pure-native softspace innerface, Sophia HWM1-ORACLE spine, and d
         rewindBitMismatches: number;
       };
       iprScoutSearch: { ok: boolean; nestedUnfolds: number; frontierCommits: number; baseValLoss: number; winnerValLoss: number };
+      lorenzoAdaptiveCodec: { lorenzoOk: boolean; sparseOk: boolean; failClosedNcOk: boolean };
+      hilbert48Cloud: { goldenVectors7Ok: boolean; cloud64Ok: boolean; wireBytes: number };
+      cubicMassQuantize: { ok: boolean; apportionedMass: number; usedP99: boolean; scale: number };
+      streamHubAndRate: { streamHubOk: boolean; rateOk: boolean };
       customProbe: { id: string; cell: number; y: number } | null;
     };
     expect(sub.ok).toBe(true);
@@ -234,5 +238,14 @@ describe('Plato pure-native softspace innerface, Sophia HWM1-ORACLE spine, and d
     expect(sub.iprScoutSearch.nestedUnfolds).toBeGreaterThan(0);
     expect(sub.iprScoutSearch.frontierCommits).toBeGreaterThan(0);
     expect(sub.iprScoutSearch.winnerValLoss).toBeLessThanOrEqual(sub.iprScoutSearch.baseValLoss);
+    expect(sub.lorenzoAdaptiveCodec.lorenzoOk).toBe(true);
+    expect(sub.lorenzoAdaptiveCodec.sparseOk).toBe(true);
+    expect(sub.lorenzoAdaptiveCodec.failClosedNcOk).toBe(true);
+    expect(sub.hilbert48Cloud.goldenVectors7Ok).toBe(true);
+    expect(sub.hilbert48Cloud.cloud64Ok).toBe(true);
+    expect(sub.cubicMassQuantize.ok).toBe(true);
+    expect(sub.cubicMassQuantize.usedP99).toBe(true);
+    expect(sub.streamHubAndRate.streamHubOk).toBe(true);
+    expect(sub.streamHubAndRate.rateOk).toBe(true);
   });
 });

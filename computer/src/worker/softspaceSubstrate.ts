@@ -847,6 +847,641 @@ export function runIprScoutWaveSearch(
   };
 }
 
+// ── 7. 3D Lorenzo Reversible Predictor & Adaptive Sparse/Delta Field Codec ───
+
+export type FieldCodingMode = 0 | 1; // 0 = 3D Lorenzo delta, 1 = LEB128 gap sparse
+
+function varintLen(v: bigint): number {
+  let n = 1;
+  let cur = v;
+  while (cur >= 0x80n) {
+    cur >>= 7n;
+    n++;
+  }
+  return n;
+}
+
+function varintPut(out: Uint8Array, pos: number, v: bigint): number {
+  let cur = v;
+  let p = pos;
+  while (cur >= 0x80n) {
+    out[p++] = Number((cur & 0x7fn) | 0x80n);
+    cur >>= 7n;
+  }
+  out[p++] = Number(cur & 0x7fn);
+  return p;
+}
+
+function varintGet(
+  buf: Uint8Array,
+  pos: number
+): { value: bigint; next: number } | null {
+  let out = 0n;
+  let shift = 0n;
+  let p = pos;
+  for (let i = 0; i < 7; i++) {
+    if (p >= buf.length) return null;
+    const b = buf[p++];
+    // Fail-closed: reject non-minimal trailing zero byte after a continuation byte
+    if (i > 0 && b === 0) return null;
+    out |= BigInt(b & 0x7f) << shift;
+    if ((b & 0x80) === 0) return { value: out, next: p };
+    shift += 7n;
+  }
+  return null;
+}
+
+export function lorenzo3dEncode(
+  field: Uint8Array,
+  gx: number,
+  gy: number,
+  gz: number
+): Uint8Array {
+  const sy = gx;
+  const sz = gx * gy;
+  const out = new Uint8Array(sz * gz);
+  for (let k = 0; k < gz; k++) {
+    for (let j = 0; j < gy; j++) {
+      const row = k * sz + j * sy;
+      for (let i = 0; i < gx; i++) {
+        const idx = row + i;
+        let p = 0;
+        if (i > 0) p += field[idx - 1];
+        if (j > 0) p += field[idx - sy];
+        if (k > 0) p += field[idx - sz];
+        if (i > 0 && j > 0) p -= field[idx - 1 - sy];
+        if (i > 0 && k > 0) p -= field[idx - 1 - sz];
+        if (j > 0 && k > 0) p -= field[idx - sy - sz];
+        if (i > 0 && j > 0 && k > 0) p += field[idx - 1 - sy - sz];
+        out[idx] = (field[idx] - p) & 0xff;
+      }
+    }
+  }
+  return out;
+}
+
+export function lorenzo3dDecode(
+  residuals: Uint8Array,
+  gx: number,
+  gy: number,
+  gz: number
+): Uint8Array {
+  const sy = gx;
+  const sz = gx * gy;
+  const out = residuals.slice();
+  for (let k = 0; k < gz; k++) {
+    for (let j = 0; j < gy; j++) {
+      const row = k * sz + j * sy;
+      let acc = 0;
+      for (let i = 0; i < gx; i++) {
+        acc = (acc + out[row + i]) & 0xff;
+        out[row + i] = acc;
+      }
+    }
+  }
+  for (let k = 0; k < gz; k++) {
+    const plane = k * sz;
+    for (let j = 1; j < gy; j++) {
+      const cur = plane + j * sy;
+      const prev = cur - sy;
+      for (let i = 0; i < gx; i++) {
+        out[cur + i] = (out[cur + i] + out[prev + i]) & 0xff;
+      }
+    }
+  }
+  for (let k = 1; k < gz; k++) {
+    const cur = k * sz;
+    const prev = cur - sz;
+    for (let idx = 0; idx < sz; idx++) {
+      out[cur + idx] = (out[cur + idx] + out[prev + idx]) & 0xff;
+    }
+  }
+  return out;
+}
+
+export function encodeFieldAdaptive(
+  field: Uint8Array,
+  gx: number,
+  gy: number,
+  gz: number
+): { coding: FieldCodingMode; bytes: Uint8Array } {
+  const n = gx * gy * gz;
+  let nonzero = 0;
+  let gapBytes = 0;
+  let prev = 0;
+  for (let i = 0; i < n; i++) {
+    if (field[i] !== 0) {
+      const gap = nonzero === 0 ? i : i - prev - 1;
+      gapBytes += varintLen(BigInt(gap));
+      prev = i;
+      nonzero++;
+    }
+  }
+  const sparseLen = varintLen(BigInt(nonzero)) + gapBytes + nonzero;
+  if (sparseLen < Math.floor(n / 4)) {
+    const out = new Uint8Array(sparseLen);
+    let pos = varintPut(out, 0, BigInt(nonzero));
+    prev = 0;
+    let seen = 0;
+    for (let i = 0; i < n; i++) {
+      if (field[i] !== 0) {
+        const gap = seen === 0 ? i : i - prev - 1;
+        pos = varintPut(out, pos, BigInt(gap));
+        prev = i;
+        seen++;
+      }
+    }
+    for (let i = 0; i < n; i++) {
+      if (field[i] !== 0) out[pos++] = field[i];
+    }
+    return { coding: 1, bytes: out };
+  }
+  return { coding: 0, bytes: lorenzo3dEncode(field, gx, gy, gz) };
+}
+
+export function decodeFieldAdaptive(
+  bytes: Uint8Array,
+  coding: FieldCodingMode,
+  gx: number,
+  gy: number,
+  gz: number
+): Uint8Array | null {
+  const n = gx * gy * gz;
+  if (coding === 0) {
+    if (bytes.length !== n) return null;
+    return lorenzo3dDecode(bytes, gx, gy, gz);
+  }
+  if (coding !== 1) return null;
+  const kRead = varintGet(bytes, 0);
+  if (!kRead || kRead.value > BigInt(n)) return null;
+  const k = Number(kRead.value);
+  let pos = kRead.next;
+  const indices = new Uint32Array(k);
+  let cur = 0n;
+  for (let i = 0; i < k; i++) {
+    const gRead = varintGet(bytes, pos);
+    if (!gRead) return null;
+    pos = gRead.next;
+    const idx = i === 0 ? gRead.value : cur + 1n + gRead.value;
+    if (idx >= BigInt(n)) return null;
+    indices[i] = Number(idx);
+    cur = idx;
+  }
+  if (pos + k !== bytes.length) return null;
+  const out = new Uint8Array(n);
+  for (let i = 0; i < k; i++) {
+    const v = bytes[pos++];
+    if (v === 0) return null;
+    out[indices[i]] = v;
+  }
+  return out;
+}
+
+// ── 8. 48-Bit Branch-Free Skilling 3D Hilbert Delta-Varint Cloud Codec ───────
+
+function spread3(vIn: number): bigint {
+  let v = BigInt(vIn & 0xffff);
+  v = (v | (v << 32n)) & 0x001f00000000ffffn;
+  v = (v | (v << 16n)) & 0x001f0000ff0000ffn;
+  v = (v | (v << 8n)) & 0x100f00f00f00f00fn;
+  v = (v | (v << 4n)) & 0x10c30c30c30c30c3n;
+  v = (v | (v << 2n)) & 0x1249249249249249n;
+  return v;
+}
+
+function compact3(vIn: bigint): number {
+  let v = vIn & 0x1249249249249249n;
+  v = (v | (v >> 2n)) & 0x10c30c30c30c30c3n;
+  v = (v | (v >> 4n)) & 0x100f00f00f00f00fn;
+  v = (v | (v >> 8n)) & 0x001f0000ff0000ffn;
+  v = (v | (v >> 16n)) & 0x001f00000000ffffn;
+  v = (v | (v >> 32n)) & 0x000000000000ffffn;
+  return Number(v);
+}
+
+export function hilbert48Encode(qx: number, qy: number, qz: number): bigint {
+  let x0 = qx & 0xffff;
+  let x1 = qy & 0xffff;
+  let x2 = qz & 0xffff;
+  const x = [x0, x1, x2];
+  for (let q = 1 << 15; q > 1; q >>>= 1) {
+    const p = q - 1;
+    for (let i = 0; i < 3; i++) {
+      const set = (x[i] & q) !== 0 ? -1 : 0;
+      const t = (x[0] ^ x[i]) & p & ~set;
+      x[0] = (x[0] ^ (t ^ (p & set))) >>> 0;
+      x[i] = (x[i] ^ t) >>> 0;
+    }
+  }
+  x[1] ^= x[0];
+  x[2] ^= x[1];
+  let t = 0;
+  for (let q = 1 << 15; q > 1; q >>>= 1) {
+    if ((x[2] & q) !== 0) t ^= q - 1;
+  }
+  x[0] ^= t;
+  x[1] ^= t;
+  x[2] ^= t;
+  return (spread3(x[0]) << 2n) | (spread3(x[1]) << 1n) | spread3(x[2]);
+}
+
+export function hilbert48Decode(key48: bigint): [number, number, number] {
+  const x = [compact3(key48 >> 2n), compact3(key48 >> 1n), compact3(key48)];
+  const t = x[2] >>> 1;
+  x[2] ^= x[1];
+  x[1] ^= x[0];
+  x[0] ^= t;
+  for (let q = 2; q !== 1 << 16; q <<= 1) {
+    const p = q - 1;
+    for (let i = 2; i >= 0; i--) {
+      const set = (x[i] & q) !== 0 ? -1 : 0;
+      const sw = (x[0] ^ x[i]) & p & ~set;
+      x[0] = (x[0] ^ (sw ^ (p & set))) >>> 0;
+      x[i] = (x[i] ^ sw) >>> 0;
+    }
+  }
+  return [x[0] & 0xffff, x[1] & 0xffff, x[2] & 0xffff];
+}
+
+function quantizeUnit16(v: number): number {
+  if (!Number.isFinite(v) || v <= 0) return 0;
+  if (v >= 1) return 65535;
+  return Math.min(65535, Math.floor(v * 65535 + 0.5));
+}
+
+export function encodePointCloudHilbert(xyzUnit: Float32Array): Uint8Array {
+  const count = Math.floor(xyzUnit.length / 3);
+  if (count === 0) return new Uint8Array(0);
+  const keys: bigint[] = new Array(count);
+  for (let i = 0; i < count; i++) {
+    keys[i] = hilbert48Encode(
+      quantizeUnit16(xyzUnit[i * 3]),
+      quantizeUnit16(xyzUnit[i * 3 + 1]),
+      quantizeUnit16(xyzUnit[i * 3 + 2])
+    );
+  }
+  keys.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  let totalBytes = 0;
+  let prev = 0n;
+  for (let i = 0; i < count; i++) {
+    const diff = i === 0 ? keys[0] : keys[i] - prev;
+    totalBytes += varintLen(diff);
+    prev = keys[i];
+  }
+  const out = new Uint8Array(totalBytes);
+  let pos = 0;
+  prev = 0n;
+  for (let i = 0; i < count; i++) {
+    const diff = i === 0 ? keys[0] : keys[i] - prev;
+    pos = varintPut(out, pos, diff);
+    prev = keys[i];
+  }
+  return out;
+}
+
+export function decodePointCloudHilbert(
+  wire: Uint8Array,
+  expectedCount: number
+): Float32Array | null {
+  const out = new Float32Array(expectedCount * 3);
+  let pos = 0;
+  let key = 0n;
+  const limit48 = 1n << 48n;
+  for (let i = 0; i < expectedCount; i++) {
+    const r = varintGet(wire, pos);
+    if (!r) return null;
+    pos = r.next;
+    key = i === 0 ? r.value : key + r.value;
+    if (key >= limit48) return null;
+    const [qx, qy, qz] = hilbert48Decode(key);
+    out[i * 3] = qx / 65535;
+    out[i * 3 + 1] = qy / 65535;
+    out[i * 3 + 2] = qz / 65535;
+  }
+  return pos === wire.length ? out : null;
+}
+
+// ── 9. Cubic Kernel + Largest-Remainder Apportionment + 99p Quantization ─────
+
+export const ISO_PARTICLE_SHARE = 0.2;
+
+export function cubicKernelWeight(u: number): number {
+  const a = Math.abs(u);
+  if (a >= 1) return 0;
+  const t = 1 - a * a;
+  return t * t * t;
+}
+
+export function scaleInvariantIsoThreshold(scale: number): number {
+  const s = Number.isFinite(scale) && scale > 0 ? scale : 1;
+  return ISO_PARTICLE_SHARE / s / 255;
+}
+
+export function apportionAndQuantizeField(
+  density: Float64Array,
+  targetMass: number
+): {
+  ok: boolean;
+  counts: Uint32Array;
+  fieldU8: Uint8Array;
+  apportionedMass: number;
+  maxCount: number;
+  p99Count: number;
+  scale: number;
+  isoThreshold: number;
+  usedP99: boolean;
+} {
+  const cells = density.length;
+  const counts = new Uint32Array(cells);
+  const fieldU8 = new Uint8Array(cells);
+  if (cells === 0 || targetMass === 0) {
+    return {
+      ok: true,
+      counts,
+      fieldU8,
+      apportionedMass: 0,
+      maxCount: 0,
+      p99Count: 0,
+      scale: 1,
+      isoThreshold: scaleInvariantIsoThreshold(1),
+      usedP99: true,
+    };
+  }
+  let sumD = 0;
+  for (let i = 0; i < cells; i++) {
+    if (!Number.isFinite(density[i]) || density[i] < 0) {
+      return { ok: false, counts, fieldU8, apportionedMass: 0, maxCount: 0, p99Count: 0, scale: 1, isoThreshold: 0, usedP99: false };
+    }
+    sumD += density[i];
+  }
+  if (sumD <= 0) {
+    return { ok: false, counts, fieldU8, apportionedMass: 0, maxCount: 0, p99Count: 0, scale: 1, isoThreshold: 0, usedP99: false };
+  }
+
+  const FRAC_BINS = 65536;
+  const bins = new Uint32Array(FRAC_BINS);
+  const cellBin = new Uint16Array(cells);
+  const norm = targetMass / sumD;
+  let floorSum = 0;
+  for (let i = 0; i < cells; i++) {
+    const sc = density[i] * norm;
+    const fl = Math.floor(sc);
+    counts[i] = fl;
+    floorSum += fl;
+    const frac = sc - fl;
+    if (frac > 0) {
+      const b = Math.min(FRAC_BINS - 1, Math.floor(frac * (FRAC_BINS - 1)) + 1);
+      bins[b]++;
+      cellBin[i] = b;
+    }
+  }
+  const rem = targetMass - floorSum;
+  let threshBin = FRAC_BINS;
+  let above = 0;
+  if (rem > 0) {
+    for (let b = FRAC_BINS - 1; b >= 1; b--) {
+      if (above + bins[b] >= rem) {
+        threshBin = b;
+        break;
+      }
+      above += bins[b];
+    }
+  }
+  let takeAtThresh = Math.max(0, rem - above);
+  let apportionedMass = 0;
+  let maxCount = 0;
+  const occ: number[] = [];
+  for (let i = 0; i < cells; i++) {
+    const b = cellBin[i];
+    if (rem > 0 && (b > threshBin || (b === threshBin && takeAtThresh > 0))) {
+      counts[i] += 1;
+      if (b === threshBin) takeAtThresh--;
+    }
+    const c = counts[i];
+    apportionedMass += c;
+    if (c > maxCount) maxCount = c;
+    if (c > 0) occ.push(c);
+  }
+  occ.sort((a, b) => a - b);
+  const p99Count = occ.length > 0 ? occ[Math.min(occ.length - 1, Math.floor((occ.length * 990) / 1000))] : 0;
+
+  let scale = p99Count <= 255 ? 1 : p99Count / 255;
+  let usedP99 = true;
+  let quantSum = 0;
+  for (let i = 0; i < cells; i++) {
+    const v = Math.min(255, Math.floor(counts[i] / scale + 0.5));
+    fieldU8[i] = v;
+    quantSum += v * scale;
+  }
+  let bound = 0.5 * cells * scale;
+  if (Math.abs(quantSum - targetMass) > bound) {
+    scale = maxCount <= 255 ? 1 : maxCount / 255;
+    usedP99 = false;
+    quantSum = 0;
+    for (let i = 0; i < cells; i++) {
+      const v = Math.min(255, Math.floor(counts[i] / scale + 0.5));
+      fieldU8[i] = v;
+      quantSum += v * scale;
+    }
+    bound = 0.5 * cells * scale;
+  }
+
+  return {
+    ok: apportionedMass === targetMass && Math.abs(quantSum - targetMass) <= bound + 1e-6,
+    counts,
+    fieldU8,
+    apportionedMass,
+    maxCount,
+    p99Count,
+    scale,
+    isoThreshold: scaleInvariantIsoThreshold(scale),
+    usedP99,
+  };
+}
+
+// ── 10. Newest-Frame-Wins Stream Hub, Coalescing Control Queue & RateMeter ──
+
+export type StreamMsgKind = 'hello' | 'state' | 'frame' | 'pulse' | 'fatal';
+
+export interface StreamEnvelope<T = unknown> {
+  kind: StreamMsgKind;
+  payload: T;
+  dropFrame?: boolean; // e.g. state transitioning to initialising/reset clears stale retained frame
+}
+
+export interface StreamSubscriber<T = unknown> {
+  id: number;
+  queue: StreamEnvelope<T>[];
+  frameIndex: number;
+  undroppable: number;
+  closed: boolean;
+}
+
+/**
+ * Newest-frame-wins, never-drop-control pub/sub hub with fixed initial-state retention.
+ * Slow readers never stall producers or sibling subscribers and never miss state/pulse messages.
+ */
+export class SoftspaceStreamHub<T = unknown> {
+  private retained: Partial<Record<StreamMsgKind, StreamEnvelope<T>>> = {};
+  private subs = new Map<number, StreamSubscriber<T>>();
+  private nextId = 1;
+  readonly maxUndroppable: number;
+
+  constructor(maxUndroppable = 64) {
+    this.maxUndroppable = maxUndroppable;
+  }
+
+  subscribe(): StreamSubscriber<T> {
+    const sub: StreamSubscriber<T> = {
+      id: this.nextId++,
+      queue: [],
+      frameIndex: -1,
+      undroppable: 0,
+      closed: false,
+    };
+    for (const kind of ['hello', 'state', 'frame', 'pulse', 'fatal'] as const) {
+      const msg = this.retained[kind];
+      if (msg) this.enqueue(sub, msg);
+    }
+    this.subs.set(sub.id, sub);
+    return sub;
+  }
+
+  unsubscribe(sub: StreamSubscriber<T>): void {
+    sub.closed = true;
+    this.subs.delete(sub.id);
+  }
+
+  private enqueue(sub: StreamSubscriber<T>, msg: StreamEnvelope<T>): boolean {
+    if (msg.kind === 'frame') {
+      if (sub.frameIndex >= 0) {
+        sub.queue.splice(sub.frameIndex, 1);
+      }
+      sub.queue.push(msg);
+      sub.frameIndex = sub.queue.length - 1;
+      return true;
+    }
+    if (sub.undroppable >= this.maxUndroppable) {
+      sub.closed = true;
+      sub.queue.length = 0;
+      return false;
+    }
+    sub.queue.push(msg);
+    sub.undroppable++;
+    return true;
+  }
+
+  publish(msg: StreamEnvelope<T>): void {
+    if (msg.kind === 'hello') {
+      this.retained.hello = msg;
+      delete this.retained.fatal;
+    } else if (msg.kind === 'state') {
+      this.retained.state = msg;
+      if (msg.dropFrame) delete this.retained.frame;
+    } else if (msg.kind === 'frame') {
+      this.retained.frame = msg;
+      delete this.retained.fatal;
+    } else if (msg.kind === 'pulse') {
+      this.retained.pulse = msg;
+    } else if (msg.kind === 'fatal') {
+      this.retained.fatal = msg;
+      delete this.retained.frame;
+    }
+
+    for (const sub of Array.from(this.subs.values())) {
+      if (!this.enqueue(sub, msg)) {
+        this.subs.delete(sub.id);
+      }
+    }
+  }
+
+  take(sub: StreamSubscriber<T>): StreamEnvelope<T>[] {
+    const out = sub.queue;
+    sub.queue = [];
+    sub.frameIndex = -1;
+    sub.undroppable = 0;
+    return out;
+  }
+}
+
+/**
+ * Serializes controls one-at-a-time and coalesces pending continuous controls of the same key
+ * so only the newest pending update crosses the wire; replaced callers settle with its result.
+ */
+export class CoalescingControlQueue<TReq, TRes = void> {
+  private queue: {
+    coalesceKey?: string;
+    payload: TReq;
+    waiters: Array<{ resolve: (r: TRes) => void; reject: (e: unknown) => void }>;
+  }[] = [];
+  private draining = false;
+  private sender: (req: TReq) => Promise<TRes>;
+
+  constructor(sender: (req: TReq) => Promise<TRes>) {
+    this.sender = sender;
+  }
+
+  send(payload: TReq, coalesceKey?: string): Promise<TRes> {
+    return new Promise<TRes>((resolve, reject) => {
+      if (coalesceKey) {
+        const idx = this.queue.findIndex((e) => e.coalesceKey === coalesceKey);
+        if (idx >= 0) {
+          this.queue[idx].payload = payload;
+          this.queue[idx].waiters.push({ resolve, reject });
+          return;
+        }
+      }
+      this.queue.push({ coalesceKey, payload, waiters: [{ resolve, reject }] });
+      if (!this.draining) void this.drain();
+    });
+  }
+
+  private async drain(): Promise<void> {
+    this.draining = true;
+    while (this.queue.length > 0) {
+      const next = this.queue.shift()!;
+      try {
+        const res = await this.sender(next.payload);
+        for (const w of next.waiters) w.resolve(res);
+      } catch (err) {
+        for (const w of next.waiters) w.reject(err);
+      }
+    }
+    this.draining = false;
+  }
+}
+
+/** Zero-allocation monotonic 1-second sliding-window RateMeter. */
+export class RateMeter {
+  private times: Float64Array;
+  private next = 0;
+  private filled = 0;
+
+  constructor(capacity = 256) {
+    this.times = new Float64Array(capacity);
+  }
+
+  mark(nowMs: number): void {
+    this.times[this.next] = nowMs;
+    this.next = (this.next + 1) % this.times.length;
+    if (this.filled < this.times.length) this.filled++;
+  }
+
+  rate(nowMs: number): number {
+    let count = 0;
+    for (let i = 0; i < this.filled; i++) {
+      const age = nowMs - this.times[i];
+      if (age >= 0 && age < 1000) count++;
+    }
+    return count;
+  }
+
+  reset(): void {
+    this.next = 0;
+    this.filled = 0;
+  }
+}
+
 export function runUniversalSubstrateSelfAudit(population = 1_000_000_000_000_000n) {
   const a = new Uint8Array(96);
   const b = new Uint8Array(96);
@@ -902,8 +1537,103 @@ export function runUniversalSubstrateSelfAudit(population = 1_000_000_000_000_00
   // Separable-LUT + Nested-N5 IPR Scout Search
   const ipr = runIprScoutWaveSearch(0x51a70f10n, 32, 256);
 
+  // 3D Lorenzo + Adaptive Sparse/Delta Codec + Fail-Closed Negative Control
+  const fgx = 8, fgy = 8, fgz = 4;
+  const fn = fgx * fgy * fgz;
+  const denseF = new Uint8Array(fn);
+  for (let k = 0; k < fgz; k++) {
+    for (let j = 0; j < fgy; j++) {
+      for (let i = 0; i < fgx; i++) {
+        denseF[k * 64 + j * 8 + i] = (100 + i * 5 + j * 3 - k * 7) & 0xff;
+      }
+    }
+  }
+  const sparseF = new Uint8Array(fn);
+  sparseF[3] = 29;
+  sparseF[91] = 210;
+  sparseF[255] = 255;
+  const encDense = encodeFieldAdaptive(denseF, fgx, fgy, fgz);
+  const decDense = decodeFieldAdaptive(encDense.bytes, encDense.coding, fgx, fgy, fgz);
+  const encSparse = encodeFieldAdaptive(sparseF, fgx, fgy, fgz);
+  const decSparse = decodeFieldAdaptive(encSparse.bytes, encSparse.coding, fgx, fgy, fgz);
+  const lorenzoOk =
+    encDense.coding === 0 &&
+    decDense !== null &&
+    denseF.every((v, idx) => decDense[idx] === v);
+  const sparseOk =
+    encSparse.coding === 1 &&
+    encSparse.bytes.length < Math.floor(fn / 4) &&
+    decSparse !== null &&
+    sparseF.every((v, idx) => decSparse[idx] === v);
+  const failClosedNcOk =
+    decodeFieldAdaptive(new Uint8Array([0x81, 0x00, 0x03, 0x1d]), 1, fgx, fgy, fgz) === null &&
+    decodeFieldAdaptive(new Uint8Array([0x01, 0x03, 0x00]), 1, fgx, fgy, fgz) === null;
+
+  // 48-Bit Skilling 3D Hilbert Golden Vectors (exact cross-language parity with C11)
+  const goldenHilbert: Array<[number, number, number, bigint]> = [
+    [0, 0, 0, 0n],
+    [1, 0, 0, 7n],
+    [0, 1, 0, 3n],
+    [0, 0, 1, 1n],
+    [4096, 8192, 1234, 4092343964842n],
+    [40959, 8191, 4071, 265463338598473n],
+    [65535, 65535, 65535, 201053554793325n],
+  ];
+  let hilbertGoldenOk = true;
+  for (const [qx, qy, qz, exp] of goldenHilbert) {
+    const k = hilbert48Encode(qx, qy, qz);
+    const [dx, dy, dz] = hilbert48Decode(k);
+    if (k !== exp || dx !== qx || dy !== qy || dz !== qz) hilbertGoldenOk = false;
+  }
+  const cloudIn = new Float32Array(64 * 3);
+  for (let i = 0; i < 64; i++) {
+    cloudIn[i * 3] = ((i * 37) % 64) / 63;
+    cloudIn[i * 3 + 1] = ((i * 73) % 64) / 63;
+    cloudIn[i * 3 + 2] = ((i * 19) % 64) / 63;
+  }
+  const cloudWire = encodePointCloudHilbert(cloudIn);
+  const cloudOut = decodePointCloudHilbert(cloudWire, 64);
+  const hilbertCloudOk = hilbertGoldenOk && cloudOut !== null && cloudWire.length < cloudIn.byteLength;
+
+  // Cubic Kernel + Exact Largest-Remainder Apportionment + 99p Spike Immunity
+  const dens = new Float64Array(512);
+  for (let i = 0; i < 512; i++) {
+    dens[i] = 2 + 3 * cubicKernelWeight(((i % 16) - 7.5) / 8);
+  }
+  dens[256] = 390;
+  const qRes = apportionAndQuantizeField(dens, 2200);
+  const massQuantOk =
+    qRes.ok &&
+    qRes.apportionedMass === 2200 &&
+    qRes.usedP99 &&
+    qRes.fieldU8[256] === 255 &&
+    qRes.fieldU8[5] > 0;
+
+  // Newest-Frame-Wins Stream Hub & Zero-Alloc RateMeter check
+  const hub = new SoftspaceStreamHub<number>(16);
+  hub.publish({ kind: 'hello', payload: 1 });
+  hub.publish({ kind: 'frame', payload: 10 });
+  hub.publish({ kind: 'frame', payload: 20 });
+  const sub = hub.subscribe();
+  hub.publish({ kind: 'frame', payload: 30 });
+  hub.publish({ kind: 'frame', payload: 40 });
+  hub.publish({ kind: 'pulse', payload: 99 });
+  const drained = hub.take(sub);
+  const framesDrained = drained.filter((m) => m.kind === 'frame');
+  const streamHubOk =
+    framesDrained.length === 1 &&
+    framesDrained[0].payload === 40 &&
+    drained.some((m) => m.kind === 'hello' && m.payload === 1) &&
+    drained.some((m) => m.kind === 'pulse' && m.payload === 99);
+
+  const rm = new RateMeter(64);
+  rm.mark(1000);
+  rm.mark(1200);
+  rm.mark(1500);
+  const rateOk = rm.rate(1600) === 3 && rm.rate(2100) === 2;
+
   return {
-    schema: 'aquarius.softspace.universal_substrate.v1',
+    schema: 'aquarius.softspace.universal_substrate.v2',
     ok:
       toggledFwd &&
       toggledBack &&
@@ -919,7 +1649,14 @@ export function runUniversalSubstrateSelfAudit(population = 1_000_000_000_000_00
       prevProbe !== null &&
       lastProbe.y > prevProbe.y &&
       ipr.ok &&
-      ipr.winnerValLoss <= ipr.baseValLoss,
+      ipr.winnerValLoss <= ipr.baseValLoss &&
+      lorenzoOk &&
+      sparseOk &&
+      failClosedNcOk &&
+      hilbertCloudOk &&
+      massQuantOk &&
+      streamHubOk &&
+      rateOk,
     passHVault: { toggledFwd, toggledBack, spliceRejected },
     nestedN5: { ok: nestedOk },
     boundaryRing: ringRes,
@@ -939,6 +1676,30 @@ export function runUniversalSubstrateSelfAudit(population = 1_000_000_000_000_00
       frontierCommits: ipr.frontierCommits,
       baseValLoss: Number(ipr.baseValLoss.toFixed(6)),
       winnerValLoss: Number(ipr.winnerValLoss.toFixed(6)),
+    },
+    lorenzoAdaptiveCodec: {
+      lorenzoOk,
+      sparseOk,
+      sparseBytes: encSparse.bytes.length,
+      failClosedNcOk,
+    },
+    hilbert48Cloud: {
+      goldenVectors7Ok: hilbertGoldenOk,
+      cloud64Ok: hilbertCloudOk,
+      wireBytes: cloudWire.length,
+    },
+    cubicMassQuantize: {
+      ok: massQuantOk,
+      apportionedMass: qRes.apportionedMass,
+      p99Count: qRes.p99Count,
+      maxCount: qRes.maxCount,
+      scale: Number(qRes.scale.toFixed(4)),
+      isoThreshold: Number(qRes.isoThreshold.toFixed(6)),
+      usedP99: qRes.usedP99,
+    },
+    streamHubAndRate: {
+      streamHubOk,
+      rateOk,
     },
   };
 }

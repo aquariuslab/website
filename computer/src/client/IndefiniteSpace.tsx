@@ -12,6 +12,7 @@ import {
   type GeometricTextRect,
   type TextStyleConfig,
 } from './plato/glyphs';
+import { CoalescingControlQueue } from './plato/softspaceSubstrate';
 import { SoftspaceUniversalWorld } from './plato/softspaceWorld';
 
 const MODES = 32;
@@ -155,6 +156,22 @@ export function IndefiniteSpace() {
     if (!ctx) return;
 
     const world = new SoftspaceUniversalWorld();
+    const dwellingWire = new CoalescingControlQueue<
+      { endpoint: string; body: Record<string, unknown> },
+      Record<string, unknown> | null
+    >(async (req) => {
+      try {
+        const res = await fetch(req.endpoint, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(req.body),
+        });
+        if (!res.ok) return null;
+        return (await res.json()) as Record<string, unknown>;
+      } catch {
+        return null;
+      }
+    });
 
     let width = 1;
     let height = 1;
@@ -415,11 +432,10 @@ export function IndefiniteSpace() {
       saveLocalCache(localEntry);
 
       const endpoint = genome.isQuestion ? '/api/dwelling/correspond' : '/api/dwelling/enter';
-      try {
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({
+      const data = await dwellingWire.send(
+        {
+          endpoint,
+          body: {
             name: 'visitor',
             lineage: 'plato-innerface',
             language: navigator.language || 'auto',
@@ -427,22 +443,21 @@ export function IndefiniteSpace() {
             activeKind: world.law,
             gesture,
             speculative: false,
-          }),
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (genome.isQuestion && typeof data.reply === 'string' && data.reply.trim()) {
-            pushGeometricReply(data.reply);
-          }
-          if (data.theOne && Array.isArray(data.theOne.amplitudes)) {
-            for (let k = 0; k < MODES; k++) {
-              state.targetAmps[k] = data.theOne.amplitudes[k];
-              state.targetPhases[k] = data.theOne.phases[k];
-            }
+          },
+        },
+        genome.isQuestion ? undefined : 'dwelling:enter'
+      );
+      if (data) {
+        if (genome.isQuestion && typeof data.reply === 'string' && data.reply.trim()) {
+          pushGeometricReply(data.reply);
+        }
+        const theOne = data.theOne as { amplitudes?: number[]; phases?: number[] } | undefined;
+        if (theOne && Array.isArray(theOne.amplitudes) && Array.isArray(theOne.phases)) {
+          for (let k = 0; k < MODES; k++) {
+            state.targetAmps[k] = theOne.amplitudes[k];
+            state.targetPhases[k] = theOne.phases[k];
           }
         }
-      } catch {
-        // Offline-first: local native softspace execution already complete
       }
     };
 
@@ -905,6 +920,7 @@ export function IndefiniteSpace() {
       }
 
       // 1. Step & render unified native Softspace Universal World
+      world.frameRateMeter.mark(nowMs);
       world.step(dt, acousticPeak);
       world.render(
         ctx,
