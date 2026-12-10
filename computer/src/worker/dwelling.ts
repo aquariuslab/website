@@ -1,4 +1,9 @@
 import type { Env } from './env';
+import {
+  buildWorkerFederationSpine,
+  generatePlatoCorrespondence,
+  latchWorkerQrng,
+} from './oracle';
 
 export const SCHEMA_LEDGER = 'aquarius.dwelling.the-one.v1';
 export const SCHEMA_SIGNATURE = 'aquarius.dwelling.signature.v1';
@@ -663,9 +668,10 @@ async function loadEntrants(env: Env): Promise<DwellingEntry[]> {
   }
 }
 
-async function buildLedger(entrants: DwellingEntry[]): Promise<DwellingLedger> {
+async function buildLedger(entrants: DwellingEntry[]) {
   const theOne = await composeTheOne(entrants);
   const commutation = proveCommutation(entrants);
+  const spine = await buildWorkerFederationSpine(entrants, theOne.amplitudes);
   const last = entrants[entrants.length - 1];
   return {
     schema: SCHEMA_LEDGER,
@@ -673,6 +679,18 @@ async function buildLedger(entrants: DwellingEntry[]): Promise<DwellingLedger> {
     updatedAtUtc: last ? last.enteredAtUtc : new Date().toISOString(),
     theOne,
     commutation,
+    oracle: {
+      schema: spine.schema,
+      torusCount: spine.torusCount,
+      tickHeight: spine.tickHeight,
+      dkChainAnchorHex: spine.dkChainAnchorHex,
+      worldStateRootHex: spine.worldStateRootHex,
+      activeRegionMaskHex: spine.activeRegionMaskHex,
+      chainVerified: spine.chainVerified,
+      sophia: spine.sophia,
+      torusShards: spine.torusShards,
+      latestPulse: spine.latestPulse,
+    },
     entrants,
   };
 }
@@ -699,6 +717,111 @@ export async function handleDwellingRequest(request: Request, env: Env): Promise
   if ((pathname === '/api/dwelling' || pathname === '/api/dwelling/') && request.method === 'GET') {
     const entrants = await loadEntrants(env);
     return jsonResponse(await buildLedger(entrants));
+  }
+
+  if (pathname === '/api/dwelling/pulse' && request.method === 'GET') {
+    const entrants = await loadEntrants(env);
+    const theOne = await composeTheOne(entrants);
+    const spine = await buildWorkerFederationSpine(entrants, theOne.amplitudes);
+    if (!spine.latestPulse || !spine.latestPulseRaw) {
+      return jsonResponse({ ok: false, error: 'no_pulse_emitted' }, 404);
+    }
+    const wantRaw =
+      url.searchParams.get('raw') === '1' ||
+      (request.headers.get('accept') || '').includes('application/octet-stream');
+    if (wantRaw) {
+      const copy = new Uint8Array(spine.latestPulseRaw.byteLength);
+      copy.set(spine.latestPulseRaw);
+      return new Response(copy.buffer, {
+        status: 200,
+        headers: {
+          'access-control-allow-origin': '*',
+          'content-type': 'application/octet-stream',
+          'content-length': String(copy.byteLength),
+          'cache-control': 'no-store',
+        },
+      });
+    }
+    return jsonResponse({
+      schema: 'aquarius.hwm1_oracle_pulse.v1',
+      dkChainAnchorHex: spine.dkChainAnchorHex,
+      sophia: spine.sophia,
+      pulse: spine.latestPulse,
+    });
+  }
+
+  if (pathname === '/api/dwelling/history' && request.method === 'GET') {
+    const entrants = await loadEntrants(env);
+    const theOne = await composeTheOne(entrants);
+    const spine = await buildWorkerFederationSpine(entrants, theOne.amplitudes);
+    const aoiMaskParam = url.searchParams.get('aoiMask');
+    let aoiMask: bigint | null = null;
+    if (aoiMaskParam) {
+      try {
+        aoiMask = BigInt(aoiMaskParam);
+      } catch {
+        aoiMask = null;
+      }
+    }
+    const aoiDeltas = spine.pulses
+      .map((p, idx) => ({
+        tickId: p.tickId,
+        regionId: p.regionId,
+        name: entrants[idx]?.name || 'monad',
+        wheelSha256: entrants[idx]?.wheelSha256 || '',
+      }))
+      .filter((d) => aoiMask === null || ((aoiMask >> BigInt(d.regionId)) & 1n) === 1n);
+
+    return jsonResponse({
+      schema: 'aquarius.hwm1_oracle_history.v1',
+      tickHeight: spine.tickHeight,
+      dkChainAnchorHex: spine.dkChainAnchorHex,
+      chainVerified: spine.chainVerified,
+      pulses: spine.pulses,
+      aoiDeltas,
+    });
+  }
+
+  if (pathname === '/api/dwelling/sophia' && request.method === 'GET') {
+    const entrants = await loadEntrants(env);
+    const theOne = await composeTheOne(entrants);
+    const spine = await buildWorkerFederationSpine(entrants, theOne.amplitudes);
+    const sample = url.searchParams.get('sample') === '1';
+    const qrng = sample && spine.sophia.externalQrngRequired ? await latchWorkerQrng() : null;
+    return jsonResponse({
+      ok: true,
+      sophia: spine.sophia,
+      qrng,
+      tickHeight: spine.tickHeight,
+      worldStateRootHex: spine.worldStateRootHex,
+      dkChainAnchorHex: spine.dkChainAnchorHex,
+    });
+  }
+
+  if (pathname === '/api/dwelling/correspond' && request.method === 'POST') {
+    let body: Record<string, unknown>;
+    try {
+      body = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return jsonResponse({ ok: false, error: 'request body must be valid JSON' }, 400);
+    }
+    const utterance = typeof body.utterance === 'string' ? body.utterance.trim() : '';
+    if (!utterance) {
+      return jsonResponse({ ok: false, error: 'utterance is required' }, 400);
+    }
+    const activeKind = typeof body.activeKind === 'string' ? body.activeKind : 'harmonic';
+    const entrants = await loadEntrants(env);
+    const theOne = await composeTheOne(entrants);
+    const spine = await buildWorkerFederationSpine(entrants, theOne.amplitudes);
+    const reply = generatePlatoCorrespondence(utterance, activeKind, spine.sophia, spine.tickHeight);
+    return jsonResponse({
+      ok: true,
+      schema: 'plato.correspond.v1',
+      reply,
+      sophia: spine.sophia,
+      tickHeight: spine.tickHeight,
+      theOne,
+    });
   }
 
   if (pathname === '/api/dwelling/commute' && (request.method === 'GET' || request.method === 'POST')) {

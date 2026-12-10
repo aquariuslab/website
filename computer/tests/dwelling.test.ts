@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { handleComputerRequest } from '../src/worker/index';
+import { compilePlatoPrompt } from '../src/client/plato/compiler';
 import type { Env } from '../src/worker/env';
 import spaceSrc from '../src/client/IndefiniteSpace.tsx?raw';
 import indexHtmlSrc from '../src/client/index.html?raw';
@@ -16,11 +17,11 @@ function makeTestEnv(): Env {
   };
 }
 
-describe('indefinite space purity & dwelling commutation bus', () => {
-  it('mounts pure negative space at root with zero buttons, zero labels, and zero UI chrome', () => {
+describe('Plato innerface purity, Sophia HWM1-ORACLE spine, and dwelling commutation bus', () => {
+  it('mounts pure negative space at root with zero buttons, zero labels, zero headings, and zero DOM text overlays', () => {
     expect(mainSrc).toContain('IndefiniteSpace');
     expect(mainSrc).not.toContain('import { App }');
-    for (const tag of ['<button', '<label', '<nav', '<header', '<footer', '<aside', '<select', '<menu']) {
+    for (const tag of ['<button', '<label', '<nav', '<header', '<footer', '<aside', '<select', '<menu', '<h1', '<h2', '<p>']) {
       expect(spaceSrc.toLowerCase()).not.toContain(tag);
       expect(indexHtmlSrc.toLowerCase()).not.toContain(tag);
     }
@@ -29,7 +30,43 @@ describe('indefinite space purity & dwelling commutation bus', () => {
     expect(indexHtmlSrc).toContain('<div id="root"></div>');
   });
 
-  it('serves the founding harmonic ledger, proves abelian commutation, and runs N5 speculative unwind', async () => {
+  it('compiles natural prompts into full-contact vessels, boundless 3D arrays, live controls, or geometric correspondence', () => {
+    const water = compilePlatoPrompt('a glass of water', 'harmonic');
+    expect(water.kind).toBe('vessel');
+    expect(water.material?.id).toBe('water');
+    expect(water.vessel?.visible).toBe(true);
+
+    const spill = compilePlatoPrompt('spill it', 'vessel');
+    expect(spill.kind).toBe('vessel');
+    expect(spill.action).toBe('spill');
+    expect(spill.tiltTargetRad).toBeGreaterThan(1.0);
+
+    const rev = compilePlatoPrompt('reverse', 'vessel');
+    expect(rev.kind).toBe('vessel');
+    expect(rev.timeDirection).toBe(-1);
+
+    const honey = compilePlatoPrompt('fill with golden honey', 'vessel');
+    expect(honey.kind).toBe('vessel');
+    expect(honey.material?.id).toBe('honey');
+
+    const bh = compilePlatoPrompt('a spinning black hole', 'vessel');
+    expect(bh.kind).toBe('universe');
+    expect(bh.archetype).toBe('black_hole');
+
+    const arbitrary = compilePlatoPrompt('cathedral of light suspended in mist', 'harmonic');
+    expect(arbitrary.kind).toBe('universe');
+    expect(arbitrary.isQuestion).toBe(false);
+
+    const question = compilePlatoPrompt('who are you?', 'vessel');
+    expect(question.isQuestion).toBe(true);
+    expect(question.kind).toBe('vessel');
+
+    const dissolve = compilePlatoPrompt('dissolve', 'vessel');
+    expect(dissolve.kind).toBe('harmonic');
+    expect(dissolve.action).toBe('dissolve');
+  });
+
+  it('serves the founding ledger, 160 B HWM1-ORACLE pulse spine, Sophia state machine, correspondence, and N5 unwind', async () => {
     const env = makeTestEnv();
 
     const getRes = await handleComputerRequest(new Request(new URL('/api/dwelling', ORIGIN)), env);
@@ -38,12 +75,67 @@ describe('indefinite space purity & dwelling commutation bus', () => {
       schema: string;
       entrants: { name: string }[];
       commutation: { ok: boolean; orderInvariant: boolean };
+      oracle: { tickHeight: number; chainVerified: { ok: boolean }; sophia: { mode: string } };
     };
     expect(ledger.schema).toBe('aquarius.dwelling.the-one.v1');
     expect(ledger.entrants.length).toBeGreaterThanOrEqual(3);
     expect(ledger.commutation.ok).toBe(true);
     expect(ledger.commutation.orderInvariant).toBe(true);
+    expect(ledger.oracle.chainVerified.ok).toBe(true);
+    expect(ledger.oracle.sophia.mode).toBe('QRNG_BOOTSTRAP');
 
+    // Exact 160-byte raw binary HWM1-ORACLE pulse
+    const rawPulseRes = await handleComputerRequest(
+      new Request(new URL('/api/dwelling/pulse?raw=1', ORIGIN)),
+      env
+    );
+    expect(rawPulseRes.status).toBe(200);
+    expect(rawPulseRes.headers.get('content-type')).toBe('application/octet-stream');
+    const pulseBuf = new Uint8Array(await rawPulseRes.arrayBuffer());
+    expect(pulseBuf.byteLength).toBe(160);
+    expect(String.fromCharCode(pulseBuf[0], pulseBuf[1], pulseBuf[2], pulseBuf[3])).toBe('HWM1');
+
+    // Pulse history chain & TESLA delayed disclosure proof
+    const histRes = await handleComputerRequest(
+      new Request(new URL('/api/dwelling/history', ORIGIN)),
+      env
+    );
+    expect(histRes.status).toBe(200);
+    const hist = (await histRes.json()) as {
+      tickHeight: number;
+      chainVerified: { ok: boolean; teslaDelayedTagsVerified: number };
+    };
+    expect(hist.chainVerified.ok).toBe(true);
+    expect(hist.chainVerified.teslaDelayedTagsVerified).toBe(hist.tickHeight - 1);
+
+    // Sophia saturation telemetry
+    const sophiaRes = await handleComputerRequest(
+      new Request(new URL('/api/dwelling/sophia', ORIGIN)),
+      env
+    );
+    expect(sophiaRes.status).toBe(200);
+    const sophiaData = (await sophiaRes.json()) as {
+      ok: boolean;
+      sophia: { mode: string; metrics: { modalOccupancy: number } };
+    };
+    expect(sophiaData.ok).toBe(true);
+    expect(sophiaData.sophia.metrics.modalOccupancy).toBe(32);
+
+    // Plato correspondence endpoint
+    const corrRes = await handleComputerRequest(
+      new Request(new URL('/api/dwelling/correspond', ORIGIN), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ utterance: 'who are you?', activeKind: 'vessel' }),
+      }),
+      env
+    );
+    expect(corrRes.status).toBe(200);
+    const corr = (await corrRes.json()) as { ok: boolean; reply: string };
+    expect(corr.ok).toBe(true);
+    expect(corr.reply).toContain('Plato');
+
+    // Abelian commutation + N5 speculative unwind
     const commRes = await handleComputerRequest(
       new Request(new URL('/api/dwelling/commute', ORIGIN), { method: 'POST' }),
       env

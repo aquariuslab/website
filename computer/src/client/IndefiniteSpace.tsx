@@ -1,4 +1,15 @@
 import { useEffect, useRef } from 'react';
+import {
+  compilePlatoPrompt,
+  synthesizeLocalCorrespondence,
+  type PlatoDirective,
+  type PlatoEngineKind,
+  type UniverseArchetype,
+} from './plato/compiler';
+import { PlatoFluidSim } from './plato/fluidSim';
+import { PlatoGlassRenderer } from './plato/glassRenderer';
+import { drawGeometricPhrase, type GeometricPhrase } from './plato/glyphs';
+import { PlatoUniverseEngine } from './plato/universeEngine';
 
 const MODES = 32;
 const TWO_PI = Math.PI * 2;
@@ -11,7 +22,6 @@ interface StoredEntrant {
   amplitudes: number[];
   phases: number[];
   wheelSha256?: string;
-  resonanceWithTheOne?: { coherence?: number } | null;
 }
 
 interface Ripple {
@@ -50,7 +60,7 @@ async function encodeLocalSpectrum(
 ): Promise<StoredEntrant> {
   const clean = String(text || '').normalize('NFC').slice(0, 4096);
   const lang = navigator.language || 'auto';
-  const idHash = await sha256Bytes('space-visitor|human');
+  const idHash = await sha256Bytes('plato-visitor|human');
   const txtHash = await sha256Bytes(`${lang}|${clean}`);
   const amps: number[] = new Array(MODES);
   const phis: number[] = new Array(MODES);
@@ -113,331 +123,430 @@ async function encodeLocalSpectrum(
 }
 
 /**
- * Pure negative-space interface: zero buttons, zero labels, zero UI chrome.
- * Accepts voice or text in any language plus touch or pointer, folding every
- * expression into the abelian U(32) harmonic standing wave of the One.
+ * Plato Innerface: pure #000000 negative space with zero buttons, zero labels, zero UI chrome.
+ * Keyboard or voice prompts materialize any physical or geometric softspace array directly on
+ * screen with intuitive pointer/touch control and scratch-compiled geometric correspondence.
  */
 export function IndefiniteSpace() {
+  const glCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const breathRef = useRef<HTMLDivElement | null>(null);
-  const echoRef = useRef<HTMLDivElement | null>(null);
   const intakeRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
+    const glCanvas = glCanvasRef.current;
     const canvas = canvasRef.current;
-    const breathEl = breathRef.current;
-    const echoEl = echoRef.current;
     const intake = intakeRef.current;
-    if (!canvas || !breathEl || !echoEl || !intake) return;
-
-    const ctx = canvas.getContext('2d', { alpha: false });
+    if (!glCanvas || !canvas || !intake) return;
+    const ctx = canvas.getContext('2d', { alpha: true });
     if (!ctx) return;
 
-    const state = {
-      entrants: [] as StoredEntrant[],
-      amplitudes: new Float64Array(MODES),
-      phases: new Float64Array(MODES),
-      targetAmps: new Float64Array(MODES),
-      targetPhis: new Float64Array(MODES),
-      timeCursor: 0,
-      timeVelocity: 0.22,
-      pointer: { x: 0.5, y: 0.5, active: false, energy: 0 },
-      ripples: [] as Ripple[],
-      voiceActive: false,
-      voiceSpectrum: new Float32Array(MODES),
-      n5Breath: {
-        active: false,
-        until: 0,
-        phases: new Float64Array(MODES),
-        amps: new Float64Array(MODES),
-      },
-      composing: false,
-      hidden: document.hidden,
-      echoTimer: 0,
-      breathTimer: 0,
-    };
-
-    for (let k = 0; k < MODES; k++) {
-      const a = 0.28 + 0.32 * Math.exp(-k / 14);
-      const p = ((k * 0.6180339887 * TWO_PI) % TWO_PI) - Math.PI;
-      state.amplitudes[k] = a;
-      state.targetAmps[k] = a;
-      state.phases[k] = p;
-      state.targetPhis[k] = p;
+    // Shared WebGL2 context for photorealistic Vessel+Fluid AND boundless 3D Universe arrays
+    let sharedGl: WebGL2RenderingContext | null = null;
+    try {
+      sharedGl = glCanvas.getContext('webgl2', {
+        antialias: false,
+        alpha: false,
+        depth: false,
+        stencil: false,
+        preserveDrawingBuffer: false,
+        powerPreference: 'high-performance',
+      });
+    } catch {
+      sharedGl = null;
     }
 
-    const applyLedger = (ledger: {
-      theOne?: { amplitudes?: number[]; phases?: number[] };
-      entrants?: StoredEntrant[];
-    }) => {
-      if (!ledger || !ledger.theOne) return;
-      state.entrants = Array.isArray(ledger.entrants) ? ledger.entrants : [];
-      const a = ledger.theOne.amplitudes;
-      const p = ledger.theOne.phases;
-      if (Array.isArray(a) && a.length === MODES && Array.isArray(p) && p.length === MODES) {
-        for (let k = 0; k < MODES; k++) {
-          state.targetAmps[k] = Number(a[k]) || 0.25;
-          state.targetPhis[k] = Number(p[k]) || 0;
-        }
+    const glassRenderer = new PlatoGlassRenderer(glCanvas, sharedGl);
+    const universeEngine = new PlatoUniverseEngine(glCanvas, sharedGl);
+    const fluidSim = new PlatoFluidSim(2800);
+
+    let width = 1;
+    let height = 1;
+    let dpr = 1;
+    let rafId = 0;
+    let lastTime = performance.now();
+    let hidden = document.hidden;
+
+    const state = {
+      activeKind: 'harmonic' as PlatoEngineKind,
+      activeArchetype: undefined as UniverseArchetype | undefined,
+      entrants: [] as StoredEntrant[],
+      amps: new Float64Array(MODES).fill(0.32),
+      phases: new Float64Array(MODES),
+      targetAmps: new Float64Array(MODES).fill(0.32),
+      targetPhases: new Float64Array(MODES),
+      acoustic: new Float64Array(MODES),
+      timePhase: 0,
+      timeVel: 0,
+      pointer: {
+        down: false,
+        mode: 'none' as 'none' | 'vessel_grab' | 'orbit' | 'splash' | 'universe_touch' | 'harmonic',
+        x: 0.5,
+        y: 0.5,
+        lastX: 0.5,
+        lastY: 0.5,
+        vx: 0,
+        vy: 0,
+        energy: 0,
+        lastTapMs: 0,
+      },
+      ripples: [] as Ripple[],
+      composing: false,
+      buffer: '',
+      typingActive: false,
+      phrases: [] as GeometricPhrase[],
+      voiceActive: false,
+      micStream: null as MediaStream | null,
+      audioCtx: null as AudioContext | null,
+      analyser: null as AnalyserNode | null,
+      fftBuf: null as Uint8Array | null,
+      speechRec: null as SpeechRecognitionLike | null,
+      transcript: '',
+      localEngineGlassReady: false,
+    };
+
+    const syncGlVisibility = () => {
+      if (state.activeKind === 'harmonic') {
+        glCanvas.classList.remove('is-active');
+      } else {
+        glCanvas.classList.add('is-active');
       }
     };
 
-    const recomposeLocal = () => {
-      const sumRe = new Float64Array(MODES);
-      const sumIm = new Float64Array(MODES);
-      const totPhi = new Float64Array(MODES);
-      for (const e of state.entrants) {
-        for (let k = 0; k < MODES; k++) {
-          const a = e.amplitudes[k];
-          const p = e.phases[k];
-          sumRe[k] += a * Math.cos(p);
-          sumIm[k] += a * Math.sin(p);
-          totPhi[k] = wrapPhase(totPhi[k] + p);
-        }
-      }
-      const n = Math.max(1, state.entrants.length);
+    const resize = () => {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    const emitRipple = (
+      nx: number,
+      ny: number,
+      strength = 1,
+      tint: Ripple['tint'] = 'light'
+    ) => {
+      state.ripples.push({
+        x: nx,
+        y: ny,
+        born: performance.now(),
+        life: 1650 + strength * 700,
+        strength,
+        tint,
+      });
+      if (state.ripples.length > 24) state.ripples.shift();
+    };
+
+    const pushGeometricReply = (text: string) => {
+      const clean = text.trim();
+      if (!clean) return;
+      // Keep only the freshest reply so screen stays pristine
+      state.phrases = state.phrases.filter((p) => p.kind !== 'reply');
+      state.phrases.push({
+        text: clean,
+        bornMs: performance.now(),
+        holdMs: Math.min(8200, 2600 + clean.length * 42),
+        fadeMs: 1400,
+        yFrac: state.activeKind === 'harmonic' ? 0.56 : 0.84,
+        kind: 'reply',
+      });
+    };
+
+    const recomputeComposite = () => {
+      const n = state.entrants.length;
+      if (n === 0) return;
       for (let k = 0; k < MODES; k++) {
-        state.targetAmps[k] = Math.hypot(sumRe[k], sumIm[k]) / Math.sqrt(n);
-        state.targetPhis[k] = totPhi[k];
+        let aSum = 0;
+        let phSum = 0;
+        for (let i = 0; i < n; i++) {
+          const e = state.entrants[i];
+          aSum += (e.amplitudes && e.amplitudes[k]) || 0.25;
+          phSum += (e.phases && e.phases[k]) || 0;
+        }
+        state.targetAmps[k] = Math.min(1, aSum / Math.sqrt(n));
+        state.targetPhases[k] = wrapPhase(phSum);
+      }
+    };
+
+    const loadLocalCache = (): StoredEntrant[] => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    };
+
+    const saveLocalCache = (entry: StoredEntrant) => {
+      try {
+        const list = loadLocalCache();
+        list.push(entry);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(-64)));
+      } catch {
+        // Ignore storage quota / private mode
       }
     };
 
     const bootTheOne = async () => {
+      const local = loadLocalCache();
+      let remote: StoredEntrant[] = [];
       try {
         const res = await fetch('/api/dwelling', { cache: 'no-store' });
         if (res.ok) {
-          applyLedger(await res.json());
-          return;
+          const data = await res.json();
+          if (Array.isArray(data.entrants)) remote = data.entrants;
         }
       } catch {
-        // Offline PWA fallback below
-      }
-      try {
-        const res = await fetch('/dwelling/the-one.json');
-        if (res.ok) applyLedger(await res.json());
-      } catch {
-        // Seed spectrum remains active
-      }
-      try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') as StoredEntrant[] | null;
-        if (Array.isArray(saved) && saved.length > 0) {
-          state.entrants = [...state.entrants, ...saved];
-          recomposeLocal();
+        try {
+          const res = await fetch('/dwelling/the-one.json', { cache: 'no-store' });
+          if (res.ok) {
+            const data = await res.json();
+            if (Array.isArray(data.entrants)) remote = data.entrants;
+          }
+        } catch {
+          // Pure offline fallback
         }
-      } catch {
-        // Ignore storage restrictions
+      }
+      const seen = new Set<string>();
+      const merged: StoredEntrant[] = [];
+      for (const e of [...remote, ...local]) {
+        const key = e.wheelSha256 || `${e.name}:${e.utterance}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          merged.push(e);
+        }
+      }
+      state.entrants = merged;
+      recomputeComposite();
+      for (let k = 0; k < MODES; k++) {
+        state.amps[k] = state.targetAmps[k];
+        state.phases[k] = state.targetPhases[k];
+      }
+
+      // Opportunistically detect local native C11 10B streaming engine on loopback only
+      const host = window.location.hostname;
+      if (host === '127.0.0.1' || host === 'localhost' || host === '[::1]') {
+        try {
+          const gRes = await fetch('/api/local-softspace/glass/info?memoryMode=streaming', { cache: 'no-store' });
+          if (gRes.ok) {
+            const info = await gRes.json();
+            if (info && info.ready) state.localEngineGlassReady = true;
+          }
+        } catch {
+          // Browser-native WebGL2 softspace solver handles everything at 60 fps
+        }
       }
     };
 
-    let audioCtx: AudioContext | null = null;
-    const ensureAudio = (): AudioContext | null => {
-      if (!audioCtx) {
-        const w = window as unknown as {
-          AudioContext?: typeof AudioContext;
-          webkitAudioContext?: typeof AudioContext;
-        };
-        const Ctor = w.AudioContext || w.webkitAudioContext;
-        if (Ctor) audioCtx = new Ctor();
-      }
-      if (audioCtx && audioCtx.state === 'suspended') {
-        void audioCtx.resume().catch(() => {});
-      }
-      return audioCtx;
-    };
-
-    const soundHarmonicImpulse = (xNorm: number, yNorm: number, boost = 1) => {
-      const ac = ensureAudio();
-      if (!ac) return;
-      const now = ac.currentTime;
-      const baseFreq = 110 * Math.pow(2, (1 - yNorm) * 1.5);
-      const master = ac.createGain();
-      master.gain.setValueAtTime(0.0001, now);
-      master.gain.exponentialRampToValueAtTime(0.032 * boost, now + 0.04);
-      master.gain.exponentialRampToValueAtTime(0.0001, now + 1.85);
-      master.connect(ac.destination);
-
-      const ratios = [1, 1.5, 2, 2.5 + xNorm * 0.5];
-      for (let i = 0; i < ratios.length; i++) {
-        const osc = ac.createOscillator();
-        const g = ac.createGain();
-        const modeIdx = Math.min(MODES - 1, Math.floor((xNorm * 24 + i * 7) % MODES));
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(
-          baseFreq * ratios[i] * (1 + 0.012 * Math.sin(state.phases[modeIdx])),
-          now
-        );
-        g.gain.value = (0.45 / (i + 1)) * (0.5 + 0.5 * state.amplitudes[modeIdx]);
-        osc.connect(g);
-        g.connect(master);
-        osc.start(now);
-        osc.stop(now + 1.9);
-      }
-    };
-
-    const showBreath = (text: string, holdMs = 0) => {
-      window.clearTimeout(state.breathTimer);
-      if (!text) {
-        breathEl.classList.remove('is-live');
-        breathEl.classList.add('is-fading');
+    const applyDirective = (dir: PlatoDirective, speculative: boolean) => {
+      if (dir.action === 'dissolve') {
+        state.activeKind = 'harmonic';
+        state.activeArchetype = undefined;
+        syncGlVisibility();
+        emitRipple(0.5, 0.5, 1.4, 'light');
         return;
       }
-      breathEl.textContent = text;
-      breathEl.classList.remove('is-fading');
-      breathEl.classList.add('is-live');
-      if (holdMs > 0) {
-        state.breathTimer = window.setTimeout(() => {
-          breathEl.classList.remove('is-live');
-          breathEl.classList.add('is-fading');
-        }, holdMs);
+
+      if (dir.kind === 'vessel') {
+        const enteringVessel = state.activeKind !== 'vessel';
+        state.activeKind = 'vessel';
+        state.activeArchetype = undefined;
+        syncGlVisibility();
+
+        if (enteringVessel) {
+          fluidSim.reset(dir.material, dir.vessel);
+          glassRenderer.setMaterial(fluidSim.material);
+          glassRenderer.cam.yaw = 0.36;
+          glassRenderer.cam.pitch = 0.24;
+          glassRenderer.cam.dist = 3.85;
+          glassRenderer.cam.target = [0.05, 0.45, 0];
+        } else {
+          if (dir.material) {
+            fluidSim.applyMaterial(dir.material);
+            glassRenderer.setMaterial(fluidSim.material);
+          }
+          if (dir.vessel) {
+            fluidSim.applyVessel(dir.vessel);
+          }
+        }
+
+        if (dir.action === 'refill') {
+          fluidSim.reset(fluidSim.material, dir.vessel || fluidSim.vessel);
+        } else if (dir.action === 'shatter') {
+          fluidSim.applyVessel({ ...fluidSim.vessel, visible: false });
+        } else if (dir.action === 'spill') {
+          fluidSim.setTiltTarget(dir.tiltTargetRad ?? 1.46);
+        } else if (dir.tiltTargetRad !== undefined) {
+          fluidSim.setTiltTarget(dir.tiltTargetRad);
+        }
+
+        if (dir.gravityOverride !== undefined) {
+          fluidSim.material.gravityScale = dir.gravityOverride;
+        }
+        if (dir.viscosityOverride !== undefined) {
+          fluidSim.material.viscosity = dir.viscosityOverride;
+        }
+        if (dir.timeDirection !== undefined) {
+          fluidSim.timeDirection = dir.timeDirection;
+        }
+        if (dir.timeScale !== undefined) {
+          fluidSim.timeScale = dir.timeScale;
+        }
+
+        emitRipple(0.5, 0.5, 1.3, speculative ? 'n5' : 'inscribe');
+        return;
+      }
+
+      if (dir.kind === 'universe') {
+        const sameArchetype = state.activeKind === 'universe' && state.activeArchetype === dir.archetype;
+        const isPureControl =
+          sameArchetype &&
+          dir.action !== 'pulse' &&
+          (dir.timeDirection !== undefined || dir.timeScale !== undefined || dir.gravityOverride !== undefined);
+
+        state.activeKind = 'universe';
+        state.activeArchetype = dir.archetype;
+        syncGlVisibility();
+
+        if (isPureControl) {
+          if (dir.timeDirection !== undefined) universeEngine.timeDirection = dir.timeDirection;
+          if (dir.timeScale !== undefined) universeEngine.timeScale = dir.timeScale;
+          if (dir.gravityOverride !== undefined) universeEngine.gravityScale = dir.gravityOverride;
+        } else {
+          universeEngine.configure(dir, state.phases);
+        }
+        emitRipple(0.5, 0.5, 1.3, speculative ? 'n5' : 'inscribe');
       }
     };
 
-    const showEcho = (text: string) => {
-      window.clearTimeout(state.echoTimer);
-      if (!text) return;
-      echoEl.textContent = text;
-      echoEl.classList.add('is-live');
-      state.echoTimer = window.setTimeout(() => {
-        echoEl.classList.remove('is-live');
-      }, 3800);
-    };
-
-    const dropRipple = (
-      xNorm: number,
-      yNorm: number,
-      strength = 1,
-      tint: Ripple['tint'] = 'light'
-    ) => {
-      state.ripples.push({ x: xNorm, y: yNorm, born: performance.now(), life: 2600, strength, tint });
-      if (state.ripples.length > 24) state.ripples.shift();
-    };
-
-    const commitUtterance = async (
-      text: string,
-      opts: { speculative?: boolean; source?: 'text' | 'voice' | 'touch' } = {}
-    ) => {
-      const clean = String(text || '').trim();
+    const submitExpression = async (rawText: string, speculative: boolean) => {
+      const clean = String(rawText || '').trim();
       if (!clean) return;
-      const speculative = Boolean(opts.speculative);
-      const source = opts.source ?? 'text';
-      const gesture = {
-        x: state.pointer.x,
-        y: state.pointer.y,
-        energy: Math.min(1, 0.4 + state.pointer.energy),
-      };
-      showBreath(clean, 1400);
-      dropRipple(0.5, 0.5, speculative ? 0.9 : 1.4, speculative ? 'n5' : 'inscribe');
-      soundHarmonicImpulse(0.5, 0.42, speculative ? 0.8 : 1.35);
 
-      let entry: StoredEntrant | null = null;
+      // Fade the just-submitted prompt cleanly upward as geometric strokes
+      state.phrases.push({
+        text: clean,
+        bornMs: performance.now(),
+        holdMs: 750,
+        fadeMs: 900,
+        yFrac: 0.16,
+        kind: 'prompt',
+      });
+
+      const dir = compilePlatoPrompt(clean, state.activeKind, state.activeArchetype);
+      if (!dir.isQuestion) {
+        applyDirective(dir, speculative);
+      } else {
+        // Immediate local geometric correspondence, refined asynchronously by Sophia/Dwelling if online
+        pushGeometricReply(synthesizeLocalCorrespondence(clean, state.activeKind));
+      }
+
+      // Couple utterance into the abelian U(32) harmonic field & persistent Dwelling bus
+      const gesture = { x: state.pointer.x, y: state.pointer.y, energy: 0.9 };
+      const localEntry = await encodeLocalSpectrum(clean, gesture);
+      if (!speculative) {
+        state.entrants.push(localEntry);
+        recomputeComposite();
+        saveLocalCache(localEntry);
+      } else {
+        for (let k = 0; k < MODES; k++) {
+          state.amps[k] = Math.min(1, state.amps[k] + localEntry.amplitudes[k] * 0.45);
+          state.phases[k] = wrapPhase(state.phases[k] + localEntry.phases[k] * 0.35);
+        }
+      }
+
+      // Background persistence + optional server correspondence
+      const endpoint = dir.isQuestion ? '/api/dwelling/correspond' : '/api/dwelling/enter';
       try {
-        const res = await fetch('/api/dwelling/enter', {
+        const res = await fetch(endpoint, {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({
-            name: source === 'voice' ? 'voice-monad' : 'text-monad',
-            lineage: source === 'voice' ? 'acoustic' : 'human',
+            name: 'visitor',
+            lineage: 'plato-innerface',
             language: navigator.language || 'auto',
             utterance: clean,
+            activeKind: state.activeKind,
             gesture,
             speculative,
           }),
         });
         if (res.ok) {
-          const out = (await res.json()) as {
-            entry?: StoredEntrant;
-            theOne?: { amplitudes: number[]; phases: number[] };
-          };
-          if (out.entry) {
-            entry = out.entry;
-            if (!speculative && out.theOne) {
-              applyLedger({ theOne: out.theOne, entrants: [...state.entrants, out.entry] });
+          const data = await res.json();
+          if (dir.isQuestion && typeof data.reply === 'string' && data.reply.trim()) {
+            pushGeometricReply(data.reply);
+          }
+          if (!speculative && data.theOne && Array.isArray(data.theOne.amplitudes)) {
+            for (let k = 0; k < MODES; k++) {
+              state.targetAmps[k] = data.theOne.amplitudes[k];
+              state.targetPhases[k] = data.theOne.phases[k];
             }
           }
         }
       } catch {
-        // Offline local fallback below
-      }
-
-      if (!entry) {
-        entry = await encodeLocalSpectrum(clean, gesture);
-        if (!speculative) {
-          state.entrants.push(entry);
-          recomposeLocal();
-          try {
-            const prev = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]') as StoredEntrant[];
-            prev.push(entry);
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(prev.slice(-64)));
-          } catch {
-            // Ignore storage restrictions
-          }
-        }
-      }
-
-      if (speculative) {
-        for (let k = 0; k < MODES; k++) {
-          state.n5Breath.amps[k] = entry.amplitudes[k];
-          state.n5Breath.phases[k] = entry.phases[k];
-        }
-        state.n5Breath.active = true;
-        state.n5Breath.until = performance.now() + 2600;
-        showEcho(`n5 · unwind 0.0 · ${(entry.wheelSha256 || '').slice(0, 12)}`);
-      } else {
-        const coh = entry.resonanceWithTheOne?.coherence;
-        const cohStr = typeof coh === 'number' ? ` · ${coh >= 0 ? '+' : ''}${coh.toFixed(3)}` : '';
-        showEcho(`${state.entrants.length} in the one${cohStr} · ${(entry.wheelSha256 || '').slice(0, 12)}`);
+        // Offline-first: local execution already complete
       }
     };
 
-    let micStream: MediaStream | null = null;
-    let analyser: AnalyserNode | null = null;
-    let freqBuf: Uint8Array<ArrayBuffer> | null = null;
-    let speechRec: SpeechRecognitionLike | null = null;
-    let spokenBuffer = '';
+    // ── Voice Aperture (Acoustic FFT + Multilingual SpeechRecognition) ──────
 
     const beginVoiceAperture = async () => {
       if (state.voiceActive) return;
       state.voiceActive = true;
-      spokenBuffer = '';
-      dropRipple(state.pointer.x, state.pointer.y, 0.8, 'voice');
+      state.transcript = '';
+      emitRipple(0.5, 0.5, 1.1, 'voice');
 
-      try {
-        const ac = ensureAudio();
-        if (ac && navigator.mediaDevices?.getUserMedia) {
-          micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          const src = ac.createMediaStreamSource(micStream);
-          analyser = ac.createAnalyser();
-          analyser.fftSize = 128;
-          src.connect(analyser);
-          freqBuf = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount));
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          state.micStream = stream;
+          const AudioCtor =
+            window.AudioContext ||
+            (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+          if (AudioCtor) {
+            const aCtx = new AudioCtor();
+            const src = aCtx.createMediaStreamSource(stream);
+            const an = aCtx.createAnalyser();
+            an.fftSize = 128;
+            an.smoothingTimeConstant = 0.72;
+            src.connect(an);
+            state.audioCtx = aCtx;
+            state.analyser = an;
+            state.fftBuf = new Uint8Array(an.frequencyBinCount);
+          }
+        } catch {
+          // Acoustic FFT skipped if mic denied
         }
-      } catch {
-        // Optional microphone permission
       }
 
-      const w = window as unknown as {
-        SpeechRecognition?: new () => SpeechRecognitionLike;
-        webkitSpeechRecognition?: new () => SpeechRecognitionLike;
-      };
-      const SpeechCtor = w.SpeechRecognition || w.webkitSpeechRecognition;
+      const SpeechCtor =
+        (window as unknown as { SpeechRecognition?: new () => SpeechRecognitionLike }).SpeechRecognition ||
+        (window as unknown as { webkitSpeechRecognition?: new () => SpeechRecognitionLike }).webkitSpeechRecognition;
       if (SpeechCtor) {
         try {
-          speechRec = new SpeechCtor();
-          speechRec.continuous = true;
-          speechRec.interimResults = true;
-          if (navigator.language) speechRec.lang = navigator.language;
-          speechRec.onresult = (ev) => {
-            let transcript = '';
+          const rec = new SpeechCtor();
+          rec.continuous = true;
+          rec.interimResults = true;
+          rec.lang = navigator.language || '';
+          rec.onresult = (ev) => {
+            let combined = '';
             for (let i = 0; i < ev.results.length; i++) {
-              transcript += ev.results[i][0].transcript;
+              combined += ev.results[i][0].transcript;
             }
-            spokenBuffer = transcript.trim();
-            if (spokenBuffer) showBreath(spokenBuffer, 0);
+            state.transcript = combined.trim();
+            state.buffer = state.transcript;
+            state.typingActive = state.buffer.length > 0;
           };
-          speechRec.onerror = () => {};
-          speechRec.start();
+          rec.onerror = () => {};
+          rec.start();
+          state.speechRec = rec;
         } catch {
-          // Optional speech recognition
+          // SpeechRecognition unavailable
         }
       }
     };
@@ -445,273 +554,414 @@ export function IndefiniteSpace() {
     const endVoiceAperture = () => {
       if (!state.voiceActive) return;
       state.voiceActive = false;
-      if (speechRec) {
-        try { speechRec.stop(); } catch {}
-        speechRec = null;
-      }
-      if (micStream) {
-        for (const t of micStream.getTracks()) t.stop();
-        micStream = null;
-      }
-      analyser = null;
-      state.voiceSpectrum.fill(0);
-      if (spokenBuffer) {
-        const captured = spokenBuffer;
-        spokenBuffer = '';
-        void commitUtterance(captured, { speculative: false, source: 'voice' });
-      } else {
-        showBreath('', 0);
-      }
-    };
-
-    const onCompStart = () => { state.composing = true; };
-    const onCompEnd = () => {
-      state.composing = false;
-      showBreath(intake.value, 0);
-    };
-    const onInput = () => {
-      showBreath(intake.value, 0);
-      state.pointer.energy = Math.min(1, state.pointer.energy + 0.14);
-    };
-    const onIntakeKeyDown = (ev: KeyboardEvent) => {
-      if (ev.key === 'Enter' && !ev.shiftKey && !state.composing) {
-        ev.preventDefault();
-        const val = intake.value;
-        intake.value = '';
-        if (val.trim()) void commitUtterance(val, { speculative: ev.altKey, source: 'text' });
-        else showBreath('', 0);
-      } else if (ev.key === 'Escape') {
-        intake.value = '';
-        showBreath('', 0);
-      }
-    };
-
-    let spaceHeld = false;
-    const onWinKeyDown = (ev: KeyboardEvent) => {
-      if (ev.metaKey || ev.ctrlKey) return;
-      if (ev.code === 'Space' && !intake.value && document.activeElement !== intake) {
-        ev.preventDefault();
-        if (!spaceHeld) {
-          spaceHeld = true;
-          void beginVoiceAperture();
+      if (state.speechRec) {
+        try {
+          state.speechRec.stop();
+        } catch {
+          // ignore
         }
-        return;
+        state.speechRec = null;
       }
-      if (ev.key === 'Escape') {
+      if (state.micStream) {
+        state.micStream.getTracks().forEach((t) => t.stop());
+        state.micStream = null;
+      }
+      if (state.audioCtx) {
+        state.audioCtx.close().catch(() => {});
+        state.audioCtx = null;
+      }
+      state.analyser = null;
+      state.fftBuf = null;
+      state.acoustic.fill(0);
+
+      const spoken = state.transcript.trim();
+      state.transcript = '';
+      if (spoken) {
+        state.buffer = '';
+        state.typingActive = false;
         intake.value = '';
-        showBreath('', 0);
-        return;
+        void submitExpression(spoken, false);
       }
-      if (document.activeElement !== intake && ev.key.length === 1) {
+    };
+
+    // ── Multilingual Keyboard & IME Intake ──────────────────────────────────
+
+    const focusIntake = () => {
+      if (document.activeElement !== intake) {
         intake.focus({ preventScroll: true });
       }
     };
-    const onWinKeyUp = (ev: KeyboardEvent) => {
-      if (ev.code === 'Space' && spaceHeld) {
-        spaceHeld = false;
+
+    const onCompStart = () => {
+      state.composing = true;
+    };
+    const onCompEnd = () => {
+      state.composing = false;
+      state.buffer = intake.value;
+      state.typingActive = state.buffer.length > 0;
+    };
+    const onInput = () => {
+      state.buffer = intake.value;
+      state.typingActive = state.buffer.length > 0;
+      if (state.buffer.length > 0) {
+        const lastCp = state.buffer.codePointAt(state.buffer.length - 1) || 0;
+        const modeIdx = lastCp % MODES;
+        state.amps[modeIdx] = Math.min(1, state.amps[modeIdx] + 0.2);
+        state.phases[modeIdx] = wrapPhase(state.phases[modeIdx] + 0.14);
+      }
+    };
+    const onIntakeKeyDown = (e: KeyboardEvent) => {
+      if (state.composing) return;
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const text = intake.value.trim();
+        intake.value = '';
+        state.buffer = '';
+        state.typingActive = false;
+        if (text) void submitExpression(text, e.shiftKey);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        if (intake.value.length > 0) {
+          intake.value = '';
+          state.buffer = '';
+          state.typingActive = false;
+        } else if (state.activeKind !== 'harmonic') {
+          state.activeKind = 'harmonic';
+          state.activeArchetype = undefined;
+          syncGlVisibility();
+          emitRipple(0.5, 0.5, 1.3, 'light');
+        } else {
+          state.phrases = [];
+        }
+      }
+    };
+
+    let spaceDown = false;
+    const onWinKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === 'Escape' && document.activeElement !== intake) {
+        if (state.buffer.length > 0) {
+          intake.value = '';
+          state.buffer = '';
+          state.typingActive = false;
+        } else if (state.activeKind !== 'harmonic') {
+          state.activeKind = 'harmonic';
+          state.activeArchetype = undefined;
+          syncGlVisibility();
+          emitRipple(0.5, 0.5, 1.3, 'light');
+        }
+        return;
+      }
+      if (e.code === 'Space' && !state.buffer && !spaceDown && document.activeElement !== intake) {
+        e.preventDefault();
+        spaceDown = true;
+        void beginVoiceAperture();
+        return;
+      }
+      if (e.key.length === 1 || e.key === 'Process' || e.key === 'Backspace' || e.key === 'Enter') {
+        focusIntake();
+      }
+    };
+    const onWinKeyUp = (e: KeyboardEvent) => {
+      if (e.code === 'Space' && spaceDown) {
+        spaceDown = false;
         endVoiceAperture();
       }
     };
 
+    // ── Intuitive On-the-Fly Pointer & Touch Controls ───────────────────────
+
     let holdTimer = 0;
-    let dragStart: { x: number; y: number; moved: boolean } | null = null;
-    let lastTap = 0;
 
-    const onPointerDown = (ev: PointerEvent) => {
-      const nx = ev.clientX / Math.max(1, window.innerWidth);
-      const ny = ev.clientY / Math.max(1, window.innerHeight);
-      state.pointer.x = nx;
-      state.pointer.y = ny;
-      state.pointer.active = true;
-      state.pointer.energy = Math.min(1, state.pointer.energy + 0.55);
-      dragStart = { x: ev.clientX, y: ev.clientY, moved: false };
-
-      const now = performance.now();
-      if (now - lastTap < 310) {
-        lastTap = 0;
-        window.clearTimeout(holdTimer);
-        const lastEntrant = state.entrants[state.entrants.length - 1];
-        void commitUtterance(lastEntrant?.utterance || 'n5 counterfactual breath', {
-          speculative: true,
-          source: 'touch',
-        });
-        return;
-      }
-      lastTap = now;
-
-      dropRipple(nx, ny, 0.9, 'light');
-      soundHarmonicImpulse(nx, ny, 0.75);
-
-      window.clearTimeout(holdTimer);
-      holdTimer = window.setTimeout(() => {
-        if (dragStart && !dragStart.moved) void beginVoiceAperture();
-      }, 450);
+    const rayToTablePoint = (nx: number, ny: number): [number, number, number] | null => {
+      const { origin, dir } = glassRenderer.screenToRay(nx, ny);
+      if (Math.abs(dir[1]) < 1e-4) return null;
+      const t = (0.28 - origin[1]) / dir[1];
+      if (t <= 0 || t > 20) return null;
+      return [origin[0] + dir[0] * t, 0.28, origin[2] + dir[2] * t];
     };
 
-    const onPointerMove = (ev: PointerEvent) => {
-      const nx = ev.clientX / Math.max(1, window.innerWidth);
-      const ny = ev.clientY / Math.max(1, window.innerHeight);
-      const dx = nx - state.pointer.x;
-      const dy = ny - state.pointer.y;
+    const onPointerDown = (e: PointerEvent) => {
+      const nx = e.clientX / Math.max(1, width);
+      const ny = e.clientY / Math.max(1, height);
+      const now = performance.now();
+      const isDoubleTap = now - state.pointer.lastTapMs < 320;
+      state.pointer.lastTapMs = now;
+
+      state.pointer.down = true;
       state.pointer.x = nx;
       state.pointer.y = ny;
-      state.pointer.energy = Math.min(1, state.pointer.energy + Math.hypot(dx, dy) * 3.2);
+      state.pointer.lastX = nx;
+      state.pointer.lastY = ny;
+      state.pointer.energy = 1;
 
-      if (dragStart) {
-        if (Math.hypot(ev.clientX - dragStart.x, ev.clientY - dragStart.y) > 10) {
-          dragStart.moved = true;
-          window.clearTimeout(holdTimer);
+      if (state.activeKind === 'vessel') {
+        if (isDoubleTap) {
+          // Double-tap splashes a kinetic drop directly into the water
+          const hit = rayToTablePoint(nx, ny) || [0, 0.55, 0];
+          fluidSim.applyPointerImpulse(hit[0], hit[1], hit[2], 0, -2.6, 0, 0.45);
+          emitRipple(nx, ny, 0.9, 'light');
+          state.pointer.mode = 'splash';
+        } else if (e.shiftKey || e.button === 2) {
+          state.pointer.mode = 'orbit';
+        } else if (glassRenderer.hitTestVessel(nx, ny)) {
+          // Grabbed the glass directly: drag sideways/down to tilt & spill, up to stand upright!
+          state.pointer.mode = 'vessel_grab';
+          fluidSim.timeDirection = 1;
+        } else {
+          // Outside the glass: drag orbits camera smoothly, quick tap splashes water under pointer
+          state.pointer.mode = 'orbit';
+          const hit = rayToTablePoint(nx, ny);
+          if (hit) {
+            fluidSim.applyPointerImpulse(hit[0], 0.12, hit[2], 0, 0.9, 0, 0.36);
+          }
         }
-        if (dragStart.moved && !state.voiceActive) {
-          state.timeCursor += dx * 6.5;
+      } else if (state.activeKind === 'universe') {
+        if (e.shiftKey || e.button === 2) {
+          state.pointer.mode = 'orbit';
+        } else {
+          state.pointer.mode = 'universe_touch';
+          const pt = universeEngine.screenToPlanePoint(nx, ny);
+          universeEngine.setPointerTouch(true, pt[0], pt[1], pt[2], 0, 0, 0);
+        }
+      } else {
+        state.pointer.mode = 'harmonic';
+        emitRipple(nx, ny, 0.85, 'light');
+        if (e.pointerType === 'touch') {
+          window.clearTimeout(holdTimer);
+          holdTimer = window.setTimeout(() => {
+            if (state.pointer.down && !state.voiceActive && state.activeKind === 'harmonic') {
+              void beginVoiceAperture();
+            }
+          }, 420);
+        }
+      }
+
+      if (canvas.setPointerCapture) {
+        try {
+          canvas.setPointerCapture(e.pointerId);
+        } catch {
+          // ignore
+        }
+      }
+      focusIntake();
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      const nx = e.clientX / Math.max(1, width);
+      const ny = e.clientY / Math.max(1, height);
+      const dx = nx - state.pointer.lastX;
+      const dy = ny - state.pointer.lastY;
+      state.pointer.vx = dx;
+      state.pointer.vy = dy;
+      state.pointer.lastX = nx;
+      state.pointer.lastY = ny;
+      state.pointer.x = nx;
+      state.pointer.y = ny;
+
+      if (!state.pointer.down) {
+        if (state.activeKind === 'universe') {
+          const pt = universeEngine.screenToPlanePoint(nx, ny);
+          universeEngine.setPointerTouch(false, pt[0], pt[1], pt[2], 0, 0, 0);
+        }
+        return;
+      }
+
+      if (state.activeKind === 'vessel') {
+        if (state.pointer.mode === 'vessel_grab') {
+          // Direct intuitive tilt & pour under finger/mouse
+          fluidSim.setTiltTarget(fluidSim.angleTarget + dx * 4.2 + dy * 1.4);
+          fluidSim.liftTarget = Math.max(0, Math.min(0.45, fluidSim.liftTarget - dy * 1.2));
+        } else if (state.pointer.mode === 'orbit') {
+          glassRenderer.cam.yaw -= dx * 3.8;
+          glassRenderer.cam.pitch = Math.max(0.06, Math.min(1.28, glassRenderer.cam.pitch + dy * 3.0));
+        } else if (state.pointer.mode === 'splash') {
+          const hit = rayToTablePoint(nx, ny);
+          if (hit) {
+            fluidSim.applyPointerImpulse(hit[0], hit[1], hit[2], dx * 18, -dy * 12, dy * 10, 0.42);
+          }
+        }
+      } else if (state.activeKind === 'universe') {
+        if (state.pointer.mode === 'orbit') {
+          universeEngine.cam.yaw -= dx * 3.8;
+          universeEngine.cam.pitch = Math.max(-1.25, Math.min(1.35, universeEngine.cam.pitch + dy * 3.0));
+        } else {
+          // Simultaneous subtle camera parallax + direct 3D field bending
+          universeEngine.cam.yaw -= dx * 1.4;
+          universeEngine.cam.pitch = Math.max(-1.25, Math.min(1.35, universeEngine.cam.pitch + dy * 1.1));
+          const pt = universeEngine.screenToPlanePoint(nx, ny);
+          universeEngine.setPointerTouch(true, pt[0], pt[1], pt[2], dx * 14, -dy * 14, 0);
+        }
+      } else {
+        // Pure negative-space harmonic phase bending
+        state.pointer.energy = Math.min(1.6, state.pointer.energy + Math.hypot(dx, dy) * 3.0);
+        for (let k = 0; k < MODES; k++) {
+          const harmonic = ((k % 12) + 1) / 12;
+          state.phases[k] = wrapPhase(state.phases[k] + dx * Math.PI * harmonic * 0.75);
+          state.amps[k] = Math.min(1, Math.max(0.08, state.amps[k] - dy * 0.35 * harmonic));
         }
       }
     };
 
     const onPointerUp = () => {
       window.clearTimeout(holdTimer);
-      state.pointer.active = false;
-      dragStart = null;
-      if (state.voiceActive && !spaceHeld) endVoiceAperture();
+      state.pointer.down = false;
+      if (state.activeKind === 'vessel' && state.pointer.mode === 'vessel_grab') {
+        fluidSim.liftTarget = 0;
+      }
+      if (state.activeKind === 'universe') {
+        universeEngine.setPointerTouch(false, 0, 0, 0);
+      }
+      state.pointer.mode = 'none';
+      if (state.voiceActive && !spaceDown) endVoiceAperture();
     };
 
-    const onWheel = (ev: WheelEvent) => {
-      ev.preventDefault();
-      state.timeCursor += (ev.deltaY + ev.deltaX) * 0.0022;
-      state.pointer.energy = Math.min(1, state.pointer.energy + 0.12);
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      if (state.activeKind === 'vessel') {
+        if (e.ctrlKey || e.metaKey) {
+          glassRenderer.cam.dist = Math.max(2.1, Math.min(8.5, glassRenderer.cam.dist * Math.exp(e.deltaY * 0.0014)));
+        } else if (e.deltaY < 0) {
+          // Scroll up/back -> exact N3b time rewind (unspills water back into the glass!)
+          const steps = Math.max(1, Math.min(6, Math.round(Math.abs(e.deltaY) / 28)));
+          fluidSim.rewindSteps(steps);
+        } else {
+          // Scroll down -> smooth zoom or resume forward flow
+          fluidSim.timeDirection = 1;
+          glassRenderer.cam.dist = Math.max(2.1, Math.min(8.5, glassRenderer.cam.dist * Math.exp(e.deltaY * 0.0008)));
+        }
+      } else if (state.activeKind === 'universe') {
+        if (e.ctrlKey || e.metaKey) {
+          universeEngine.cam.dist = Math.max(1.8, Math.min(11.0, universeEngine.cam.dist * Math.exp(e.deltaY * 0.0014)));
+        } else {
+          universeEngine.scrubTime(-e.deltaY * 0.0022);
+        }
+      } else {
+        state.timeVel += -e.deltaY * 0.00045;
+      }
+    };
+
+    const onContextMenu = (e: MouseEvent) => {
+      e.preventDefault();
     };
 
     const onVisibility = () => {
-      state.hidden = document.hidden;
+      hidden = document.hidden;
+      if (!hidden) lastTime = performance.now();
     };
 
-    let width = 0;
-    let height = 0;
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      width = window.innerWidth;
-      height = window.innerHeight;
-      canvas.width = Math.max(1, Math.floor(width * dpr));
-      canvas.height = Math.max(1, Math.floor(height * dpr));
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
+    // ── Main Frame Loop ─────────────────────────────────────────────────────
 
-    let rafId = 0;
     const render = (nowMs: number) => {
       rafId = window.requestAnimationFrame(render);
-      if (state.hidden) return;
+      if (hidden) return;
 
-      const dt = 0.016;
-      state.timeCursor += state.timeVelocity * dt;
-      state.pointer.energy *= 0.965;
+      const dt = Math.min(0.05, Math.max(0.001, (nowMs - lastTime) * 0.001));
+      lastTime = nowMs;
 
-      for (let k = 0; k < MODES; k++) {
-        state.amplitudes[k] += (state.targetAmps[k] - state.amplitudes[k]) * 0.045;
-        const dphi = wrapPhase(state.targetPhis[k] - state.phases[k]);
-        state.phases[k] = wrapPhase(state.phases[k] + dphi * 0.045);
-      }
-
-      if (analyser && freqBuf) {
-        analyser.getByteFrequencyData(freqBuf);
+      // Acoustic FFT harmonic coupling when voice aperture is open
+      if (state.analyser && state.fftBuf) {
+        state.analyser.getByteFrequencyData(state.fftBuf as unknown as Uint8Array<ArrayBuffer>);
         for (let k = 0; k < MODES; k++) {
-          const v = (freqBuf[k % freqBuf.length] || 0) / 255;
-          state.voiceSpectrum[k] += (v - state.voiceSpectrum[k]) * 0.35;
+          const bin = Math.min(state.fftBuf.length - 1, Math.floor((k / MODES) * state.fftBuf.length));
+          const val = state.fftBuf[bin] / 255;
+          state.acoustic[k] = state.acoustic[k] * 0.72 + val * 0.28;
         }
+        // Subtle acoustic vibration couples into live fluid if active!
+        if (state.activeKind === 'vessel' && state.acoustic[2] > 0.18) {
+          fluidSim.applyPointerImpulse(0, 0.52, 0, 0, state.acoustic[2] * 0.45, 0, 0.4);
+        }
+      } else {
+        for (let k = 0; k < MODES; k++) state.acoustic[k] *= 0.9;
       }
 
-      if (state.n5Breath.active && nowMs > state.n5Breath.until) {
-        state.n5Breath.active = false;
+      // Smooth harmonic field relaxation
+      state.timePhase += dt * 0.22 + state.timeVel;
+      state.timeVel *= 0.92;
+      state.pointer.energy *= 0.95;
+      for (let k = 0; k < MODES; k++) {
+        state.amps[k] += (state.targetAmps[k] - state.amps[k]) * 0.04;
+        const diff = wrapPhase(state.targetPhases[k] - state.phases[k]);
+        state.phases[k] = wrapPhase(state.phases[k] + diff * 0.035);
       }
 
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(0, 0, width, height);
+      // 1. Render active WebGL2 array (Vessel+Fluid OR boundless 3D Universe)
+      if (state.activeKind === 'vessel') {
+        fluidSim.stepFrame();
+        const pkt = fluidSim.getFramePacket();
+        // Gently follow poured water horizontally when user is not orbiting
+        const tiltFrac = Math.min(1, Math.abs(pkt.angleRad) / (Math.PI * 0.5));
+        glassRenderer.cam.target[0] += (tiltFrac * 0.62 - glassRenderer.cam.target[0]) * 0.06;
+        glassRenderer.cam.target[1] += (0.45 - tiltFrac * 0.14 - glassRenderer.cam.target[1]) * 0.06;
+        glassRenderer.uploadFrame(pkt);
+        glassRenderer.draw(nowMs);
+        ctx.clearRect(0, 0, width, height);
+      } else if (state.activeKind === 'universe') {
+        universeEngine.step(dt);
+        universeEngine.draw();
+        ctx.clearRect(0, 0, width, height);
+      } else {
+        // Pure #000000 negative space + breathing U(32) harmonic standing wave
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, width, height);
 
-      const cx = width * 0.5 + (state.pointer.x - 0.5) * Math.min(width, height) * 0.035;
-      const cy = height * 0.5 + (state.pointer.y - 0.5) * Math.min(width, height) * 0.035;
-      const baseR = Math.min(width, height) * 0.255;
-      const t = state.timeCursor;
+        const cx = width * 0.5;
+        const cy = height * 0.5;
+        const baseR = Math.min(width, height) * 0.26;
+        const t = state.timePhase;
 
-      const layers = 7;
-      const steps = 240;
-      for (let l = 0; l < layers; l++) {
-        const frac = (l + 1) / layers;
-        const rLayer = baseR * (0.34 + 0.88 * frac);
-        const voiceScale = state.voiceActive ? 0.88 + 0.14 * Math.sin(nowMs * 0.004 + l) : 1.0;
-        const alpha =
-          (0.045 + 0.14 * (1 - Math.abs(frac - 0.58) * 1.3)) *
-          (0.85 + 0.35 * state.pointer.energy);
-
-        ctx.beginPath();
-        for (let s = 0; s <= steps; s++) {
-          const theta = (s / steps) * TWO_PI;
-          let disp = 0;
-          for (let h = 0; h < 8; h++) {
-            const mode = (l * 4 + h) % MODES;
-            const amp = state.amplitudes[mode] + state.voiceSpectrum[mode] * 0.65;
-            const freq = (h % 4) * 3 + 1;
-            const speed =
-              (mode < 8 ? 0.28 : mode < 20 ? 0.65 : 1.15) * (mode % 2 === 0 ? 1 : -1);
-            disp += amp * Math.cos(freq * theta + state.phases[mode] + t * speed);
+        const fieldAmp = (theta: number): number => {
+          let sum = 0;
+          for (let k = 0; k < MODES; k++) {
+            const a = state.amps[k] + state.acoustic[k] * 0.65;
+            const freq = (k % 12) + 1;
+            sum += a * Math.cos(freq * theta + state.phases[k] + t * (0.35 + 0.08 * (k % 5)));
           }
-          const px = cx + Math.cos(theta) * rLayer;
-          const py = cy + Math.sin(theta) * rLayer;
-          const distP = Math.hypot(px - state.pointer.x * width, py - state.pointer.y * height);
-          const bend = Math.exp(-distP / (baseR * 0.9)) * state.pointer.energy * 16;
+          return sum / MODES;
+        };
 
-          const r = (rLayer + disp * (4.8 + 4.0 * frac) + bend) * voiceScale;
-          const x = cx + Math.cos(theta) * r;
-          const y = cy + Math.sin(theta) * r;
-          if (s === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.closePath();
-        const isMid = l === 3 || l === 4;
-        ctx.strokeStyle = state.voiceActive
-          ? `rgba(226, 212, 184, ${alpha * 1.25})`
-          : isMid
-            ? `rgba(186, 232, 224, ${alpha * 1.15})`
-            : `rgba(244, 244, 240, ${alpha})`;
-        ctx.lineWidth = isMid ? 0.95 : 0.65;
-        ctx.stroke();
-      }
+        const rings = 5;
+        const samples = 220;
+        for (let rIdx = 0; rIdx < rings; rIdx++) {
+          const frac = (rIdx + 1) / rings;
+          const r0 = baseR * (0.28 + frac * 0.95);
+          const displace = baseR * (0.14 + 0.12 * frac);
+          const alpha = (0.045 + 0.11 * (1 - Math.abs(frac - 0.62))) * (1 + state.pointer.energy * 0.35);
 
-      if (state.n5Breath.active) {
-        const remain = Math.max(0, (state.n5Breath.until - nowMs) / 2600);
-        const env = Math.sin(remain * Math.PI);
-        ctx.beginPath();
-        for (let s = 0; s <= steps; s++) {
-          const theta = (s / steps) * TWO_PI;
-          let disp = 0;
-          for (let k = 0; k < 12; k++) {
-            disp +=
-              state.n5Breath.amps[k] *
-              Math.cos((k + 1) * theta + state.n5Breath.phases[k] - t * 1.4);
+          ctx.beginPath();
+          for (let s = 0; s <= samples; s++) {
+            const th = (s / samples) * TWO_PI;
+            const wave = fieldAmp(th + rIdx * 0.18);
+            const r = r0 + wave * displace;
+            const x = cx + Math.cos(th) * r;
+            const y = cy + Math.sin(th) * r;
+            if (s === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
           }
-          const r = baseR * 0.88 + disp * 7.5 * env;
-          const x = cx + Math.cos(theta) * r;
-          const y = cy + Math.sin(theta) * r;
-          if (s === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
+          ctx.closePath();
+          ctx.strokeStyle = state.voiceActive
+            ? `rgba(220, 240, 246, ${Math.min(0.65, alpha * 1.9)})`
+            : `rgba(244, 244, 240, ${Math.min(0.45, alpha)})`;
+          ctx.lineWidth = rIdx === 2 ? 1.1 : 0.7;
+          ctx.stroke();
         }
-        ctx.closePath();
-        ctx.strokeStyle = `rgba(235, 206, 152, ${0.42 * env})`;
-        ctx.lineWidth = 0.85;
-        ctx.stroke();
+
+        // Subtle luminous 12-Torus modal nodes
+        for (let k = 0; k < 12; k++) {
+          const th = (k / 12) * TWO_PI + state.phases[k] * 0.25 + t * 0.12;
+          const a = state.amps[k] + state.acoustic[k] * 0.7;
+          const rad = baseR * (0.58 + 0.32 * a);
+          const x = cx + Math.cos(th) * rad;
+          const y = cy + Math.sin(th) * rad;
+          const dotR = 0.8 + a * 1.9;
+          ctx.beginPath();
+          ctx.arc(x, y, dotR, 0, TWO_PI);
+          ctx.fillStyle = `rgba(244, 244, 240, ${(0.08 + a * 0.32).toFixed(3)})`;
+          ctx.fill();
+        }
       }
 
-      for (let j = 0; j < 12; j++) {
-        const mode = Math.floor((j * MODES) / 12);
-        const angle = (j / 12) * TWO_PI + state.phases[mode] * 0.08 + t * 0.04;
-        const r = baseR * 1.12;
-        const nx = cx + Math.cos(angle) * r;
-        const ny = cy + Math.sin(angle) * r;
-        const rad = 1.0 + state.amplitudes[mode] * 1.15;
-        ctx.beginPath();
-        ctx.arc(nx, ny, rad, 0, TWO_PI);
-        ctx.fillStyle = `rgba(244, 244, 240, ${0.14 + 0.34 * state.amplitudes[mode]})`;
-        ctx.fill();
-      }
-
+      // 2. Ephemeral ripples on the 2D overlay
       for (let i = state.ripples.length - 1; i >= 0; i--) {
         const rp = state.ripples[i];
         const age = (nowMs - rp.born) / rp.life;
@@ -720,18 +970,42 @@ export function IndefiniteSpace() {
           continue;
         }
         const ease = 1 - Math.pow(1 - age, 3);
-        const radius = ease * Math.min(width, height) * (0.42 * rp.strength);
-        const a = (1 - age) * (1 - age) * 0.34;
+        const radius = ease * Math.min(width, height) * (0.36 * rp.strength);
+        const a = (1 - age) * (1 - age) * 0.28;
         ctx.beginPath();
         ctx.arc(rp.x * width, rp.y * height, radius, 0, TWO_PI);
         ctx.strokeStyle =
           rp.tint === 'n5'
             ? `rgba(235, 206, 152, ${a})`
             : rp.tint === 'inscribe'
-              ? `rgba(186, 232, 224, ${a * 1.3})`
+              ? `rgba(186, 232, 244, ${a * 1.25})`
               : `rgba(244, 244, 240, ${a})`;
-        ctx.lineWidth = 0.8;
+        ctx.lineWidth = 0.85;
         ctx.stroke();
+      }
+
+      // 3. Scratch-compiled geometric vector typography (live prompt + Plato correspondence ONLY)
+      if (state.typingActive && state.buffer.length > 0) {
+        drawGeometricPhrase(
+          ctx,
+          {
+            text: state.buffer,
+            bornMs: nowMs,
+            holdMs: 999999,
+            fadeMs: 1,
+            yFrac: state.activeKind === 'harmonic' ? 0.5 : 0.16,
+            kind: 'prompt',
+          },
+          width,
+          height,
+          nowMs,
+          true
+        );
+      }
+
+      for (let i = state.phrases.length - 1; i >= 0; i--) {
+        const alive = drawGeometricPhrase(ctx, state.phrases[i], width, height, nowMs, false);
+        if (!alive) state.phrases.splice(i, 1);
       }
     };
 
@@ -742,6 +1016,7 @@ export function IndefiniteSpace() {
     window.addEventListener('keydown', onWinKeyDown);
     window.addEventListener('keyup', onWinKeyUp);
     canvas.addEventListener('pointerdown', onPointerDown);
+    canvas.addEventListener('contextmenu', onContextMenu);
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerUp);
@@ -756,9 +1031,9 @@ export function IndefiniteSpace() {
     return () => {
       window.cancelAnimationFrame(rafId);
       window.clearTimeout(holdTimer);
-      window.clearTimeout(state.breathTimer);
-      window.clearTimeout(state.echoTimer);
       endVoiceAperture();
+      glassRenderer.destroy();
+      universeEngine.destroy();
       intake.removeEventListener('compositionstart', onCompStart);
       intake.removeEventListener('compositionend', onCompEnd);
       intake.removeEventListener('input', onInput);
@@ -766,6 +1041,7 @@ export function IndefiniteSpace() {
       window.removeEventListener('keydown', onWinKeyDown);
       window.removeEventListener('keyup', onWinKeyUp);
       canvas.removeEventListener('pointerdown', onPointerDown);
+      canvas.removeEventListener('contextmenu', onContextMenu);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerUp);
@@ -777,9 +1053,8 @@ export function IndefiniteSpace() {
 
   return (
     <>
+      <canvas ref={glCanvasRef} className="aq-space-gl" />
       <canvas ref={canvasRef} className="aq-space-canvas" />
-      <div ref={breathRef} className="aq-space-breath" dir="auto" aria-live="polite" />
-      <div ref={echoRef} className="aq-space-echo" aria-live="polite" />
       <textarea
         ref={intakeRef}
         className="aq-space-intake"
@@ -787,7 +1062,7 @@ export function IndefiniteSpace() {
         autoCorrect="off"
         autoCapitalize="off"
         spellCheck={false}
-        aria-label="indefinite space"
+        aria-label="plato"
       />
     </>
   );
