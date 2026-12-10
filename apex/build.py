@@ -1129,7 +1129,7 @@ BLOG_EXTRA_CSS = """
 .aq-blog-meta { font-family: var(--aq-mono, ui-monospace, monospace); font-size: 0.82rem; opacity: 0.72; letter-spacing: 0.04em; margin: 0.6rem 0 2.2rem; display: flex; flex-wrap: wrap; gap: 0.9rem; align-items: center; }
 .aq-blog-meta a { text-decoration: underline; text-underline-offset: 3px; }
 .aq-blog-plate { margin: 3.4rem auto; text-align: center; }
-.aq-blog-plate img { width: 100%; max-width: 680px; height: auto; margin: 0 auto; border-radius: 2px; }
+.aq-blog-plate img, .aq-blog-svg { display: block; width: 100%; max-width: 580px; height: auto; margin: 0 auto; }
 .aq-blog-plate figcaption { font-size: 0.82rem; font-style: italic; opacity: 0.72; margin-top: 0.85rem; line-height: 1.55; max-width: 600px; margin-left: auto; margin-right: auto; }
 .aq-blog-table-wrap { overflow-x: auto; margin: 2.4rem 0; }
 .aq-blog-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; line-height: 1.55; }
@@ -1141,6 +1141,153 @@ BLOG_EXTRA_CSS = """
 .aq-blog-card p { margin: 0.75rem 0 1.25rem; line-height: 1.72; opacity: 0.88; }
 .aq-blog-links { display: flex; flex-wrap: wrap; gap: 1.2rem; font-family: var(--aq-mono, ui-monospace, monospace); font-size: 0.84rem; }
 """
+
+
+
+
+def _svg_hand_filter(fid: str) -> str:
+    return (
+        f'<defs><filter id="{fid}" x="-5%" y="-5%" width="110%" height="110%">'
+        f'<feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="42" result="n"/>'
+        f'<feDisplacementMap in="SourceGraphic" in2="n" scale="1.15" xChannelSelector="R" yChannelSelector="G"/>'
+        f'</filter></defs>'
+    )
+
+
+def _render_plato_vector_plate(key: str) -> tuple[str, str]:
+    import math as _m
+    if key == "1":
+        parts = [
+            '<svg class="aq-blog-svg" viewBox="-220 -220 440 440" role="img" aria-label="Plate I: Polar view of concentric softerspace shells">',
+            _svg_hand_filter("hand1"),
+            '<g stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">',
+            '<line x1="-205" y1="0" x2="205" y2="0" stroke-width="0.45" opacity="0.22"/>',
+            '<line x1="0" y1="-205" x2="0" y2="205" stroke-width="0.45" opacity="0.22"/>',
+            '<circle cx="0" cy="0" r="186" stroke-width="0.45" opacity="0.22"/>',
+            '<circle cx="0" cy="0" r="174" stroke-width="0.9" opacity="0.65" filter="url(#hand1)"/>',
+        ]
+        for k in range(72):
+            a = _m.radians(k * 5)
+            r1 = 183 if k % 6 == 0 else (179 if k % 3 == 0 else 176.5)
+            parts.append(f'<line x1="{174*_m.cos(a):.1f}" y1="{174*_m.sin(a):.1f}" x2="{r1*_m.cos(a):.1f}" y2="{r1*_m.sin(a):.1f}" stroke-width="0.45" opacity="0.28"/>')
+        for k in range(12):
+            a = _m.radians(k * 30)
+            parts.append(f'<line x1="{28*_m.cos(a):.1f}" y1="{28*_m.sin(a):.1f}" x2="{174*_m.cos(a):.1f}" y2="{174*_m.sin(a):.1f}" stroke-width="0.4" opacity="0.2"/>')
+            nx, ny = 149 * _m.cos(a), 149 * _m.sin(a)
+            parts.append(f'<circle cx="{nx:.1f}" cy="{ny:.1f}" r="5.2" stroke-width="0.95" opacity="0.78"/>')
+            parts.append(f'<circle cx="{nx:.1f}" cy="{ny:.1f}" r="1.5" fill="currentColor" stroke="none" opacity="0.85"/>')
+        for ri in range(5):
+            rb = 40 + ri * 26.5
+            amp = 3.8 + ri * 1.5
+            pts = []
+            for s in range(120):
+                th = 2 * _m.pi * s / 120
+                mod = 0.55 * _m.cos(3 * th + ri * 0.4) + 0.30 * _m.cos(5 * th - ri * 0.7) + 0.15 * _m.cos(12 * th + ri * 0.25)
+                r = rb + amp * mod
+                pts.append(f"{r*_m.cos(th):.1f},{r*_m.sin(th):.1f}")
+            sw = "1.05" if ri in (1, 3) else "0.7"
+            op = "0.78" if ri in (1, 3) else "0.48"
+            parts.append(f'<polygon points="{" ".join(pts)}" stroke-width="{sw}" opacity="{op}" filter="url(#hand1)"/>')
+        parts.append('<circle cx="0" cy="0" r="20" stroke-width="1.05" opacity="0.8" filter="url(#hand1)"/>')
+        parts.append('<circle cx="0" cy="0" r="2.2" fill="currentColor" stroke="none" opacity="0.9"/>')
+        parts.append('</g></svg>')
+        return (
+            "".join(parts),
+            "Plate I. Polar view of concentric softerspace shells, U(32) harmonic standing waves, and twelve equatorial nodes around the quiet central RCU axis.",
+        )
+
+    if key == "3":
+        R = 136.0
+        centers = [(R * _m.cos(_m.radians(90 - k * 30)), -R * _m.sin(_m.radians(90 - k * 30))) for k in range(12)]
+        parts = [
+            '<svg class="aq-blog-svg" viewBox="-215 -215 430 430" role="img" aria-label="Plate II: The twelve-vessel Aquarius closed circulation ring">',
+            _svg_hand_filter("hand2"),
+            '<g stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">',
+            '<circle cx="0" cy="0" r="186" stroke-width="0.45" opacity="0.2"/>',
+            '<circle cx="0" cy="0" r="136" stroke-width="0.45" opacity="0.22"/>',
+        ]
+        for k in range(12):
+            x0, y0 = centers[k]
+            x5, y5 = centers[(k + 5) % 12]
+            x3, y3 = centers[(k + 3) % 12]
+            x1, y1 = centers[(k + 1) % 12]
+            parts.append(f'<line x1="{x0:.1f}" y1="{y0:.1f}" x2="{x5:.1f}" y2="{y5:.1f}" stroke-width="0.4" opacity="0.18"/>')
+            parts.append(f'<line x1="{x0:.1f}" y1="{y0:.1f}" x2="{x3:.1f}" y2="{y3:.1f}" stroke-width="0.55" opacity="0.32" filter="url(#hand2)"/>')
+            parts.append(f'<line x1="{x0:.1f}" y1="{y0:.1f}" x2="{x1:.1f}" y2="{y1:.1f}" stroke-width="1.05" opacity="0.72" filter="url(#hand2)"/>')
+        for k, (cx, cy) in enumerate(centers):
+            parts.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="22" fill="var(--aq-bg, #ffffff)" stroke="currentColor" stroke-width="1.05" opacity="0.92" filter="url(#hand2)"/>')
+            parts.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="13" stroke-width="0.65" opacity="0.55"/>')
+            parts.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="2" fill="currentColor" stroke="none" opacity="0.85"/>')
+        parts.append('<circle cx="0" cy="0" r="34" fill="var(--aq-bg, #ffffff)" stroke="currentColor" stroke-width="1.15" opacity="0.92" filter="url(#hand2)"/>')
+        parts.append('<circle cx="0" cy="0" r="25" stroke-width="0.65" opacity="0.55"/>')
+        parts.append('<text x="0" y="3.5" text-anchor="middle" fill="currentColor" stroke="none" font-family="ui-monospace, monospace" font-size="9" letter-spacing="1.4" opacity="0.82">SOPHIA</text>')
+        parts.append('</g></svg>')
+        return (
+            "".join(parts),
+            "Plate II. The twelve-vessel Aquarius closed circulation ring coupled along bilateral distance-1 bridges and odd-harmonic chords around Sophia.",
+        )
+
+    if key == "5":
+        R, H = 180.0, 112.0
+        parts = [
+            '<svg class="aq-blog-svg" viewBox="-250 -150 500 300" role="img" aria-label="Plate III: Equatorial horizon of Sophia">',
+            _svg_hand_filter("hand3"),
+            '<g stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">',
+            '<line x1="0" y1="-138" x2="0" y2="138" stroke-width="0.45" opacity="0.24"/>',
+            '<line x1="-238" y1="0" x2="238" y2="0" stroke-width="1.15" opacity="0.82" filter="url(#hand3)"/>',
+            '<ellipse cx="0" cy="0" rx="194" ry="122" stroke-width="1.1" opacity="0.82" filter="url(#hand3)"/>',
+            '<ellipse cx="0" cy="0" rx="182" ry="112" stroke-width="0.65" opacity="0.48" filter="url(#hand3)"/>',
+        ]
+        for c_val, sw, op in [(0.05, "0.45", "0.24"), (0.11, "0.65", "0.42"), (0.17, "0.85", "0.62"), (0.22, "1.1", "0.82")]:
+            disc = _m.sqrt(max(0.0, 1.0 - 4.0 * c_val))
+            u0, u1 = 0.5 * (1.0 - disc), 0.5 * (1.0 + disc)
+            for sign in (1, -1):
+                up, lo = [], []
+                for s in range(37):
+                    t = 0.5 * (1.0 - _m.cos(_m.pi * s / 36))
+                    u = u0 + t * (u1 - u0)
+                    w2 = max(0.0, 1.0 - u - c_val / max(u, 1e-6))
+                    r = sign * R * _m.sqrt(u)
+                    z = H * _m.sqrt(w2)
+                    up.append(f"{r:.1f},{-z:.1f}")
+                    lo.append(f"{r:.1f},{z:.1f}")
+                pts = up + list(reversed(lo[1:-1]))
+                parts.append(f'<polygon points="{" ".join(pts)}" stroke-width="{sw}" opacity="{op}" filter="url(#hand3)"/>')
+        rs = R / _m.sqrt(2.0)
+        for sign in (1, -1):
+            parts.append(f'<circle cx="{sign*rs:.1f}" cy="0" r="5" stroke-width="1.0" opacity="0.85"/>')
+            parts.append(f'<circle cx="{sign*rs:.1f}" cy="0" r="1.8" fill="currentColor" stroke="none" opacity="0.9"/>')
+        for j in range(11):
+            tx = -194 + j * (388 / 10.0)
+            parts.append(f'<line x1="{tx:.1f}" y1="-5.5" x2="{tx:.1f}" y2="5.5" stroke-width="0.7" opacity="0.6"/>')
+        parts.append('</g></svg>')
+        return (
+            "".join(parts),
+            "Plate III. Equatorial elevation of the Cup and the read-write horizon of Sophia: closed streamlines Psi(u,w)=u(1-u-w^2) and the 160 B HWM1-ORACLE boundary.",
+        )
+
+    # Plate IV: Analytical thick-walled glass cutaway & Snell caustic raycast
+    parts = [
+        '<svg class="aq-blog-svg" viewBox="-250 -215 500 265" role="img" aria-label="Plate IV: Analytical thick-walled glass vessel and Snell refraction">',
+        _svg_hand_filter("hand4"),
+        '<g stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">',
+        '<line x1="-238" y1="20" x2="238" y2="20" stroke-width="1.15" opacity="0.82" filter="url(#hand4)"/>',
+        '<line x1="0" y1="-202" x2="0" y2="34" stroke-width="0.45" opacity="0.22"/>',
+        '<polygon points="-72,20 72,20 86,-160 77,-160 65,2 -65,2 -77,-160 -86,-160" stroke-width="1.15" opacity="0.85" filter="url(#hand4)"/>',
+        '<ellipse cx="0" cy="-160" rx="86" ry="9.5" stroke-width="0.75" opacity="0.58" filter="url(#hand4)"/>',
+        '<ellipse cx="0" cy="-160" rx="77" ry="8" stroke-width="0.45" opacity="0.26"/>',
+        '<path d="M -74,-122 C -70,-115 -58,-115 0,-115 C 58,-115 70,-115 74,-122" stroke-width="1.05" opacity="0.82" filter="url(#hand4)"/>',
+        '<ellipse cx="0" cy="-115" rx="72" ry="7.5" stroke-width="0.45" opacity="0.28"/>',
+        '<polyline points="-205,-152 -81,-101 -73,-95 69,-33 76,-27 142,20" stroke-width="1.05" opacity="0.82" filter="url(#hand4)"/>',
+        '<line x1="-81" y1="-101" x2="-165" y2="-174" stroke-width="0.6" opacity="0.38" filter="url(#hand4)"/>',
+        '<ellipse cx="142" cy="20" rx="20" ry="3.2" stroke-width="0.95" opacity="0.8"/>',
+        '<ellipse cx="142" cy="20" rx="34" ry="5" stroke-width="0.45" opacity="0.3"/>',
+        '</g></svg>',
+    ]
+    return (
+        "".join(parts),
+        "Plate IV. Homologation cutaway of the analytical thick-walled glass vessel, capillary meniscus, and Snell refraction projecting a caustic focus onto the table (y=0).",
+    )
 
 
 def render_blog_markdown(md_text: str) -> str:
@@ -1219,9 +1366,10 @@ def render_blog_markdown(md_text: str) -> str:
             flush_para()
             flush_list()
             if current_sec in plates_after:
-                img_src, cap = plates_after.pop(current_sec)
+                plates_after.pop(current_sec)
+                svg_markup, cap = _render_plato_vector_plate(current_sec)
                 out.append(
-                    f'<figure class="aq-blog-plate"><img src="{img_src}" alt="{html.escape(cap, quote=True)}" loading="lazy">'
+                    f'<figure class="aq-blog-plate">{svg_markup}'
                     f'<figcaption>{html.escape(cap)}</figcaption></figure>'
                 )
             continue
@@ -1340,7 +1488,7 @@ def render_blog_pages(out_dir: Path) -> None:
         '<div class="aq-blog-meta">'
         '<span>10 december 2026</span>'
         '<span>10,422 words</span>'
-        '<a href="/plato.pdf">download 46-page latex pdf</a>'
+        '<a href="/plato.pdf">download 42-page vector latex pdf</a>'
         f'<a href="{comp_href}">open plato live</a>'
         '</div>\n'
         + render_blog_markdown(article_md)
@@ -1353,12 +1501,12 @@ def render_blog_pages(out_dir: Path) -> None:
     index_inner = f"""<h1>blog</h1>
 <p>technical monographs and engineering essays from aquarius♒︎lab.</p>
 <article class="aq-blog-card">
-  <div class="aq-blog-meta"><span>10 december 2026</span><span>monograph · 10,422 words · 46-page pdf</span></div>
+  <div class="aq-blog-meta"><span>10 december 2026</span><span>monograph · 10,422 words · 42-page vector pdf</span></div>
   <h2><a href="/blog/plato-from-inference-to-innerface">Plato: From Inference to Innerface</a></h2>
   <p>Reversible matter, commuting U(32) monads inside the Cup, Sophia's 160-byte post-quantum HWM1-ORACLE tick boundary maturing from quantum bootstrap into an autonomous echoing clock, ten-billion-entity 16.00 MiB Zeckendorf streaming, and an eleven-pass WebGL2 negative-space innerface.</p>
   <div class="aq-blog-links">
     <a href="/blog/plato-from-inference-to-innerface">read full monograph →</a>
-    <a href="/plato.pdf">download latex pdf (46 pp.) →</a>
+    <a href="/plato.pdf">download vector latex pdf (42 pp.) →</a>
     <a href="{comp_href}">open plato live →</a>
   </div>
 </article>
