@@ -6,7 +6,7 @@
 //   3. Nested two-carrier N5 speculative branch mounting (parent -> mounted child -> exact unfold)
 //   4. Zero-framebuffer 512-carrier block-ring boundary observation
 //   5. Exact pairwise-odd reversible integer field lattice + 10^15 integer-partitioned O(1) probing
-//   6. Separable quadratic 8x256 LUT + nested N5 IPR scout frontier + adaptive wave search
+//   6. Separable quadratic 8x256 LUT + nested N5 IPR scout frontier + Hermite-secant adaptive basis
 
 const PREFIX = 0x3f000000 >>> 0;
 const MANTISSA = 0x007fffff >>> 0;
@@ -238,6 +238,20 @@ export class SoftspacePassHVault {
     return out;
   }
 
+  commit(from: number, to: number, nextData: Uint8Array): boolean {
+    if (nextData.length !== this.nbytes || this.epoch !== (from >>> 0) || !this.authentic(this.epoch, this.header)) {
+      return false;
+    }
+    const delta: Particle16Words[] = new Array(this.count);
+    const nextHdr = this.materialize(to >>> 0, nextData, delta, true);
+    for (let i = 0; i < this.count; i++) {
+      this.particles[i] = xorParticle(this.particles[i], delta[i]);
+    }
+    this.header = nextHdr;
+    this.epoch = to >>> 0;
+    return true;
+  }
+
   makeN2Patch(from: number, to: number, nextData: Uint8Array): PassHN2Patch | null {
     if (nextData.length !== this.nbytes || this.epoch !== (from >>> 0) || !this.authentic(this.epoch, this.header)) {
       return null;
@@ -364,6 +378,17 @@ export function n5Close(root: N5Root, branch: N5Branch): boolean {
   return true;
 }
 
+export function n5Commit(root: N5Root, branch: N5Branch): boolean {
+  const winner = n5Value(root, branch);
+  if (winner === null || !n5Close(root, branch)) return false;
+  const next = n5RootInit(winner, root.key);
+  const ov0 = xorParticle(root.p[0], next.p[0]);
+  const ov1 = xorParticle(root.p[1], next.p[1]);
+  root.p[0] = xorParticle(root.p[0], ov0);
+  root.p[1] = xorParticle(root.p[1], ov1);
+  return true;
+}
+
 /** 4. Zero-Framebuffer 512-Carrier Block-Ring Boundary Observation */
 export function observeBoundaryRing(
   buf: Uint8Array,
@@ -391,6 +416,14 @@ export function observeBoundaryRing(
     start += bytes;
   }
   return { ok: true, logicalBytes: buf.length, carrierBytes };
+}
+
+export interface CellSurfaceSample {
+  height: number;
+  dx: number;
+  dz: number;
+  speed: number;
+  compression: number;
 }
 
 /** 5. Exact Pairwise-Odd Reversible Integer Lattice + 10^15 O(1) Entity Addressing */
@@ -502,6 +535,24 @@ export class ReversibleIntegerLattice {
     return cBig * base + (cBig < rem ? cBig : rem);
   }
 
+  surface(xRaw: number, zRaw: number): CellSurfaceSample {
+    const x = Math.max(0, Math.min(this.nx - 1, xRaw | 0));
+    const z = Math.max(0, Math.min(this.nz - 1, zRaw | 0));
+    const cellM = 1 / this.nz;
+    const west = this.field[z * this.nx + Math.max(0, x - 1)];
+    const east = this.field[z * this.nx + Math.min(this.nx - 1, x + 1)];
+    const north = this.field[Math.max(0, z - 1) * this.nx + x];
+    const south = this.field[Math.min(this.nz - 1, z + 1) * this.nx + x];
+    const center = this.field[z * this.nx + x];
+    const gscale = 0.5 / (cellM * Q22_SCALE);
+    const dx = (east - west) * gscale;
+    const dz = (south - north) * gscale;
+    const crest = (4 * center - west - east - north - south) / (cellM * cellM * Q22_SCALE);
+    const speed = Math.abs(this.momentum[z * this.nx + x]) * (60 / Q22_SCALE);
+    const compression = Math.min(1, Math.max(0, crest) * (0.025 + 0.015 * (Math.abs(dx) + Math.abs(dz))) + 0.11 * speed);
+    return { height: center / Q22_SCALE, dx, dz, speed, compression };
+  }
+
   probe(id: bigint): { id: string; cell: number; x: number; y: number; z: number } | null {
     if (id < 0n || id >= this.population) return null;
     const cellsBig = BigInt(this.cells);
@@ -511,24 +562,291 @@ export class ReversibleIntegerLattice {
     const cell = Number(id < split ? id / (base + 1n) : rem + (id - split) / base);
     const lo = this.cellFirstId(cell);
     const hi = this.cellFirstId(cell + 1);
+    // Exact 64-bit BigInt subtraction BEFORE Number conversion preserves sub-micrometre separation at 10^15
     const level = (Number(id - lo) + 0.5) / Number(hi - lo);
     const bits = splitmix64((id ^ this.seed) & MASK64);
-    const u = (Number(bits & 0xffffffn) + 0.5) / 16777216;
-    const v = (Number((bits >> 24n) & 0xffffffn) + 0.5) / 16777216;
+    let u = (Number(bits & 0xffffffn) + 0.5) / 16777216;
+    let v = (Number((bits >> 24n) & 0xffffffn) + 0.5) / 16777216;
     const cx = cell % this.nx;
     const cz = Math.floor(cell / this.nx);
-    const height = this.field[cell] / Q22_SCALE;
+    const surf = this.surface(cx, cz);
+    const sx = surf.dx / (1 + Math.abs(surf.dx));
+    const sz = surf.dz / (1 + Math.abs(surf.dz));
+    u -= sx * level * u * (1 - u);
+    v -= sz * level * v * (1 - v);
     return {
       id: id.toString(),
       cell,
       x: (cx + u) / this.nx,
-      y: height * level,
+      y: surf.height * level,
       z: (cz + v) / this.nz,
     };
   }
 }
 
-/** 6. Separable Quadratic 8x256 LUT + Nested N5 IPR Scout Self-Check */
+/** 6. Hermite-Secant Adaptive Reconstruction Basis + Separable-LUT Nested-N5 IPR Scout Search */
+export interface HermiteReconBasis {
+  dx: number;
+  dz: number;
+  dxSpan: number;
+  dzSpan: number;
+  roughness: number;
+  roughnessSpan: number;
+  context: number; // 0..3 variation regime
+}
+
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+function hermiteSlope(h0: number, h1: number, m0: number, m1: number, t: number, spacing: number): number {
+  const secant = (h1 - h0) / spacing;
+  return 6 * t * (1 - t) * secant + (1 - 4 * t + 3 * t * t) * m0 + (3 * t * t - 2 * t) * m1;
+}
+
+export function hermiteReconBasis(
+  q: readonly [CellSurfaceSample, CellSurfaceSample, CellSurfaceSample, CellSurfaceSample],
+  u: number,
+  v: number,
+  dxM: number,
+  dzM: number
+): HermiteReconBasis {
+  const sx = lerp(lerp(q[0].dx, q[1].dx, u), lerp(q[2].dx, q[3].dx, u), v);
+  const sz = lerp(lerp(q[0].dz, q[1].dz, u), lerp(q[2].dz, q[3].dz, u), v);
+  const hx = lerp(
+    hermiteSlope(q[0].height, q[1].height, q[0].dx, q[1].dx, u, dxM),
+    hermiteSlope(q[2].height, q[3].height, q[2].dx, q[3].dx, u, dxM),
+    v
+  );
+  const hz = lerp(
+    hermiteSlope(q[0].height, q[2].height, q[0].dz, q[2].dz, v, dzM),
+    hermiteSlope(q[1].height, q[3].height, q[1].dz, q[3].dz, v, dzM),
+    u
+  );
+  let energy = 0;
+  for (let i = 0; i < 4; i++) {
+    const ex = q[i].dx - sx;
+    const ez = q[i].dz - sz;
+    energy += 0.25 * (ex * ex + ez * ez);
+  }
+  const variation = Math.sqrt(energy);
+  const context = (variation > 0.025 ? 1 : 0) + (variation > 0.10 ? 1 : 0) + (variation > 0.35 ? 1 : 0);
+  return {
+    dx: sx,
+    dz: sz,
+    dxSpan: 1.25 * (hx - sx),
+    dzSpan: 1.25 * (hz - sz),
+    roughness: 0.05 * variation,
+    roughnessSpan: 1.15 * variation,
+    context,
+  };
+}
+
+export const BASELINE_POLICY64 = 0x6400640064006400n; // [0,100, 0,100, 0,100, 0,100]
+
+export function applyPolicy64(
+  policyWord: bigint,
+  b: HermiteReconBasis
+): { dx: number; dz: number; roughness: number } {
+  const shift = BigInt(b.context * 16);
+  const blend = Number((policyWord >> shift) & 0xffn) / 255;
+  const width = Number((policyWord >> (shift + 8n)) & 0xffn) / 255;
+  return {
+    dx: b.dx + blend * b.dxSpan,
+    dz: b.dz + blend * b.dzSpan,
+    roughness: b.roughness + width * b.roughnessSpan,
+  };
+}
+
+export function runIprScoutWaveSearch(
+  seed = 0x51a70f10n,
+  wave = 32,
+  totalScouts = 512
+): {
+  ok: boolean;
+  policyWord: bigint;
+  scouts: number;
+  nestedUnfolds: number;
+  frontierCommits: number;
+  baseValLoss: number;
+  winnerValLoss: number;
+} {
+  const SAMPLES = 48;
+  interface Obs {
+    basis: HermiteReconBasis;
+    dx: number;
+    dz: number;
+    width: number;
+  }
+  const splits: [Obs[], Obs[]] = [[], []]; // TRAIN, VAL
+  for (let sp = 0; sp < 2; sp++) {
+    const sc = splitmix64(seed + BigInt(sp) * 0x9e3779b97f4a7c15n);
+    const lat = new ReversibleIntegerLattice(32, 16, 1_000_000_000_000_000n, sc);
+    for (let e = 0; e < 6 + sp * 4; e++) lat.step(1);
+    const cellM = 1 / lat.nz;
+    for (let i = 0; i < SAMPLES; i++) {
+      const rnd = splitmix64(sc ^ BigInt(i + 0x10000));
+      const stride = 2 << Number((rnd >> 40n) % 2n);
+      const x0 = 2 + (Number(rnd & 0xffffn) % (lat.nx - stride - 4));
+      const z0 = 1 + (Number((rnd >> 16n) & 0xffffn) % (lat.nz - stride - 2));
+      const ox = 1 + (Number((rnd >> 32n) & 0xffn) % (stride - 1));
+      const oz = 1 + (Number((rnd >> 44n) & 0xffn) % (stride - 1));
+      const q: [CellSurfaceSample, CellSurfaceSample, CellSurfaceSample, CellSurfaceSample] = [
+        lat.surface(x0, z0),
+        lat.surface(x0 + stride, z0),
+        lat.surface(x0, z0 + stride),
+        lat.surface(x0 + stride, z0 + stride),
+      ];
+      const center = lat.surface(x0 + ox, z0 + oz);
+      let sx = 0, sz = 0, n2 = 0;
+      for (let dz = -1; dz <= 1; dz++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const ob = lat.surface(x0 + ox + dx, z0 + oz + dz);
+          sx += ob.dx;
+          sz += ob.dz;
+          n2 += ob.dx * ob.dx + ob.dz * ob.dz;
+        }
+      }
+      splits[sp].push({
+        basis: hermiteReconBasis(q, ox / stride, oz / stride, stride * cellM, stride * cellM),
+        dx: center.dx,
+        dz: center.dz,
+        width: Math.sqrt(Math.max(0, n2 / 9 - (sx * sx + sz * sz) / 81)),
+      });
+    }
+  }
+
+  // Build exact 8 x 256 separable quadratic LUT over TRAIN
+  const coeff = Array.from({ length: 8 }, () => [0, 0, 0]);
+  for (const s of splits[0]) {
+    const b = s.basis;
+    const ch = 2 * b.context;
+    const ex = b.dx - s.dx, ez = b.dz - s.dz, er = b.roughness - s.width;
+    coeff[ch][0] += ex * ex + ez * ez;
+    coeff[ch][1] += ex * b.dxSpan + ez * b.dzSpan;
+    coeff[ch][2] += b.dxSpan * b.dxSpan + b.dzSpan * b.dzSpan;
+    coeff[ch + 1][0] += er * er;
+    coeff[ch + 1][1] += er * b.roughnessSpan;
+    coeff[ch + 1][2] += b.roughnessSpan * b.roughnessSpan;
+  }
+  const lut: Float64Array[] = Array.from({ length: 8 }, (_, ch) => {
+    const arr = new Float64Array(256);
+    const [A, B, C] = coeff[ch];
+    for (let v = 0; v < 256; v++) {
+      const t = v / 255;
+      arr[v] = Math.max(0, A + t * (2 * B + t * C));
+    }
+    return arr;
+  });
+
+  const lutLoss = (w: bigint): number => {
+    let sum = 0;
+    let cur = w;
+    for (let c = 0; c < 8; c++) {
+      sum += lut[c][Number(cur & 0xffn)];
+      cur >>= 8n;
+    }
+    return sum;
+  };
+
+  const directLoss = (sp: 0 | 1, w: bigint): number => {
+    let sum = 0;
+    for (const a of splits[sp]) {
+      const r = applyPolicy64(w, a.basis);
+      const ex = r.dx - a.dx, ez = r.dz - a.dz, er = r.roughness - a.width;
+      sum += ex * ex + ez * ez + er * er;
+    }
+    return sum / splits[sp].length;
+  };
+
+  const root = n5RootInit(BASELINE_POLICY64, Number(splitmix64(seed) & 0xffffffffn));
+  let bestScout = BASELINE_POLICY64;
+  let bestLutScore = lutLoss(BASELINE_POLICY64);
+
+  // Seal frontier word into an authenticated Pass-H vault between scout waves
+  const frontierBuf = new Uint8Array(8);
+  store7(frontierBuf, 0, 7, bestScout & MASK56);
+  frontierBuf[7] = Number((bestScout >> 56n) & 0xffn);
+  const frontierVault = new SoftspacePassHVault(frontierBuf, 0x49505246, 0, root.key);
+  let fEpoch = 0;
+
+  for (let first = 0; first < totalScouts; first += wave) {
+    if (!frontierVault.read(fEpoch)) return { ok: false, policyWord: BASELINE_POLICY64, scouts: 0, nestedUnfolds: 0, frontierCommits: fEpoch, baseValLoss: 0, winnerValLoss: 0 };
+    const n = Math.min(wave, totalScouts - first);
+    for (let k = 0; k < n; k++) {
+      const id = first + k;
+      const cand = splitmix64(seed + BigInt(id));
+      const b = n5Open(root, cand ^ BASELINE_POLICY64, id);
+      if (!b) continue;
+      const val = n5Value(root, b);
+      if (val !== null) {
+        const sc = lutLoss(val);
+        if (sc < bestLutScore) {
+          bestLutScore = sc;
+          bestScout = val;
+        }
+      }
+      n5Close(root, b);
+    }
+    store7(frontierBuf, 0, 7, bestScout & MASK56);
+    frontierBuf[7] = Number((bestScout >> 56n) & 0xffn);
+    if (!frontierVault.commit(fEpoch, fEpoch + 1, frontierBuf)) break;
+    fEpoch++;
+  }
+
+  // Nested-N5 local coordinate refinement on direct observations
+  let best = bestScout;
+  let bestTrain = directLoss(0, best);
+  let nestedUnfolds = 0;
+  let ticket = 0x80000000;
+  for (let step = 32; step >= 4; step >>= 1) {
+    for (let j = 0; j < 8; j++) {
+      const orig = best;
+      const pv = Number((orig >> BigInt(8 * j)) & 0xffn);
+      for (const sign of [-1, 1]) {
+        const v = pv + sign * step;
+        if (v < 0 || v > 255) continue;
+        const childWord = (orig ^ (BigInt(pv ^ v) << BigInt(8 * j))) & MASK64;
+        const pBranch = n5Open(root, orig ^ BASELINE_POLICY64, ticket++);
+        if (!pBranch) continue;
+        const nested = n5Mount(root, pBranch);
+        const cBranch = nested ? n5Open(nested, childWord ^ orig, ticket++) : null;
+        const prop = nested && cBranch ? n5Value(nested, cBranch) : null;
+        if (prop !== null) {
+          const l = directLoss(0, prop);
+          if (l < bestTrain) {
+            bestTrain = l;
+            best = prop;
+          }
+        }
+        if (nested && cBranch) n5Close(nested, cBranch);
+        n5Close(root, pBranch);
+        nestedUnfolds++;
+      }
+    }
+  }
+
+  const baseValLoss = directLoss(1, BASELINE_POLICY64);
+  let winnerValLoss = directLoss(1, best);
+  if (bestTrain < directLoss(0, BASELINE_POLICY64) && winnerValLoss < baseValLoss) {
+    const winBranch = n5Open(root, best ^ BASELINE_POLICY64, 0xffffffff);
+    if (winBranch) n5Commit(root, winBranch);
+  } else {
+    best = BASELINE_POLICY64;
+    winnerValLoss = baseValLoss;
+  }
+
+  return {
+    ok: n5RootRead(root) === best,
+    policyWord: best,
+    scouts: totalScouts,
+    nestedUnfolds,
+    frontierCommits: fEpoch,
+    baseValLoss,
+    winnerValLoss,
+  };
+}
+
 export function runUniversalSubstrateSelfAudit(population = 1_000_000_000_000_000n) {
   const a = new Uint8Array(96);
   const b = new Uint8Array(96);
@@ -581,6 +899,9 @@ export function runUniversalSubstrateSelfAudit(population = 1_000_000_000_000_00
     if (lat.field[i] !== initField[i] || lat.momentum[i] !== initMom[i]) rewindErr++;
   }
 
+  // Separable-LUT + Nested-N5 IPR Scout Search
+  const ipr = runIprScoutWaveSearch(0x51a70f10n, 32, 256);
+
   return {
     schema: 'aquarius.softspace.universal_substrate.v1',
     ok:
@@ -596,7 +917,9 @@ export function runUniversalSubstrateSelfAudit(population = 1_000_000_000_000_00
       rewindErr === 0 &&
       lastProbe !== null &&
       prevProbe !== null &&
-      lastProbe.y > prevProbe.y,
+      lastProbe.y > prevProbe.y &&
+      ipr.ok &&
+      ipr.winnerValLoss <= ipr.baseValLoss,
     passHVault: { toggledFwd, toggledBack, spliceRejected },
     nestedN5: { ok: nestedOk },
     boundaryRing: ringRes,
@@ -607,6 +930,15 @@ export function runUniversalSubstrateSelfAudit(population = 1_000_000_000_000_00
       momentumSum64: mom64.toString(),
       rewindBitMismatches: rewindErr,
       lastEntityProbe: lastProbe,
+    },
+    iprScoutSearch: {
+      ok: ipr.ok,
+      policyHex: '0x' + ipr.policyWord.toString(16).padStart(16, '0'),
+      scouts: ipr.scouts,
+      nestedUnfolds: ipr.nestedUnfolds,
+      frontierCommits: ipr.frontierCommits,
+      baseValLoss: Number(ipr.baseValLoss.toFixed(6)),
+      winnerValLoss: Number(ipr.winnerValLoss.toFixed(6)),
     },
   };
 }

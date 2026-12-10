@@ -10,6 +10,16 @@
 //     wave PDE, orbital manifold, membrane, lattice, dipole, flock, or unseen harmonic form.
 
 import {
+  BASELINE_POLICY64,
+  applyPolicy64,
+  hermiteReconBasis,
+  n5RootInit,
+  n5RootRead,
+  runIprScoutWaveSearch,
+  type CellSurfaceSample,
+  type N5Root,
+} from './softspaceSubstrate';
+import {
   OPTICAL_MEDIA,
   type BoundaryShellKind,
   type DynamicsLaw,
@@ -127,6 +137,8 @@ export class SoftspaceUniversalWorld {
   private latMom = new Int32Array(COUNT);
   latEpoch = 0;
   readonly addressablePopulation = 1_000_000_000_000_000n; // 1000T (10^15) O(1) procedural entities
+  opticalPolicyRoot: N5Root = n5RootInit(BASELINE_POLICY64, 0x51a70123);
+  opticalPolicyWord: bigint = BASELINE_POLICY64;
   private doubleSlit = false;
 
   constructor() {
@@ -252,6 +264,44 @@ export class SoftspaceUniversalWorld {
    * O(1) quadrillion-scale (10^15) procedural entity addressing over the 1,024 active softspace cells.
    * Subtracts cell base ID in 64-bit BigInt before double conversion to preserve exact neighbor separation.
    */
+  sampleLatticeCell(cxRaw: number, czRaw: number): CellSurfaceSample {
+    const N = 32;
+    const x = Math.max(0, Math.min(N - 1, cxRaw | 0));
+    const z = Math.max(0, Math.min(N - 1, czRaw | 0));
+    const Q = 1 << 20;
+    const cellM = 1 / N;
+    const west = this.latField[z * N + Math.max(0, x - 1)];
+    const east = this.latField[z * N + Math.min(N - 1, x + 1)];
+    const north = this.latField[Math.max(0, z - 1) * N + x];
+    const south = this.latField[Math.min(N - 1, z + 1) * N + x];
+    const center = this.latField[z * N + x];
+    const gscale = 0.5 / (cellM * Q);
+    const dx = (east - west) * gscale;
+    const dz = (south - north) * gscale;
+    const crest = (4 * center - west - east - north - south) / (cellM * cellM * Q);
+    const speed = Math.abs(this.latMom[z * N + x]) * (30 / Q);
+    const compression = Math.min(1, Math.max(0, crest) * 0.025 + 0.1 * speed);
+    return { height: 0.285 + center / Q, dx, dz, speed, compression };
+  }
+
+  reconstructOpticalSurface(uNorm: number, vNorm: number): { dx: number; dz: number; roughness: number } {
+    const N = 32;
+    const fx = Math.max(0, Math.min(N - 2.001, uNorm * (N - 1)));
+    const fz = Math.max(0, Math.min(N - 2.001, vNorm * (N - 1)));
+    const x0 = fx | 0;
+    const z0 = fz | 0;
+    const q: [CellSurfaceSample, CellSurfaceSample, CellSurfaceSample, CellSurfaceSample] = [
+      this.sampleLatticeCell(x0, z0),
+      this.sampleLatticeCell(x0 + 1, z0),
+      this.sampleLatticeCell(x0, z0 + 1),
+      this.sampleLatticeCell(x0 + 1, z0 + 1),
+    ];
+    const cellM = 1 / N;
+    const basis = hermiteReconBasis(q, fx - x0, fz - z0, cellM, cellM);
+    const pol = n5RootRead(this.opticalPolicyRoot) ?? this.opticalPolicyWord;
+    return applyPolicy64(pol, basis);
+  }
+
   probeEntity(id: bigint): { id: bigint; cell: number; x: number; y: number; z: number } | null {
     const pop = this.addressablePopulation;
     if (id < 0n || id >= pop) return null;
@@ -390,6 +440,9 @@ export class SoftspaceUniversalWorld {
     this.latField.fill(0);
     this.latMom.fill(0);
     this.latEpoch = 0;
+    const iprFit = runIprScoutWaveSearch(BigInt(this.seed >>> 0), 16, 128);
+    this.opticalPolicyWord = iprFit.policyWord;
+    this.opticalPolicyRoot = n5RootInit(iprFit.policyWord, this.seed >>> 0);
     this.n3a.fill(1);
 
     const prof = SHELL_PROFILES[this.shell];
@@ -677,10 +730,12 @@ export class SoftspaceUniversalWorld {
         this.latMom[idx] = (this.latMom[idx] + imp) | 0;
         this.latMom[idx + 1] = (this.latMom[idx + 1] - imp) | 0;
       }
-      if (this.doubleSlit) {
-        const s = Math.round(Math.sin(t * 8.5) * 0.24 * Q);
-        this.latField[8 * N + 13] = s;
-        this.latField[8 * N + 19] = s;
+      if (this.doubleSlit && this.timeDirection > 0) {
+        const s = Math.round(Math.sin(this.latEpoch * 0.35) * 0.14 * Q);
+        this.latMom[8 * N + 13] = (this.latMom[8 * N + 13] + s) | 0;
+        this.latMom[8 * N + 14] = (this.latMom[8 * N + 14] - s) | 0;
+        this.latMom[8 * N + 19] = (this.latMom[8 * N + 19] + s) | 0;
+        this.latMom[8 * N + 20] = (this.latMom[8 * N + 20] - s) | 0;
       }
       this.stepReversibleLattice(this.timeDirection);
       const m = this.symmetry;
@@ -1192,7 +1247,9 @@ export class SoftspaceUniversalWorld {
 
         // Crisp upper-left key-light Fresnel specular on active/hero boundary slabs
         if (this.n3a[i] >= 1 || i % 3 === 0) {
-          ctx.fillStyle = `rgba(${r1}, ${g1}, ${b1}, ${(0.22 + metal * 0.45).toFixed(3)})`;
+          const recon = this.reconstructOpticalSurface((this.px[i] + 2.1) / 4.2, (this.pz[i] + 2.1) / 4.2);
+          const specAlpha = Math.min(0.88, 0.20 + metal * 0.45 + Math.min(0.22, recon.roughness * 0.18));
+          ctx.fillStyle = `rgba(${r1}, ${g1}, ${b1}, ${specAlpha.toFixed(3)})`;
           ctx.beginPath();
           ctx.arc(sx - rad * 0.26, sy - rad * 0.28, rad * 0.36, 0, TWO_PI);
           ctx.fill();

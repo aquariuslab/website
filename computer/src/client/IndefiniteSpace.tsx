@@ -392,7 +392,20 @@ export function IndefiniteSpace() {
         if (genome.textStylePatch) {
           state.textStyle = { ...state.textStyle, ...genome.textStylePatch };
         }
-        pushGeometricReply(synthesizeLocalCorrespondence(clean, world.law));
+        const mProbe = clean.match(/(\d{1,16})/);
+        if (/\b(probe|1000t|quadrillion)\b/i.test(clean)) {
+          const targetId = mProbe ? BigInt(mProbe[1]) : 999_999_999_999_999n;
+          const pr = world.probeEntity(targetId >= 1_000_000_000_000_000n ? 999_999_999_999_999n : targetId);
+          if (pr) {
+            pushGeometricReply(
+              `1000T parcel ${pr.id.toString()} -> cell ${pr.cell} at (${pr.x.toFixed(4)}, ${pr.y.toFixed(6)}, ${pr.z.toFixed(4)}) m`
+            );
+          } else {
+            pushGeometricReply(synthesizeLocalCorrespondence(clean, world.law));
+          }
+        } else {
+          pushGeometricReply(synthesizeLocalCorrespondence(clean, world.law));
+        }
       }
 
       const gesture = { x: state.pointer.x, y: state.pointer.y, energy: 0.9 };

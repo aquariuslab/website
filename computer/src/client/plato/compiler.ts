@@ -362,10 +362,12 @@ export function compilePlatoPrompt(
 
   // Detect correspondence questions (unless asking to materialize something)
   const asksToMaterialize = has(/\b(show|render|simulate|materialize|create|make|draw|spawn|pour|spill|build|give me|a glass|cup of)\b/);
+  const isProbeQuery = /^probe\s+\d+\b/.test(s) || /\b(1000t|quadrillion)\b/.test(s);
   const isQuestion =
-    !asksToMaterialize &&
-    (s.endsWith('?') ||
-      has(/^(what|who|why|how|where|when|explain|define|describe|tell me|are you|can you|do you)\b/));
+    isProbeQuery ||
+    (!asksToMaterialize &&
+      (s.endsWith('?') ||
+        has(/^(what|who|why|how|where|when|explain|define|describe|tell me|are you|can you|do you)\b/)));
 
   // 3. Universal incremental physical modifiers
   let timeDirection: 1 | -1 | undefined;

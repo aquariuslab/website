@@ -217,6 +217,7 @@ describe('Plato pure-native softspace innerface, Sophia HWM1-ORACLE spine, and d
         momentumSum64: string;
         rewindBitMismatches: number;
       };
+      iprScoutSearch: { ok: boolean; nestedUnfolds: number; frontierCommits: number; baseValLoss: number; winnerValLoss: number };
       customProbe: { id: string; cell: number; y: number } | null;
     };
     expect(sub.ok).toBe(true);
@@ -229,5 +230,9 @@ describe('Plato pure-native softspace innerface, Sophia HWM1-ORACLE spine, and d
     expect(sub.quadrillionLattice.rewindBitMismatches).toBe(0);
     expect(sub.customProbe?.id).toBe('999999999999999');
     expect(sub.customProbe?.cell).toBe(18431);
+    expect(sub.iprScoutSearch.ok).toBe(true);
+    expect(sub.iprScoutSearch.nestedUnfolds).toBeGreaterThan(0);
+    expect(sub.iprScoutSearch.frontierCommits).toBeGreaterThan(0);
+    expect(sub.iprScoutSearch.winnerValLoss).toBeLessThanOrEqual(sub.iprScoutSearch.baseValLoss);
   });
 });
