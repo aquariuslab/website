@@ -56,6 +56,22 @@ export type PathwayShell =
   | 'torus'
   | 'horizon';
 
+export interface MonadPathwayLink {
+  targetId: string;
+  weight: number;
+  relation: 'resonance' | 'isomorphism' | 'composition';
+}
+
+export interface SavedIrModule {
+  moduleId: string;
+  sourceLanguage: string;
+  kbFootprint: number;
+  symbolsCount: number;
+  sealHex: string;
+  updatedAt: string;
+  irJson: string;
+}
+
 export interface MonadPathway {
   id: string;
   name: string;
@@ -90,6 +106,7 @@ export interface MonadPathway {
   source: 'seed' | 'immersion' | 'self_train' | 'internet';
   updatedAt: string;
   sealHex: string;
+  links?: MonadPathwayLink[];
 }
 
 export interface MonadStageProgress {
@@ -112,6 +129,7 @@ export interface MonadIdentity {
   virtualHorizonExplored: string; // BigInt string representing combinatorial space explored via N5 scouts
   internetAbsorptions: number;
   pathways: MonadPathway[];
+  savedModules?: SavedIrModule[];
   vaultSealHex: string;
 }
 
@@ -125,9 +143,15 @@ export interface ImmersionActivity {
   _domainTag: string;
 }
 
+export const MAX_MONAD_PATHWAYS = 512;
+export const MAX_SAVED_IR_MODULES = 64;
+export const CRYSTAL_DOMAIN_MCRY = 0x4d435259; // 'MCRY'
+
 const MODES = 32;
 const TWO_PI = Math.PI * 2;
 const MASK64 = 0xffffffffffffffffn;
+const ASSOCIATIVE_LINK_THRESHOLD = 0.32;
+const MAX_ASSOCIATIVE_LINKS = 4;
 
 function fnv1a32(str: string): number {
   let h = 0x811c9dc5;
@@ -221,6 +245,33 @@ export function spectrumCosine(a: readonly number[], b: readonly number[]): numb
   const n = Math.min(a.length, b.length);
   for (let i = 0; i < n; i++) dot += a[i] * b[i];
   return dot;
+}
+
+function forgeAssociativeLinks(
+  candidate: { id: string; stage: CurriculumStage; dynamicsLaw: PathwayDynamicsLaw; spectrum: readonly number[] },
+  existing: readonly MonadPathway[],
+  maxLinks = MAX_ASSOCIATIVE_LINKS
+): MonadPathwayLink[] {
+  const scored: MonadPathwayLink[] = [];
+  for (const other of existing) {
+    if (other.id === candidate.id) continue;
+    const cos = spectrumCosine(candidate.spectrum, other.spectrum);
+    if (cos >= ASSOCIATIVE_LINK_THRESHOLD) {
+      const relation: MonadPathwayLink['relation'] =
+        candidate.stage === 'generalization' ||
+        other.stage === 'generalization' ||
+        (candidate.dynamicsLaw === other.dynamicsLaw && cos >= 0.48)
+          ? 'isomorphism'
+          : 'resonance';
+      scored.push({
+        targetId: other.id,
+        weight: Number(Math.min(1, cos).toFixed(4)),
+        relation,
+      });
+    }
+  }
+  scored.sort((a, b) => b.weight - a.weight);
+  return scored.slice(0, maxLinks);
 }
 
 function sealPathway(p: Omit<MonadPathway, 'sealHex'>): string {
@@ -423,6 +474,14 @@ export function createFoundingMonadIdentity(identityId = 'plato-monad-001'): Mon
       { touchMode: 'deflect', conservation: 'div B = 0 closed flux', summary: 'Closed dipole field ribbons streaming smoothly between north and south poles.' }
     ),
   ];
+
+  for (let i = 0; i < pathways.length; i++) {
+    const p = pathways[i];
+    const links = forgeAssociativeLinks(p, pathways, MAX_ASSOCIATIVE_LINKS);
+    if (links.length > 0) {
+      pathways[i] = { ...p, links };
+    }
+  }
 
   const base: Omit<MonadIdentity, 'vaultSealHex'> = {
     schema: 'plato.monad.identity.v1',
@@ -863,12 +922,30 @@ export function selfTrainPathwayN5(
   const existingIdx = identity.pathways.findIndex((p) => p.id === id);
   const prevImprints = existingIdx >= 0 ? identity.pathways[existingIdx].imprintCount : 0;
 
+  const existingLinks = existingIdx >= 0 && Array.isArray(identity.pathways[existingIdx].links)
+    ? identity.pathways[existingIdx].links!
+    : [];
+  const computedSpectrum = computeConceptSpectrum(cleanTitle, concepts);
+  const freshLinks = forgeAssociativeLinks(
+    { id, stage, dynamicsLaw: inferred.dynamicsLaw, spectrum: computedSpectrum },
+    identity.pathways,
+    MAX_ASSOCIATIVE_LINKS
+  );
+  const linkMap = new Map<string, MonadPathwayLink>();
+  for (const lk of freshLinks) linkMap.set(lk.targetId, lk);
+  for (const lk of existingLinks) {
+    if (lk.targetId !== id && !linkMap.has(lk.targetId)) linkMap.set(lk.targetId, lk);
+  }
+  const links = Array.from(linkMap.values())
+    .sort((a, b) => b.weight - a.weight)
+    .slice(0, MAX_ASSOCIATIVE_LINKS);
+
   const pathwayBase: Omit<MonadPathway, 'sealHex'> = {
     id,
     name: cleanTitle,
     stage,
     concepts: Array.from(new Set([...(existingIdx >= 0 ? identity.pathways[existingIdx].concepts : []), ...concepts])).slice(0, 32),
-    spectrum: computeConceptSpectrum(cleanTitle, concepts),
+    spectrum: computedSpectrum,
     renderTopology: inferred.renderTopology,
     dynamicsLaw: inferred.dynamicsLaw,
     shell: inferred.shell,
@@ -896,16 +973,17 @@ export function selfTrainPathwayN5(
     fitness,
     source,
     updatedAt: now,
+    links,
   };
   const pathway: MonadPathway = { ...pathwayBase, sealHex: sealPathway(pathwayBase) };
 
   const nextPathways = identity.pathways.slice();
   if (existingIdx >= 0) nextPathways[existingIdx] = pathway;
   else nextPathways.push(pathway);
-  // Keep Identity Vault compact and crisp (max 128 highest-signal pathways)
-  if (nextPathways.length > 128) {
+  // Keep Identity Vault compact and crisp (max 512 highest-signal pathways)
+  if (nextPathways.length > MAX_MONAD_PATHWAYS) {
     nextPathways.sort((a, b) => (b.source === 'seed' ? 1 : 0) - (a.source === 'seed' ? 1 : 0) || b.imprintCount - a.imprintCount || b.fitness - a.fitness);
-    nextPathways.length = 128;
+    nextPathways.length = MAX_MONAD_PATHWAYS;
   }
 
   // Each N5 scout spans a 2^32 Hilbert sub-cell over the 64-bit parameter space
@@ -925,6 +1003,7 @@ export function selfTrainPathwayN5(
     virtualHorizonExplored: totalVirtual.toString(),
     internetAbsorptions: identity.internetAbsorptions + (source === 'internet' ? 1 : 0),
     pathways: nextPathways,
+    ...(identity.savedModules ? { savedModules: identity.savedModules.slice(0, MAX_SAVED_IR_MODULES) } : {}),
   };
   const updatedIdentity: MonadIdentity = {
     ...updatedBase,
@@ -974,4 +1053,237 @@ export function absorbImmersionTurn(
     absorbedPathway: res.pathway,
     nextPublicActivity: nxt.publicPrompt,
   };
+}
+
+/**
+ * Multi-pathway compositional synthesis: blends two resonant pathways (averaged U(32) spectrum,
+ * interpolated palette and optical constants, combined concepts, and explicit `composition` link
+ * edges) so novel hybrid prompts generalize smoothly from persistent memory.
+ */
+export function composePathways(
+  identity: MonadIdentity,
+  prompt: string,
+  primary: MonadPathway,
+  secondary: MonadPathway
+): MonadPathway {
+  const cleanTitle = prompt.trim().slice(0, 64) || `${primary.name} + ${secondary.name}`;
+  const id = slugify(cleanTitle);
+  const promptConcepts = extractTokens(prompt);
+  const combinedConcepts = Array.from(
+    new Set([...promptConcepts, ...primary.concepts, ...secondary.concepts])
+  ).slice(0, 32);
+
+  // Normalized averaged U(32) spectrum with light prompt harmonic anchor
+  const promptSpec = computeConceptSpectrum(cleanTitle, promptConcepts);
+  const blendedRaw = new Float64Array(MODES);
+  let normSq = 0;
+  for (let k = 0; k < MODES; k++) {
+    const pVal = primary.spectrum[k] ?? 0;
+    const sVal = secondary.spectrum[k] ?? 0;
+    const qVal = promptSpec[k] ?? 0;
+    const v = 0.45 * pVal + 0.45 * sVal + 0.10 * qVal;
+    blendedRaw[k] = v;
+    normSq += v * v;
+  }
+  const invNorm = normSq > 1e-12 ? 1 / Math.sqrt(normSq) : 1 / Math.sqrt(MODES);
+  const spectrum = Array.from(blendedRaw, (v) => Number((v * invNorm).toFixed(5)));
+
+  const blendNum = (a: number, b: number, digits = 3): number =>
+    Number(((a + b) * 0.5).toFixed(digits));
+
+  const paletteLen = Math.max(primary.palette.length, secondary.palette.length, 3);
+  const palette: [number, number, number][] = [];
+  for (let i = 0; i < Math.min(paletteLen, 3); i++) {
+    const ca = primary.palette[i % primary.palette.length] ?? [0.7, 0.85, 1.0];
+    const cb = secondary.palette[i % secondary.palette.length] ?? [0.85, 0.9, 1.0];
+    palette.push([
+      blendNum(ca[0], cb[0], 3),
+      blendNum(ca[1], cb[1], 3),
+      blendNum(ca[2], cb[2], 3),
+    ]);
+  }
+
+  const aspect: [number, number, number] = [
+    blendNum(primary.aspect[0], secondary.aspect[0], 3),
+    blendNum(primary.aspect[1], secondary.aspect[1], 3),
+    blendNum(primary.aspect[2], secondary.aspect[2], 3),
+  ];
+
+  const optical: MonadPathway['optical'] = {
+    ior: blendNum(primary.optical.ior, secondary.optical.ior, 3),
+    metallic: blendNum(primary.optical.metallic, secondary.optical.metallic, 3),
+    emissive: blendNum(primary.optical.emissive, secondary.optical.emissive, 3),
+    viscosity: blendNum(primary.optical.viscosity, secondary.optical.viscosity, 3),
+    cohesion: blendNum(primary.optical.cohesion, secondary.optical.cohesion, 3),
+    gravity: blendNum(primary.optical.gravity, secondary.optical.gravity, 3),
+    lineDensity: blendNum(primary.optical.lineDensity, secondary.optical.lineDensity, 3),
+    glow: blendNum(primary.optical.glow, secondary.optical.glow, 3),
+  };
+
+  const symmetry = Math.max(2, Math.min(16, Math.round((primary.symmetry + secondary.symmetry) * 0.5)));
+  const curl = blendNum(primary.curl, secondary.curl, 3);
+  const stage: CurriculumStage = identity.stageProgress.autopoiesisUnlocked ? 'autopoiesis' : 'generalization';
+  const now = new Date().toISOString();
+
+  const compLinks: MonadPathwayLink[] = [
+    {
+      targetId: primary.id,
+      weight: Number(Math.max(0.5, Math.min(1, Math.abs(spectrumCosine(spectrum, primary.spectrum)))).toFixed(4)),
+      relation: 'composition',
+    },
+  ];
+  if (secondary.id !== primary.id) {
+    compLinks.push({
+      targetId: secondary.id,
+      weight: Number(Math.max(0.5, Math.min(1, Math.abs(spectrumCosine(spectrum, secondary.spectrum)))).toFixed(4)),
+      relation: 'composition',
+    });
+  }
+  const extraAssoc = forgeAssociativeLinks(
+    { id, stage, dynamicsLaw: primary.dynamicsLaw, spectrum },
+    identity.pathways.filter((p) => p.id !== primary.id && p.id !== secondary.id),
+    Math.max(0, MAX_ASSOCIATIVE_LINKS - compLinks.length)
+  );
+  const links = [...compLinks, ...extraAssoc].slice(0, MAX_ASSOCIATIVE_LINKS);
+
+  const pathwayBase: Omit<MonadPathway, 'sealHex'> = {
+    id,
+    name: cleanTitle,
+    stage,
+    concepts: combinedConcepts,
+    spectrum,
+    renderTopology: primary.renderTopology,
+    dynamicsLaw: primary.dynamicsLaw,
+    shell: primary.shell,
+    shellVisible: primary.shellVisible,
+    symmetry,
+    curl,
+    aspect,
+    palette,
+    optical,
+    functionalLaw: {
+      touchMode: primary.functionalLaw.touchMode,
+      conservation:
+        primary.functionalLaw.conservation === secondary.functionalLaw.conservation
+          ? primary.functionalLaw.conservation
+          : `${primary.functionalLaw.conservation} + ${secondary.functionalLaw.conservation}`,
+      summary: `Composed hybrid from ${primary.name} and ${secondary.name} (${primary.renderTopology}/${secondary.dynamicsLaw}, ${symmetry}-fold symmetry).`,
+    },
+    imprintCount: 1,
+    fitness: Number(Math.min(0.999, (primary.fitness + secondary.fitness) * 0.5).toFixed(4)),
+    source: 'self_train',
+    updatedAt: now,
+    links,
+  };
+
+  return { ...pathwayBase, sealHex: sealPathway(pathwayBase) };
+}
+
+/**
+ * Packs an entire MonadIdentity into a single tamper-evident Pass-H binary crystal (`MCRY`):
+ *   - 20-byte preamble: magic[4]='MCRY' | u32 len | u32 epoch | u32 key | u32 count
+ *   - 48-byte SipHash-2-4 macrostate header (3 * 16 B Particle16)
+ *   - count * 16-byte Pass-H carriers (domain = 0x4d435259)
+ */
+export function packIdentityCrystal(identity: MonadIdentity): Uint8Array {
+  const payload = new TextEncoder().encode(JSON.stringify(identity));
+  const epoch = identity.epoch >>> 0;
+  const key = fnv1a32(`${identity.identityId}|${identity.vaultSealHex}|${epoch}`);
+  const vault = new SoftspacePassHVault(payload, CRYSTAL_DOMAIN_MCRY, epoch, key);
+
+  const totalBytes = 20 + 48 + vault.count * 16;
+  const out = new Uint8Array(totalBytes);
+  const dv = new DataView(out.buffer);
+
+  // 20-byte MCRY preamble
+  out[0] = 0x4d; // 'M'
+  out[1] = 0x43; // 'C'
+  out[2] = 0x52; // 'R'
+  out[3] = 0x59; // 'Y'
+  dv.setUint32(4, vault.nbytes >>> 0, true);
+  dv.setUint32(8, epoch, true);
+  dv.setUint32(12, key >>> 0, true);
+  dv.setUint32(16, vault.count >>> 0, true);
+
+  // 48-byte SipHash-2-4 header (3 Particle16 carriers)
+  let off = 20;
+  for (let h = 0; h < 3; h++) {
+    for (let j = 0; j < 4; j++) {
+      dv.setUint32(off, vault.header[h][j] >>> 0, true);
+      off += 4;
+    }
+  }
+
+  // count * 16-byte Pass-H payload carriers
+  for (let i = 0; i < vault.count; i++) {
+    for (let j = 0; j < 4; j++) {
+      dv.setUint32(off, vault.particles[i][j] >>> 0, true);
+      off += 4;
+    }
+  }
+
+  return out;
+}
+
+/**
+ * Verifies and unpacks a Pass-H `MCRY` identity crystal fail-closed.
+ * Any 1-bit alteration anywhere in the 20 B preamble, 48 B header, or carriers returns `null`.
+ */
+export function unpackIdentityCrystal(bytes: Uint8Array): MonadIdentity | null {
+  if (!(bytes instanceof Uint8Array) || bytes.length < 68) return null;
+  if (bytes[0] !== 0x4d || bytes[1] !== 0x43 || bytes[2] !== 0x52 || bytes[3] !== 0x59) {
+    return null;
+  }
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const len = dv.getUint32(4, true);
+  const epoch = dv.getUint32(8, true);
+  const key = dv.getUint32(12, true);
+  const count = dv.getUint32(16, true);
+
+  if (len === 0 || len > 32 * 1024 * 1024) return null;
+  const expectedCount = Math.ceil(len / 7);
+  if (count !== expectedCount) return null;
+  if (bytes.length !== 20 + 48 + count * 16) return null;
+
+  const vault = new SoftspacePassHVault(new Uint8Array(len), CRYSTAL_DOMAIN_MCRY, epoch, key);
+  let off = 20;
+  for (let h = 0; h < 3; h++) {
+    vault.header[h] = [
+      dv.getUint32(off, true),
+      dv.getUint32(off + 4, true),
+      dv.getUint32(off + 8, true),
+      dv.getUint32(off + 12, true),
+    ];
+    off += 16;
+  }
+  for (let i = 0; i < count; i++) {
+    vault.particles[i] = [
+      dv.getUint32(off, true),
+      dv.getUint32(off + 4, true),
+      dv.getUint32(off + 8, true),
+      dv.getUint32(off + 12, true),
+    ];
+    off += 16;
+  }
+
+  const plain = vault.read(epoch);
+  if (!plain) return null;
+
+  try {
+    const text = new TextDecoder().decode(plain);
+    const parsed = JSON.parse(text) as Partial<MonadIdentity> | null;
+    if (
+      !parsed ||
+      parsed.schema !== 'plato.monad.identity.v1' ||
+      typeof parsed.identityId !== 'string' ||
+      typeof parsed.vaultSealHex !== 'string' ||
+      !Array.isArray(parsed.pathways) ||
+      (typeof parsed.epoch !== 'number' || (parsed.epoch >>> 0) !== epoch)
+    ) {
+      return null;
+    }
+    return parsed as MonadIdentity;
+  } catch {
+    return null;
+  }
 }

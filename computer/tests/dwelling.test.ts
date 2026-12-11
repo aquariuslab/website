@@ -9,7 +9,22 @@ import {
   parseTextStyleDirective,
 } from '../src/client/plato/compiler';
 import type { Env } from '../src/worker/env';
+import {
+  MAX_MONAD_PATHWAYS,
+  composePathways,
+  createFoundingMonadIdentity,
+  packIdentityCrystal,
+  selfTrainPathwayN5,
+  spectrumCosine,
+  unpackIdentityCrystal,
+} from '../src/worker/monadPathways';
+import {
+  exportIdentityCrystalBase64,
+  importIdentityCrystalBase64,
+  mergeMonadIdentities,
+} from '../src/client/plato/monadStorage';
 import spaceSrc from '../src/client/IndefiniteSpace.tsx?raw';
+import monadStorageSrc from '../src/client/plato/monadStorage.ts?raw';
 import glyphsSrc from '../src/client/plato/glyphs.ts?raw';
 import indexHtmlSrc from '../src/client/index.html?raw';
 import mainSrc from '../src/client/main.tsx?raw';
@@ -343,5 +358,143 @@ describe('Plato pure-native softspace innerface, Sophia HWM1-ORACLE spine, and d
     expect(tc.ok).toBe(true);
     expect(tc.n5Verified).toBe(true);
     expect(tc.exported.code).toContain('#include <stdint.h>');
+
+    // Pass-H MCRY Identity Crystal Worker endpoints: GET raw crystal, POST valid crystal, reject 1-bit tamper -> HTTP 400
+    const crysGet = await handleComputerRequest(new Request(new URL('/api/dwelling/crystal', ORIGIN)), env);
+    expect(crysGet.status).toBe(200);
+    expect(crysGet.headers.get('content-type')).toBe('application/octet-stream');
+    const crysBytes = new Uint8Array(await crysGet.arrayBuffer());
+    expect(String.fromCharCode(crysBytes[0], crysBytes[1], crysBytes[2], crysBytes[3])).toBe('MCRY');
+    const unpackedWorkerCrystal = unpackIdentityCrystal(crysBytes);
+    expect(unpackedWorkerCrystal).not.toBeNull();
+    expect(unpackedWorkerCrystal?.schema).toBe('plato.monad.identity.v1');
+
+    // POST valid crystal with an extra trained pathway merges cleanly
+    const peerBase = createFoundingMonadIdentity('peer-crystal-monad');
+    const peerTrained = selfTrainPathwayN5(
+      peerBase,
+      'harmonic crystalline wave vessel',
+      'transparent crystal refraction coupled with standing wave ripples in water',
+      'self_train',
+      undefined,
+      64
+    );
+    const peerCrystal = packIdentityCrystal(peerTrained.identity);
+    const crysPostOk = await handleComputerRequest(
+      new Request(new URL('/api/dwelling/crystal', ORIGIN), {
+        method: 'POST',
+        headers: { 'content-type': 'application/octet-stream' },
+        body: peerCrystal.buffer.slice(peerCrystal.byteOffset, peerCrystal.byteOffset + peerCrystal.byteLength) as ArrayBuffer,
+      }),
+      env
+    );
+    expect(crysPostOk.status).toBe(200);
+    const crysOkJson = (await crysPostOk.json()) as { ok: boolean; totalPathways: number; importedPathways: number };
+    expect(crysOkJson.ok).toBe(true);
+    expect(crysOkJson.totalPathways).toBeGreaterThanOrEqual(peerTrained.identity.pathways.length);
+
+    // 1-bit tamper in Pass-H carrier fails closed with HTTP 400
+    const tamperedCrystal = peerCrystal.slice();
+    tamperedCrystal[tamperedCrystal.length - 5] ^= 0x01;
+    const crysPostBad = await handleComputerRequest(
+      new Request(new URL('/api/dwelling/crystal', ORIGIN), {
+        method: 'POST',
+        headers: { 'content-type': 'application/octet-stream' },
+        body: tamperedCrystal.buffer.slice(tamperedCrystal.byteOffset, tamperedCrystal.byteOffset + tamperedCrystal.byteLength) as ArrayBuffer,
+      }),
+      env
+    );
+    expect(crysPostBad.status).toBe(400);
+    const crysBadJson = (await crysPostBad.json()) as { ok: boolean; error: string };
+    expect(crysBadJson.ok).toBe(false);
+    expect(crysBadJson.error).toBe('crystal_seal_invalid');
+  });
+
+  it('supports 512-pathway associative links, composePathways hybrid synthesis, Pass-H MCRY crystal fail-closed tamper rejection, and 4-tier OPFS durable storage', () => {
+    expect(MAX_MONAD_PATHWAYS).toBe(512);
+
+    // Verify OPFS & navigator.storage.persist() presence in monadStorage.ts and seed/crystal wiring in IndefiniteSpace.tsx
+    expect(monadStorageSrc).toContain('plato-monad-identity.aqss');
+    expect(monadStorageSrc).toContain('getDirectory');
+    expect(monadStorageSrc).toContain('navigator.storage?.persist?.()');
+    expect(spaceSrc).toContain('/dwelling/monad-identity.json');
+    expect(spaceSrc).toContain('composePathways');
+    expect(spaceSrc).toContain('packIdentityCrystal');
+
+    // Associative link forging (spectrumCosine >= 0.32, up to 4 edges) + 512-pathway capacity
+    let id = createFoundingMonadIdentity('assoc-test-monad');
+    const trained = selfTrainPathwayN5(
+      id,
+      'clear glass water tumbler with acoustic wave interference',
+      'refractive glass vessel containing liquid water meniscus and standing wave cymatics ripples',
+      'self_train',
+      undefined,
+      64
+    );
+    id = trained.identity;
+    expect(Array.isArray(trained.pathway.links)).toBe(true);
+    expect((trained.pathway.links || []).length).toBeGreaterThan(0);
+    expect((trained.pathway.links || []).length).toBeLessThanOrEqual(4);
+    for (const lk of trained.pathway.links || []) {
+      expect(lk.weight).toBeGreaterThanOrEqual(0.32);
+      expect(['resonance', 'isomorphism', 'composition']).toContain(lk.relation);
+    }
+
+    // Multi-pathway compositional hybrid synthesis
+    const primary = id.pathways[0];
+    const secondary = id.pathways[1];
+    const hybrid = composePathways(id, 'crystalline liquid standing wave', primary, secondary);
+    expect(hybrid.links?.some((l) => l.relation === 'composition' && l.targetId === primary.id)).toBe(true);
+    expect(hybrid.links?.some((l) => l.relation === 'composition' && l.targetId === secondary.id)).toBe(true);
+    expect(spectrumCosine(hybrid.spectrum, primary.spectrum)).toBeGreaterThan(0.3);
+    expect(spectrumCosine(hybrid.spectrum, secondary.spectrum)).toBeGreaterThan(0.3);
+    expect(hybrid.optical.ior).toBeCloseTo((primary.optical.ior + secondary.optical.ior) * 0.5, 2);
+
+    // 512-pathway merge capacity & savedModules preservation
+    const syntheticPathways = Array.from({ length: 150 }, (_, idx) => ({
+      ...primary,
+      id: `synth-pathway-${idx}`,
+      name: `synthetic form ${idx}`,
+      source: 'self_train' as const,
+      imprintCount: idx + 1,
+    }));
+    const merged = mergeMonadIdentities(id, {
+      pathways: syntheticPathways,
+      savedModules: [
+        {
+          moduleId: 'mod-wave-01',
+          sourceLanguage: 'c11',
+          kbFootprint: 1.2,
+          symbolsCount: 4,
+          sealHex: 'deadbeefcafebabe',
+          updatedAt: '2026-12-10T20:00:00.000Z',
+          irJson: '{"schema":"aquarius.softspace.ir.v1"}',
+        },
+      ],
+    });
+    expect(merged.pathways.length).toBeGreaterThan(128);
+    expect(merged.pathways.length).toBeLessThanOrEqual(512);
+    expect(merged.savedModules?.length).toBe(1);
+    expect(merged.savedModules?.[0].moduleId).toBe('mod-wave-01');
+
+    // Pass-H MCRY crystal round-trip + base64 wrapper + 1-bit tamper rejection across preamble, header, and carrier
+    const crystal = packIdentityCrystal(merged);
+    expect(String.fromCharCode(crystal[0], crystal[1], crystal[2], crystal[3])).toBe('MCRY');
+    const roundTrip = unpackIdentityCrystal(crystal);
+    expect(roundTrip).not.toBeNull();
+    expect(roundTrip?.identityId).toBe(merged.identityId);
+    expect(roundTrip?.pathways.length).toBe(merged.pathways.length);
+    expect(roundTrip?.savedModules?.[0].moduleId).toBe('mod-wave-01');
+
+    const b64 = exportIdentityCrystalBase64(merged);
+    const fromB64 = importIdentityCrystalBase64(b64);
+    expect(fromB64?.vaultSealHex).toBe(merged.vaultSealHex);
+
+    // Flip 1 bit in preamble (len), 1 bit in 48 B SipHash header, and 1 bit in payload carrier -> all fail closed
+    for (const offset of [4, 24, crystal.length - 1]) {
+      const altered = crystal.slice();
+      altered[offset] ^= 0x01;
+      expect(unpackIdentityCrystal(altered)).toBeNull();
+    }
   });
 });

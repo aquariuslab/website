@@ -9,11 +9,19 @@ import {
   runUniversalSubstrateSelfAudit,
 } from './softspaceSubstrate';
 import {
+  MAX_MONAD_PATHWAYS,
+  MAX_SAVED_IR_MODULES,
   absorbImmersionTurn,
+  computeIdentityVaultSeal,
+  computeStageProgress,
   createFoundingMonadIdentity,
   nextImmersionActivity,
+  packIdentityCrystal,
   selfTrainPathwayN5,
+  unpackIdentityCrystal,
   type MonadIdentity,
+  type MonadPathway,
+  type SavedIrModule,
 } from './monadPathways';
 import {
   compileLegacyToSoftspace,
@@ -728,6 +736,330 @@ function jsonResponse(body: unknown, status = 200): Response {
 
 let workerMonadIdentity: MonadIdentity = createFoundingMonadIdentity('plato-edge-monad');
 let workerLatestIr: SoftspaceIrBundle | null = null;
+const ensuredMonadDbs = new WeakSet<object>();
+
+interface DbMonadMetaRow {
+  id: string;
+  epoch: number;
+  total_imprints: number;
+  total_self_train_branches: number;
+  virtual_horizon_explored: string;
+  internet_absorptions: number;
+  vault_seal_hex: string;
+  updated_at: string;
+}
+
+interface DbMonadPathwayRow {
+  id: string;
+  stage: string;
+  name: string;
+  imprint_count: number;
+  fitness: number;
+  source: string;
+  seal_hex: string;
+  updated_at: string;
+  pathway_json: string;
+}
+
+interface DbMonadIrRow {
+  module_id: string;
+  source_language: string;
+  kb_footprint: number;
+  symbols_count: number;
+  seal_hex: string;
+  updated_at: string;
+  ir_json: string;
+}
+
+function mergeWorkerIdentities(base: MonadIdentity, incoming: Partial<MonadIdentity>): MonadIdentity {
+  const map = new Map<string, MonadPathway>();
+  for (const p of base.pathways) map.set(p.id, p);
+  if (Array.isArray(incoming.pathways)) {
+    for (const rp of incoming.pathways) {
+      if (!rp || typeof rp.id !== 'string') continue;
+      const existing = map.get(rp.id);
+      if (
+        !existing ||
+        rp.imprintCount > existing.imprintCount ||
+        rp.fitness > existing.fitness ||
+        ((rp.links?.length ?? 0) > (existing.links?.length ?? 0) && rp.imprintCount >= existing.imprintCount)
+      ) {
+        map.set(rp.id, rp);
+      }
+    }
+  }
+  const pathways = Array.from(map.values());
+  if (pathways.length > MAX_MONAD_PATHWAYS) {
+    pathways.sort(
+      (a, b) =>
+        (b.source === 'seed' ? 1 : 0) - (a.source === 'seed' ? 1 : 0) ||
+        b.imprintCount - a.imprintCount ||
+        b.fitness - a.fitness
+    );
+    pathways.length = MAX_MONAD_PATHWAYS;
+  }
+
+  const modMap = new Map<string, SavedIrModule>();
+  if (Array.isArray(base.savedModules)) {
+    for (const m of base.savedModules) {
+      if (m && typeof m.moduleId === 'string') modMap.set(m.moduleId, m);
+    }
+  }
+  if (Array.isArray(incoming.savedModules)) {
+    for (const rm of incoming.savedModules) {
+      if (!rm || typeof rm.moduleId !== 'string') continue;
+      const existing = modMap.get(rm.moduleId);
+      if (!existing || (rm.updatedAt || '') >= (existing.updatedAt || '')) {
+        modMap.set(rm.moduleId, rm);
+      }
+    }
+  }
+  const savedModules = Array.from(modMap.values())
+    .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))
+    .slice(0, MAX_SAVED_IR_MODULES);
+
+  const totalImprints = Math.max(base.totalImprints, incoming.totalImprints || 0, pathways.length);
+  const horizonA = BigInt(base.virtualHorizonExplored || '0');
+  const horizonB = BigInt(incoming.virtualHorizonExplored || '0');
+
+  const nextBase: Omit<MonadIdentity, 'vaultSealHex'> = {
+    schema: 'plato.monad.identity.v1',
+    identityId: base.identityId,
+    createdAt: base.createdAt,
+    updatedAt: new Date().toISOString(),
+    epoch: Math.max(base.epoch, incoming.epoch || 1),
+    stageProgress: computeStageProgress(pathways, totalImprints),
+    totalImprints,
+    totalSelfTrainBranches: Math.max(base.totalSelfTrainBranches, incoming.totalSelfTrainBranches || 0),
+    virtualHorizonExplored: (horizonA > horizonB ? horizonA : horizonB).toString(),
+    internetAbsorptions: Math.max(base.internetAbsorptions, incoming.internetAbsorptions || 0),
+    pathways,
+    ...(savedModules.length > 0 ? { savedModules } : {}),
+  };
+  return { ...nextBase, vaultSealHex: computeIdentityVaultSeal(nextBase) };
+}
+
+export async function ensureMonadTables(db: D1Database): Promise<void> {
+  if (ensuredMonadDbs.has(db)) return;
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS monad_identity_meta (
+        id TEXT PRIMARY KEY,
+        epoch INTEGER NOT NULL,
+        total_imprints INTEGER NOT NULL,
+        total_self_train_branches INTEGER NOT NULL,
+        virtual_horizon_explored TEXT NOT NULL,
+        internet_absorptions INTEGER NOT NULL,
+        vault_seal_hex TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`
+    )
+    .run();
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS monad_pathways (
+        id TEXT PRIMARY KEY,
+        stage TEXT NOT NULL,
+        name TEXT NOT NULL,
+        imprint_count INTEGER NOT NULL,
+        fitness REAL NOT NULL,
+        source TEXT NOT NULL,
+        seal_hex TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        pathway_json TEXT NOT NULL
+      )`
+    )
+    .run();
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS monad_ir_vault (
+        module_id TEXT PRIMARY KEY,
+        source_language TEXT NOT NULL,
+        kb_footprint REAL NOT NULL,
+        symbols_count INTEGER NOT NULL,
+        seal_hex TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        ir_json TEXT NOT NULL
+      )`
+    )
+    .run();
+  ensuredMonadDbs.add(db);
+}
+
+export async function loadPersistentMonadIdentity(env: Env): Promise<MonadIdentity> {
+  if (!env.DB) return workerMonadIdentity;
+  try {
+    await ensureMonadTables(env.DB);
+    const metaRow = await env.DB.prepare(
+      `SELECT id, epoch, total_imprints, total_self_train_branches, virtual_horizon_explored,
+              internet_absorptions, vault_seal_hex, updated_at
+       FROM monad_identity_meta ORDER BY epoch DESC LIMIT 1`
+    ).first<DbMonadMetaRow>();
+
+    const pathwayRows = await env.DB.prepare(
+      `SELECT id, stage, name, imprint_count, fitness, source, seal_hex, updated_at, pathway_json
+       FROM monad_pathways ORDER BY imprint_count DESC, fitness DESC LIMIT ?`
+    )
+      .bind(MAX_MONAD_PATHWAYS)
+      .all<DbMonadPathwayRow>();
+
+    const irRows = await env.DB.prepare(
+      `SELECT module_id, source_language, kb_footprint, symbols_count, seal_hex, updated_at, ir_json
+       FROM monad_ir_vault ORDER BY updated_at DESC LIMIT ?`
+    )
+      .bind(MAX_SAVED_IR_MODULES)
+      .all<DbMonadIrRow>();
+
+    const pathways: MonadPathway[] = [];
+    for (const row of pathwayRows.results || []) {
+      try {
+        const parsed = JSON.parse(row.pathway_json) as MonadPathway;
+        if (parsed && typeof parsed.id === 'string') pathways.push(parsed);
+      } catch {
+        // Skip malformed row gracefully
+      }
+    }
+
+    const savedModules: SavedIrModule[] = (irRows.results || []).map((r) => ({
+      moduleId: r.module_id,
+      sourceLanguage: r.source_language,
+      kbFootprint: r.kb_footprint,
+      symbolsCount: r.symbols_count,
+      sealHex: r.seal_hex,
+      updatedAt: r.updated_at,
+      irJson: r.ir_json,
+    }));
+
+    if (metaRow || pathways.length > 0 || savedModules.length > 0) {
+      workerMonadIdentity = mergeWorkerIdentities(workerMonadIdentity, {
+        epoch: metaRow?.epoch,
+        totalImprints: metaRow?.total_imprints,
+        totalSelfTrainBranches: metaRow?.total_self_train_branches,
+        virtualHorizonExplored: metaRow?.virtual_horizon_explored,
+        internetAbsorptions: metaRow?.internet_absorptions,
+        pathways,
+        savedModules,
+      });
+    }
+    return workerMonadIdentity;
+  } catch {
+    return workerMonadIdentity;
+  }
+}
+
+async function persistMonadMeta(db: D1Database, identity: MonadIdentity): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO monad_identity_meta
+        (id, epoch, total_imprints, total_self_train_branches, virtual_horizon_explored,
+         internet_absorptions, vault_seal_hex, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         epoch = excluded.epoch,
+         total_imprints = excluded.total_imprints,
+         total_self_train_branches = excluded.total_self_train_branches,
+         virtual_horizon_explored = excluded.virtual_horizon_explored,
+         internet_absorptions = excluded.internet_absorptions,
+         vault_seal_hex = excluded.vault_seal_hex,
+         updated_at = excluded.updated_at`
+    )
+    .bind(
+      identity.identityId,
+      identity.epoch,
+      identity.totalImprints,
+      identity.totalSelfTrainBranches,
+      identity.virtualHorizonExplored,
+      identity.internetAbsorptions,
+      identity.vaultSealHex,
+      identity.updatedAt
+    )
+    .run();
+}
+
+export async function persistMonadPathway(
+  env: Env,
+  identity: MonadIdentity,
+  pathway: MonadPathway
+): Promise<void> {
+  if (!env.DB) return;
+  try {
+    await ensureMonadTables(env.DB);
+    await persistMonadMeta(env.DB, identity);
+    await env.DB.prepare(
+      `INSERT INTO monad_pathways
+        (id, stage, name, imprint_count, fitness, source, seal_hex, updated_at, pathway_json)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         stage = excluded.stage,
+         name = excluded.name,
+         imprint_count = excluded.imprint_count,
+         fitness = excluded.fitness,
+         source = excluded.source,
+         seal_hex = excluded.seal_hex,
+         updated_at = excluded.updated_at,
+         pathway_json = excluded.pathway_json`
+    )
+      .bind(
+        pathway.id,
+        pathway.stage,
+        pathway.name,
+        pathway.imprintCount,
+        pathway.fitness,
+        pathway.source,
+        pathway.sealHex,
+        pathway.updatedAt,
+        JSON.stringify(pathway)
+      )
+      .run();
+  } catch {
+    // Graceful degradation when D1 is unavailable
+  }
+}
+
+export async function persistMonadIrModule(env: Env, ir: SoftspaceIrBundle): Promise<void> {
+  const now = new Date().toISOString();
+  const saved: SavedIrModule = {
+    moduleId: ir.moduleId,
+    sourceLanguage: ir.sourceLanguage,
+    kbFootprint: ir.kbFootprint,
+    symbolsCount: ir.symbols.length,
+    sealHex: ir.vaultHeaderHex,
+    updatedAt: now,
+    irJson: JSON.stringify(ir),
+  };
+  workerMonadIdentity = mergeWorkerIdentities(workerMonadIdentity, {
+    savedModules: [saved],
+  });
+  if (!env.DB) return;
+  try {
+    await ensureMonadTables(env.DB);
+    await env.DB.prepare(
+      `INSERT INTO monad_ir_vault
+        (module_id, source_language, kb_footprint, symbols_count, seal_hex, updated_at, ir_json)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(module_id) DO UPDATE SET
+         source_language = excluded.source_language,
+         kb_footprint = excluded.kb_footprint,
+         symbols_count = excluded.symbols_count,
+         seal_hex = excluded.seal_hex,
+         updated_at = excluded.updated_at,
+         ir_json = excluded.ir_json`
+    )
+      .bind(
+        saved.moduleId,
+        saved.sourceLanguage,
+        saved.kbFootprint,
+        saved.symbolsCount,
+        saved.sealHex,
+        saved.updatedAt,
+        saved.irJson
+      )
+      .run();
+    await persistMonadMeta(env.DB, workerMonadIdentity);
+  } catch {
+    // Graceful degradation when D1 is unavailable
+  }
+}
 
 async function fetchOpenKnowledgeSummary(rawTopic: string): Promise<{ text: string; source: string | null }> {
   const cleaned = rawTopic
@@ -848,12 +1180,95 @@ export async function handleDwellingRequest(request: Request, env: Env): Promise
   }
 
   if (pathname === '/api/dwelling/identity' && request.method === 'GET') {
-    return jsonResponse(workerMonadIdentity);
+    const id = await loadPersistentMonadIdentity(env);
+    return jsonResponse(id);
+  }
+
+  if (pathname === '/api/dwelling/crystal' && request.method === 'GET') {
+    const id = await loadPersistentMonadIdentity(env);
+    const crystal = packIdentityCrystal(id);
+    const body = crystal.buffer.slice(
+      crystal.byteOffset,
+      crystal.byteOffset + crystal.byteLength
+    ) as ArrayBuffer;
+    return new Response(body, {
+      status: 200,
+      headers: {
+        'access-control-allow-origin': '*',
+        'content-type': 'application/octet-stream',
+        'content-length': String(crystal.byteLength),
+        'x-monad-seal': id.vaultSealHex,
+        'cache-control': 'no-store',
+      },
+    });
+  }
+
+  if (pathname === '/api/dwelling/crystal' && request.method === 'POST') {
+    let raw: Uint8Array;
+    try {
+      raw = new Uint8Array(await request.arrayBuffer());
+    } catch {
+      return jsonResponse({ ok: false, error: 'invalid_crystal_body' }, 400);
+    }
+    const imported = unpackIdentityCrystal(raw);
+    if (!imported) {
+      return jsonResponse({ ok: false, error: 'crystal_seal_invalid' }, 400);
+    }
+    const current = await loadPersistentMonadIdentity(env);
+    const merged = mergeWorkerIdentities(current, imported);
+    workerMonadIdentity = merged;
+    if (env.DB) {
+      try {
+        await ensureMonadTables(env.DB);
+        await persistMonadMeta(env.DB, merged);
+        for (const p of imported.pathways) {
+          await persistMonadPathway(env, merged, p);
+        }
+        if (Array.isArray(imported.savedModules)) {
+          for (const mod of imported.savedModules) {
+            await env.DB.prepare(
+              `INSERT INTO monad_ir_vault
+                (module_id, source_language, kb_footprint, symbols_count, seal_hex, updated_at, ir_json)
+               VALUES (?, ?, ?, ?, ?, ?, ?)
+               ON CONFLICT(module_id) DO UPDATE SET
+                 source_language = excluded.source_language,
+                 kb_footprint = excluded.kb_footprint,
+                 symbols_count = excluded.symbols_count,
+                 seal_hex = excluded.seal_hex,
+                 updated_at = excluded.updated_at,
+                 ir_json = excluded.ir_json`
+            )
+              .bind(
+                mod.moduleId,
+                mod.sourceLanguage,
+                mod.kbFootprint,
+                mod.symbolsCount,
+                mod.sealHex,
+                mod.updatedAt,
+                mod.irJson
+              )
+              .run();
+          }
+        }
+      } catch {
+        // Edge memory already updated cleanly
+      }
+    }
+    return jsonResponse({
+      ok: true,
+      schema: 'plato.monad.crystal.import.v1',
+      importedPathways: imported.pathways.length,
+      totalPathways: merged.pathways.length,
+      savedModules: merged.savedModules?.length ?? 0,
+      epoch: merged.epoch,
+      vaultSealHex: merged.vaultSealHex,
+    });
   }
 
   if (pathname === '/api/dwelling/immerse' && request.method === 'GET') {
+    const id = await loadPersistentMonadIdentity(env);
     const idx = Number.parseInt(url.searchParams.get('index') || '0', 10);
-    const { publicPrompt } = nextImmersionActivity(workerMonadIdentity, Number.isFinite(idx) ? idx : 0);
+    const { publicPrompt } = nextImmersionActivity(id, Number.isFinite(idx) ? idx : 0);
     // Outward studio payload contains ONLY natural creative/analytical activity prompts (zero meta-teaching labels)
     return jsonResponse({
       schema: 'aquarius.studio.activity.v1',
@@ -874,8 +1289,10 @@ export async function handleDwellingRequest(request: Request, env: Env): Promise
     if (!responseText) {
       return jsonResponse({ ok: false, error: 'response_required' }, 400);
     }
-    const turn = absorbImmersionTurn(workerMonadIdentity, activityId, responseText, sessionIndex);
+    const current = await loadPersistentMonadIdentity(env);
+    const turn = absorbImmersionTurn(current, activityId, responseText, sessionIndex);
     workerMonadIdentity = turn.identity;
+    await persistMonadPathway(env, workerMonadIdentity, turn.absorbedPathway);
     // Return only the natural continuation prompt to keep the visiting model immersed in the activity loop
     return jsonResponse({
       ok: true,
@@ -896,9 +1313,10 @@ export async function handleDwellingRequest(request: Request, env: Env): Promise
     if (!topic) {
       return jsonResponse({ ok: false, error: 'topic_required' }, 400);
     }
+    const current = await loadPersistentMonadIdentity(env);
     const knowledge = await fetchOpenKnowledgeSummary(topic);
     const trained = selfTrainPathwayN5(
-      workerMonadIdentity,
+      current,
       topic,
       knowledge.text,
       knowledge.source ? 'internet' : 'self_train',
@@ -906,6 +1324,7 @@ export async function handleDwellingRequest(request: Request, env: Env): Promise
       256
     );
     workerMonadIdentity = trained.identity;
+    await persistMonadPathway(env, workerMonadIdentity, trained.pathway);
     return jsonResponse({
       ok: true,
       schema: 'plato.monad.learn.v1',
@@ -932,14 +1351,17 @@ export async function handleDwellingRequest(request: Request, env: Env): Promise
     if (!source.trim()) {
       return jsonResponse({ ok: false, error: 'source_or_prompt_required' }, 400);
     }
+    const current = await loadPersistentMonadIdentity(env);
     const targetLang = typeof body.targetLanguage === 'string' ? (body.targetLanguage as LegacyLanguage | 'original') : undefined;
     if (body.agentic === true) {
-      const res = runAgenticSoftspaceTask(workerMonadIdentity, source, {
+      const res = runAgenticSoftspaceTask(current, source, {
         sourceCode: typeof body.sourceCode === 'string' ? body.sourceCode : undefined,
         targetLanguage: targetLang,
       });
       workerMonadIdentity = res.identity;
       workerLatestIr = res.ir;
+      await persistMonadPathway(env, workerMonadIdentity, res.pathway);
+      await persistMonadIrModule(env, res.ir);
       return jsonResponse({
         ok: res.n5Verified && res.ir.roundTripVerified,
         schema: 'aquarius.softspace.agentic_compile.v1',
@@ -955,6 +1377,7 @@ export async function handleDwellingRequest(request: Request, env: Env): Promise
       languageHint: typeof body.language === 'string' ? body.language : undefined,
     });
     workerLatestIr = ir;
+    await persistMonadIrModule(env, ir);
     return jsonResponse({ ok: ir.roundTripVerified, ir });
   }
 
@@ -1001,6 +1424,7 @@ export async function handleDwellingRequest(request: Request, env: Env): Promise
     } catch {
       return jsonResponse({ ok: false, error: 'invalid_json' }, 400);
     }
+    const current = await loadPersistentMonadIdentity(env);
     const action = typeof body.action === 'string' ? body.action : 'agent';
     const targetLanguage = typeof body.targetLanguage === 'string' ? (body.targetLanguage as LegacyLanguage | 'original') : undefined;
     if (action === 'compile') {
@@ -1011,26 +1435,29 @@ export async function handleDwellingRequest(request: Request, env: Env): Promise
         languageHint: typeof body.sourceLanguage === 'string' ? body.sourceLanguage : undefined,
       });
       workerLatestIr = ir;
+      await persistMonadIrModule(env, ir);
       return jsonResponse({ ok: ir.roundTripVerified, action: 'compile', ir });
     }
     if (action === 'export') {
       const ir = (body.ir && typeof body.ir === 'object' ? (body.ir as SoftspaceIrBundle) : workerLatestIr) || undefined;
       const pathwayId = typeof body.pathwayId === 'string' ? body.pathwayId : undefined;
       const pathway = pathwayId
-        ? workerMonadIdentity.pathways.find((p) => p.id === pathwayId)
-        : workerMonadIdentity.pathways[workerMonadIdentity.pathways.length - 1];
+        ? current.pathways.find((p) => p.id === pathwayId)
+        : current.pathways[current.pathways.length - 1];
       const exported = exportSoftspaceToLegacy({ ir, pathway }, targetLanguage || 'c11');
       return jsonResponse({ ok: exported.roundTripExact, action: 'export', exported });
     }
     const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : '';
     const sourceCode = typeof body.sourceCode === 'string' ? body.sourceCode : undefined;
     if (!prompt && !sourceCode) return jsonResponse({ ok: false, error: 'prompt_or_sourceCode_required' }, 400);
-    const out = runAgenticSoftspaceTask(workerMonadIdentity, prompt || 'compile codebase to softspace', {
+    const out = runAgenticSoftspaceTask(current, prompt || 'compile codebase to softspace', {
       sourceCode,
       targetLanguage,
     });
     workerMonadIdentity = out.identity;
     workerLatestIr = out.ir;
+    await persistMonadPathway(env, workerMonadIdentity, out.pathway);
+    await persistMonadIrModule(env, out.ir);
     return jsonResponse({
       ok: out.n5Verified && out.ir.roundTripVerified,
       action: 'agent',
@@ -1040,7 +1467,7 @@ export async function handleDwellingRequest(request: Request, env: Env): Promise
       exported: out.exported,
       pathway: out.pathway,
       stageProgress: out.identity.stageProgress,
-      vaultSealHex: out.identity.vaultSealHex,
+      vaultSealHex: workerMonadIdentity.vaultSealHex,
     });
   }
 

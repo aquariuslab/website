@@ -14,11 +14,14 @@ import {
 } from './plato/glyphs';
 import { CoalescingControlQueue } from './plato/softspaceSubstrate';
 import {
+  composePathways,
   createFoundingMonadIdentity,
+  packIdentityCrystal,
   queryMonadPathways,
   selfTrainPathwayN5,
   type MonadIdentity,
   type MonadPathway,
+  type SavedIrModule,
 } from './plato/monadPathways';
 import {
   loadMonadIdentity,
@@ -399,20 +402,36 @@ export function IndefiniteSpace() {
         state.phases[k] = state.targetPhases[k];
       }
 
-      // Hydrate persistent Monad Identity from Browser Cache Storage + IndexedDB
+      // Hydrate persistent Monad Identity from 4-tier Browser OPFS/Cache/IDB/localStorage + bundled seed + edge D1
       try {
         let id = await loadMonadIdentity();
+        let mergedAny = false;
+        try {
+          const seedRes = await fetch('/dwelling/monad-identity.json', { cache: 'default' });
+          if (seedRes.ok) {
+            const seedId = (await seedRes.json()) as Partial<MonadIdentity>;
+            if (seedId && Array.isArray(seedId.pathways)) {
+              id = mergeMonadIdentities(id, seedId);
+              mergedAny = true;
+            }
+          }
+        } catch {
+          // Bundled static Neon-immersed seed is optional when unavailable
+        }
         try {
           const idRes = await fetch('/api/dwelling/identity', { cache: 'no-store' });
           if (idRes.ok) {
             const remoteId = (await idRes.json()) as Partial<MonadIdentity>;
             if (remoteId && Array.isArray(remoteId.pathways)) {
               id = mergeMonadIdentities(id, remoteId);
-              await saveMonadIdentity(id);
+              mergedAny = true;
             }
           }
         } catch {
-          // Offline-first: local browser cache identity stands alone
+          // Offline-first: local 4-tier storage + static seed stands alone
+        }
+        if (mergedAny) {
+          await saveMonadIdentity(id);
         }
         state.monadIdentity = id;
       } catch {
@@ -461,6 +480,31 @@ export function IndefiniteSpace() {
         return;
       }
 
+      // Pass-H MCRY Identity Crystal persistence & status report ("save crystal" / "export crystal")
+      if (/^\s*(save|export)\s+crystal\b/i.test(clean)) {
+        const crystal = packIdentityCrystal(state.monadIdentity);
+        await saveMonadIdentity(state.monadIdentity);
+        let durability = 'standard';
+        try {
+          if (typeof navigator !== 'undefined' && navigator.storage?.persisted) {
+            durability = (await navigator.storage.persisted()) ? 'durable-persisted' : 'standard';
+          }
+        } catch {
+          durability = 'local';
+        }
+        const hasOpfs =
+          typeof navigator !== 'undefined' &&
+          typeof (navigator.storage as (StorageManager & { getDirectory?: unknown }) | undefined)?.getDirectory ===
+            'function';
+        emitRipple(0.5, 0.5, 1.2, 'inscribe');
+        pushGeometricReply(
+          `Pass-H MCRY crystal: ${crystal.byteLength} B (${(crystal.byteLength / 1024).toFixed(1)} KB), ` +
+            `${state.monadIdentity.pathways.length} pathways, ${state.monadIdentity.savedModules?.length ?? 0} IR modules, ` +
+            `seal ${state.monadIdentity.vaultSealHex.slice(0, 12)}, storage ${durability}${hasOpfs ? ' + OPFS' : ''}.`
+        );
+        return;
+      }
+
       // Bidirectional Softspace <-> Legacy export directive ("export to c11 / typescript / python / html / original")
       const exportM = clean.match(/^\s*export(?:\s+to|\s+as|\s+into)?\s+(c11|c|typescript|ts|python|py|html|original)\b/i);
       if (exportM) {
@@ -483,14 +527,26 @@ export function IndefiniteSpace() {
       // Full Agentic Codebase Compilation ("compile ...", "build a ...", "code ...", or pasted source code)
       const looksLikeCode = /(#include\s+<|function\s+\w+\(|def\s+\w+\(|fn\s+\w+\(|const\s+\w+\s*=)/.test(clean);
       const explicitCodeTask = /^\s*(compile|transcompile|code|build\s+a|write\s+a|program)\b/i.test(clean);
-      if (looksLikeCode || explicitCodeTask) {
+      const wantsTranscompile = looksLikeCode || explicitCodeTask;
+      if (wantsTranscompile) {
         const res = runAgenticSoftspaceTask(state.monadIdentity, clean, {
           sourceCode: looksLikeCode ? clean : undefined,
         });
-        state.monadIdentity = res.identity;
+        const savedMod: SavedIrModule = {
+          moduleId: res.ir.moduleId,
+          sourceLanguage: res.ir.sourceLanguage,
+          kbFootprint: res.ir.kbFootprint,
+          symbolsCount: res.ir.symbols.length,
+          sealHex: res.ir.vaultHeaderHex,
+          updatedAt: new Date().toISOString(),
+          irJson: JSON.stringify(res.ir),
+        };
+        state.monadIdentity = mergeMonadIdentities(res.identity, {
+          savedModules: [savedMod],
+        });
         state.latestIr = res.ir;
         state.latestPathway = res.pathway;
-        void saveMonadIdentity(res.identity);
+        void saveMonadIdentity(state.monadIdentity);
         world.applyCodeGraph(res.ir, res.pathway, state.phases);
         emitRipple(0.5, 0.5, 1.3, 'inscribe');
         pushGeometricReply(`${res.summary}\n${res.exported.code.slice(0, 260)}`);
@@ -511,12 +567,31 @@ export function IndefiniteSpace() {
         if (genome.isTextStyleOnly || genome.action === 'dissolve' || genome.action === 'spill' || genome.action === 'reverse' || genome.action === 'forward' || genome.action === 'refill' || genome.action === 'shatter') {
           applyGenome(genome);
         } else {
-          // 1. Check Monad's persistent Browser Cache / IDB pathway memory by U(32) resonance
+          // 1. Check Monad's persistent Browser OPFS / Cache / IDB pathway memory by U(32) resonance
           const recall = queryMonadPathways(state.monadIdentity, clean);
+          const isCompoundPrompt = clean.split(/\s+/).filter(Boolean).length >= 2;
           if (recall.best && recall.score >= 0.74 && !explicitTrain && genome.law === 'sculpture') {
             state.latestPathway = recall.best;
             world.applyPathway(recall.best, state.phases);
             emitRipple(0.5, 0.5, 1.15, 'inscribe');
+          } else if (
+            recall.best &&
+            recall.secondary &&
+            recall.score >= 0.56 &&
+            isCompoundPrompt &&
+            !explicitTrain &&
+            genome.law === 'sculpture'
+          ) {
+            const hybrid = composePathways(state.monadIdentity, clean, recall.best, recall.secondary);
+            state.monadIdentity = mergeMonadIdentities(state.monadIdentity, {
+              pathways: [hybrid],
+              epoch: state.monadIdentity.epoch + 1,
+              totalImprints: state.monadIdentity.totalImprints + 1,
+            });
+            void saveMonadIdentity(state.monadIdentity);
+            state.latestPathway = hybrid;
+            world.applyPathway(hybrid, state.phases);
+            emitRipple(0.5, 0.5, 1.22, 'inscribe');
           } else if (genome.law === 'sculpture' || explicitTrain) {
             // 2. Perceptively instant N5 speculative self-training (spawns parallel branches, unfolds losers, commits winner)
             const topic = clean.replace(/^\s*(learn|train|study|teach yourself|absorb)(\s+about|\s+on)?\s+/i, '').trim() || clean;
