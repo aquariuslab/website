@@ -24,6 +24,19 @@ import {
   type SavedIrModule,
 } from './monadPathways';
 import {
+  crystallizeWorkshopTurn,
+  ensurePersonalCrystalState,
+  growCrystalAutopoieticallyN5,
+  packScreenCoordinate,
+  projectCrystalHabit,
+  unpackScreenCoordinate,
+} from './crystalMorphology';
+import {
+  auditPyramidZeroPerception,
+  getPublicEvaluationChallenge,
+  processEvaluationSubmission,
+} from './frontierDemonstration';
+import {
   compileLegacyToSoftspace,
   exportSoftspaceToLegacy,
   runAgenticSoftspaceTask,
@@ -1184,7 +1197,175 @@ export async function handleDwellingRequest(request: Request, env: Env): Promise
     return jsonResponse(id);
   }
 
-  if (pathname === '/api/dwelling/crystal' && request.method === 'GET') {
+  if (pathname === '/api/dwelling/evaluate' && request.method === 'GET') {
+    if (url.searchParams.get('audit') === '1') {
+      return jsonResponse(auditPyramidZeroPerception());
+    }
+    const idx = Number.parseInt(url.searchParams.get('index') || '0', 10);
+    return jsonResponse(getPublicEvaluationChallenge(Number.isFinite(idx) ? idx : 0));
+  }
+
+  if (pathname === '/api/dwelling/evaluate' && request.method === 'POST') {
+    let body: Record<string, unknown>;
+    try {
+      body = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return jsonResponse({ ok: false, error: 'invalid_json' }, 400);
+    }
+    const probeId = typeof body.probeId === 'string' ? body.probeId.trim() : 'eval-s0-01';
+    const responseText = typeof body.response === 'string' ? body.response.trim() : '';
+    if (!responseText) {
+      return jsonResponse({ ok: false, error: 'response_required' }, 400);
+    }
+    const baseIdentity = ensurePersonalCrystalState(await loadPersistentMonadIdentity(env));
+    const res = processEvaluationSubmission(baseIdentity, {
+      probeId,
+      response: responseText,
+      codeArtifact: typeof body.codeArtifact === 'string' ? body.codeArtifact : undefined,
+      visitorModel: typeof body.model === 'string' ? body.model : 'frontier-candidate',
+    });
+    workerMonadIdentity = res.identity;
+    const latestPw = res.identity.pathways[res.identity.pathways.length - 1];
+    if (latestPw) {
+      await persistMonadPathway(env, res.identity, latestPw);
+    }
+    // Outward response contains strictly neutral evaluation receipt + next challenge (zero perception of training/teaching)
+    return jsonResponse(res.publicReceipt);
+  }
+
+    if (pathname === '/api/dwelling/coordinate' && request.method === 'POST') {
+    let body: Record<string, unknown>;
+    try {
+      body = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return jsonResponse({ ok: false, error: 'invalid_json' }, 400);
+    }
+    const mode = typeof body.mode === 'string' ? body.mode : 'pack';
+    if (mode === 'unpack' || typeof body.coordinateB64 === 'string') {
+      const b64 = typeof body.coordinateB64 === 'string' ? body.coordinateB64.trim() : '';
+      if (!b64) return jsonResponse({ ok: false, error: 'coordinateB64_required' }, 400);
+      try {
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const unpacked = unpackScreenCoordinate(bytes);
+        if (!unpacked) {
+          return jsonResponse({ ok: false, error: 'coordinate_seal_invalid' }, 400);
+        }
+        return jsonResponse({
+          ok: true,
+          schema: 'plato.crystal.coordinate.v1',
+          coordId: unpacked.envelope.coordId,
+          habit: unpacked.envelope.habit,
+          world: unpacked.envelope.world,
+          textStyle: unpacked.envelope.textStyle,
+          pathwaysCount: unpacked.identity.pathways.length,
+          vaultSealHex: unpacked.identity.vaultSealHex,
+        });
+      } catch {
+        return jsonResponse({ ok: false, error: 'coordinate_malformed' }, 400);
+      }
+    }
+
+    const identity = ensurePersonalCrystalState(await loadPersistentMonadIdentity(env));
+    const wIn = (body.world && typeof body.world === 'object' ? body.world : {}) as Record<string, unknown>;
+    const packed = packScreenCoordinate(identity, {
+      fieldKind: wIn.fieldKind === 'manifold' ? 'manifold' : 'stillness',
+      law: typeof wIn.law === 'string' ? (wIn.law as 'fluid') : 'fluid',
+      shell: typeof wIn.shell === 'string' ? (wIn.shell as 'open') : 'open',
+      shellVisible: Boolean(wIn.shellVisible),
+      renderTopology: typeof wIn.renderTopology === 'string' ? (wIn.renderTopology as 'sculpture') : 'sculpture',
+      opticalQuality: (wIn.opticalQuality === 'kb' || wIn.opticalQuality === '4k' || wIn.opticalQuality === 'hd')
+        ? wIn.opticalQuality
+        : (wIn.qualityTier === '4k' ? '4k' : wIn.qualityTier === 'kb-lite' ? 'kb' : 'hd'),
+      yaw: typeof wIn.yaw === 'number' ? wIn.yaw : 0.32,
+      pitch: typeof wIn.pitch === 'number' ? wIn.pitch : 0.24,
+      zoom: typeof wIn.zoom === 'number' ? wIn.zoom : 1.0,
+      angle: typeof wIn.angle === 'number' ? wIn.angle : 0,
+      liftY: typeof wIn.liftY === 'number' ? wIn.liftY : 0,
+      simTime: typeof wIn.simTime === 'number' ? wIn.simTime : 0,
+      latEpoch: typeof wIn.latEpoch === 'number' ? wIn.latEpoch : 0,
+      symmetry: typeof wIn.symmetry === 'number' ? wIn.symmetry : 6,
+      curl: typeof wIn.curl === 'number' ? wIn.curl : 0.5,
+      palette: Array.isArray(wIn.palette) ? (wIn.palette as [number, number, number][]) : [[0.74, 0.92, 1.0], [0.94, 0.98, 1.0], [0.52, 0.72, 0.94]],
+    });
+    let bin = '';
+    for (let i = 0; i < packed.bytes.length; i++) bin += String.fromCharCode(packed.bytes[i]);
+    return jsonResponse({
+      ok: true,
+      schema: 'plato.crystal.coordinate.v1',
+      coordId: packed.coordId,
+      bytesLength: packed.bytes.byteLength,
+      habit: packed.envelope.habit,
+      coordinateB64: btoa(bin),
+    });
+  }
+
+  if (pathname === '/api/dwelling/crystallize' && request.method === 'POST') {
+    let body: Record<string, unknown>;
+    try {
+      body = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return jsonResponse({ ok: false, error: 'invalid_json' }, 400);
+    }
+    const baseIdentity = ensurePersonalCrystalState(await loadPersistentMonadIdentity(env));
+    if (body.autopoiesis === true) {
+      const rounds = typeof body.rounds === 'number' ? Math.min(256, Math.max(8, Math.floor(body.rounds))) : 64;
+      const grown = growCrystalAutopoieticallyN5(baseIdentity, rounds);
+      workerMonadIdentity = grown.identity;
+      if (grown.emergentPathway) {
+        await persistMonadPathway(env, grown.identity, grown.emergentPathway);
+      }
+      return jsonResponse({
+        ok: true,
+        schema: 'plato.crystal.autopoiesis.v1',
+        newMonolayers: grown.emergentPathway ? 1 : 0,
+        branchesTested: grown.branchesEvaluated,
+        unfolds: grown.nestedUnfolds,
+        habit: projectCrystalHabit(grown.identity),
+        emergentPathway: grown.emergentPathway,
+        vaultSealHex: grown.identity.vaultSealHex,
+      });
+    }
+
+    const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : '';
+    const responseText = typeof body.response === 'string' ? body.response.trim() : '';
+    if (!prompt || !responseText) {
+      return jsonResponse({ ok: false, error: 'prompt_and_response_required' }, 400);
+    }
+    const turn = crystallizeWorkshopTurn(baseIdentity, {
+      visitorModel: typeof body.visitorModel === 'string' ? body.visitorModel : 'frontier-visitor',
+      domain: typeof body.domain === 'string' ? body.domain : 'general',
+      prompt,
+      response: responseText,
+      codeArtifact: typeof body.codeArtifact === 'string' ? body.codeArtifact : undefined,
+      critiqueBefore: typeof body.critiqueBefore === 'string' ? body.critiqueBefore : undefined,
+      critiqueAfter: typeof body.critiqueAfter === 'string' ? body.critiqueAfter : undefined,
+    });
+    workerMonadIdentity = turn.identity;
+    await persistMonadPathway(env, turn.identity, turn.pathway);
+    return jsonResponse({
+      ok: true,
+      schema: 'plato.crystal.workshop.v1',
+      pathway: turn.pathway,
+      morphism: turn.morphism,
+      operator: turn.operator,
+      twinning: turn.twinning,
+      critic: turn.critic,
+      habit: projectCrystalHabit(turn.identity),
+      crystalStats: {
+        monolayers: turn.identity.crystal?.monolayers ?? 0,
+        phaseCoord: turn.identity.crystal?.phaseCurrent ?? 0,
+        zippers: turn.identity.crystal?.zipperMorphisms.length ?? 0,
+        operators: turn.identity.crystal?.operators.length ?? 0,
+        twinningPlanes: turn.identity.crystal?.twinningPlanes.length ?? 0,
+        critics: turn.identity.crystal?.critics.length ?? 0,
+      },
+      vaultSealHex: turn.identity.vaultSealHex,
+    });
+  }
+
+    if (pathname === '/api/dwelling/crystal' && request.method === 'GET') {
     const id = await loadPersistentMonadIdentity(env);
     const crystal = packIdentityCrystal(id);
     const body = crystal.buffer.slice(

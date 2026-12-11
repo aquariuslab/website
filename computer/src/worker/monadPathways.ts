@@ -9,6 +9,7 @@
 //      combinatorial parameter horizon, unfolds losing branches with 0 B residue, commits the winning pathway
 //      via Pass-H carrier-XOR, and rewinds forward to the user with resolved form and knowledge.
 
+import type { PersonalCrystalState } from './crystalMorphology';
 import {
   SoftspacePassHVault,
   n5Close,
@@ -130,6 +131,7 @@ export interface MonadIdentity {
   internetAbsorptions: number;
   pathways: MonadPathway[];
   savedModules?: SavedIrModule[];
+  crystal?: PersonalCrystalState;
   vaultSealHex: string;
 }
 

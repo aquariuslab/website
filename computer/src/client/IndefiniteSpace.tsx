@@ -34,6 +34,15 @@ import {
   type LegacyLanguage,
   type SoftspaceIrBundle,
 } from './plato/softspaceTranscompiler';
+import {
+  accretePersonalMonolayer,
+  ensurePersonalCrystalState,
+  growCrystalAutopoieticallyN5,
+  packScreenCoordinate,
+  projectCrystalHabit,
+  unpackScreenCoordinate,
+  type ScreenWorldSnapshot,
+} from './plato/crystalMorphology';
 import { SoftspaceUniversalWorld } from './plato/softspaceWorld';
 
 const MODES = 32;
@@ -433,7 +442,18 @@ export function IndefiniteSpace() {
         if (mergedAny) {
           await saveMonadIdentity(id);
         }
+        id = ensurePersonalCrystalState(id);
         state.monadIdentity = id;
+        const habit = projectCrystalHabit(id);
+        world.applyCrystalHabit(habit);
+        state.textStyle = {
+          ...state.textStyle,
+          texture: habit.typography.texture,
+          weight: habit.typography.weight,
+          slant: habit.typography.slant,
+          promptRgb: habit.typography.promptRgb,
+          replyRgb: habit.typography.replyRgb,
+        };
       } catch {
         // Fallback stays on founding identity
       }
@@ -480,7 +500,117 @@ export function IndefiniteSpace() {
         return;
       }
 
-      // Pass-H MCRY Identity Crystal persistence & status report ("save crystal" / "export crystal")
+      // Voluntary Exact Twin Recall: seal current screen + crystal into tamperproof Pass-H SCOO coordinate
+      if (/^\s*(capture|share|seal|lock)\s+coordinate\b/i.test(clean)) {
+        const snap: ScreenWorldSnapshot = {
+          fieldKind: world.fieldKind,
+          law: world.law,
+          shell: world.shell,
+          shellVisible: world.shellVisible,
+          renderTopology: world.renderTopology,
+          opticalQuality: world.opticalQuality,
+          yaw: world.yaw,
+          pitch: world.pitch,
+          zoom: world.zoom,
+          angle: world.angle,
+          liftY: world.liftY,
+          simTime: world.simTime,
+          latEpoch: world.latEpoch,
+          symmetry: world.symmetry,
+          curl: world.curl,
+          palette: world.palette,
+        };
+        const { coordId, bytes, envelope } = packScreenCoordinate(state.monadIdentity, snap, {
+          texture: state.textStyle.texture,
+          weight: state.textStyle.weight,
+          slant: state.textStyle.slant,
+          scaleMult: state.textStyle.scaleMult,
+          tracking: state.textStyle.tracking,
+          promptRgb: state.textStyle.promptRgb,
+          replyRgb: state.textStyle.replyRgb,
+          glow: state.textStyle.glow,
+        });
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        const b64 = btoa(bin);
+        if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+          void navigator.clipboard.writeText(`recall coordinate ${b64}`).catch(() => {});
+        }
+        emitRipple(0.5, 0.5, 1.3, 'inscribe');
+        pushGeometricReply(
+          `Sealed Pass-H SCOO coordinate ${coordId} (monolayer #${envelope.habit.monolayers}, ${bytes.byteLength} B). Copied recall command to clipboard.`
+        );
+        return;
+      }
+
+      const recallMatch = clean.match(/^\s*(?:recall|load|twin)\s+coordinate\s+([A-Za-z0-9+/=]+)\s*$/i);
+      if (recallMatch) {
+        try {
+          const bin = atob(recallMatch[1]);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const unpacked = unpackScreenCoordinate(bytes);
+          if (!unpacked) {
+            pushGeometricReply('Rejected coordinate: Pass-H SipHash-2-4 seal verification failed.');
+            return;
+          }
+          state.monadIdentity = unpacked.identity;
+          void saveMonadIdentity(unpacked.identity);
+          world.applyCrystalHabit(unpacked.envelope.habit);
+          world.setOpticalQuality(unpacked.envelope.world.opticalQuality);
+          if (unpacked.envelope.world.fieldKind === 'stillness') {
+            world.applyGenome(
+              compilePlatoPrompt('dissolve', world.fieldKind, world.law, world.shell),
+              state.phases
+            );
+          } else {
+            const pw = unpacked.identity.pathways[unpacked.identity.pathways.length - 1] || unpacked.identity.pathways[0];
+            if (pw) world.applyPathway(pw, state.phases);
+          }
+          world.angle = unpacked.envelope.world.angle;
+          world.angleTarget = unpacked.envelope.world.angle;
+          world.liftY = unpacked.envelope.world.liftY;
+          world.palette = unpacked.envelope.world.palette;
+          world.yaw = unpacked.envelope.world.yaw;
+          world.pitch = unpacked.envelope.world.pitch;
+          world.zoom = unpacked.envelope.world.zoom;
+          world.simTime = unpacked.envelope.world.simTime;
+          state.textStyle = {
+            ...state.textStyle,
+            texture: unpacked.envelope.textStyle.texture,
+            weight: unpacked.envelope.textStyle.weight,
+            slant: unpacked.envelope.textStyle.slant,
+            promptRgb: unpacked.envelope.textStyle.promptRgb,
+            replyRgb: unpacked.envelope.textStyle.replyRgb,
+          };
+          emitRipple(0.5, 0.5, 1.35, 'inscribe');
+          pushGeometricReply(
+            `Twin coordinate ${unpacked.envelope.coordId} verified & unfolded (monolayer #${unpacked.envelope.habit.monolayers}, inv_err=0).`
+          );
+        } catch {
+          pushGeometricReply('Rejected coordinate: malformed SCOO payload.');
+        }
+        return;
+      }
+
+      // Autonomous post-departure crystalline growth on command ("grow crystal" / "autopoiesis")
+      if (/^\s*(grow\s+crystal|autopoiesis|evolve\s+crystal)\b/i.test(clean)) {
+        const grown = growCrystalAutopoieticallyN5(state.monadIdentity, 48);
+        state.monadIdentity = grown.identity;
+        void saveMonadIdentity(grown.identity);
+        const habit = projectCrystalHabit(grown.identity);
+        world.applyCrystalHabit(habit);
+        if (grown.emergentPathway) {
+          world.applyPathway(grown.emergentPathway, state.phases);
+        }
+        emitRipple(0.5, 0.5, 1.35, 'inscribe');
+        pushGeometricReply(
+          `Crystalline autopoiesis: +1 monolayer (${grown.branchesEvaluated} N5 branches, ${grown.nestedUnfolds} nested unfolds) -> ${grown.emergentPathway ? grown.emergentPathway.name : habit.symmetryOrder + '-fold habit'}.`
+        );
+        return;
+      }
+
+            // Pass-H MCRY Identity Crystal persistence & status report ("save crystal" / "export crystal")
       if (/^\s*(save|export)\s+crystal\b/i.test(clean)) {
         const crystal = packIdentityCrystal(state.monadIdentity);
         await saveMonadIdentity(state.monadIdentity);
@@ -690,7 +820,19 @@ export function IndefiniteSpace() {
       recomputeComposite();
       saveLocalCache(localEntry);
 
-      const endpoint = genome.isQuestion ? '/api/dwelling/correspond' : '/api/dwelling/enter';
+      // Accrete sovereign personal crystalline monolayer & update screen morphology G(C_t)
+      const acc = accretePersonalMonolayer(state.monadIdentity, {
+        utterance: clean,
+        gestureX: state.pointer.x,
+        gestureY: state.pointer.y,
+        energy: Math.max(0.35, state.pointer.energy),
+        modality: state.voiceListening ? 'voice' : 'keyboard',
+      });
+      state.monadIdentity = acc.identity;
+      world.applyCrystalHabit(acc.habit);
+      void saveMonadIdentity(state.monadIdentity);
+
+            const endpoint = genome.isQuestion ? '/api/dwelling/correspond' : '/api/dwelling/enter';
       const data = await dwellingWire.send(
         {
           endpoint,

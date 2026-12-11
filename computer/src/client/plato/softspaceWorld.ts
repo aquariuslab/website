@@ -21,6 +21,7 @@ import {
   type CellSurfaceSample,
   type N5Root,
 } from './softspaceSubstrate';
+import type { CrystalHabit } from './crystalMorphology';
 import type { MonadPathway, RenderTopology } from './monadPathways';
 import type { SoftspaceIrBundle } from './softspaceTranscompiler';
 import {
@@ -68,6 +69,7 @@ export class SoftspaceUniversalWorld {
   shell: BoundaryShellKind = 'open';
   shellVisible = false;
   renderTopology: RenderTopology = 'sculpture';
+  crystalHabit: CrystalHabit | null = null;
   activePathwayName = '';
   qualityTier: 'kb-lite' | 'balanced' | 'photoreal' | '4k' = 'photoreal';
   private codeGraph: SoftspaceIrBundle['graph'] | null = null;
@@ -1742,6 +1744,15 @@ export class SoftspaceUniversalWorld {
     }
   }
 
+  applyCrystalHabit(habit: CrystalHabit): void {
+    this.crystalHabit = habit;
+    this.symmetry = habit.symmetryOrder;
+    if (this.fieldKind === 'stillness') {
+      this.palette = [habit.primaryRgb, habit.secondaryRgb, habit.accentRgb];
+    }
+    this.wake(0.6);
+  }
+
   setOpticalQuality(q: 'kb' | 'hd' | '4k'): void {
     this.opticalQuality = q;
     this.optImg = null;
@@ -2007,18 +2018,31 @@ export class SoftspaceUniversalWorld {
       return sum / modes;
     };
 
-    const rings = 5;
+    const habit = this.crystalHabit;
+    const rings = habit ? habit.ringCount : 5;
+    const sym = habit ? habit.symmetryOrder : 12;
+    const sharp = habit ? habit.facetSharpness : 0.0;
+    const chiral = habit ? habit.chirality : 1;
+    const phaseBias = habit ? habit.phaseAngleRad : 0;
+    const [pr, pg, pb] = habit
+      ? [Math.round(habit.primaryRgb[0] * 255), Math.round(habit.primaryRgb[1] * 255), Math.round(habit.primaryRgb[2] * 255)]
+      : [244, 244, 240];
+    const [ar, ag, ab] = habit
+      ? [Math.round(habit.accentRgb[0] * 255), Math.round(habit.accentRgb[1] * 255), Math.round(habit.accentRgb[2] * 255)]
+      : [218, 240, 248];
+
     const samples = 180;
     for (let rIdx = 0; rIdx < rings; rIdx++) {
       const frac = (rIdx + 1) / rings;
-      const r0 = baseR * (0.28 + frac * 0.95);
+      const r0 = baseR * (0.26 + frac * 0.96);
       const displace = baseR * (0.14 + 0.12 * frac);
       const alpha = (0.045 + 0.105 * (1 - Math.abs(frac - 0.62))) * (1 + pointerEnergy * 0.32);
 
       ctx.beginPath();
       for (let s = 0; s <= samples; s++) {
         const th = (s / samples) * TWO_PI;
-        const r = r0 + fieldAmp(th + rIdx * 0.18) * displace;
+        const facetHarm = sharp * 0.11 * Math.cos(sym * (th * chiral + phaseBias + rIdx * 0.21));
+        const r = r0 * (1 + facetHarm) + fieldAmp(th * chiral + phaseBias + rIdx * 0.18) * displace;
         const x = cx + Math.cos(th) * r;
         const y = cy + Math.sin(th) * r;
         if (s === 0) ctx.moveTo(x, y);
@@ -2026,19 +2050,20 @@ export class SoftspaceUniversalWorld {
       }
       ctx.closePath();
       ctx.strokeStyle = voiceActive
-        ? `rgba(218, 240, 248, ${Math.min(0.62, alpha * 1.85)})`
-        : `rgba(244, 244, 240, ${Math.min(0.42, alpha)})`;
-      ctx.lineWidth = rIdx === 2 ? 1.05 : 0.7;
+        ? `rgba(${ar}, ${ag}, ${ab}, ${Math.min(0.62, alpha * 1.85)})`
+        : `rgba(${pr}, ${pg}, ${pb}, ${Math.min(0.45, alpha)})`;
+      ctx.lineWidth = rIdx === Math.floor(rings / 2) ? 1.05 : 0.7;
       ctx.stroke();
     }
 
-    for (let k = 0; k < 12; k++) {
-      const th = (k / 12) * TWO_PI + phases[k] * 0.25 + t * 0.12;
-      const a = amps[k] + acoustic[k] * 0.7;
+    const nodeCount = Math.max(6, Math.min(16, sym));
+    for (let k = 0; k < nodeCount; k++) {
+      const th = (k / nodeCount) * TWO_PI * chiral + phaseBias + phases[k % modes] * 0.25 + t * 0.12 * chiral;
+      const a = amps[k % modes] + acoustic[k % modes] * 0.7;
       const rad = baseR * (0.58 + 0.32 * a);
       ctx.beginPath();
       ctx.arc(cx + Math.cos(th) * rad, cy + Math.sin(th) * rad, 0.8 + a * 1.8, 0, TWO_PI);
-      ctx.fillStyle = `rgba(244, 244, 240, ${(0.08 + a * 0.30).toFixed(3)})`;
+      ctx.fillStyle = `rgba(${pr}, ${pg}, ${pb}, ${(0.09 + a * 0.30).toFixed(3)})`;
       ctx.fill();
     }
   }
