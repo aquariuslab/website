@@ -22,6 +22,11 @@ import {
   type N5Root,
 } from './softspaceSubstrate';
 import type { CrystalHabit } from './crystalMorphology';
+import {
+  SoftspaceOpticalEngine,
+  defaultStillnessRecipe,
+  type ContinuousFieldRecipe,
+} from './opticalBoundary';
 import type { MonadPathway, RenderTopology } from './monadPathways';
 import type { SoftspaceIrBundle } from './softspaceTranscompiler';
 import {
@@ -70,6 +75,7 @@ export class SoftspaceUniversalWorld {
   shellVisible = false;
   renderTopology: RenderTopology = 'sculpture';
   crystalHabit: CrystalHabit | null = null;
+  readonly optical = new SoftspaceOpticalEngine();
   activePathwayName = '';
   qualityTier: 'kb-lite' | 'balanced' | 'photoreal' | '4k' = 'photoreal';
   private codeGraph: SoftspaceIrBundle['graph'] | null = null;
@@ -348,6 +354,10 @@ export class SoftspaceUniversalWorld {
 
   /** Self-inverse N2 XOR rewind (unspills fluid or reverses any manifold bit-exact) */
   rewindSteps(steps = 1): boolean {
+    for (let s = 0; s < steps; s++) {
+      if (this.optical.activeRecipe.continuumWeight > 0.03) this.optical.stepContinuum(-1);
+      if (this.optical.activeRecipe.manifoldWeight > 0.03) this.optical.stepManifoldBodies(-1);
+    }
     if (this.law === 'wave') {
       for (let s = 0; s < steps; s++) this.stepReversibleLattice(-1);
       this.simTime -= steps * 0.045;
@@ -383,6 +393,7 @@ export class SoftspaceUniversalWorld {
 
   setQualityTier(tier: 'kb-lite' | 'balanced' | 'photoreal' | '4k'): void {
     this.qualityTier = tier;
+    this.opticalQuality = tier === 'kb-lite' ? 'kb' : tier === '4k' || tier === 'photoreal' ? '4k' : 'hd';
     this.wake(1.0);
   }
 
@@ -511,6 +522,60 @@ export class SoftspaceUniversalWorld {
     );
   }
 
+  private synthesizeContinuousRecipe(genome: UniversalWorldGenome): ContinuousFieldRecipe {
+    const habit = this.crystalHabit;
+    const raw = (genome.raw || '').toLowerCase();
+    const isFluidLike =
+      genome.law === 'fluid' ||
+      genome.law === 'wave' ||
+      /(water|ocean|sea|tide|basin|wave|glass|honey|mercury|wine|oil|lava|magma|ice|liquid|fluid|rain|ripple|caustic|pool|river|cymatic)/.test(raw);
+    const isGalaxyCollision = /(collid|merge|two galax|galaxies|andromeda|milky way|galaxy|cosmos|nebula|stars)/.test(raw);
+    const isSingularity = genome.shell === 'horizon' || /(black hole|singularity|event horizon|accretion|gargantua)/.test(raw);
+    const isHybridBoth = isFluidLike && (isGalaxyCollision || isSingularity || /(filament|nebula|crystal|helix|magnetic|plasma|aurora|cathedral|bridge|fire|star|light)/.test(raw));
+
+    const contW = isFluidLike ? 1.0 : genome.law === 'membrane' ? 0.65 : 0.0;
+    const manW = isHybridBoth ? 0.85 : isFluidLike ? (genome.medium?.emissive && genome.medium.emissive > 0.35 ? 0.55 : 0.0) : 1.0;
+
+    const p0: [number, number, number] = (genome.palette?.[0] || habit?.primaryRgb || [0.46, 0.82, 0.98]) as [number, number, number];
+    const p1: [number, number, number] = (genome.palette?.[1] || habit?.secondaryRgb || [1.0, 0.84, 0.58]) as [number, number, number];
+    const p2: [number, number, number] = (genome.palette?.[2] || habit?.accentRgb || [0.34, 0.52, 0.96]) as [number, number, number];
+
+    const med = genome.medium || this.medium;
+    const absR = med ? med.absorption[0] * 4.2 : 6.4;
+    const absG = med ? med.absorption[1] * 4.2 : 2.4;
+    const absB = med ? med.absorption[2] * 4.2 : 1.5;
+
+    const wells = isGalaxyCollision ? 2 : isSingularity ? 1 : genome.law === 'orbital' ? 2 : 0;
+    const dip = genome.law === 'dipole' || /(magnetic|dipole|flux|aurora|field|torus)/.test(raw) ? 0.95 : 0.15;
+    const rib = genome.law === 'helix' || genome.law === 'membrane' || /(dna|helix|ribbon|silk|cloth|bridge|cathedral|crystal|lattice|violin|nautilus)/.test(raw) ? 0.88 : 0.42;
+    const curl = Math.max(0.25, Math.min(1.8, (genome.curl || 0.65) * (isSingularity || genome.law === 'vortex' ? 1.5 : 1.0)));
+
+    return {
+      continuumWeight: contW,
+      manifoldWeight: manW,
+      glassEnclosure: genome.shellVisible || /(glass|basin|tank|tumbler|vessel|aquarium|cup|water)/.test(raw),
+      ior: med?.ior || habit?.dispersionIor || 1.333,
+      absorption: [Math.max(0.4, absR), Math.max(0.4, absG), Math.max(0.35, absB)],
+      scatterRgb: [p0[0] * 0.03, p0[1] * 0.075, p0[2] * 0.11],
+      metallic: med?.metallic || 0,
+      emissive: med?.emissive || (isSingularity || isGalaxyCollision ? 0.65 : 0.18),
+      foamStrength: med?.id === 'mercury' || med?.id === 'honey' ? 0.12 : 0.72,
+      studioWarmth: /(honey|gold|amber|lava|fire|warm|bronze|sun|violin)/.test(raw) ? 1.15 : 0.78,
+      gravityWells: wells,
+      swirlCurl: curl,
+      dipoleFlux: dip,
+      harmonicFold: Math.max(2, Math.min(16, genome.symmetry || habit?.symmetryOrder || 8)),
+      ribbonCohesion: rib,
+      expansion: 1.0,
+      palette: isGalaxyCollision
+        ? [[0.52, 0.76, 1.0], [1.0, 0.84, 0.56], [0.76, 0.54, 1.0]]
+        : isSingularity
+          ? [[1.0, 0.68, 0.28], [1.0, 0.95, 0.82], [0.58, 0.34, 0.92]]
+          : [p0, p1, p2],
+      seed: (genome.seed ^ (habit?.phaseCoord || 0)) >>> 0,
+    };
+  }
+
   applyGenome(genome: UniversalWorldGenome, harmonicPhases: Float64Array): void {
     this.wake(1.2);
 
@@ -520,6 +585,7 @@ export class SoftspaceUniversalWorld {
       this.shell = 'open';
       this.shellVisible = false;
       this.codeGraph = null;
+      this.optical.applyRecipe(defaultStillnessRecipe(this.crystalHabit), false, false);
       return;
     }
 
@@ -573,6 +639,8 @@ export class SoftspaceUniversalWorld {
       (genome.action === 'pulse' && this.law !== 'fluid') ||
       (this.law === 'fluid' && !prevShellVis && this.shellVisible);
 
+    const recipe = this.synthesizeContinuousRecipe(genome);
+    this.optical.applyRecipe(recipe, shouldReinit || recipe.manifoldWeight > 0.2, shouldReinit && recipe.continuumWeight > 0.2);
     if (shouldReinit) {
       this.initManifold(harmonicPhases);
     } else if (this.law === 'fluid') {
@@ -821,6 +889,7 @@ export class SoftspaceUniversalWorld {
   }
 
   applySplashImpulse(nx: number, ny: number, strength = 1.0): void {
+    this.optical.injectContinuumImpulse(nx, ny, strength * 1.4);
     const wx = (nx - 0.5) * 1.4;
     const wy = Math.max(0.15, 0.95 - ny * 1.0);
     const r2 = 0.42 * 0.42;
@@ -1388,137 +1457,80 @@ export class SoftspaceUniversalWorld {
     voiceActive: boolean,
     pointerEnergy: number
   ): void {
-    // Pure #000000 negative space
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(0, 0, width, height);
-
-    if (this.fieldKind === 'stillness') {
-      this.renderHarmonicStillness(ctx, width, height, amps, phases, acoustic, timePhase, voiceActive, pointerEnergy);
-      return;
-    }
-
-    const isFluid = this.law === 'fluid';
-    const [c0, c1, c2] = this.palette;
-    const r0 = Math.round(c0[0] * 255), g0 = Math.round(c0[1] * 255), b0 = Math.round(c0[2] * 255);
-    const r1 = Math.round(c1[0] * 255), g1 = Math.round(c1[1] * 255), b1 = Math.round(c1[2] * 255);
-    const r2 = Math.round(c2[0] * 255), g2 = Math.round(c2[1] * 255), b2 = Math.round(c2[2] * 255);
-
-    // 0. Pure-Softspace photorealistic optical Hermite backdrop when wave surface is active in photoreal/4k
-    if (this.law === 'wave' && (this.qualityTier === 'photoreal' || this.qualityTier === '4k')) {
-      this.renderPhotorealOpticalBackdrop(ctx, width, height);
-    }
-
-    // 1. Subtle studio ground reflection / caustic pool when grounded (fluid or visible shell)
-    if (isFluid || this.shellVisible) {
-      const floorCenter = this.projectPoint(0.15 * Math.sin(this.angle), 0, 0, width, height);
-      const poolR = Math.min(width, height) * 0.44 * this.zoom;
-      const gPool = ctx.createRadialGradient(
-        floorCenter.sx, floorCenter.sy, poolR * 0.04,
-        floorCenter.sx, floorCenter.sy, poolR
+    // Sync camera & pointer directly into the inertial HDR optical boundary engine
+    this.optical.targetYaw = this.yaw;
+    this.optical.targetPitch = Math.max(0.08, Math.min(1.28, this.pitch + 0.16));
+    this.optical.targetZoom = this.zoom;
+    this.optical.pointerActive = this.touchActive;
+    if (this.touchActive && this.optical.activeRecipe.continuumWeight > 0.05) {
+      this.optical.injectContinuumImpulse(
+        Math.max(0.08, Math.min(0.92, (this.touchWorld[0] / 2.4) + 0.5)),
+        Math.max(0.08, Math.min(0.92, (this.touchWorld[2] / 1.2) + 0.5)),
+        0.35
       );
-      gPool.addColorStop(0, `rgba(${Math.round(r0 * 0.35 + 32)}, ${Math.round(g0 * 0.38 + 38)}, ${Math.round(b0 * 0.42 + 44)}, 0.19)`);
-      gPool.addColorStop(0.52, 'rgba(18, 24, 30, 0.08)');
-      gPool.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.save();
-      ctx.translate(floorCenter.sx, floorCenter.sy);
-      ctx.scale(1.0, Math.max(0.18, Math.sin(this.pitch) * 0.55));
-      ctx.beginPath();
-      ctx.arc(0, 0, poolR, 0, TWO_PI);
-      ctx.fillStyle = gPool;
-      ctx.fill();
-      ctx.restore();
     }
 
-    // 1b. Pure Native Analytical Optical Plate Pass (Fresnel + Snell + Beer-Lambert + ACES)
-    this.renderPhotorealisticOpticalPass(ctx, width, height);
+    this.optical.renderFrame(
+      ctx,
+      width,
+      height,
+      this.fieldKind === 'stillness',
+      this.timeDirection,
+      this.timeScale,
+      this.opticalQuality,
+      amps,
+      phases,
+      acoustic,
+      timePhase,
+      voiceActive,
+      pointerEnergy,
+      this.crystalHabit
+    );
 
-        // 2. Analytical far boundary shell (when present)
-    if (this.shellVisible) {
-      this.renderBoundaryShell(ctx, width, height, 'far');
+    // Optional architectural code-graph overlay when inspecting compiled Softspace IR
+    if (this.codeGraph && this.codeGraph.nodes.length > 0 && this.fieldKind !== 'stillness') {
+      this.renderCodeGraphOverlay(ctx, width, height);
     }
+  }
 
-    // 3. Project all softspace slabs & depth-sort back-to-front
-    for (let i = 0; i < COUNT; i++) {
-      const p = this.projectPoint(this.px[i], this.py[i], this.pz[i], width, height);
-      this.projX[i] = p.sx;
-      this.projY[i] = p.sy;
-      this.projZ[i] = p.z;
-      this.projR[i] = (isFluid ? 0.046 : 0.022) * p.scale;
-      this.order[i] = i;
-    }
-
-    // Insertion-fast pass or native sort only when depth-ordered optical blending matters
-    if (isFluid) {
-      this.order.sort((a, b) => this.projZ[b] - this.projZ[a]);
-    }
-
-    // 4. Universal optical boundary splat pass
+  private renderCodeGraphOverlay(
+    ctx: CanvasRenderingContext2D,
+    width: number,
+    height: number
+  ): void {
+    const cg = this.codeGraph;
+    if (!cg || cg.nodes.length === 0) return;
+    const cx = width * 0.5;
+    const cy = height * 0.5;
+    const rad = Math.min(width, height) * 0.26;
+    const coords = new Map<string, [number, number]>();
     ctx.save();
-    if (!isFluid) {
-      ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < cg.nodes.length; i++) {
+      const n = cg.nodes[i];
+      const th = (i / Math.max(1, cg.nodes.length)) * TWO_PI + n.u32PhaseRad * 0.25 + this.simTime * 0.08;
+      coords.set(n.id, [cx + Math.cos(th) * rad, cy + Math.sin(th) * rad * 0.62]);
     }
-
-    for (let idx = 0; idx < COUNT; idx++) {
-      const i = isFluid ? this.order[idx] : idx;
-      const z = this.projZ[i];
-      if (z < 0.3) continue;
-      const sx = this.projX[i];
-      const sy = this.projY[i];
-      const rad = Math.max(1.2, Math.min(26, this.projR[i]));
-
-      if (isFluid) {
-        // Beer-Lambert volumetric density shading + Fresnel grazing rim
-        const dNorm = Math.min(1, Math.max(this.boundaryIsoThreshold * 255, this.dens[i] / 6.0));
-        const extR = Math.exp(-this.medium.absorption[0] * (0.25 + dNorm * 0.65));
-        const extG = Math.exp(-this.medium.absorption[1] * (0.25 + dNorm * 0.65));
-        const extB = Math.exp(-this.medium.absorption[2] * (0.25 + dNorm * 0.65));
-        const metal = this.medium.metallic;
-        const emit = this.medium.emissive;
-
-        const cr = Math.min(255, Math.round((r0 * (0.35 + 0.65 * extR) + r1 * (metal * 0.55 + emit * 0.5))));
-        const cg = Math.min(255, Math.round((g0 * (0.35 + 0.65 * extG) + g1 * (metal * 0.55 + emit * 0.5))));
-        const cb = Math.min(255, Math.round((b0 * (0.35 + 0.65 * extB) + b1 * (metal * 0.55 + emit * 0.5))));
-
-        // Soft body
-        const aBody = 0.24 + dNorm * 0.30 + metal * 0.24;
-        ctx.fillStyle = `rgba(${cr}, ${cg}, ${cb}, ${Math.min(0.88, aBody).toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(sx, sy, rad, 0, TWO_PI);
-        ctx.fill();
-
-        // Crisp upper-left key-light Fresnel specular on active/hero boundary slabs
-        if (this.n3a[i] >= 1 || i % 3 === 0) {
-          const recon = this.reconstructOpticalSurface((this.px[i] + 2.1) / 4.2, (this.pz[i] + 2.1) / 4.2);
-          const specAlpha = Math.min(0.88, 0.20 + metal * 0.45 + Math.min(0.22, recon.roughness * 0.18));
-          ctx.fillStyle = `rgba(${r1}, ${g1}, ${b1}, ${specAlpha.toFixed(3)})`;
-          ctx.beginPath();
-          ctx.arc(sx - rad * 0.26, sy - rad * 0.28, rad * 0.36, 0, TWO_PI);
-          ctx.fill();
-        }
-      } else {
-        const depthFade = Math.max(0.22, Math.min(1.0, 1.25 - z * 0.14));
-        const mix = (i & 31) / 31;
-        const cr = Math.round(r0 * (1 - mix) + r2 * mix);
-        const cg = Math.round(g0 * (1 - mix) + g2 * mix);
-        const cb = Math.round(b0 * (1 - mix) + b2 * mix);
-        const alpha = (0.24 + 0.34 * depthFade) * (this.law === 'orbital' && this.baseC[i] > 0.5 ? 1.35 : 1.0);
-        ctx.fillStyle = `rgba(${cr}, ${cg}, ${cb}, ${Math.min(0.90, alpha).toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(sx, sy, rad * 0.44, 0, TWO_PI);
-        ctx.fill();
+    ctx.strokeStyle = 'rgba(182, 228, 250, 0.28)';
+    ctx.lineWidth = 0.85;
+    ctx.beginPath();
+    for (const e of cg.edges) {
+      const a = coords.get(e.from);
+      const b = coords.get(e.to);
+      if (a && b) {
+        ctx.moveTo(a[0], a[1]);
+        ctx.lineTo(b[0], b[1]);
       }
     }
-
-    // 4b. Continuous Resolved Geometric Topology Pass (pure native Softspace)
-    if (!isFluid) {
-      this.renderContinuousTopology(ctx, width, height, r0, g0, b0, r1, g1, b1, r2, g2, b2);
+    ctx.stroke();
+    for (const n of cg.nodes) {
+      const pt = coords.get(n.id);
+      if (!pt) continue;
+      ctx.fillStyle = n.reversible ? 'rgba(148, 240, 212, 0.85)' : 'rgba(255, 214, 148, 0.85)';
+      ctx.beginPath();
+      ctx.arc(pt[0], pt[1], 2.4, 0, TWO_PI);
+      ctx.fill();
     }
     ctx.restore();
-
-    // 5. Analytical near boundary shell (glass refraction highlights, rim meniscus, reflections)
-    if (this.shellVisible) {
-      this.renderBoundaryShell(ctx, width, height, 'near');
-    }
   }
 
   private renderContinuousTopology(
