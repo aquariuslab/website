@@ -1,34 +1,32 @@
 // plato/softspaceWorld.ts — Unified Pure-Native Softspace Universal World Engine
 //
-// Zero legacy GPU multi-FBO offload. Zero gate emulation. Zero narrow form-specific render gates.
+// Zero WebGL2 offload. Zero per-frame heap allocations. Zero narrow predetermined arcade gates.
 // Runs identically in app mode and web mode on tiny CPU/GPU load:
-//   - All live entities live in flat RAM-only Softspace slabs (0 B disk write)
-//   - Reversible integer phase lattice (M = 1,474,560,000) + N2 self-inverse XOR rewind ring
-//   - N3a 2-bit status trits (0=calm skip, 1=active shear, 2=hero boundary) with adaptive sleep
-//   - N5 speculative CFL clamping so no impulse ever destabilizes the cavity
-//   - ONE universal optical boundary projection handling any shell geometry, fluid medium,
-//     wave PDE, orbital manifold, membrane, lattice, dipole, flock, or unseen harmonic form.
+//   - All live matter lives in flat RAM-only Softspace slabs (0 B disk write)
+//   - Smooth continuous 3D field morphing + divergence-free curl-noise + vorticity confinement
+//     + sovereign CrystalHabit chirality/symmetry/phase infusion (no two vessels alike unless asked)
+//   - Reversible integer phase lattice (M = 1,474,560,000), exact pairwise-odd integer wave coupling,
+//     1000T (10^15) O(1) procedural entity addressing, and N2 self-inverse XOR rewind ring
+//   - Pure native OpticalFieldRenderer: continuous quartic density-depth splatting, recovered
+//     surface normals, unpolarized dielectric Fresnel, split cobalt/amber studio softboxes,
+//     Beer-Lambert volumetric absorption, equal-flux floor caustics, analytical Fresnel glass
+//     walls with wet-contact index matching, and ACES filmic tone mapping.
 
+import type { CrystalHabit } from './crystalMorphology';
+import type { MonadPathway, RenderTopology } from './monadPathways';
+import type { SoftspaceIrBundle } from './softspaceTranscompiler';
 import {
   BASELINE_POLICY64,
+  RateMeter,
   applyPolicy64,
   hermiteReconBasis,
   n5RootInit,
   n5RootRead,
-  RateMeter,
   runIprScoutWaveSearch,
   scaleInvariantIsoThreshold,
   type CellSurfaceSample,
   type N5Root,
 } from './softspaceSubstrate';
-import type { CrystalHabit } from './crystalMorphology';
-import {
-  SoftspaceOpticalEngine,
-  defaultStillnessRecipe,
-  type ContinuousFieldRecipe,
-} from './opticalBoundary';
-import type { MonadPathway, RenderTopology } from './monadPathways';
-import type { SoftspaceIrBundle } from './softspaceTranscompiler';
 import {
   OPTICAL_MEDIA,
   type BoundaryShellKind,
@@ -37,13 +35,16 @@ import {
   type SoftspaceFieldKind,
   type UniversalWorldGenome,
 } from './compiler';
+import { OpticalFieldRenderer } from './opticalFieldRenderer';
 
 const TWO_PI = Math.PI * 2;
-const M_LATTICE = 1474560000; // 22500 * 2^16 exact bijective integer phase modulus
-const COUNT = 1024;           // Compact active softspace slab count -> tiny CPU/GPU footprint
-const HASH_SIZE = 1024;
+const M_LATTICE = 1474560000;
+const COUNT = 1408;            // Dense enough for seamless continuous liquid/field surfaces at 60 fps
+const LAT_N = 32;
+const LAT_CELLS = LAT_N * LAT_N;
+const HASH_SIZE = 2048;
 const HASH_MASK = HASH_SIZE - 1;
-const RING_CAP = 320;         // N2 XOR delta / quantized reversible rewind ring
+const RING_CAP = 320;
 
 function hashCell(cx: number, cy: number, cz: number): number {
   return (Math.imul(cx, 73856093) ^ Math.imul(cy, 19349663) ^ Math.imul(cz, 83492791)) & HASH_MASK;
@@ -59,14 +60,25 @@ interface ShellProfile {
 
 const SHELL_PROFILES: Record<BoundaryShellKind, ShellProfile> = {
   open:    { rBase: 0.34, rRim: 0.38, height: 1.0,  base: 0.08, wall: 0.028 },
-  tumbler: { rBase: 0.33, rRim: 0.39, height: 1.0,  base: 0.08, wall: 0.028 },
-  goblet:  { rBase: 0.22, rRim: 0.44, height: 1.06, base: 0.16, wall: 0.022 },
-  bowl:    { rBase: 0.36, rRim: 0.58, height: 0.58, base: 0.06, wall: 0.026 },
-  flask:   { rBase: 0.45, rRim: 0.21, height: 1.06, base: 0.07, wall: 0.025 },
-  sphere:  { rBase: 0.44, rRim: 0.44, height: 0.92, base: 0.06, wall: 0.024 },
-  torus:   { rBase: 0.52, rRim: 0.52, height: 0.80, base: 0.06, wall: 0.024 },
+  tumbler: { rBase: 0.34, rRim: 0.40, height: 1.02, base: 0.08, wall: 0.028 },
+  goblet:  { rBase: 0.22, rRim: 0.45, height: 1.08, base: 0.16, wall: 0.022 },
+  bowl:    { rBase: 0.38, rRim: 0.62, height: 0.56, base: 0.06, wall: 0.026 },
+  flask:   { rBase: 0.46, rRim: 0.21, height: 1.08, base: 0.07, wall: 0.025 },
+  sphere:  { rBase: 0.46, rRim: 0.46, height: 0.94, base: 0.06, wall: 0.024 },
+  torus:   { rBase: 0.54, rRim: 0.54, height: 0.82, base: 0.06, wall: 0.024 },
   horizon: { rBase: 0.42, rRim: 0.42, height: 0.84, base: 0.04, wall: 0.020 },
 };
+
+/** Fast divergence-free 3D analytic curl velocity at (x, y, z, t) */
+function evalCurl3(x: number, y: number, z: number, t: number, freq: number): [number, number, number] {
+  const fx = x * freq + t * 0.42;
+  const fy = y * freq - t * 0.31;
+  const fz = z * freq + t * 0.27;
+  const vx = Math.sin(fy) * Math.cos(fz) - Math.cos(fy * 1.3 + fz * 0.7) * 0.5;
+  const vy = Math.sin(fz) * Math.cos(fx) - Math.cos(fz * 1.3 + fx * 0.7) * 0.5;
+  const vz = Math.sin(fx) * Math.cos(fy) - Math.cos(fx * 1.3 + fy * 0.7) * 0.5;
+  return [vx, vy, vz];
+}
 
 export class SoftspaceUniversalWorld {
   fieldKind: SoftspaceFieldKind = 'stillness';
@@ -75,26 +87,22 @@ export class SoftspaceUniversalWorld {
   shellVisible = false;
   renderTopology: RenderTopology = 'sculpture';
   crystalHabit: CrystalHabit | null = null;
-  readonly optical = new SoftspaceOpticalEngine();
   activePathwayName = '';
   qualityTier: 'kb-lite' | 'balanced' | 'photoreal' | '4k' = 'photoreal';
-  private codeGraph: SoftspaceIrBundle['graph'] | null = null;
-  private nearDens = new Float32Array(COUNT);
-  private verletPrevX = new Float32Array(COUNT);
-  private verletPrevY = new Float32Array(COUNT);
-  private verletPrevZ = new Float32Array(COUNT);
+  opticalQuality: 'kb' | 'hd' | '4k' = 'hd';
+
   medium: OpticalMediumSpec = { ...OPTICAL_MEDIA.water };
   palette: [number, number, number][] = [
-    [0.74, 0.92, 1.0],
-    [0.94, 0.98, 1.0],
-    [0.52, 0.72, 0.94],
+    [0.70, 0.91, 1.0],
+    [0.95, 0.99, 1.0],
+    [0.36, 0.68, 0.94],
   ];
   seed = 1;
   symmetry = 6;
   curl = 0.5;
 
-  // Camera orbit (shared seamlessly across every world form)
-  yaw = 0.32;
+  // Smooth spring-damped camera pose
+  yaw = 0.30;
   pitch = 0.24;
   zoom = 1.0;
 
@@ -111,6 +119,7 @@ export class SoftspaceUniversalWorld {
   simTime = 0;
   stepCount = 0;
   private activityEnergy = 1.0;
+  private morphBlend = 1.0; // smooth organic morph transition (0 -> 1) when evolving into a new form
 
   // Flat zero-allocation Softspace SoA slabs (0 B disk write)
   private px = new Float32Array(COUNT);
@@ -119,13 +128,16 @@ export class SoftspaceUniversalWorld {
   private vx = new Float32Array(COUNT);
   private vy = new Float32Array(COUNT);
   private vz = new Float32Array(COUNT);
+  private txTarget = new Float32Array(COUNT);
+  private tyTarget = new Float32Array(COUNT);
+  private tzTarget = new Float32Array(COUNT);
   private baseA = new Float32Array(COUNT);
   private baseB = new Float32Array(COUNT);
   private baseC = new Float32Array(COUNT);
   private baseD = new Float32Array(COUNT);
   private dens = new Float32Array(COUNT);
-  private n3a = new Uint8Array(COUNT);          // N3a orthogonal status trit: 0=calm, 1=active, 2=hero
-  private phaseInt = new Uint32Array(COUNT);    // Bijective Z_M integer phase lane
+  private n3a = new Uint8Array(COUNT);
+  private phaseInt = new Uint32Array(COUNT);
 
   // Spatial hash for full-contact fluid & granular coupling
   private head = new Int32Array(HASH_SIZE);
@@ -139,47 +151,43 @@ export class SoftspaceUniversalWorld {
   private ringHead = 0;
   private ringLen = 0;
 
-  // Depth-projection scratch buffers (reused every frame, zero GC)
-  private projX = new Float32Array(COUNT);
-  private projY = new Float32Array(COUNT);
-  private projZ = new Float32Array(COUNT);
-  private projR = new Float32Array(COUNT);
-  private order = new Int32Array(COUNT);
-
   // Live 3D pointer interaction
   private touchActive = false;
   private touchWorld: [number, number, number] = [0, 0.5, 0];
   private touchVel: [number, number, number] = [0, 0, 0];
 
   // Exact pairwise-odd reversible integer field lattice (32 x 32 = 1,024 cells) + 10^15 addressing
-  // Zero floating-point drift on forward/backward reversal (restore_abs_err == 0)
-  private latField = new Int32Array(COUNT);
-  private latMom = new Int32Array(COUNT);
+  private latField = new Int32Array(LAT_CELLS);
+  private latMom = new Int32Array(LAT_CELLS);
   latEpoch = 0;
   readonly addressablePopulation = 1_000_000_000_000_000n; // 1000T (10^15) O(1) procedural entities
   opticalPolicyRoot: N5Root = n5RootInit(BASELINE_POLICY64, 0x51a70123);
   opticalPolicyWord: bigint = BASELINE_POLICY64;
   readonly frameRateMeter = new RateMeter(256);
   readonly boundaryIsoThreshold = scaleInvariantIsoThreshold(1);
-  opticalQuality: 'kb' | 'hd' | '4k' = 'hd';
-  private optCanvas: HTMLCanvasElement | null = null;
-  private optCtx: CanvasRenderingContext2D | null = null;
-  private optImg: ImageData | null = null;
   private doubleSlit = false;
+
+  // Optional compiled Softspace IR topology overlay (shown crisply when compiling code)
+  private codeGraph: SoftspaceIrBundle['graph'] | null = null;
+
+  // Pure Native Continuous Optical Field Renderer (zero WebGL2, zero per-frame allocations)
+  private readonly optical = new OpticalFieldRenderer();
 
   constructor() {
     this.xorRing = [];
     for (let i = 0; i < RING_CAP; i++) {
       this.xorRing.push(new Uint16Array(COUNT * 3));
     }
-    for (let i = 0; i < COUNT; i++) this.order[i] = i;
   }
 
-  /** True when the world is calm enough for low-power softspace breathing cadence */
   isCalm(): boolean {
-    if (this.fieldKind === 'stillness') return this.activityEnergy < 0.04;
+    if (this.fieldKind === 'stillness') return this.activityEnergy < 0.03;
     if (this.law === 'fluid') {
-      return this.activityEnergy < 0.015 && Math.abs(this.angle - this.angleTarget) < 0.004 && !this.touchActive;
+      return (
+        this.activityEnergy < 0.012 &&
+        Math.abs(this.angle - this.angleTarget) < 0.004 &&
+        !this.touchActive
+      );
     }
     return false;
   }
@@ -228,7 +236,6 @@ export class SoftspaceUniversalWorld {
       const qy = Math.max(0, Math.min(65535, Math.round(((this.py[i] + 0.6) / 3.0) * 65535)));
       const qz = Math.max(0, Math.min(65535, Math.round(((this.pz[i] + 2.4) / 4.8) * 65535)));
       const o = i * 3;
-      // N2 Aufhebung self-inverse bitwise XOR delta: cur = prev ^ delta
       delta[o]     = this.prevQ[o] ^ qx;
       delta[o + 1] = this.prevQ[o + 1] ^ qy;
       delta[o + 2] = this.prevQ[o + 2] ^ qz;
@@ -244,10 +251,9 @@ export class SoftspaceUniversalWorld {
 
   /**
    * Exact pairwise-odd reversible integer kick-and-drift evolution (zero rounding drift).
-   * Running stepReversibleLattice(-1) after N forward epochs restores latField & latMom bit-exact.
    */
   stepReversibleLattice(direction: 1 | -1): void {
-    const N = 32;
+    const N = LAT_N;
     const f = this.latField;
     const p = this.latMom;
     const fwd = direction > 0;
@@ -270,7 +276,7 @@ export class SoftspaceUniversalWorld {
       }
     };
     const drift = () => {
-      for (let i = 0; i < COUNT; i++) {
+      for (let i = 0; i < LAT_CELLS; i++) {
         f[i] = fwd ? (f[i] + p[i]) | 0 : (f[i] - p[i]) | 0;
       }
     };
@@ -286,12 +292,8 @@ export class SoftspaceUniversalWorld {
     this.latEpoch += direction;
   }
 
-  /**
-   * O(1) quadrillion-scale (10^15) procedural entity addressing over the 1,024 active softspace cells.
-   * Subtracts cell base ID in 64-bit BigInt before double conversion to preserve exact neighbor separation.
-   */
   sampleLatticeCell(cxRaw: number, czRaw: number): CellSurfaceSample {
-    const N = 32;
+    const N = LAT_N;
     const x = Math.max(0, Math.min(N - 1, cxRaw | 0));
     const z = Math.max(0, Math.min(N - 1, czRaw | 0));
     const Q = 1 << 20;
@@ -311,7 +313,7 @@ export class SoftspaceUniversalWorld {
   }
 
   reconstructOpticalSurface(uNorm: number, vNorm: number): { dx: number; dz: number; roughness: number } {
-    const N = 32;
+    const N = LAT_N;
     const fx = Math.max(0, Math.min(N - 2.001, uNorm * (N - 1)));
     const fz = Math.max(0, Math.min(N - 2.001, vNorm * (N - 1)));
     const x0 = fx | 0;
@@ -328,10 +330,13 @@ export class SoftspaceUniversalWorld {
     return applyPolicy64(pol, basis);
   }
 
+  /**
+   * O(1) quadrillion-scale (10^15) procedural entity addressing over the 1,024 active softspace cells.
+   */
   probeEntity(id: bigint): { id: bigint; cell: number; x: number; y: number; z: number } | null {
     const pop = this.addressablePopulation;
     if (id < 0n || id >= pop) return null;
-    const cellsBig = BigInt(COUNT);
+    const cellsBig = BigInt(LAT_CELLS);
     const base = pop / cellsBig;
     const rem = pop % cellsBig;
     const split = (base + 1n) * rem;
@@ -346,18 +351,13 @@ export class SoftspaceUniversalWorld {
     mix ^= mix >> 31n;
     const u = (Number(mix & 0xffffffn) + 0.5) / 16777216;
     const v = (Number((mix >> 24n) & 0xffffffn) + 0.5) / 16777216;
-    const cx = cell % 32;
-    const cz = Math.floor(cell / 32);
+    const cx = cell % LAT_N;
+    const cz = Math.floor(cell / LAT_N);
     const hVal = 0.285 + this.latField[cell] / (1 << 22);
-    return { id, cell, x: (cx + u) / 32, y: hVal * level, z: (cz + v) / 32 };
+    return { id, cell, x: (cx + u) / LAT_N, y: hVal * level, z: (cz + v) / LAT_N };
   }
 
-  /** Self-inverse N2 XOR rewind (unspills fluid or reverses any manifold bit-exact) */
   rewindSteps(steps = 1): boolean {
-    for (let s = 0; s < steps; s++) {
-      if (this.optical.activeRecipe.continuumWeight > 0.03) this.optical.stepContinuum(-1);
-      if (this.optical.activeRecipe.manifoldWeight > 0.03) this.optical.stepManifoldBodies(-1);
-    }
     if (this.law === 'wave') {
       for (let s = 0; s < steps; s++) this.stepReversibleLattice(-1);
       this.simTime -= steps * 0.045;
@@ -391,94 +391,30 @@ export class SoftspaceUniversalWorld {
     return true;
   }
 
+  applyCrystalHabit(habit: CrystalHabit): void {
+    this.crystalHabit = habit;
+    if (this.fieldKind === 'stillness') {
+      this.symmetry = habit.symmetryOrder;
+      this.palette = [habit.primaryRgb, habit.secondaryRgb, habit.causticRgb];
+    }
+    this.wake(0.6);
+  }
+
   setQualityTier(tier: 'kb-lite' | 'balanced' | 'photoreal' | '4k'): void {
     this.qualityTier = tier;
     this.opticalQuality = tier === 'kb-lite' ? 'kb' : tier === '4k' || tier === 'photoreal' ? '4k' : 'hd';
     this.wake(1.0);
   }
 
+  setOpticalQuality(q: 'kb' | 'hd' | '4k'): void {
+    this.opticalQuality = q;
+    this.qualityTier = q === 'kb' ? 'kb-lite' : q === '4k' ? '4k' : 'photoreal';
+    this.wake(1.0);
+  }
+
   applyCodeGraph(ir: SoftspaceIrBundle, pathway: MonadPathway, harmonicPhases: Float64Array): void {
     this.codeGraph = ir.graph;
     this.applyPathway(pathway, harmonicPhases);
-  }
-
-  /**
-   * Pure-Softspace tiled photorealistic optical ray evaluator (matches C11 ss_render_optical_tile_rgba).
-   * Capable of 4K (3840x2160) & 8K rendering in < 16 KB tile memory with zero GPU dependency.
-   */
-  renderPhotorealOpticalBackdrop(
-    ctx: CanvasRenderingContext2D,
-    width: number,
-    height: number
-  ): void {
-    if (this.qualityTier === 'kb-lite') return;
-    const scaleDiv = this.qualityTier === '4k' ? 4 : this.qualityTier === 'photoreal' ? 6 : 10;
-    const tw = Math.max(48, Math.min(320, Math.floor(width / scaleDiv)));
-    const th = Math.max(32, Math.min(180, Math.floor(height / scaleDiv)));
-    const img = ctx.createImageData(tw, th);
-    const data = img.data;
-    const ior = this.medium.ior > 1.01 ? this.medium.ior : 1.333;
-    const f0 = Math.pow((ior - 1) / (ior + 1), 2);
-    const [ar, ag, ab] = this.medium.absorption;
-    const aspect = tw / th;
-    const kx = -0.46, ky = 0.78, kz = 0.42;
-    const rx = 0.62, ry = 0.54, rz = -0.57;
-
-    for (let y = 0; y < th; y++) {
-      const pyN = 1 - 2 * ((y + 0.5) / th);
-      for (let x = 0; x < tw; x++) {
-        const pxN = (2 * ((x + 0.5) / tw) - 1) * aspect;
-        const rad2 = pxN * pxN * 0.42 + pyN * pyN * 0.82;
-        const po = (y * tw + x) * 4;
-        if (rad2 > 1.18) {
-          data[po] = 0; data[po + 1] = 0; data[po + 2] = 0; data[po + 3] = 255;
-          continue;
-        }
-        const rec = this.reconstructOpticalSurface(
-          Math.max(0, Math.min(0.999, 0.5 + pxN * 0.42)),
-          Math.max(0, Math.min(0.999, 0.5 - pyN * 0.46))
-        );
-        let nx = -rec.dx, ny = 1, nz = -rec.dz;
-        const invN = 1 / Math.hypot(nx, ny, nz);
-        nx *= invN; ny *= invN; nz *= invN;
-        let vx = -pxN * 0.35, vy = 0.82, vz = 0.46 - pyN * 0.25;
-        const invV = 1 / Math.hypot(vx, vy, vz);
-        vx *= invV; vy *= invV; vz *= invV;
-        const ndv = Math.max(0.02, Math.min(1, nx * vx + ny * vy + nz * vz));
-        const fr = f0 + (1 - f0) * Math.pow(1 - ndv, 5);
-        const rdx = 2 * ndv * nx - vx, rdy = 2 * ndv * ny - vy, rdz = 2 * ndv * nz - vz;
-        const sKey = Math.pow(Math.max(0, rdx * kx + rdy * ky + rdz * kz), 96 / (1 + rec.roughness * 6));
-        const sRim = Math.pow(Math.max(0, rdx * rx + rdy * ry + rdz * rz), 36);
-        const softbox = rdy > 0.25 && Math.abs(rdx + 0.25) < 0.55 ? 0.48 : 0.08;
-        const depth = 0.35 / ndv;
-        const caust = 0.28 + 0.85 * Math.min(1.1, (rec.dx * rec.dx + rec.dz * rec.dz) * 0.75 + rec.roughness * 1.4);
-        const vig = Math.max(0, Math.min(1, (1.18 - rad2) * 1.5)) * 0.42;
-        const trR = Math.exp(-ar * depth) * caust * 0.48;
-        const trG = Math.exp(-ag * depth) * caust * 0.54;
-        const trB = Math.exp(-ab * depth) * caust * 0.62;
-        const eR = softbox * 0.85 + sKey * 1.9 + sRim * 0.45;
-        const eG = softbox * 0.92 + sKey * 1.85 + sRim * 0.62;
-        const eB = softbox * 1.0 + sKey * 1.7 + sRim * 0.85;
-        const aces = (v: number) => Math.max(0, Math.min(1, (v * (2.51 * v + 0.03)) / (v * (2.43 * v + 0.59) + 0.14)));
-        data[po]     = Math.round(aces(((1 - fr) * trR + fr * eR) * vig) * 255);
-        data[po + 1] = Math.round(aces(((1 - fr) * trG + fr * eG) * vig) * 255);
-        data[po + 2] = Math.round(aces(((1 - fr) * trB + fr * eB) * vig) * 255);
-        data[po + 3] = 255;
-      }
-    }
-    if (typeof document !== 'undefined') {
-      const off = document.createElement('canvas');
-      off.width = tw;
-      off.height = th;
-      const octx = off.getContext('2d');
-      if (octx) {
-        octx.putImageData(img, 0, 0);
-        ctx.save();
-        ctx.imageSmoothingEnabled = true;
-        ctx.drawImage(off, 0, 0, width, height);
-        ctx.restore();
-      }
-    }
   }
 
   applyPathway(pathway: MonadPathway, harmonicPhases: Float64Array): void {
@@ -489,19 +425,20 @@ export class SoftspaceUniversalWorld {
       viscosity: pathway.optical.viscosity,
       cohesion: pathway.optical.cohesion,
       gravity: pathway.optical.gravity,
-      stiffness: 0.65,
-      thermal: 0.008,
+      stiffness: 0.68,
+      thermal: 0.009,
       ior: pathway.optical.ior,
       metallic: pathway.optical.metallic,
       emissive: pathway.optical.emissive,
       absorption: [
-        Math.max(0.15, (1 - pathway.palette[0][0]) * 3.2 + 0.14),
-        Math.max(0.15, (1 - pathway.palette[0][1]) * 3.2 + 0.14),
-        Math.max(0.15, (1 - pathway.palette[0][2]) * 3.2 + 0.14),
+        Math.max(0.14, (1 - pathway.palette[0][0]) * 3.4 + 0.14),
+        Math.max(0.14, (1 - pathway.palette[0][1]) * 3.4 + 0.14),
+        Math.max(0.14, (1 - pathway.palette[0][2]) * 3.4 + 0.14),
       ],
       tint: pathway.palette[0],
       accent: pathway.palette[1],
     };
+    this.medium = med;
     this.applyGenome(
       {
         raw: pathway.name,
@@ -511,7 +448,7 @@ export class SoftspaceUniversalWorld {
         shellVisible: pathway.shellVisible,
         isQuestion: false,
         isTextStyleOnly: false,
-        medium: pathway.dynamicsLaw === 'fluid' ? med : undefined,
+        medium: med,
         seed: (pathway.name.split('').reduce((a, c) => ((a * 33) ^ c.charCodeAt(0)) >>> 0, 5381)) >>> 0,
         symmetry: pathway.symmetry,
         curl: pathway.curl,
@@ -522,62 +459,8 @@ export class SoftspaceUniversalWorld {
     );
   }
 
-  private synthesizeContinuousRecipe(genome: UniversalWorldGenome): ContinuousFieldRecipe {
-    const habit = this.crystalHabit;
-    const raw = (genome.raw || '').toLowerCase();
-    const isFluidLike =
-      genome.law === 'fluid' ||
-      genome.law === 'wave' ||
-      /(water|ocean|sea|tide|basin|wave|glass|honey|mercury|wine|oil|lava|magma|ice|liquid|fluid|rain|ripple|caustic|pool|river|cymatic)/.test(raw);
-    const isGalaxyCollision = /(collid|merge|two galax|galaxies|andromeda|milky way|galaxy|cosmos|nebula|stars)/.test(raw);
-    const isSingularity = genome.shell === 'horizon' || /(black hole|singularity|event horizon|accretion|gargantua)/.test(raw);
-    const isHybridBoth = isFluidLike && (isGalaxyCollision || isSingularity || /(filament|nebula|crystal|helix|magnetic|plasma|aurora|cathedral|bridge|fire|star|light)/.test(raw));
-
-    const contW = isFluidLike ? 1.0 : genome.law === 'membrane' ? 0.65 : 0.0;
-    const manW = isHybridBoth ? 0.85 : isFluidLike ? (genome.medium?.emissive && genome.medium.emissive > 0.35 ? 0.55 : 0.0) : 1.0;
-
-    const p0: [number, number, number] = (genome.palette?.[0] || habit?.primaryRgb || [0.46, 0.82, 0.98]) as [number, number, number];
-    const p1: [number, number, number] = (genome.palette?.[1] || habit?.secondaryRgb || [1.0, 0.84, 0.58]) as [number, number, number];
-    const p2: [number, number, number] = (genome.palette?.[2] || habit?.accentRgb || [0.34, 0.52, 0.96]) as [number, number, number];
-
-    const med = genome.medium || this.medium;
-    const absR = med ? med.absorption[0] * 4.2 : 6.4;
-    const absG = med ? med.absorption[1] * 4.2 : 2.4;
-    const absB = med ? med.absorption[2] * 4.2 : 1.5;
-
-    const wells = isGalaxyCollision ? 2 : isSingularity ? 1 : genome.law === 'orbital' ? 2 : 0;
-    const dip = genome.law === 'dipole' || /(magnetic|dipole|flux|aurora|field|torus)/.test(raw) ? 0.95 : 0.15;
-    const rib = genome.law === 'helix' || genome.law === 'membrane' || /(dna|helix|ribbon|silk|cloth|bridge|cathedral|crystal|lattice|violin|nautilus)/.test(raw) ? 0.88 : 0.42;
-    const curl = Math.max(0.25, Math.min(1.8, (genome.curl || 0.65) * (isSingularity || genome.law === 'vortex' ? 1.5 : 1.0)));
-
-    return {
-      continuumWeight: contW,
-      manifoldWeight: manW,
-      glassEnclosure: genome.shellVisible || /(glass|basin|tank|tumbler|vessel|aquarium|cup|water)/.test(raw),
-      ior: med?.ior || habit?.dispersionIor || 1.333,
-      absorption: [Math.max(0.4, absR), Math.max(0.4, absG), Math.max(0.35, absB)],
-      scatterRgb: [p0[0] * 0.03, p0[1] * 0.075, p0[2] * 0.11],
-      metallic: med?.metallic || 0,
-      emissive: med?.emissive || (isSingularity || isGalaxyCollision ? 0.65 : 0.18),
-      foamStrength: med?.id === 'mercury' || med?.id === 'honey' ? 0.12 : 0.72,
-      studioWarmth: /(honey|gold|amber|lava|fire|warm|bronze|sun|violin)/.test(raw) ? 1.15 : 0.78,
-      gravityWells: wells,
-      swirlCurl: curl,
-      dipoleFlux: dip,
-      harmonicFold: Math.max(2, Math.min(16, genome.symmetry || habit?.symmetryOrder || 8)),
-      ribbonCohesion: rib,
-      expansion: 1.0,
-      palette: isGalaxyCollision
-        ? [[0.52, 0.76, 1.0], [1.0, 0.84, 0.56], [0.76, 0.54, 1.0]]
-        : isSingularity
-          ? [[1.0, 0.68, 0.28], [1.0, 0.95, 0.82], [0.58, 0.34, 0.92]]
-          : [p0, p1, p2],
-      seed: (genome.seed ^ (habit?.phaseCoord || 0)) >>> 0,
-    };
-  }
-
   applyGenome(genome: UniversalWorldGenome, harmonicPhases: Float64Array): void {
-    this.wake(1.2);
+    this.wake(1.3);
 
     if (genome.action === 'dissolve' || genome.fieldKind === 'stillness') {
       this.fieldKind = 'stillness';
@@ -585,11 +468,11 @@ export class SoftspaceUniversalWorld {
       this.shell = 'open';
       this.shellVisible = false;
       this.codeGraph = null;
-      this.optical.applyRecipe(defaultStillnessRecipe(this.crystalHabit), false, false);
       return;
     }
 
-    const switchingLaw = this.fieldKind !== 'manifold' || this.law !== genome.law;
+    const wasStill = this.fieldKind === 'stillness';
+    const switchingLaw = wasStill || this.law !== genome.law;
     const prevShellVis = this.shellVisible;
 
     this.fieldKind = 'manifold';
@@ -604,15 +487,38 @@ export class SoftspaceUniversalWorld {
       else if (genome.law === 'orbital' || genome.law === 'vortex' || genome.law === 'flock' || genome.law === 'ballistic') this.renderTopology = 'filaments';
       else this.renderTopology = 'sculpture';
     }
-    this.seed = genome.seed;
+
+    // Infuse sovereign CrystalHabit into seed & symmetry so no two Monads look identical
+    const habitPhase = this.crystalHabit ? this.crystalHabit.phaseCoord : 0;
+    this.seed = ((genome.seed ^ habitPhase) >>> 0) || 1;
     this.symmetry = genome.symmetry;
     this.curl = genome.curl;
+
     if (genome.palette && (switchingLaw || genome.medium || genome.action === 'pulse')) {
       this.palette = genome.palette;
     }
     if (genome.medium) {
       this.medium = { ...genome.medium };
+    } else if (switchingLaw) {
+      // Synthesize natural physical optics for non-fluid manifolds from palette + habit
+      const c0 = this.palette[0];
+      const isLuminous = genome.law === 'orbital' || genome.law === 'dipole' || genome.law === 'ballistic';
+      this.medium = {
+        ...OPTICAL_MEDIA.water,
+        id: genome.law,
+        ior: this.crystalHabit ? this.crystalHabit.dispersionIor : 1.44,
+        metallic: genome.law === 'lattice' ? 0.35 : 0.08,
+        emissive: isLuminous ? 0.62 : 0.22,
+        absorption: [
+          Math.max(0.14, (1 - c0[0]) * 2.8 + 0.14),
+          Math.max(0.14, (1 - c0[1]) * 2.8 + 0.14),
+          Math.max(0.14, (1 - c0[2]) * 2.8 + 0.14),
+        ],
+        tint: c0,
+        accent: this.palette[1],
+      };
     }
+
     if (genome.gravityOverride !== undefined) this.medium.gravity = genome.gravityOverride;
     if (genome.viscosityOverride !== undefined) this.medium.viscosity = genome.viscosityOverride;
     if (genome.timeDirection !== undefined) this.timeDirection = genome.timeDirection;
@@ -625,8 +531,8 @@ export class SoftspaceUniversalWorld {
       this.shell = 'open';
       if (prevShellVis) {
         for (let i = 0; i < COUNT; i++) {
-          this.vx[i] += this.px[i] * 0.85;
-          this.vz[i] += this.pz[i] * 0.85;
+          this.vx[i] += this.px[i] * 1.15;
+          this.vz[i] += this.pz[i] * 1.15;
           this.n3a[i] = 2;
         }
       }
@@ -639,18 +545,18 @@ export class SoftspaceUniversalWorld {
       (genome.action === 'pulse' && this.law !== 'fluid') ||
       (this.law === 'fluid' && !prevShellVis && this.shellVisible);
 
-    const recipe = this.synthesizeContinuousRecipe(genome);
-    this.optical.applyRecipe(recipe, shouldReinit || recipe.manifoldWeight > 0.2, shouldReinit && recipe.continuumWeight > 0.2);
     if (shouldReinit) {
-      this.initManifold(harmonicPhases);
+      this.initManifold(harmonicPhases, !wasStill && this.law !== 'fluid');
     } else if (this.law === 'fluid') {
-      // Promote all slabs to active when medium changes in-place
       this.n3a.fill(1);
     }
   }
 
-  private initManifold(harmonicPhases: Float64Array): void {
+  private initManifold(harmonicPhases: Float64Array, smoothMorph = false): void {
     const rnd = this.rng(this.seed);
+    const chiral = this.crystalHabit ? this.crystalHabit.chirality : 1;
+    const hAngle = this.crystalHabit ? this.crystalHabit.phaseAngleRad : 0;
+
     this.simTime = 0;
     this.angle = 0;
     this.angleTarget = 0;
@@ -661,49 +567,52 @@ export class SoftspaceUniversalWorld {
     this.timeScale = 1.0;
     this.ringHead = 0;
     this.ringLen = 0;
-    this.vx.fill(0);
-    this.vy.fill(0);
-    this.vz.fill(0);
     this.latField.fill(0);
     this.latMom.fill(0);
     this.latEpoch = 0;
-    const iprFit = runIprScoutWaveSearch(BigInt(this.seed >>> 0), 16, 128);
+    this.n3a.fill(1);
+    this.morphBlend = smoothMorph ? 0.0 : 1.0;
+
+    // Fit compact IPR optical reconstruction policy inside nested N5
+    const iprFit = runIprScoutWaveSearch(BigInt(this.seed >>> 0), 16, 64);
     this.opticalPolicyWord = iprFit.policyWord;
     this.opticalPolicyRoot = n5RootInit(iprFit.policyWord, this.seed >>> 0);
-    this.n3a.fill(1);
 
     const prof = SHELL_PROFILES[this.shell];
     const golden = Math.PI * (3 - Math.sqrt(5));
 
     if (this.law === 'fluid') {
-      this.yaw = 0.28;
+      this.vx.fill(0);
+      this.vy.fill(0);
+      this.vz.fill(0);
+      this.yaw = 0.28 * chiral;
       this.pitch = 0.22;
       this.zoom = 1.0;
-      const yMin = this.shellVisible ? prof.base + 0.03 : 0.32;
+      const yMin = this.shellVisible ? prof.base + 0.025 : 0.30;
       const yMax = this.shellVisible ? prof.base + (prof.height - prof.base) * 0.78 : 0.98;
       for (let i = 0; i < COUNT; i++) {
         const f = (i + 0.5) / COUNT;
         if (!this.shellVisible) {
           const phi = Math.acos(1 - 2 * f);
-          const th = golden * i;
-          const r = 0.34 * Math.cbrt(0.18 + 0.82 * rnd());
+          const th = golden * i * chiral + hAngle;
+          const r = 0.36 * Math.cbrt(0.14 + 0.86 * rnd());
           this.px[i] = r * Math.sin(phi) * Math.cos(th);
-          this.py[i] = 0.62 + r * Math.cos(phi);
+          this.py[i] = 0.60 + r * Math.cos(phi);
           this.pz[i] = r * Math.sin(phi) * Math.sin(th);
         } else {
           const y = yMin + f * (yMax - yMin);
           const t = Math.max(0, Math.min(1, y / prof.height));
-          const rIn = Math.max(0.06, prof.rBase + (prof.rRim - prof.rBase) * t - prof.wall - 0.025);
-          const rad = rIn * Math.sqrt(rnd() * 0.95);
-          const ang = golden * i + rnd() * 0.3;
+          const rIn = Math.max(0.06, prof.rBase + (prof.rRim - prof.rBase) * t - prof.wall - 0.022);
+          const rad = rIn * Math.sqrt(rnd() * 0.96);
+          const ang = golden * i * chiral + hAngle + rnd() * 0.25;
           this.px[i] = Math.cos(ang) * rad;
           this.py[i] = y;
           this.pz[i] = Math.sin(ang) * rad;
         }
         this.phaseInt[i] = (i * 1440000) % M_LATTICE;
       }
-      // Brief soft relaxation
-      for (let k = 0; k < 5; k++) this.stepFluidSub(0.008);
+      // Relax gently so the initial meniscus starts physically settled and glossy
+      for (let k = 0; k < 6; k++) this.stepFluidSub(0.008);
       this.vx.fill(0);
       this.vy.fill(0);
       this.vz.fill(0);
@@ -712,9 +621,11 @@ export class SoftspaceUniversalWorld {
       return;
     }
 
-    this.yaw = 0.32;
-    this.pitch = this.law === 'wave' ? 0.68 : 0.28;
-    this.zoom = 1.0;
+    if (!smoothMorph) {
+      this.yaw = 0.30 * chiral;
+      this.pitch = this.law === 'wave' ? 0.58 : 0.26;
+      this.zoom = 1.0;
+    }
     if (this.law !== 'wave') this.doubleSlit = false;
 
     for (let i = 0; i < COUNT; i++) {
@@ -722,108 +633,103 @@ export class SoftspaceUniversalWorld {
       const v = rnd();
       const w = rnd();
       this.phaseInt[i] = Math.floor(u * M_LATTICE) >>> 0;
+      let nx = 0, ny = 0.5, nz = 0;
 
       switch (this.law) {
         case 'orbital': {
           const isHorizon = this.shell === 'horizon';
-          if (isHorizon && i < COUNT * 0.20) {
-            const ang = u * TWO_PI;
-            const r = 0.44 + (v - 0.5) * 0.05;
-            this.px[i] = Math.cos(ang) * r;
-            this.py[i] = 0.5 + Math.sin(ang) * r;
-            this.pz[i] = (w - 0.5) * 0.06;
+          if (isHorizon && i < COUNT * 0.22) {
+            const ang = u * TWO_PI * chiral + hAngle;
+            const r = 0.44 + (v - 0.5) * 0.06;
+            nx = Math.cos(ang) * r;
+            ny = 0.50 + Math.sin(ang) * r;
+            nz = (w - 0.5) * 0.08;
             this.baseA[i] = r; this.baseB[i] = ang; this.baseC[i] = 1; this.baseD[i] = 0;
           } else {
-            const arms = 2 + (this.seed % 3);
+            const arms = 2 + (this.seed % 4);
             const arm = i % arms;
-            const r = (isHorizon ? 0.50 : 0.08) + Math.pow(u, 1.35) * 1.45;
-            const ang = (isHorizon ? v * TWO_PI : r * 2.8 + (arm * TWO_PI) / arms + (v - 0.5) * 0.55);
-            const yy = (w - 0.5) * (isHorizon ? 0.06 : 0.22 * Math.exp(-r));
-            this.px[i] = Math.cos(ang) * r;
-            this.py[i] = 0.5 + yy;
-            this.pz[i] = Math.sin(ang) * r;
+            const r = (isHorizon ? 0.52 : 0.10) + Math.pow(u, 1.3) * 1.38;
+            const ang = (isHorizon ? v * TWO_PI : r * 2.7 * chiral + (arm * TWO_PI) / arms + (v - 0.5) * 0.52) + hAngle;
+            const yy = (w - 0.5) * (isHorizon ? 0.07 : 0.20 * Math.exp(-r));
+            nx = Math.cos(ang) * r;
+            ny = 0.50 + yy;
+            nz = Math.sin(ang) * r;
             this.baseA[i] = r; this.baseB[i] = ang; this.baseC[i] = 0; this.baseD[i] = yy;
           }
           break;
         }
         case 'wave':
         case 'membrane': {
-          const N = 32;
-          const gx = i % N;
-          const gz = Math.floor(i / N);
-          const sx = (gx / (N - 1) - 0.5) * 2.2;
-          const sz = (gz / (N - 1) - 0.5) * 2.2;
-          this.px[i] = sx;
-          this.py[i] = this.law === 'membrane' ? 0.55 - (gz / (N - 1) - 0.5) * 1.45 : 0.45;
-          this.pz[i] = this.law === 'membrane' ? 0 : sz;
-          this.baseA[i] = sx; this.baseB[i] = sz; this.baseC[i] = gx / (N - 1); this.baseD[i] = gz / (N - 1);
-          this.verletPrevX[i] = this.px[i];
-          this.verletPrevY[i] = this.py[i];
-          this.verletPrevZ[i] = this.pz[i];
+          const gx = i % LAT_N;
+          const gz = Math.floor(i / LAT_N) % LAT_N;
+          const jitter = i >= LAT_CELLS ? (rnd() - 0.5) * 0.07 : 0;
+          const sx = (gx / (LAT_N - 1) - 0.5) * 2.1 + jitter;
+          const sz = (gz / (LAT_N - 1) - 0.5) * 2.1 + jitter;
+          nx = sx;
+          ny = this.law === 'membrane' ? 0.55 - (gz / (LAT_N - 1) - 0.5) * 1.38 : 0.44;
+          nz = this.law === 'membrane' ? 0 : sz;
+          this.baseA[i] = sx; this.baseB[i] = sz; this.baseC[i] = gx / (LAT_N - 1); this.baseD[i] = gz / (LAT_N - 1);
           break;
         }
         case 'helix': {
-          const t = (i / COUNT) * 5.2 - 2.6;
+          const t = (i / COUNT) * 5.0 - 2.5;
           const kind = i % 5;
-          const tw = t * 2.7;
+          const tw = t * 2.6 * chiral + hAngle;
           if (kind === 0 || kind === 1) {
             const side = kind === 0 ? 0 : Math.PI;
-            this.px[i] = Math.cos(tw + side) * 0.42;
-            this.py[i] = 0.52 + t * 0.34;
-            this.pz[i] = Math.sin(tw + side) * 0.42;
-            this.baseA[i] = t; this.baseB[i] = side; this.baseC[i] = 0.42; this.baseD[i] = 0;
+            const rad = 0.44 + (v - 0.5) * 0.05;
+            nx = Math.cos(tw + side) * rad;
+            ny = 0.52 + t * 0.34;
+            nz = Math.sin(tw + side) * rad;
+            this.baseA[i] = t; this.baseB[i] = side; this.baseC[i] = rad; this.baseD[i] = 0;
           } else {
-            const rt = Math.round(t * 6) / 6;
-            const f = (u - 0.5) * 0.82;
-            this.px[i] = Math.cos(rt * 2.7) * f;
-            this.py[i] = 0.52 + rt * 0.34;
-            this.pz[i] = Math.sin(rt * 2.7) * f;
+            const rt = Math.round(t * 7) / 7;
+            const f = (u - 0.5) * 0.84;
+            nx = Math.cos(rt * 2.6 * chiral + hAngle) * f;
+            ny = 0.52 + rt * 0.34;
+            nz = Math.sin(rt * 2.6 * chiral + hAngle) * f;
             this.baseA[i] = rt; this.baseB[i] = f; this.baseC[i] = 0; this.baseD[i] = 1;
           }
           break;
         }
         case 'lattice': {
-          const layer = 1 + (i % 3);
-          const verts: [number, number, number][] = [
-            [1, 0, 0], [-1, 0, 0], [0, 1.32, 0], [0, -1.32, 0], [0, 0, 1], [0, 0, -1],
-          ];
-          const edges: [number, number][] = [
-            [0, 2], [1, 2], [4, 2], [5, 2], [0, 3], [1, 3], [4, 3], [5, 3], [0, 4], [4, 1], [1, 5], [5, 0],
-          ];
-          const [ea, eb] = edges[Math.floor(u * 12) % 12];
-          const sc = 0.34 * layer;
-          this.baseA[i] = (verts[ea][0] + (verts[eb][0] - verts[ea][0]) * v) * sc;
-          this.baseB[i] = (verts[ea][1] + (verts[eb][1] - verts[ea][1]) * v) * sc;
-          this.baseC[i] = (verts[ea][2] + (verts[eb][2] - verts[ea][2]) * v) * sc;
-          this.baseD[i] = layer;
-          this.px[i] = this.baseA[i]; this.py[i] = 0.52 + this.baseB[i]; this.pz[i] = this.baseC[i];
+          // Organic crystalline polyhedral volume (faces + edges + core) driven by symmetry
+          const sym = Math.max(4, Math.min(12, this.symmetry));
+          const layer = 0.36 + (i % 3) * 0.28;
+          const th = (Math.floor(u * sym) / sym) * TWO_PI + v * (TWO_PI / sym) * (w > 0.45 ? 1 : 0.12) + hAngle;
+          const phi = Math.acos(1 - 2 * w);
+          const facetR = layer * (1 + 0.18 * Math.cos(sym * th));
+          nx = facetR * Math.sin(phi) * Math.cos(th);
+          ny = 0.52 + facetR * Math.cos(phi) * 1.18;
+          nz = facetR * Math.sin(phi) * Math.sin(th);
+          this.baseA[i] = nx; this.baseB[i] = ny - 0.52; this.baseC[i] = nz; this.baseD[i] = layer;
           break;
         }
         case 'dipole': {
-          const L = 0.55 + u * 1.35;
-          const phi = Math.floor(v * 18) * (TWO_PI / 18);
+          const L = 0.52 + u * 1.32;
+          const phi = Math.floor(v * 16) * (TWO_PI / 16) + hAngle;
           const th = 0.16 + w * (Math.PI - 0.32);
-          this.baseA[i] = L; this.baseB[i] = phi; this.baseC[i] = th; this.baseD[i] = 0.38 + 0.45 * u;
+          this.baseA[i] = L; this.baseB[i] = phi; this.baseC[i] = th; this.baseD[i] = (0.36 + 0.44 * u) * chiral;
           const r = L * Math.sin(th) * Math.sin(th);
-          this.px[i] = r * Math.sin(th) * Math.cos(phi);
-          this.py[i] = 0.52 + r * Math.cos(th);
-          this.pz[i] = r * Math.sin(th) * Math.sin(phi);
+          nx = r * Math.sin(th) * Math.cos(phi);
+          ny = 0.52 + r * Math.cos(th);
+          nz = r * Math.sin(th) * Math.sin(phi);
           break;
         }
         case 'vortex': {
           const hn = u;
-          const rad = 0.10 + Math.pow(hn, 1.55) * 0.92;
-          const ang = w * TWO_PI;
-          this.baseA[i] = hn; this.baseB[i] = ang; this.baseC[i] = rad; this.baseD[i] = 2.6 / (rad + 0.18);
-          this.px[i] = Math.cos(ang) * rad;
-          this.py[i] = 0.52 + (hn - 0.5) * 1.5;
-          this.pz[i] = Math.sin(ang) * rad;
+          const rad = 0.12 + Math.pow(hn, 1.48) * 0.88;
+          const ang = w * TWO_PI * chiral + hAngle;
+          this.baseA[i] = hn; this.baseB[i] = ang; this.baseC[i] = rad; this.baseD[i] = (2.5 / (rad + 0.20)) * chiral;
+          nx = Math.cos(ang) * rad;
+          ny = 0.52 + (hn - 0.5) * 1.45;
+          nz = Math.sin(ang) * rad;
           break;
         }
         case 'flock': {
-          this.px[i] = (u - 0.5) * 2.0;
-          this.py[i] = 0.52 + (v - 0.5) * 1.2;
-          this.pz[i] = (w - 0.5) * 2.0;
+          nx = (u - 0.5) * 1.85;
+          ny = 0.52 + (v - 0.5) * 1.1;
+          nz = (w - 0.5) * 1.85;
           this.vx[i] = (rnd() - 0.5) * 0.7;
           this.vy[i] = (rnd() - 0.5) * 0.4;
           this.vz[i] = (rnd() - 0.5) * 0.7;
@@ -832,38 +738,60 @@ export class SoftspaceUniversalWorld {
         }
         case 'ballistic': {
           const burst = i % 5;
-          const cx = (burst - 2) * 0.52;
-          const cy = 0.58 + (burst % 2) * 0.3;
+          const cx = (burst - 2) * 0.48;
+          const cy = 0.56 + (burst % 2) * 0.28;
           const phi = Math.acos(1 - 2 * u);
-          const th = v * TWO_PI;
-          const spd = 0.35 + w * 0.85;
+          const th = v * TWO_PI + hAngle;
+          const spd = 0.34 + w * 0.82;
           this.vx[i] = Math.sin(phi) * Math.cos(th) * spd;
-          this.vy[i] = Math.cos(phi) * spd + 0.32;
+          this.vy[i] = Math.cos(phi) * spd + 0.30;
           this.vz[i] = Math.sin(phi) * Math.sin(th) * spd;
-          this.baseA[i] = cx; this.baseB[i] = cy; this.baseC[i] = burst * 0.45; this.baseD[i] = spd;
-          this.px[i] = cx; this.py[i] = cy; this.pz[i] = 0;
+          this.baseA[i] = cx; this.baseB[i] = cy; this.baseC[i] = burst * 0.42; this.baseD[i] = spd;
+          nx = cx; ny = cy; nz = 0;
           break;
         }
         default: {
-          // Universal unconstrained parametric harmonic sculpture from live U(32) phases
+          // Unconstrained organic volumetric harmonic sculpture driven by live U(32) phases + habit
           const kMode = i % 32;
-          const ph = harmonicPhases[kMode] || 0;
+          const ph = (harmonicPhases[kMode] || 0) + hAngle;
           const uA = u * TWO_PI;
           const vA = v * TWO_PI;
-          this.baseA[i] = uA; this.baseB[i] = vA; this.baseC[i] = ph; this.baseD[i] = w;
-          const m = this.symmetry;
-          const R = 0.78 + 0.24 * Math.cos(m * uA + ph);
-          const rT = 0.24 + 0.14 * Math.sin(3 * uA - ph);
-          this.px[i] = (R + rT * Math.cos(vA)) * Math.cos(uA);
-          this.py[i] = 0.52 + rT * Math.sin(vA) + 0.20 * Math.sin(m * uA * 0.5 + ph);
-          this.pz[i] = (R + rT * Math.cos(vA)) * Math.sin(uA);
+          const shellR = 0.68 + 0.32 * Math.cbrt(w);
+          this.baseA[i] = uA; this.baseB[i] = vA; this.baseC[i] = ph; this.baseD[i] = shellR;
+          const m = Math.max(3, this.symmetry);
+          const R = (0.64 + 0.24 * Math.cos(m * uA * chiral + ph)) * shellR;
+          const rT = (0.26 + 0.14 * Math.sin(3 * uA - ph)) * shellR;
+          nx = (R + rT * Math.cos(vA)) * Math.cos(uA);
+          ny = 0.54 + rT * Math.sin(vA) + 0.18 * Math.sin(m * uA * 0.5 + ph);
+          nz = (R + rT * Math.cos(vA)) * Math.sin(uA);
           break;
         }
+      }
+
+      this.txTarget[i] = nx;
+      this.tyTarget[i] = ny;
+      this.tzTarget[i] = nz;
+      if (!smoothMorph) {
+        this.px[i] = nx;
+        this.py[i] = ny;
+        this.pz[i] = nz;
+        this.dens[i] = 3.2;
       }
     }
   }
 
-  /** Hit-test whether normalized screen point (nx, ny) touches the analytical boundary shell */
+  private projectScreenPoint(wx: number, wy: number, wz: number, width: number, height: number) {
+    const cam = this.optical.buildCamera(this.yaw, this.pitch, this.zoom, width, height);
+    const rx = wx - cam.eyeX;
+    const ry = wy - cam.eyeY;
+    const rz = wz - cam.eyeZ;
+    const ez = rx * cam.fwdX + ry * cam.fwdY + rz * cam.fwdZ;
+    const ex = rx * cam.rightX + ry * cam.rightY + rz * cam.rightZ;
+    const ey = rx * cam.upX + ry * cam.upY + rz * cam.upZ;
+    const invZ = cam.scale / Math.max(0.45, ez);
+    return { sx: cam.cx + ex * invZ, sy: cam.cy - ey * invZ, z: ez, scale: invZ };
+  }
+
   hitTestShell(nx: number, ny: number, width: number, height: number): boolean {
     if (!this.shellVisible || this.fieldKind !== 'manifold') return false;
     const prof = SHELL_PROFILES[this.shell];
@@ -873,8 +801,8 @@ export class SoftspaceUniversalWorld {
     const gy = s * prof.rBase + this.liftY;
     const cx = gx + s * prof.height * 0.5;
     const cy = gy + c * prof.height * 0.5;
-    const p = this.projectPoint(cx, cy, 0, width, height);
-    const radPx = Math.min(width, height) * 0.20 * this.zoom;
+    const p = this.projectScreenPoint(cx, cy, 0, width, height);
+    const radPx = Math.min(width, height) * 0.21 * this.zoom;
     return Math.hypot(nx * width - p.sx, ny * height - p.sy) <= radPx;
   }
 
@@ -889,23 +817,22 @@ export class SoftspaceUniversalWorld {
   }
 
   applySplashImpulse(nx: number, ny: number, strength = 1.0): void {
-    this.optical.injectContinuumImpulse(nx, ny, strength * 1.4);
     const wx = (nx - 0.5) * 1.4;
     const wy = Math.max(0.15, 0.95 - ny * 1.0);
-    const r2 = 0.42 * 0.42;
+    const r2 = 0.44 * 0.44;
     for (let i = 0; i < COUNT; i++) {
       const dx = this.px[i] - wx;
       const dy = this.py[i] - wy;
       const d2 = dx * dx + dy * dy + this.pz[i] * this.pz[i] * 0.4;
       if (d2 < r2) {
-        const w = 1 - Math.sqrt(d2) / 0.42;
-        this.vy[i] -= 2.4 * strength * w;
-        this.vx[i] += dx * 2.2 * strength * w;
-        this.vz[i] += this.pz[i] * 1.8 * strength * w;
+        const w = 1 - Math.sqrt(d2) / 0.44;
+        this.vy[i] -= 2.5 * strength * w;
+        this.vx[i] += dx * 2.3 * strength * w;
+        this.vz[i] += this.pz[i] * 1.9 * strength * w;
         this.n3a[i] = 2;
       }
     }
-    this.wake(1.2);
+    this.wake(1.25);
   }
 
   step(dtRaw: number, acousticLevel = 0): void {
@@ -918,20 +845,20 @@ export class SoftspaceUniversalWorld {
         if (!ok) this.timeDirection = 1;
         return;
       }
-      if (this.isCalm() && acousticLevel < 0.14) return;
+      if (this.isCalm() && acousticLevel < 0.12) return;
 
       const prevA = this.angle;
       this.angle += (this.angleTarget - this.angle) * 0.15 * Math.min(1.5, this.timeScale);
       this.liftY += (this.liftTarget - this.liftY) * 0.16;
       this.angVel = (this.angle - prevA) * 60;
-      if (Math.abs(this.angVel) > 0.02) this.wake(0.9);
+      if (Math.abs(this.angVel) > 0.02) this.wake(0.95);
 
-      if (acousticLevel > 0.14) {
-        for (let i = 0; i < COUNT; i += 4) {
-          this.vy[i] += (Math.sin(i + this.stepCount * 0.3) * acousticLevel * 0.35);
+      if (acousticLevel > 0.12) {
+        for (let i = 0; i < COUNT; i += 3) {
+          this.vy[i] += Math.sin(i + this.stepCount * 0.3) * acousticLevel * 0.4;
           this.n3a[i] = 2;
         }
-        this.wake(0.6);
+        this.wake(0.65);
       }
 
       const dt = 0.011 * Math.min(1.8, this.timeScale);
@@ -942,21 +869,27 @@ export class SoftspaceUniversalWorld {
       return;
     }
 
-    // Universal continuous field evolution (reversible integer phase + direct kinematics)
+    // Continuous living 3D field evolution with smooth organic morphing & curl-noise turbulence
     const dt = dtRaw * this.timeScale * this.timeDirection;
     this.simTime += dt;
     const t = this.simTime;
     const [tx, ty, tz] = this.touchWorld;
     const touch = this.touchActive;
+    const chiral = this.crystalHabit ? this.crystalHabit.chirality : 1;
+    const curlStr = 0.045 * this.curl * (1 + acousticLevel * 2.2);
+
+    if (this.morphBlend < 1.0) {
+      this.morphBlend = Math.min(1.0, this.morphBlend + Math.abs(dt) * 2.2);
+    }
+    const follow = this.morphBlend < 0.99 ? 0.14 : 0.42;
 
     if (this.law === 'wave') {
-      const N = 32;
+      const N = LAT_N;
       const Q = 1 << 20;
       if (touch) {
-        const gx = Math.max(2, Math.min(N - 3, Math.round((tx / 2.2 + 0.5) * (N - 1))));
-        const gz = Math.max(2, Math.min(N - 3, Math.round((tz / 2.2 + 0.5) * (N - 1))));
+        const gx = Math.max(2, Math.min(N - 3, Math.round((tx / 2.1 + 0.5) * (N - 1))));
+        const gz = Math.max(2, Math.min(N - 3, Math.round((tz / 2.1 + 0.5) * (N - 1))));
         const idx = gz * N + gx;
-        // Pairwise zero-sum impulse preserves exact total momentum == 0
         const imp = Math.round(0.32 * Q);
         this.latMom[idx] = (this.latMom[idx] + imp) | 0;
         this.latMom[idx + 1] = (this.latMom[idx + 1] - imp) | 0;
@@ -974,219 +907,182 @@ export class SoftspaceUniversalWorld {
       for (let i = 0; i < COUNT; i++) {
         const wx = this.baseA[i];
         const wz = this.baseB[i];
+        const cell = i % LAT_CELLS;
         const chladni = this.doubleSlit
           ? 0
-          : 0.14 * (Math.cos(m * wx + t * 1.4) * Math.cos((m - 2) * wz) - Math.cos((m - 2) * wx) * Math.cos(m * wz - t * 1.1));
-        this.px[i] = wx;
-        this.py[i] = 0.45 + Math.tanh(this.latField[i] * invQ) * 0.48 + chladni;
-        this.pz[i] = wz;
-      }
-      return;
-    }
-
-    if (this.law === 'membrane') {
-      const N = 32;
-      const restX = 2.2 / (N - 1);
-      const restY = 1.45 / (N - 1);
-      const dt2 = Math.min(0.0012, dt * dt * 1.8);
-      const damp = 0.982;
-      // 1. Verlet integration with aerodynamic wind + gravity + live pointer deflection
-      for (let gz = 0; gz < N; gz++) {
-        for (let gx = 0; gx < N; gx++) {
-          const i = gz * N + gx;
-          if (gz === 0) {
-            // Top edge pinned cleanly
-            this.px[i] = this.baseA[i];
-            this.py[i] = 1.275;
-            this.pz[i] = 0;
-            this.verletPrevX[i] = this.px[i];
-            this.verletPrevY[i] = this.py[i];
-            this.verletPrevZ[i] = 0;
-            continue;
-          }
-          const cx = this.px[i], cy = this.py[i], cz = this.pz[i];
-          let vx = (cx - this.verletPrevX[i]) * damp;
-          let vy = (cy - this.verletPrevY[i]) * damp;
-          let vz = (cz - this.verletPrevZ[i]) * damp;
-          const windZ = (1.6 + 1.1 * Math.sin(t * 2.2 + cx * 2.4 + cy * 1.8)) * (0.4 + 0.6 * (gz / N));
-          const windX = 0.35 * Math.cos(t * 1.4 + cy * 2.5);
-          let ax = windX;
-          let ay = -3.8 * this.medium.gravity;
-          let az = windZ;
-          if (touch) {
-            const dx = cx - tx, dy = cy - ty;
-            const d2 = dx * dx + dy * dy;
-            if (d2 < 0.72) {
-              const w = Math.exp(-d2 * 3.4);
-              az += 9.5 * w;
-              ax += this.touchVel[0] * 3.2 * w;
-              ay += this.touchVel[1] * 3.2 * w;
-            }
-          }
-          this.verletPrevX[i] = cx;
-          this.verletPrevY[i] = cy;
-          this.verletPrevZ[i] = cz;
-          this.px[i] = cx + vx + ax * dt2;
-          this.py[i] = cy + vy + ay * dt2;
-          this.pz[i] = cz + vz + az * dt2;
-        }
-      }
-      // 2. Structural constraint relaxation (3 Gauss-Seidel passes)
-      const relax = (a: number, b: number, rest: number, pinA: boolean) => {
-        const dx = this.px[b] - this.px[a];
-        const dy = this.py[b] - this.py[a];
-        const dz = this.pz[b] - this.pz[a];
-        const d = Math.hypot(dx, dy, dz) || 1e-6;
-        const diff = (d - rest) / d;
-        if (pinA) {
-          this.px[b] -= dx * diff;
-          this.py[b] -= dy * diff;
-          this.pz[b] -= dz * diff;
-        } else {
-          const half = diff * 0.5;
-          this.px[a] += dx * half; this.py[a] += dy * half; this.pz[a] += dz * half;
-          this.px[b] -= dx * half; this.py[b] -= dy * half; this.pz[b] -= dz * half;
-        }
-      };
-      for (let iter = 0; iter < 3; iter++) {
-        for (let gz = 0; gz < N; gz++) {
-          for (let gx = 0; gx < N; gx++) {
-            const i = gz * N + gx;
-            if (gx + 1 < N) relax(i, i + 1, restX, gz === 0);
-            if (gz + 1 < N) relax(i, i + N, restY, gz === 0);
-          }
-        }
+          : 0.14 * (Math.cos(m * wx + t * 1.4 * chiral) * Math.cos((m - 2) * wz) - Math.cos((m - 2) * wx) * Math.cos(m * wz - t * 1.1 * chiral));
+        const tyPos = 0.44 + Math.tanh(this.latField[cell] * invQ) * 0.46 + chladni;
+        this.vx[i] = (wx - this.px[i]) * 8;
+        this.vy[i] = (tyPos - this.py[i]) * 12;
+        this.vz[i] = (wz - this.pz[i]) * 8;
+        this.px[i] += (wx - this.px[i]) * follow;
+        this.py[i] += (tyPos - this.py[i]) * follow;
+        this.pz[i] += (wz - this.pz[i]) * follow;
+        this.dens[i] = 3.2 + Math.abs(this.vy[i]) * 1.5;
       }
       return;
     }
 
     for (let i = 0; i < COUNT; i++) {
-      // Advance bijective Z_M integer phase lane
       this.phaseInt[i] = (this.phaseInt[i] + 24000) % M_LATTICE;
-      let x = this.px[i];
-      let y = this.py[i];
-      let z = this.pz[i];
+      let gx = this.px[i];
+      let gy = this.py[i];
+      let gz = this.pz[i];
 
       switch (this.law) {
+        case 'membrane': {
+          const x0 = this.baseA[i];
+          const v = this.baseD[i];
+          const y0 = 0.55 - (v - 0.5) * 1.38;
+          const pin = v < 0.05 ? 0 : Math.min(1, v * 1.3);
+          gz = (Math.sin(x0 * 2.5 + t * 2.6 * chiral) * 0.24 + Math.cos(y0 * 3.1 - t * 2.0) * 0.14) * pin;
+          gx = x0 + Math.sin(t * 1.3 + v * 3) * 0.07 * pin;
+          gy = y0 - 0.09 * pin * (1 - Math.cos(gz));
+          break;
+        }
         case 'orbital': {
           const r = this.baseA[i];
           const isRing = this.baseC[i] > 0.5;
-          const spd = 1.25 / Math.pow(Math.max(0.28, r), 1.35);
+          const spd = (1.28 / Math.pow(Math.max(0.28, r), 1.35)) * chiral;
           const ang = this.baseB[i] + t * spd;
           if (isRing) {
-            x = Math.cos(ang) * r;
-            y = 0.5 + Math.sin(ang) * r;
-            z = Math.sin(ang * 2 + t) * 0.04;
+            gx = Math.cos(ang) * r;
+            gy = 0.50 + Math.sin(ang) * r;
+            gz = Math.sin(ang * 2 + t) * 0.05;
           } else {
-            x = Math.cos(ang) * r;
-            y = 0.5 + this.baseD[i];
-            z = Math.sin(ang) * r;
+            gx = Math.cos(ang) * r;
+            gy = 0.50 + this.baseD[i];
+            gz = Math.sin(ang) * r;
           }
           break;
         }
         case 'helix': {
           const bt = this.baseA[i];
-          const tw = bt * 2.7 + t * 1.1;
+          const tw = bt * 2.6 * chiral + t * 1.05 * chiral;
           if (this.baseD[i] < 0.5) {
-            x = Math.cos(tw + this.baseB[i]) * this.baseC[i];
-            y = 0.52 + bt * 0.34;
-            z = Math.sin(tw + this.baseB[i]) * this.baseC[i];
+            gx = Math.cos(tw + this.baseB[i]) * this.baseC[i];
+            gy = 0.52 + bt * 0.34;
+            gz = Math.sin(tw + this.baseB[i]) * this.baseC[i];
           } else {
-            x = Math.cos(tw) * this.baseB[i];
-            y = 0.52 + bt * 0.34;
-            z = Math.sin(tw) * this.baseB[i];
+            gx = Math.cos(tw) * this.baseB[i];
+            gy = 0.52 + bt * 0.34;
+            gz = Math.sin(tw) * this.baseB[i];
           }
           break;
         }
         case 'lattice': {
-          const ang = t * 0.42;
+          const ang = t * 0.36 * chiral;
           const c = Math.cos(ang);
           const s = Math.sin(ang);
-          const br = 1 + 0.06 * Math.sin(t * 2.2 + this.baseD[i]);
-          x = (this.baseA[i] * c - this.baseC[i] * s) * br;
-          y = 0.52 + this.baseB[i] * br;
-          z = (this.baseA[i] * s + this.baseC[i] * c) * br;
+          const br = 1 + 0.06 * Math.sin(t * 2.1 + this.baseD[i] * 3);
+          gx = (this.baseA[i] * c - this.baseC[i] * s) * br;
+          gy = 0.52 + this.baseB[i] * br;
+          gz = (this.baseA[i] * s + this.baseC[i] * c) * br;
           break;
         }
         case 'dipole': {
           const L = this.baseA[i];
-          const phi = this.baseB[i] + t * 0.18;
-          let th = (this.baseC[i] + t * this.baseD[i]) % (Math.PI - 0.24);
+          const phi = this.baseB[i] + t * 0.20 * chiral;
+          let th = (this.baseC[i] + t * Math.abs(this.baseD[i])) % (Math.PI - 0.24);
           if (th < 0) th += Math.PI - 0.24;
           th += 0.12;
           const r = L * Math.sin(th) * Math.sin(th);
-          x = r * Math.sin(th) * Math.cos(phi);
-          y = 0.52 + r * Math.cos(th);
-          z = r * Math.sin(th) * Math.sin(phi);
+          gx = r * Math.sin(th) * Math.cos(phi);
+          gy = 0.52 + r * Math.cos(th);
+          gz = r * Math.sin(th) * Math.sin(phi);
           break;
         }
         case 'vortex': {
           let hn = (this.baseA[i] + t * 0.18) % 1;
           if (hn < 0) hn += 1;
-          const rad = 0.10 + Math.pow(hn, 1.55) * 0.92;
+          const rad = 0.12 + Math.pow(hn, 1.48) * 0.88;
           const ang = this.baseB[i] + t * this.baseD[i];
-          x = Math.cos(ang) * rad + Math.sin(t * 1.4 + hn * 4) * 0.1 * hn;
-          y = 0.52 + (hn - 0.5) * 1.5;
-          z = Math.sin(ang) * rad;
+          gx = Math.cos(ang) * rad + Math.sin(t * 1.3 + hn * 4) * 0.11 * hn;
+          gy = 0.52 + (hn - 0.5) * 1.45;
+          gz = Math.sin(ang) * rad;
           break;
         }
         case 'flock': {
-          const gx = touch ? tx : Math.cos(t * 0.65) * 0.85;
-          const gy = touch ? ty : 0.52 + Math.sin(t * 0.95) * 0.42;
-          const gz = touch ? tz : Math.sin(t * 0.52) * 0.85;
+          const ax = touch ? tx : Math.cos(t * 0.62 * chiral) * 0.82;
+          const ay = touch ? ty : 0.52 + Math.sin(t * 0.90) * 0.40;
+          const az = touch ? tz : Math.sin(t * 0.50 * chiral) * 0.82;
           const ph = this.baseA[i];
-          this.vx[i] += ((gx - x) * 0.95 + Math.sin(t * 1.7 + y * 2 + ph) * 0.45) * dt;
-          this.vy[i] += ((gy - y) * 0.95 + Math.cos(t * 1.5 + z * 2 + ph) * 0.45) * dt;
-          this.vz[i] += ((gz - z) * 0.95 + Math.sin(t * 1.3 + x * 2 - ph) * 0.45) * dt;
+          this.vx[i] += ((ax - this.px[i]) * 0.95 + Math.sin(t * 1.7 + this.py[i] * 2 + ph) * 0.45) * dt;
+          this.vy[i] += ((ay - this.py[i]) * 0.95 + Math.cos(t * 1.5 + this.pz[i] * 2 + ph) * 0.45) * dt;
+          this.vz[i] += ((az - this.pz[i]) * 0.95 + Math.sin(t * 1.3 + this.px[i] * 2 - ph) * 0.45) * dt;
           const sp = Math.hypot(this.vx[i], this.vy[i], this.vz[i]) || 1;
           if (sp > 1.45) {
             const k = 1.45 / sp;
             this.vx[i] *= k; this.vy[i] *= k; this.vz[i] *= k;
           }
-          x += this.vx[i] * dt; y += this.vy[i] * dt; z += this.vz[i] * dt;
+          gx = this.px[i] + this.vx[i] * dt;
+          gy = this.py[i] + this.vy[i] * dt;
+          gz = this.pz[i] + this.vz[i] * dt;
           break;
         }
         case 'ballistic': {
           const phase = ((t + this.baseC[i]) % 2.4 + 2.4) % 2.4;
           const drag = 1 - Math.exp(-phase * 1.3);
-          x = this.baseA[i] + this.vx[i] * drag;
-          y = this.baseB[i] + this.vy[i] * drag - 0.40 * this.medium.gravity * phase * phase;
-          z = this.vz[i] * drag;
+          gx = this.baseA[i] + this.vx[i] * drag;
+          gy = this.baseB[i] + this.vy[i] * drag - 0.38 * this.medium.gravity * phase * phase;
+          gz = this.vz[i] * drag;
           break;
         }
         default: {
-          const uA = this.baseA[i] + t * 0.24;
-          const vA = this.baseB[i] + t * 0.46;
+          const uA = this.baseA[i] + t * 0.24 * chiral;
+          const vA = this.baseB[i] + t * 0.44 * chiral;
           const ph = this.baseC[i];
-          const m = this.symmetry;
-          const R = 0.78 + 0.24 * Math.cos(m * uA + ph) + 0.12 * Math.sin((m - 1) * vA + t * 0.5);
-          const rT = 0.24 + 0.14 * Math.sin(3 * uA - ph);
-          x = (R + rT * Math.cos(vA)) * Math.cos(uA);
-          y = 0.52 + rT * Math.sin(vA) + 0.20 * Math.sin(m * uA * 0.5 + ph);
-          z = (R + rT * Math.cos(vA)) * Math.sin(uA);
+          const shellR = this.baseD[i] || 0.85;
+          const m = Math.max(3, this.symmetry);
+          const R = (0.64 + 0.24 * Math.cos(m * uA * chiral + ph) + 0.10 * Math.sin((m - 1) * vA + t * 0.5)) * shellR;
+          const rT = (0.26 + 0.14 * Math.sin(3 * uA - ph)) * shellR;
+          gx = (R + rT * Math.cos(vA)) * Math.cos(uA);
+          gy = 0.54 + rT * Math.sin(vA) + 0.18 * Math.sin(m * uA * 0.5 + ph);
+          gz = (R + rT * Math.cos(vA)) * Math.sin(uA);
           break;
         }
       }
 
+      // Subtle living divergence-free curl breathing so nothing ever looks frozen or mechanical
+      if (curlStr > 0.002) {
+        const [cx, cy, cz] = evalCurl3(gx, gy, gz, t, 2.3);
+        gx += cx * curlStr;
+        gy += cy * curlStr;
+        gz += cz * curlStr;
+      }
+
+      // Direct hand touch sculpting / bending
       if (touch && this.law !== 'flock') {
-        const dx = x - tx;
-        const dy = y - ty;
-        const dz = z - tz;
+        const dx = gx - tx;
+        const dy = gy - ty;
+        const dz = gz - tz;
         const d2 = dx * dx + dy * dy + dz * dz;
-        if (d2 < 1.1) {
-          const w = Math.exp(-d2 * 2.5) * 0.32;
-          x += (-dz * 0.4 + this.touchVel[0] * 0.12 - dx * 0.2) * w;
-          y += (this.touchVel[1] * 0.12 - dy * 0.2) * w;
-          z += (dx * 0.4 - dz * 0.2) * w;
+        if (d2 < 1.15) {
+          const w = Math.exp(-d2 * 2.4) * 0.36;
+          gx += (-dz * 0.42 + this.touchVel[0] * 0.14 - dx * 0.18) * w;
+          gy += (this.touchVel[1] * 0.14 - dy * 0.18) * w;
+          gz += (dx * 0.42 - dz * 0.18) * w;
         }
       }
 
-      this.px[i] = x; this.py[i] = y; this.pz[i] = z;
+      if (this.law !== 'flock' && this.law !== 'ballistic') {
+        this.vx[i] = (gx - this.px[i]) * 10;
+        this.vy[i] = (gy - this.py[i]) * 10;
+        this.vz[i] = (gz - this.pz[i]) * 10;
+        this.px[i] += (gx - this.px[i]) * follow;
+        this.py[i] += (gy - this.py[i]) * follow;
+        this.pz[i] += (gz - this.pz[i]) * follow;
+      } else {
+        this.px[i] = gx;
+        this.py[i] = gy;
+        this.pz[i] = gz;
+      }
+      this.dens[i] = 3.0 + Math.min(3.5, Math.hypot(this.vx[i], this.vy[i], this.vz[i]) * 0.8);
     }
   }
 
   private stepFluidSub(dt: number): void {
-    const h = 0.11;
+    const h = 0.105;
     const h2 = h * h;
     const invH = 1 / h;
     const mat = this.medium;
@@ -1201,26 +1097,24 @@ export class SoftspaceUniversalWorld {
 
     let kineticSum = 0;
 
-    // 1. External forces + N3a wake
     for (let i = 0; i < COUNT; i++) {
       this.vy[i] += gravY * dt;
       if (Math.abs(mat.gravity) < 0.05) {
-        this.vx[i] -= this.px[i] * 0.85 * dt;
-        this.vy[i] -= (this.py[i] - 0.62) * 0.85 * dt;
-        this.vz[i] -= this.pz[i] * 0.85 * dt;
+        this.vx[i] -= this.px[i] * 0.88 * dt;
+        this.vy[i] -= (this.py[i] - 0.60) * 0.88 * dt;
+        this.vz[i] -= this.pz[i] * 0.88 * dt;
       }
       if (mat.thermal > 0.002) {
         const seed = Math.sin(i * 12.9898 + this.stepCount * 0.37) * 43758.5453;
         const r1 = seed - Math.floor(seed) - 0.5;
-        this.vx[i] += r1 * mat.thermal * 3.5 * dt;
-        this.vy[i] += (mat.gravity < 0 ? 0.4 : r1) * mat.thermal * 3.5 * dt;
+        this.vx[i] += r1 * mat.thermal * 3.4 * dt;
+        this.vy[i] += (mat.gravity < 0 ? 0.42 : r1) * mat.thermal * 3.4 * dt;
       }
       this.vx[i] *= damp;
       this.vy[i] *= damp;
       this.vz[i] *= damp;
     }
 
-    // 2. O(N) spatial hash
     this.head.fill(-1);
     for (let i = 0; i < COUNT; i++) {
       const b = hashCell(Math.floor(this.px[i] * invH), Math.floor(this.py[i] * invH), Math.floor(this.pz[i] * invH));
@@ -1228,9 +1122,7 @@ export class SoftspaceUniversalWorld {
       this.head[b] = i;
     }
 
-    // 3. Double-Density Relaxation (near-pressure prevents clumping) + Vorticity Confinement
     this.dens.fill(0);
-    this.nearDens.fill(0);
     for (let i = 0; i < COUNT; i++) {
       const xi = this.px[i], yi = this.py[i], zi = this.pz[i];
       const cx0 = Math.floor(xi * invH), cy0 = Math.floor(yi * invH), cz0 = Math.floor(zi * invH);
@@ -1247,11 +1139,8 @@ export class SoftspaceUniversalWorld {
                 if (r2 < h2 && r2 > 1e-8) {
                   const q = 1 - Math.sqrt(r2) * invH;
                   const q2 = q * q;
-                  const q3 = q2 * q;
                   dSum += q2;
                   this.dens[j] += q2;
-                  this.nearDens[i] += q3;
-                  this.nearDens[j] += q3;
                 }
               }
               j = this.next[j];
@@ -1262,10 +1151,10 @@ export class SoftspaceUniversalWorld {
       this.dens[i] += dSum;
     }
 
-    const restD = 3.2;
-    const kPress = 0.095 * mat.stiffness;
+    const restD = 3.4;
+    const kPress = 0.098 * mat.stiffness;
     const kVisc = mat.viscosity * 0.42;
-    const kCoh = mat.cohesion * 0.045;
+    const kCoh = mat.cohesion * 0.048;
 
     for (let i = 0; i < COUNT; i++) {
       const xi = this.px[i], yi = this.py[i], zi = this.pz[i];
@@ -1284,8 +1173,7 @@ export class SoftspaceUniversalWorld {
                   const dist = Math.sqrt(r2);
                   const q = 1 - dist * invH;
                   const pj = kPress * (this.dens[j] - restD);
-                  const np = 0.042 * mat.stiffness * (this.nearDens[i] + this.nearDens[j]) * q * q;
-                  const fMag = ((pi + pj) * q + np - kCoh * (1 - q)) / dist;
+                  const fMag = ((pi + pj) * q - kCoh * (1 - q)) / dist;
                   const fx = rx * fMag, fy = ry * fMag, fz = rz * fMag;
                   const dvx = (this.vx[j] - this.vx[i]) * kVisc * q;
                   const dvy = (this.vy[j] - this.vy[i]) * kVisc * q;
@@ -1301,8 +1189,8 @@ export class SoftspaceUniversalWorld {
       }
     }
 
-    // 3b. Dynamic Vorticity Confinement (curl-preserving swirl energy so fluids keep lively eddies)
-    const vortEps = Math.max(0.015, 0.065 * (1 - mat.viscosity * 1.4));
+    // Dynamic Vorticity Confinement (curl-preserving swirl energy)
+    const vortEps = Math.max(0.015, 0.068 * (1 - mat.viscosity * 1.4));
     for (let i = 0; i < COUNT; i++) {
       if (this.n3a[i] === 0) continue;
       const wx = this.px[i], wz = this.pz[i];
@@ -1316,9 +1204,9 @@ export class SoftspaceUniversalWorld {
       }
     }
 
-    // 4. Advect + N5 CFL safety clamp + analytical shell & floor contact
+    // Advect + N5 CFL safety clamp + exact analytical vessel & floor contact
     const H = prof.height;
-    const pRad = 0.025;
+    const pRad = 0.024;
     const cflMax = 4.6;
     const floorFric = mat.id === 'sand' ? 0.62 : Math.max(0.74, 0.96 - mat.viscosity * 0.4);
 
@@ -1423,28 +1311,8 @@ export class SoftspaceUniversalWorld {
     this.activityEnergy = Math.max(this.activityEnergy * 0.94, Math.sqrt(kineticSum / COUNT));
   }
 
-  private projectPoint(wx: number, wy: number, wz: number, width: number, height: number) {
-    const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
-    const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
-    const ty = wy - 0.50;
-    const rx = wx * cy - wz * sy;
-    const rz0 = wx * sy + wz * cy;
-    const ry = ty * cp - rz0 * sp;
-    const rz = ty * sp + rz0 * cp;
-    const camZ = 3.55 / this.zoom + rz;
-    const persp = (Math.min(width, height) * 0.86) / Math.max(0.45, camZ);
-    return {
-      sx: width * 0.5 + rx * persp,
-      sy: height * 0.54 - ry * persp,
-      z: camZ,
-      scale: persp,
-    };
-  }
-
   /**
-   * Single-pass pure-native Softspace optical boundary renderer.
-   * Zero legacy GPU FBO chains, zero narrow form-locked pipelines: one continuous
-   * volumetric + boundary-refraction projection handles every form in the universe.
+   * Pure Native Softspace Continuous Optical Render Entrypoint.
    */
   render(
     ctx: CanvasRenderingContext2D,
@@ -1457,626 +1325,108 @@ export class SoftspaceUniversalWorld {
     voiceActive: boolean,
     pointerEnergy: number
   ): void {
-    // Sync camera & pointer directly into the inertial HDR optical boundary engine
-    this.optical.targetYaw = this.yaw;
-    this.optical.targetPitch = Math.max(0.08, Math.min(1.28, this.pitch + 0.16));
-    this.optical.targetZoom = this.zoom;
-    this.optical.pointerActive = this.touchActive;
-    if (this.touchActive && this.optical.activeRecipe.continuumWeight > 0.05) {
-      this.optical.injectContinuumImpulse(
-        Math.max(0.08, Math.min(0.92, (this.touchWorld[0] / 2.4) + 0.5)),
-        Math.max(0.08, Math.min(0.92, (this.touchWorld[2] / 1.2) + 0.5)),
-        0.35
+    if (this.fieldKind === 'stillness') {
+      this.optical.renderOpticalStillness(
+        ctx,
+        width,
+        height,
+        amps,
+        phases,
+        acoustic,
+        timePhase,
+        voiceActive,
+        pointerEnergy,
+        this.crystalHabit,
+        this.qualityTier
       );
+      return;
     }
 
-    this.optical.renderFrame(
+    const prof = SHELL_PROFILES[this.shell];
+    const isFluid = this.law === 'fluid';
+    const isContinuousBody = isFluid || this.law === 'wave' || this.law === 'membrane' || this.law === 'sculpture' || this.law === 'lattice';
+    const splatRadius = isFluid ? 0.078 : this.law === 'wave' || this.law === 'membrane' ? 0.095 : 0.068;
+    const emissiveBoost = this.law === 'orbital' || this.law === 'dipole' || this.law === 'ballistic' ? 0.35 : 0.0;
+
+    this.optical.renderField(
       ctx,
       width,
       height,
-      this.fieldKind === 'stillness',
-      this.timeDirection,
-      this.timeScale,
-      this.opticalQuality,
-      amps,
-      phases,
-      acoustic,
-      timePhase,
-      voiceActive,
-      pointerEnergy,
-      this.crystalHabit
+      {
+        count: COUNT,
+        px: this.px,
+        py: this.py,
+        pz: this.pz,
+        vx: this.vx,
+        vy: this.vy,
+        vz: this.vz,
+        dens: this.dens,
+        medium: this.medium,
+        palette: this.palette,
+        shell: {
+          kind: this.shell,
+          visible: this.shellVisible,
+          rBase: prof.rBase,
+          rRim: prof.rRim,
+          height: prof.height,
+          base: prof.base,
+          wall: prof.wall,
+          angle: this.angle,
+          liftY: this.liftY,
+        },
+        yaw: this.yaw,
+        pitch: this.pitch,
+        zoom: this.zoom,
+        simTime: this.simTime,
+        splatRadius,
+        emissiveBoost,
+        surfaceCoherence: isContinuousBody ? 0.92 : 0.45,
+        horizonRadius: this.shell === 'horizon' ? 0.36 : 0,
+        habit: this.crystalHabit,
+      },
+      this.qualityTier
     );
 
-    // Optional architectural code-graph overlay when inspecting compiled Softspace IR
-    if (this.codeGraph && this.codeGraph.nodes.length > 0 && this.fieldKind !== 'stillness') {
+    // Optional architectural hairline code-graph beams when inspecting a compiled AQ-SSIR module
+    if (this.codeGraph && this.codeGraph.nodes.length > 0) {
       this.renderCodeGraphOverlay(ctx, width, height);
     }
   }
 
-  private renderCodeGraphOverlay(
-    ctx: CanvasRenderingContext2D,
-    width: number,
-    height: number
-  ): void {
-    const cg = this.codeGraph;
-    if (!cg || cg.nodes.length === 0) return;
-    const cx = width * 0.5;
-    const cy = height * 0.5;
-    const rad = Math.min(width, height) * 0.26;
-    const coords = new Map<string, [number, number]>();
+  private renderCodeGraphOverlay(ctx: CanvasRenderingContext2D, width: number, height: number): void {
+    const graph = this.codeGraph;
+    if (!graph) return;
+    const nodePos = new Map<string, { sx: number; sy: number }>();
+    const n = graph.nodes.length;
     ctx.save();
-    for (let i = 0; i < cg.nodes.length; i++) {
-      const n = cg.nodes[i];
-      const th = (i / Math.max(1, cg.nodes.length)) * TWO_PI + n.u32PhaseRad * 0.25 + this.simTime * 0.08;
-      coords.set(n.id, [cx + Math.cos(th) * rad, cy + Math.sin(th) * rad * 0.62]);
+    for (let i = 0; i < n; i++) {
+      const nd = graph.nodes[i];
+      const ang = (i / Math.max(1, n)) * TWO_PI + this.simTime * 0.22;
+      const rad = 0.68 + 0.16 * Math.cos(nd.u32PhaseRad);
+      const y = 0.52 + 0.28 * Math.sin(nd.u32PhaseRad);
+      const p = this.projectScreenPoint(Math.cos(ang) * rad, y, Math.sin(ang) * rad, width, height);
+      nodePos.set(nd.id, { sx: p.sx, sy: p.sy });
     }
-    ctx.strokeStyle = 'rgba(182, 228, 250, 0.28)';
-    ctx.lineWidth = 0.85;
+    ctx.strokeStyle = 'rgba(182, 232, 255, 0.32)';
+    ctx.lineWidth = 0.9;
     ctx.beginPath();
-    for (const e of cg.edges) {
-      const a = coords.get(e.from);
-      const b = coords.get(e.to);
+    for (const e of graph.edges) {
+      const a = nodePos.get(e.from);
+      const b = nodePos.get(e.to);
       if (a && b) {
-        ctx.moveTo(a[0], a[1]);
-        ctx.lineTo(b[0], b[1]);
+        ctx.moveTo(a.sx, a.sy);
+        ctx.lineTo(b.sx, b.sy);
       }
     }
     ctx.stroke();
-    for (const n of cg.nodes) {
-      const pt = coords.get(n.id);
-      if (!pt) continue;
-      ctx.fillStyle = n.reversible ? 'rgba(148, 240, 212, 0.85)' : 'rgba(255, 214, 148, 0.85)';
+    for (const nd of graph.nodes) {
+      const p = nodePos.get(nd.id);
+      if (!p) continue;
       ctx.beginPath();
-      ctx.arc(pt[0], pt[1], 2.4, 0, TWO_PI);
+      ctx.arc(p.sx, p.sy, nd.reversible ? 2.6 : 1.9, 0, TWO_PI);
+      ctx.fillStyle = nd.reversible ? 'rgba(174, 244, 232, 0.85)' : 'rgba(248, 212, 152, 0.78)';
       ctx.fill();
     }
     ctx.restore();
-  }
-
-  private renderContinuousTopology(
-    ctx: CanvasRenderingContext2D,
-    width: number,
-    height: number,
-    r0: number, g0: number, b0: number,
-    r1: number, g1: number, b1: number,
-    r2: number, g2: number, b2: number
-  ): void {
-    const topo = this.renderTopology;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-
-    if (topo === 'surface' && (this.law === 'wave' || this.law === 'membrane')) {
-      const N = 32;
-      // Draw smooth coupled U and V contour isolines across the 32x32 surface
-      for (let z = 0; z < N; z += 2) {
-        const row = z * N;
-        ctx.beginPath();
-        for (let x = 0; x < N; x++) {
-          const idx = row + x;
-          if (x === 0) ctx.moveTo(this.projX[idx], this.projY[idx]);
-          else ctx.lineTo(this.projX[idx], this.projY[idx]);
-        }
-        const f = z / (N - 1);
-        ctx.strokeStyle = `rgba(${Math.round(r0 * (1 - f) + r2 * f)}, ${Math.round(g0 * (1 - f) + g2 * f)}, ${Math.round(b0 * (1 - f) + b2 * f)}, 0.46)`;
-        ctx.lineWidth = z % 4 === 0 ? 1.15 : 0.65;
-        ctx.stroke();
-      }
-      for (let x = 0; x < N; x += 2) {
-        ctx.beginPath();
-        for (let z = 0; z < N; z++) {
-          const idx = z * N + x;
-          if (z === 0) ctx.moveTo(this.projX[idx], this.projY[idx]);
-          else ctx.lineTo(this.projX[idx], this.projY[idx]);
-        }
-        ctx.strokeStyle = `rgba(${r1}, ${g1}, ${b1}, 0.24)`;
-        ctx.lineWidth = 0.6;
-        ctx.stroke();
-      }
-      if (this.qualityTier !== 'kb-lite') {
-        // Physically-lit shaded quad facets over every 2x2 cell patch (studio key + Fresnel rim)
-        ctx.save();
-        ctx.globalCompositeOperation = 'source-over';
-        for (let z = 0; z < N - 2; z += 2) {
-          for (let x = 0; x < N - 2; x += 2) {
-            const i00 = z * N + x, i10 = i00 + 2, i01 = (z + 2) * N + x, i11 = i01 + 2;
-            const e1x = this.px[i10] - this.px[i00], e1y = this.py[i10] - this.py[i00], e1z = this.pz[i10] - this.pz[i00];
-            const e2x = this.px[i01] - this.px[i00], e2y = this.py[i01] - this.py[i00], e2z = this.pz[i01] - this.pz[i00];
-            let nx = e1y * e2z - e1z * e2y;
-            let ny = e1z * e2x - e1x * e2z;
-            let nz = e1x * e2y - e1y * e2x;
-            const inv = 1 / (Math.hypot(nx, ny, nz) || 1);
-            nx *= inv; ny *= inv; nz *= inv;
-            const ndl = Math.max(0.05, Math.abs(nx * -0.45 + ny * 0.78 + nz * 0.42));
-            const spec = Math.pow(ndl, 18) * 0.55;
-            const cr = Math.min(255, Math.round(r0 * (0.28 + 0.65 * ndl) + r1 * spec));
-            const cg = Math.min(255, Math.round(g0 * (0.28 + 0.65 * ndl) + g1 * spec));
-            const cb = Math.min(255, Math.round(b0 * (0.28 + 0.65 * ndl) + b1 * spec));
-            ctx.fillStyle = `rgba(${cr}, ${cg}, ${cb}, ${(0.14 + ndl * 0.24).toFixed(3)})`;
-            ctx.beginPath();
-            ctx.moveTo(this.projX[i00], this.projY[i00]);
-            ctx.lineTo(this.projX[i10], this.projY[i10]);
-            ctx.lineTo(this.projX[i11], this.projY[i11]);
-            ctx.lineTo(this.projX[i01], this.projY[i01]);
-            ctx.closePath();
-            ctx.fill();
-          }
-        }
-        ctx.restore();
-      }
-      return;
-    }
-
-    if (topo === 'ribbon' && this.law === 'helix') {
-      // Twin continuous helical backbones + crisp base-pair ladders
-      for (let strand = 0; strand < 2; strand++) {
-        ctx.beginPath();
-        let started = false;
-        for (let i = strand; i < COUNT; i += 5) {
-          if (!started) { ctx.moveTo(this.projX[i], this.projY[i]); started = true; }
-          else ctx.lineTo(this.projX[i], this.projY[i]);
-        }
-        ctx.strokeStyle = strand === 0
-          ? `rgba(${r0}, ${g0}, ${b0}, 0.78)`
-          : `rgba(${r2}, ${g2}, ${b2}, 0.78)`;
-        ctx.lineWidth = 2.0;
-        ctx.stroke();
-      }
-      ctx.beginPath();
-      for (let i = 0; i + 1 < COUNT; i += 25) {
-        ctx.moveTo(this.projX[i], this.projY[i]);
-        ctx.lineTo(this.projX[i + 1], this.projY[i + 1]);
-      }
-      ctx.strokeStyle = `rgba(${r1}, ${g1}, ${b1}, 0.36)`;
-      ctx.lineWidth = 0.9;
-      ctx.stroke();
-      return;
-    }
-
-    if (topo === 'lattice' || this.law === 'lattice') {
-      const ang = this.simTime * 0.42;
-      const c = Math.cos(ang), s = Math.sin(ang);
-      const verts: [number, number, number][] = [
-        [1, 0, 0], [-1, 0, 0], [0, 1.32, 0], [0, -1.32, 0], [0, 0, 1], [0, 0, -1],
-      ];
-      const edges: [number, number][] = [
-        [0, 2], [1, 2], [4, 2], [5, 2], [0, 3], [1, 3], [4, 3], [5, 3], [0, 4], [4, 1], [1, 5], [5, 0],
-      ];
-      for (let layer = 1; layer <= 3; layer++) {
-        const br = (1 + 0.06 * Math.sin(this.simTime * 2.2 + layer)) * 0.34 * layer;
-        const pts = verts.map(([vx, vy, vz]) =>
-          this.projectPoint((vx * c - vz * s) * br, 0.52 + vy * br, (vx * s + vz * c) * br, width, height)
-        );
-        ctx.beginPath();
-        for (const [ea, eb] of edges) {
-          ctx.moveTo(pts[ea].sx, pts[ea].sy);
-          ctx.lineTo(pts[eb].sx, pts[eb].sy);
-        }
-        ctx.strokeStyle = layer === 3
-          ? `rgba(${r1}, ${g1}, ${b1}, 0.62)`
-          : `rgba(${r0}, ${g0}, ${b0}, ${(0.28 + layer * 0.14).toFixed(2)})`;
-        ctx.lineWidth = layer === 3 ? 1.35 : 0.85;
-        ctx.stroke();
-      }
-      return;
-    }
-
-    if (topo === 'filaments' || this.law === 'orbital' || this.law === 'vortex' || this.law === 'flock') {
-      // Dark relativistic event horizon core when shell === 'horizon'
-      if (this.shell === 'horizon') {
-        const ctr = this.projectPoint(0, 0.5, 0, width, height);
-        const hRad = 0.36 * ctr.scale;
-        ctx.save();
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.fillStyle = '#000000';
-        ctx.beginPath();
-        ctx.arc(ctr.sx, ctr.sy, hRad, 0, TWO_PI);
-        ctx.fill();
-        ctx.strokeStyle = `rgba(${r1}, ${g1}, ${b1}, 0.72)`;
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-        ctx.restore();
-      }
-      // Velocity / orbital tangent luminescent trails
-      const step = 3;
-      ctx.beginPath();
-      for (let i = 0; i < COUNT; i += step) {
-        const sx = this.projX[i], sy = this.projY[i];
-        const nextIdx = (i + 1) % COUNT;
-        let dx = (this.projX[nextIdx] - sx) * 0.14;
-        let dy = (this.projY[nextIdx] - sy) * 0.14;
-        if (this.law === 'orbital') {
-          const ctr = this.projectPoint(0, 0.5, 0, width, height);
-          const rx = sx - ctr.sx, ry = sy - ctr.sy;
-          const inv = 14 / Math.max(24, Math.hypot(rx, ry));
-          dx = -ry * inv; dy = rx * inv * 0.38;
-        } else if (Math.hypot(dx, dy) > 22) {
-          dx *= 0.18; dy *= 0.18;
-        }
-        ctx.moveTo(sx, sy);
-        ctx.lineTo(sx + dx, sy + dy);
-      }
-      ctx.strokeStyle = `rgba(${r0}, ${g0}, ${b0}, 0.44)`;
-      ctx.lineWidth = 1.05;
-      ctx.stroke();
-      return;
-    }
-
-    if (this.codeGraph && this.codeGraph.nodes.length > 0) {
-      const nodes = this.codeGraph.nodes;
-      const posMap = new Map<string, { sx: number; sy: number; rev: boolean }>();
-      const nCount = nodes.length;
-      for (let i = 0; i < nCount; i++) {
-        const nd = nodes[i];
-        const th = (i / Math.max(1, nCount)) * TWO_PI + this.simTime * 0.28 + nd.u32PhaseRad * 0.25;
-        const rad = nd.kind === 'function' ? 0.78 : nd.kind === 'import' ? 1.15 : 0.48;
-        const wy = 0.52 + Math.sin(nd.u32PhaseRad + this.simTime * 0.4) * 0.36;
-        const p = this.projectPoint(Math.cos(th) * rad, wy, Math.sin(th) * rad, width, height);
-        posMap.set(nd.id, { sx: p.sx, sy: p.sy, rev: nd.reversible });
-      }
-      ctx.beginPath();
-      for (const edge of this.codeGraph.edges) {
-        const a = posMap.get(edge.from);
-        const b = posMap.get(edge.to);
-        if (a && b) {
-          ctx.moveTo(a.sx, a.sy);
-          ctx.lineTo(b.sx, b.sy);
-        }
-      }
-      ctx.strokeStyle = `rgba(${r1}, ${g1}, ${b1}, 0.52)`;
-      ctx.lineWidth = 1.1;
-      ctx.stroke();
-      for (const pt of posMap.values()) {
-        ctx.beginPath();
-        ctx.arc(pt.sx, pt.sy, pt.rev ? 4.2 : 5.4, 0, TWO_PI);
-        ctx.fillStyle = pt.rev ? `rgba(${r0}, ${g0}, ${b0}, 0.88)` : `rgba(255, 198, 108, 0.88)`;
-        ctx.fill();
-      }
-    }
-
-    // Continuous harmonic ribbon weave for dipole, sculpture, and all emergent learned pathways
-    const strands = Math.max(4, Math.min(12, this.symmetry));
-    const perStrand = Math.floor(COUNT / strands);
-    for (let st = 0; st < strands; st++) {
-      ctx.beginPath();
-      let prevX = 0, prevY = 0, hasPrev = false;
-      for (let k = 0; k < perStrand; k += 2) {
-        const idx = st * perStrand + k;
-        const sx = this.projX[idx], sy = this.projY[idx];
-        if (!hasPrev || Math.hypot(sx - prevX, sy - prevY) > width * 0.14) {
-          ctx.moveTo(sx, sy);
-        } else {
-          ctx.lineTo(sx, sy);
-        }
-        prevX = sx; prevY = sy; hasPrev = true;
-      }
-      const f = st / Math.max(1, strands - 1);
-      ctx.strokeStyle = `rgba(${Math.round(r0 * (1 - f) + r2 * f)}, ${Math.round(g0 * (1 - f) + g2 * f)}, ${Math.round(b0 * (1 - f) + b2 * f)}, 0.42)`;
-      ctx.lineWidth = 1.0;
-      ctx.stroke();
-    }
-  }
-
-  applyCrystalHabit(habit: CrystalHabit): void {
-    this.crystalHabit = habit;
-    this.symmetry = habit.symmetryOrder;
-    if (this.fieldKind === 'stillness') {
-      this.palette = [habit.primaryRgb, habit.secondaryRgb, habit.accentRgb];
-    }
-    this.wake(0.6);
-  }
-
-  setOpticalQuality(q: 'kb' | 'hd' | '4k'): void {
-    this.opticalQuality = q;
-    this.optImg = null;
-    this.wake(1.2);
-  }
-
-  /**
-   * Pure Native Analytical Optical Plate Pass (zero WebGL offload, kilobyte-class RAM):
-   * Evaluates Hermite-secant normals, Schlick Fresnel, Snell refraction, Beer-Lambert RGB
-   * extinction, dual studio softboxes, caustic focusing, and Narkowicz ACES filmic tone map
-   * directly from the reversible integer lattice. Scales seamlessly from 'kb' (96x54, ~20 KB)
-   * on the oldest hardware up to 'hd' (160x90) and '4k' (320x180 high-clarity optical plate).
-   */
-  private renderPhotorealisticOpticalPass(
-    ctx: CanvasRenderingContext2D,
-    width: number,
-    height: number
-  ): void {
-    if (typeof document === 'undefined') return;
-    if (this.law !== 'wave' && this.law !== 'fluid' && this.renderTopology !== 'surface') return;
-    const tw = this.opticalQuality === '4k' ? 240 : this.opticalQuality === 'hd' ? 144 : 88;
-    const th = Math.max(48, Math.round((tw * height) / Math.max(1, width)));
-
-    if (!this.optCanvas) {
-      this.optCanvas = document.createElement('canvas');
-      this.optCtx = this.optCanvas.getContext('2d');
-    }
-    if (!this.optCanvas || !this.optCtx) return;
-    if (this.optCanvas.width !== tw || this.optCanvas.height !== th || !this.optImg) {
-      this.optCanvas.width = tw;
-      this.optCanvas.height = th;
-      this.optImg = this.optCtx.createImageData(tw, th);
-    }
-
-    const data = this.optImg.data;
-    const ior = Math.max(1.05, this.medium.ior || 1.333);
-    const f0 = Math.pow((ior - 1) / (ior + 1), 2);
-    const [abR, abG, abB] = this.medium.absorption;
-    const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
-    const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
-    const aspect = tw / th;
-    const camDist = 2.05 / this.zoom;
-    const camX = 0.5 + camDist * sy * cp;
-    const camY = 0.34 + camDist * Math.max(0.18, sp);
-    const camZ = 0.5 + camDist * cy * cp;
-
-    let fx = 0.5 - camX, fy = 0.24 - camY, fz = 0.5 - camZ;
-    const fl = Math.hypot(fx, fy, fz) || 1;
-    fx /= fl; fy /= fl; fz /= fl;
-    let rx = fz, rz = -fx;
-    const rl = Math.hypot(rx, rz) || 1;
-    rx /= rl; rz /= rl;
-    const ux = -rz * fy;
-    const uy = rz * fx - rx * fz;
-    const uz = rx * fy;
-
-    const aces = (x: number) => {
-      const y = (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14);
-      return y <= 0 ? 0 : y >= 1 ? 1 : y;
-    };
-
-    const isWave = this.law === 'wave';
-    const [c0, c1] = this.palette;
-
-    for (let py = 0; py < th; py++) {
-      const ndcY = 1 - 2 * ((py + 0.5) / th);
-      for (let px = 0; px < tw; px++) {
-        const ndcX = (2 * ((px + 0.5) / tw) - 1) * aspect;
-        let dx = fx + ndcX * 0.55 * rx + ndcY * 0.55 * ux;
-        let dy = fy + ndcY * 0.55 * uy;
-        let dz = fz + ndcX * 0.55 * rz + ndcY * 0.55 * uz;
-        const dl = Math.hypot(dx, dy, dz) || 1;
-        dx /= dl; dy /= dl; dz /= dl;
-
-        let outR = 0, outG = 0, outB = 0;
-        let alpha = 0;
-
-        if (dy < -1e-3) {
-          const planeY = isWave ? 0.285 : 0.02;
-          const tHit = (planeY - camY) / dy;
-          if (tHit > 0.05 && tHit < 10) {
-            const hx = camX + dx * tHit;
-            const hz = camZ + dz * tHit;
-            const rad = Math.hypot(hx - 0.5, hz - 0.5);
-            const maxRad = isWave ? 0.92 : 0.78;
-            if (rad < maxRad) {
-              const vig0 = Math.max(0, Math.min(1, 1 - (rad - maxRad * 0.45) / (maxRad * 0.55)));
-              const vig = vig0 * vig0 * (3 - 2 * vig0);
-              const rec = this.reconstructOpticalSurface(
-                Math.max(0, Math.min(0.99, hx)),
-                Math.max(0, Math.min(0.99, hz))
-              );
-              let nx = -rec.dx * (isWave ? 0.85 : 0.45);
-              let ny = 1;
-              let nz = -rec.dz * (isWave ? 0.85 : 0.45);
-              const nl = Math.hypot(nx, ny, nz) || 1;
-              nx /= nl; ny /= nl; nz /= nl;
-
-              const ndotv = Math.max(0.02, Math.min(1, -(dx * nx + dy * ny + dz * nz)));
-              const fresnel = f0 + (1 - f0) * Math.pow(1 - ndotv, 5);
-
-              // Dual procedural studio softboxes (warm key + cool rim)
-              const dot2 = 2 * (dx * nx + dy * ny + dz * nz);
-              const rfx = dx - dot2 * nx, rfy = dy - dot2 * ny, rfz = dz - dot2 * nz;
-              let envR = 0.015, envG = 0.02, envB = 0.026;
-              const kdot = rfx * -0.52 + rfy * 0.78 + rfz * 0.35;
-              if (kdot > 0.70) {
-                const s = Math.min(1, (kdot - 0.70) / 0.26);
-                const w = s * s * (3 - 2 * s) * 2.1;
-                envR += w * 1.04; envG += w * 0.98; envB += w * 0.92;
-              }
-              const rdot = rfx * 0.64 + rfy * 0.52 + rfz * -0.56;
-              if (rdot > 0.76) {
-                const s = Math.min(1, (rdot - 0.76) / 0.22);
-                const w = s * s * (3 - 2 * s) * 1.65;
-                envR += w * c0[0]; envG += w * c0[1]; envB += w * c0[2];
-              }
-
-              // Beer-Lambert refraction + caustic lensing
-              const path = (0.30 + rec.roughness * 0.35) / Math.max(0.3, ndotv);
-              const caust = (isWave ? 0.14 : 0.08) + 0.48 * Math.min(1, rec.roughness * 0.9);
-              const flR = caust * Math.exp(-abR * path) * (0.45 + 0.55 * c0[0]);
-              const flG = caust * Math.exp(-abG * path) * (0.45 + 0.55 * c0[1]);
-              const flB = caust * Math.exp(-abB * path) * (0.45 + 0.55 * c0[2]);
-
-              // Key glint
-              const hxl = -0.45 - dx, hyl = 0.80 - dy, hzl = 0.35 - dz;
-              const hl = Math.hypot(hxl, hyl, hzl) || 1;
-              const glint = Math.pow(Math.max(0, (nx * hxl + ny * hyl + nz * hzl) / hl), 72) * 1.45;
-
-              outR = ((1 - fresnel) * flR + fresnel * envR + glint * c1[0]) * vig;
-              outG = ((1 - fresnel) * flG + fresnel * envG + glint * c1[1]) * vig;
-              outB = ((1 - fresnel) * flB + fresnel * envB + glint * c1[2]) * vig;
-              alpha = Math.min(1, vig * (isWave ? 0.82 : 0.58));
-            }
-          }
-        }
-
-        const off = (py * tw + px) * 4;
-        data[off]     = Math.round(Math.pow(aces(outR), 1 / 2.2) * 255);
-        data[off + 1] = Math.round(Math.pow(aces(outG), 1 / 2.2) * 255);
-        data[off + 2] = Math.round(Math.pow(aces(outB), 1 / 2.2) * 255);
-        data[off + 3] = Math.round(alpha * 255);
-      }
-    }
-
-    this.optCtx.putImageData(this.optImg, 0, 0);
-    ctx.save();
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(this.optCanvas, 0, 0, width, height);
-    ctx.restore();
-  }
-
-  private renderBoundaryShell(
-    ctx: CanvasRenderingContext2D,
-    width: number,
-    height: number,
-    pass: 'far' | 'near'
-  ): void {
-    const prof = SHELL_PROFILES[this.shell];
-    const c = Math.cos(this.angle);
-    const s = Math.sin(this.angle);
-    const gx = prof.rBase - c * prof.rBase;
-    const gy = Math.max(0, s * prof.rBase + this.liftY);
-
-    const toWorld = (lx: number, ly: number, lz: number) => ({
-      x: c * lx + s * ly + gx,
-      y: -s * lx + c * ly + gy,
-      z: lz,
-    });
-
-    const H = prof.height;
-    const pBL = this.projectPoint(...Object.values(toWorld(-prof.rBase, 0, 0)) as [number, number, number], width, height);
-    const pBR = this.projectPoint(...Object.values(toWorld(prof.rBase, 0, 0)) as [number, number, number], width, height);
-    const pTL = this.projectPoint(...Object.values(toWorld(-prof.rRim, H, 0)) as [number, number, number], width, height);
-    const pTR = this.projectPoint(...Object.values(toWorld(prof.rRim, H, 0)) as [number, number, number], width, height);
-    const pBaseCenter = this.projectPoint(...Object.values(toWorld(0, 0, 0)) as [number, number, number], width, height);
-    const pRimCenter = this.projectPoint(...Object.values(toWorld(0, H, 0)) as [number, number, number], width, height);
-
-    const baseRx = Math.hypot(pBR.sx - pBL.sx, pBR.sy - pBL.sy) * 0.5;
-    const rimRx = Math.hypot(pTR.sx - pTL.sx, pTR.sy - pTL.sy) * 0.5;
-    const tiltScreen = Math.atan2(pTR.sy - pTL.sy, pTR.sx - pTL.sx);
-    const ellipAspect = Math.max(0.12, Math.abs(Math.sin(this.pitch)) * 0.42);
-
-    ctx.save();
-    if (pass === 'far') {
-      // Far wall subtle frosted optical glass volume
-      ctx.beginPath();
-      ctx.moveTo(pBL.sx, pBL.sy);
-      ctx.lineTo(pTL.sx, pTL.sy);
-      ctx.lineTo(pTR.sx, pTR.sy);
-      ctx.lineTo(pBR.sx, pBR.sy);
-      ctx.closePath();
-      ctx.fillStyle = 'rgba(182, 212, 228, 0.045)';
-      ctx.fill();
-
-      // Far rim arc & base ellipse
-      ctx.strokeStyle = 'rgba(210, 232, 245, 0.20)';
-      ctx.lineWidth = 1.0;
-      ctx.beginPath();
-      ctx.ellipse(pRimCenter.sx, pRimCenter.sy, rimRx, rimRx * ellipAspect, tiltScreen, Math.PI, TWO_PI);
-      ctx.stroke();
-
-      ctx.strokeStyle = 'rgba(200, 224, 238, 0.24)';
-      ctx.beginPath();
-      ctx.ellipse(pBaseCenter.sx, pBaseCenter.sy, baseRx, baseRx * ellipAspect, tiltScreen, 0, TWO_PI);
-      ctx.stroke();
-    } else {
-      // Near thick glass outer & inner walls + studio key specular strip
-      ctx.strokeStyle = 'rgba(232, 244, 252, 0.52)';
-      ctx.lineWidth = 1.45;
-      ctx.beginPath();
-      ctx.moveTo(pBL.sx, pBL.sy);
-      ctx.lineTo(pTL.sx, pTL.sy);
-      ctx.moveTo(pBR.sx, pBR.sy);
-      ctx.lineTo(pTR.sx, pTR.sy);
-      ctx.stroke();
-
-      // Specular vertical studio softbox reflection along left inner wall
-      const spL0 = this.projectPoint(...Object.values(toWorld(-prof.rBase * 0.78, prof.base + 0.05, 0.18)) as [number, number, number], width, height);
-      const spL1 = this.projectPoint(...Object.values(toWorld(-prof.rRim * 0.78, H - 0.06, 0.18)) as [number, number, number], width, height);
-      ctx.strokeStyle = 'rgba(255, 252, 246, 0.28)';
-      ctx.lineWidth = Math.max(2.0, rimRx * 0.065);
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(spL0.sx, spL0.sy);
-      ctx.lineTo(spL1.sx, spL1.sy);
-      ctx.stroke();
-
-      // Near bevelled rim lip
-      ctx.strokeStyle = 'rgba(236, 248, 255, 0.62)';
-      ctx.lineWidth = 1.35;
-      ctx.beginPath();
-      ctx.ellipse(pRimCenter.sx, pRimCenter.sy, rimRx, rimRx * ellipAspect, tiltScreen, 0, Math.PI);
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-
-  private renderHarmonicStillness(
-    ctx: CanvasRenderingContext2D,
-    width: number,
-    height: number,
-    amps: Float64Array,
-    phases: Float64Array,
-    acoustic: Float64Array,
-    t: number,
-    voiceActive: boolean,
-    pointerEnergy: number
-  ): void {
-    const cx = width * 0.5;
-    const cy = height * 0.5;
-    const baseR = Math.min(width, height) * 0.26;
-    const modes = amps.length;
-
-    const fieldAmp = (theta: number): number => {
-      let sum = 0;
-      for (let k = 0; k < modes; k++) {
-        const a = amps[k] + acoustic[k] * 0.65;
-        const freq = (k % 12) + 1;
-        sum += a * Math.cos(freq * theta + phases[k] + t * (0.35 + 0.08 * (k % 5)));
-      }
-      return sum / modes;
-    };
-
-    const habit = this.crystalHabit;
-    const rings = habit ? habit.ringCount : 5;
-    const sym = habit ? habit.symmetryOrder : 12;
-    const sharp = habit ? habit.facetSharpness : 0.0;
-    const chiral = habit ? habit.chirality : 1;
-    const phaseBias = habit ? habit.phaseAngleRad : 0;
-    const [pr, pg, pb] = habit
-      ? [Math.round(habit.primaryRgb[0] * 255), Math.round(habit.primaryRgb[1] * 255), Math.round(habit.primaryRgb[2] * 255)]
-      : [244, 244, 240];
-    const [ar, ag, ab] = habit
-      ? [Math.round(habit.accentRgb[0] * 255), Math.round(habit.accentRgb[1] * 255), Math.round(habit.accentRgb[2] * 255)]
-      : [218, 240, 248];
-
-    const samples = 180;
-    for (let rIdx = 0; rIdx < rings; rIdx++) {
-      const frac = (rIdx + 1) / rings;
-      const r0 = baseR * (0.26 + frac * 0.96);
-      const displace = baseR * (0.14 + 0.12 * frac);
-      const alpha = (0.045 + 0.105 * (1 - Math.abs(frac - 0.62))) * (1 + pointerEnergy * 0.32);
-
-      ctx.beginPath();
-      for (let s = 0; s <= samples; s++) {
-        const th = (s / samples) * TWO_PI;
-        const facetHarm = sharp * 0.11 * Math.cos(sym * (th * chiral + phaseBias + rIdx * 0.21));
-        const r = r0 * (1 + facetHarm) + fieldAmp(th * chiral + phaseBias + rIdx * 0.18) * displace;
-        const x = cx + Math.cos(th) * r;
-        const y = cy + Math.sin(th) * r;
-        if (s === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.closePath();
-      ctx.strokeStyle = voiceActive
-        ? `rgba(${ar}, ${ag}, ${ab}, ${Math.min(0.62, alpha * 1.85)})`
-        : `rgba(${pr}, ${pg}, ${pb}, ${Math.min(0.45, alpha)})`;
-      ctx.lineWidth = rIdx === Math.floor(rings / 2) ? 1.05 : 0.7;
-      ctx.stroke();
-    }
-
-    const nodeCount = Math.max(6, Math.min(16, sym));
-    for (let k = 0; k < nodeCount; k++) {
-      const th = (k / nodeCount) * TWO_PI * chiral + phaseBias + phases[k % modes] * 0.25 + t * 0.12 * chiral;
-      const a = amps[k % modes] + acoustic[k % modes] * 0.7;
-      const rad = baseR * (0.58 + 0.32 * a);
-      ctx.beginPath();
-      ctx.arc(cx + Math.cos(th) * rad, cy + Math.sin(th) * rad, 0.8 + a * 1.8, 0, TWO_PI);
-      ctx.fillStyle = `rgba(${pr}, ${pg}, ${pb}, ${(0.09 + a * 0.30).toFixed(3)})`;
-      ctx.fill();
-    }
   }
 }
