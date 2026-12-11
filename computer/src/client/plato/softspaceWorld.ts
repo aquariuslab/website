@@ -36,6 +36,7 @@ import {
   type UniversalWorldGenome,
 } from './compiler';
 import { OpticalFieldRenderer } from './opticalFieldRenderer';
+import { SoftspaceWasmOpticsPool } from './softspaceWasmOptics';
 
 const TWO_PI = Math.PI * 2;
 const M_LATTICE = 1474560000;
@@ -172,6 +173,7 @@ export class SoftspaceUniversalWorld {
 
   // Pure Native Continuous Optical Field Renderer (zero WebGL2, zero per-frame allocations)
   private readonly optical = new OpticalFieldRenderer();
+  private readonly wasmOptics = new SoftspaceWasmOpticsPool();
 
   constructor() {
     this.xorRing = [];
@@ -1325,7 +1327,65 @@ export class SoftspaceUniversalWorld {
     voiceActive: boolean,
     pointerEnergy: number
   ): void {
-    if (this.fieldKind === 'stillness') {
+    const prof = SHELL_PROFILES[this.shell];
+    const isStill = this.fieldKind === 'stillness';
+    const isFluid = this.law === 'fluid';
+    const isContinuousBody = isFluid || this.law === 'wave' || this.law === 'membrane' || this.law === 'sculpture' || this.law === 'lattice';
+    const splatRadius = isFluid ? 0.088 : this.law === 'wave' || this.law === 'membrane' ? 0.105 : 0.082;
+    const emissiveBoost = this.law === 'orbital' || this.law === 'dipole' || this.law === 'ballistic' ? 0.38 : 0.0;
+
+    // Primary Pure-Softspace C11 WASM-SIMD128 Parallel Boundary Raytracer (zero GPU offload)
+    const renderedByWasm = this.wasmOptics.renderOrBlit(ctx, {
+      mode: isStill ? 0 : 1,
+      width,
+      height,
+      time: isStill ? timePhase : this.simTime,
+      yaw: this.yaw,
+      pitch: this.pitch,
+      zoom: this.zoom,
+      count: COUNT,
+      law: this.law,
+      medium: this.medium,
+      palette: this.palette,
+      shellKind: this.shell,
+      shellVisible: this.shellVisible,
+      shellRBase: prof.rBase,
+      shellRRim: prof.rRim,
+      shellHeight: prof.height,
+      shellBase: prof.base,
+      shellWall: prof.wall,
+      shellAngle: this.angle,
+      shellLiftY: this.liftY,
+      coherence: isContinuousBody ? 0.94 : 0.48,
+      splatRadius,
+      emissiveBoost,
+      horizonRadius: this.shell === 'horizon' ? 0.36 : 0,
+      habit: this.crystalHabit,
+      voiceActive,
+      pointerEnergy,
+      px: this.px,
+      py: this.py,
+      pz: this.pz,
+      vx: this.vx,
+      vy: this.vy,
+      vz: this.vz,
+      latField: this.latField,
+      latMom: this.latMom,
+      amps,
+      phases,
+      acoustic,
+      qualityTier: this.qualityTier,
+      isSettled: this.isCalm(),
+    });
+
+    if (renderedByWasm) {
+      if (!isStill && this.codeGraph && this.codeGraph.nodes.length > 0) {
+        this.renderCodeGraphOverlay(ctx, width, height);
+      }
+      return;
+    }
+
+    if (isStill) {
       this.optical.renderOpticalStillness(
         ctx,
         width,
@@ -1341,12 +1401,6 @@ export class SoftspaceUniversalWorld {
       );
       return;
     }
-
-    const prof = SHELL_PROFILES[this.shell];
-    const isFluid = this.law === 'fluid';
-    const isContinuousBody = isFluid || this.law === 'wave' || this.law === 'membrane' || this.law === 'sculpture' || this.law === 'lattice';
-    const splatRadius = isFluid ? 0.078 : this.law === 'wave' || this.law === 'membrane' ? 0.095 : 0.068;
-    const emissiveBoost = this.law === 'orbital' || this.law === 'dipole' || this.law === 'ballistic' ? 0.35 : 0.0;
 
     this.optical.renderField(
       ctx,

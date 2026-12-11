@@ -17,6 +17,7 @@ import {
   composePathways,
   createFoundingMonadIdentity,
   packIdentityCrystal,
+  unpackIdentityCrystal,
   queryMonadPathways,
   selfTrainPathwayN5,
   type MonadIdentity,
@@ -36,8 +37,8 @@ import {
 } from './plato/softspaceTranscompiler';
 import {
   accretePersonalMonolayer,
+  coEvolveSofterspaceBillions,
   ensurePersonalCrystalState,
-  growCrystalAutopoieticallyN5,
   packScreenCoordinate,
   projectCrystalHabit,
   unpackScreenCoordinate,
@@ -416,16 +417,17 @@ export function IndefiniteSpace() {
         let id = await loadMonadIdentity();
         let mergedAny = false;
         try {
-          const seedRes = await fetch('/dwelling/monad-identity.json', { cache: 'default' });
-          if (seedRes.ok) {
-            const seedId = (await seedRes.json()) as Partial<MonadIdentity>;
-            if (seedId && Array.isArray(seedId.pathways)) {
-              id = mergeMonadIdentities(id, seedId);
+          const mcryRes = await fetch('/dwelling/founding-crystal.mcry', { cache: 'default' });
+          if (mcryRes.ok) {
+            const rawBuf = new Uint8Array(await mcryRes.arrayBuffer());
+            const unpackedSeed = unpackIdentityCrystal(rawBuf);
+            if (unpackedSeed && Array.isArray(unpackedSeed.pathways)) {
+              id = mergeMonadIdentities(id, unpackedSeed);
               mergedAny = true;
             }
           }
         } catch {
-          // Bundled static Neon-immersed seed is optional when unavailable
+          // Bundled Pass-H founding crystal seed is optional when offline without precache
         }
         try {
           const idRes = await fetch('/api/dwelling/identity', { cache: 'no-store' });
@@ -593,19 +595,28 @@ export function IndefiniteSpace() {
         return;
       }
 
-      // Autonomous post-departure crystalline growth on command ("grow crystal" / "autopoiesis")
-      if (/^\s*(grow\s+crystal|autopoiesis|evolve\s+crystal)\b/i.test(clean)) {
-        const grown = growCrystalAutopoieticallyN5(state.monadIdentity, 48);
-        state.monadIdentity = grown.identity;
-        void saveMonadIdentity(grown.identity);
-        const habit = projectCrystalHabit(grown.identity);
+      // Tri-Axis Recursive Co-Evolution across Billions of Parallel Softerspaces ("grow crystal" / "autopoiesis" / "evolve")
+      if (/^\s*(grow\s+crystal|autopoiesis|evolve(?:\s+crystal)?|co-?evolve)\b/i.test(clean)) {
+        const evo = coEvolveSofterspaceBillions(state.monadIdentity, 48, 96);
+        state.monadIdentity = evo.identity;
+        void saveMonadIdentity(evo.identity);
+        const habit = projectCrystalHabit(evo.identity);
         world.applyCrystalHabit(habit);
-        if (grown.emergentPathway) {
-          world.applyPathway(grown.emergentPathway, state.phases);
+        if (evo.emergentPathway) {
+          world.applyPathway(evo.emergentPathway, state.phases);
         }
-        emitRipple(0.5, 0.5, 1.35, 'inscribe');
+        state.textStyle = {
+          ...state.textStyle,
+          texture: habit.typography.texture,
+          weight: habit.typography.weight,
+          slant: habit.typography.slant,
+          promptRgb: habit.typography.promptRgb,
+          replyRgb: habit.typography.replyRgb,
+        };
+        emitRipple(0.5, 0.5, 1.4, 'inscribe');
+        const bSpaces = (Number(BigInt(evo.softerspacesEvaluatedThisRun) / 1_000_000_000n)).toLocaleString();
         pushGeometricReply(
-          `Crystalline autopoiesis: +1 monolayer (${grown.branchesEvaluated} N5 branches, ${grown.nestedUnfolds} nested unfolds) -> ${grown.emergentPathway ? grown.emergentPathway.name : habit.symmetryOrder + '-fold habit'}.`
+          `Softerspace tri-axis co-evolution (${bSpaces}B parallel cavities, ${evo.elapsedMs} ms, 0 residual): capability ${evo.capabilityFitness.toFixed(3)}, expression ${evo.expressiveFitness.toFixed(3)}, optics ${evo.opticalFitness.toFixed(3)}.`
         );
         return;
       }

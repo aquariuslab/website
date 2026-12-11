@@ -24,6 +24,7 @@ import {
   type SavedIrModule,
 } from './monadPathways';
 import {
+  coEvolveSofterspaceBillions,
   crystallizeWorkshopTurn,
   ensurePersonalCrystalState,
   growCrystalAutopoieticallyN5,
@@ -1197,22 +1198,23 @@ export async function handleDwellingRequest(request: Request, env: Env): Promise
     return jsonResponse(id);
   }
 
-  if (pathname === '/api/dwelling/evaluate' && request.method === 'GET') {
+  if ((pathname === '/api/dwelling/evaluate' || pathname === '/api/dwelling/commission') && request.method === 'GET') {
     if (url.searchParams.get('audit') === '1') {
       return jsonResponse(auditPyramidZeroPerception());
     }
     const idx = Number.parseInt(url.searchParams.get('index') || '0', 10);
-    return jsonResponse(getPublicEvaluationChallenge(Number.isFinite(idx) ? idx : 0));
+    const trackParam = (url.searchParams.get('track') || 'all') as 'core' | 'extended' | 'all';
+    return jsonResponse(getPublicEvaluationChallenge(Number.isFinite(idx) ? idx : 0, trackParam));
   }
 
-  if (pathname === '/api/dwelling/evaluate' && request.method === 'POST') {
+  if ((pathname === '/api/dwelling/evaluate' || pathname === '/api/dwelling/commission') && request.method === 'POST') {
     let body: Record<string, unknown>;
     try {
       body = (await request.json()) as Record<string, unknown>;
     } catch {
       return jsonResponse({ ok: false, error: 'invalid_json' }, 400);
     }
-    const probeId = typeof body.probeId === 'string' ? body.probeId.trim() : 'eval-s0-01';
+    const probeId = typeof body.probeId === 'string' ? body.probeId.trim() : 'comm-s0-01';
     const responseText = typeof body.response === 'string' ? body.response.trim() : '';
     if (!responseText) {
       return jsonResponse({ ok: false, error: 'response_required' }, 400);
@@ -1309,6 +1311,32 @@ export async function handleDwellingRequest(request: Request, env: Env): Promise
       return jsonResponse({ ok: false, error: 'invalid_json' }, 400);
     }
     const baseIdentity = ensurePersonalCrystalState(await loadPersistentMonadIdentity(env));
+    if (body.coEvolve === true) {
+      const rounds = typeof body.rounds === 'number' ? Math.min(128, Math.max(8, Math.floor(body.rounds))) : 48;
+      const pockets = typeof body.pocketsPerRound === 'number' ? Math.min(256, Math.max(16, Math.floor(body.pocketsPerRound))) : 96;
+      const evo = coEvolveSofterspaceBillions(baseIdentity, rounds, pockets);
+      workerMonadIdentity = evo.identity;
+      if (evo.emergentPathway) {
+        await persistMonadPathway(env, evo.identity, evo.emergentPathway);
+      }
+      return jsonResponse({
+        ok: true,
+        schema: 'plato.crystal.triaxis.v1',
+        softerspacesEvaluatedThisRun: evo.softerspacesEvaluatedThisRun,
+        totalSofterspacesExplored: evo.totalSofterspacesExplored,
+        pocketsEvaluated: evo.pocketsEvaluated,
+        paretoCommits: evo.paretoCommits,
+        unfoldedZeroResidual: evo.unfoldedZeroResidual,
+        elapsedMs: evo.elapsedMs,
+        capabilityFitness: evo.capabilityFitness,
+        expressiveFitness: evo.expressiveFitness,
+        opticalFitness: evo.opticalFitness,
+        opticalTestLossBefore: evo.opticalTestLossBefore,
+        opticalTestLossAfter: evo.opticalTestLossAfter,
+        habit: projectCrystalHabit(evo.identity),
+        vaultSealHex: evo.identity.vaultSealHex,
+      });
+    }
     if (body.autopoiesis === true) {
       const rounds = typeof body.rounds === 'number' ? Math.min(256, Math.max(8, Math.floor(body.rounds))) : 64;
       const grown = growCrystalAutopoieticallyN5(baseIdentity, rounds);

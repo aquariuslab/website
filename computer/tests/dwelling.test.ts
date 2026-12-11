@@ -417,7 +417,8 @@ describe('Plato pure-native softspace innerface, Sophia HWM1-ORACLE spine, and d
     expect(monadStorageSrc).toContain('plato-monad-identity.aqss');
     expect(monadStorageSrc).toContain('getDirectory');
     expect(monadStorageSrc).toContain('navigator.storage?.persist?.()');
-    expect(spaceSrc).toContain('/dwelling/monad-identity.json');
+    expect(spaceSrc).toContain('/dwelling/founding-crystal.mcry');
+    expect(spaceSrc).toContain('coEvolveSofterspaceBillions');
     expect(spaceSrc).toContain('composePathways');
     expect(spaceSrc).toContain('packIdentityCrystal');
 

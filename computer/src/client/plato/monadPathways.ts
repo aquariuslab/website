@@ -146,7 +146,7 @@ export interface ImmersionActivity {
 }
 
 export const MAX_MONAD_PATHWAYS = 512;
-export const MAX_SAVED_IR_MODULES = 64;
+export const MAX_SAVED_IR_MODULES = 256;
 export const CRYSTAL_DOMAIN_MCRY = 0x4d435259; // 'MCRY'
 
 const MODES = 32;
