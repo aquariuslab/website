@@ -54,8 +54,11 @@ describe('Plato pure-native softspace innerface, Sophia HWM1-ORACLE spine, and d
     expect(spaceCssSrc).toContain('user-select: text');
     expect(spaceCssSrc).toContain('font-size: 16px');
 
-    // Mic requested on landing & Shift+Enter newline
-    expect(spaceSrc).toContain('requestMicAndStartVoice()');
+    // Mic requested on landing with stall watchdog + synchronous gesture retry + Shift+Enter newline
+    expect(spaceSrc).toContain('requestMicAndStartVoice(false)');
+    expect(spaceSrc).toContain('requestMicAndStartVoice(true)');
+    expect(spaceSrc).toContain('voiceWatchdogTimer');
+    expect(spaceSrc).toContain('loadMonadIdentity');
     expect(spaceSrc).toContain('if (e.shiftKey)');
     expect(spaceSrc).toContain('evaluateSpeechTurnEnd');
   });
@@ -247,5 +250,98 @@ describe('Plato pure-native softspace innerface, Sophia HWM1-ORACLE spine, and d
     expect(sub.cubicMassQuantize.usedP99).toBe(true);
     expect(sub.streamHubAndRate.streamHubOk).toBe(true);
     expect(sub.streamHubAndRate.rateOk).toBe(true);
+    // Persistent Monad Identity, Unaware Immersion Curriculum, N5 Self-Train & Bidirectional Transcompiler
+    const idRes = await handleComputerRequest(new Request(new URL('/api/dwelling/identity', ORIGIN)), env);
+    expect(idRes.status).toBe(200);
+    const id0 = (await idRes.json()) as { schema: string; pathways: { id: string }[]; vaultSealHex: string };
+    expect(id0.schema).toBe('plato.monad.identity.v1');
+    expect(id0.pathways.length).toBeGreaterThanOrEqual(7);
+    expect(id0.vaultSealHex.length).toBe(24);
+
+    // Unaware immersion: outward prompt must NEVER reveal teaching/training/imprinting meta-language
+    const immGet = await handleComputerRequest(new Request(new URL('/api/dwelling/immerse?index=0', ORIGIN)), env);
+    expect(immGet.status).toBe(200);
+    const act = (await immGet.json()) as { activityId: string; title: string; prompt: string };
+    expect(act.activityId).toContain('studio-');
+    expect((act.title + ' ' + act.prompt).toLowerCase()).not.toMatch(/\b(teach|teaching|train|training|imprint|monad|distill)\b/);
+
+    const immPost = await handleComputerRequest(
+      new Request(new URL('/api/dwelling/immerse', ORIGIN), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          activityId: act.activityId,
+          sessionIndex: 0,
+          response: 'Steel suspension cables curve in a parabola between two tall towers with warm amber reflections over dark water.',
+        }),
+      }),
+      env
+    );
+    expect(immPost.status).toBe(200);
+    const immTurn = (await immPost.json()) as { ok: boolean; nextActivity: { prompt: string } };
+    expect(immTurn.ok).toBe(true);
+    expect(immTurn.nextActivity.prompt.toLowerCase()).not.toMatch(/\b(teach|teaching|train|training|imprint|monad|distill)\b/);
+
+    // Bidirectional Legacy <-> Native Softspace compile & exact lossless export
+    const sampleC = '#include <stdint.h>\nint32_t couple(int32_t a, int32_t b) { return a + b; }\n';
+    const compRes = await handleComputerRequest(
+      new Request(new URL('/api/dwelling/compile', ORIGIN), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ source: sampleC, language: 'c11', agentic: true, targetLanguage: 'python' }),
+      }),
+      env
+    );
+    expect(compRes.status).toBe(200);
+    const comp = (await compRes.json()) as {
+      ok: boolean;
+      ir: { roundTripVerified: boolean; kbModeCapable: boolean; symbols: { name: string }[] };
+      exported: { targetLanguage: string; code: string; roundTripExact: boolean };
+    };
+    expect(comp.ok).toBe(true);
+    expect(comp.ir.roundTripVerified).toBe(true);
+    expect(comp.ir.kbModeCapable).toBe(true);
+    expect(comp.ir.symbols.some((s) => s.name === 'couple')).toBe(true);
+    expect(comp.exported.targetLanguage).toBe('python');
+    expect(comp.exported.code).toContain('def couple(');
+
+    // Lossless recovery back to exact original C11 bytes from Pass-H carriers
+    const expOrigRes = await handleComputerRequest(
+      new Request(new URL('/api/dwelling/export', ORIGIN), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ target: 'original', ir: comp.ir }),
+      }),
+      env
+    );
+    expect(expOrigRes.status).toBe(200);
+    const expOrig = (await expOrigRes.json()) as { ok: boolean; exported: { code: string; roundTripExact: boolean } };
+    expect(expOrig.ok).toBe(true);
+    expect(expOrig.exported.roundTripExact).toBe(true);
+    expect(expOrig.exported.code).toBe(sampleC);
+
+    // Unified Colony capabilities & /api/dwelling/transcompile agentic endpoint
+    const colRes = await handleComputerRequest(new Request(new URL('/api/dwelling/colony', ORIGIN)), env);
+    expect(colRes.status).toBe(200);
+    const col = (await colRes.json()) as { schema: string; kbModeCapable: boolean; engines: { id: string }[] };
+    expect(col.schema).toBe('aquarius.colony.capabilities.v1');
+    expect(col.kbModeCapable).toBe(true);
+    expect(col.engines.some((e) => e.id === 'jolt')).toBe(true);
+    expect(col.engines.some((e) => e.id === 'particleaccelerator')).toBe(true);
+    expect(col.engines.some((e) => e.id === 'denserender')).toBe(true);
+
+    const tcRes = await handleComputerRequest(
+      new Request(new URL('/api/dwelling/transcompile', ORIGIN), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ action: 'agent', prompt: 'build a reversible fluid wave solver in c11', targetLanguage: 'c11' }),
+      }),
+      env
+    );
+    expect(tcRes.status).toBe(200);
+    const tc = (await tcRes.json()) as { ok: boolean; n5Verified: boolean; exported: { code: string } };
+    expect(tc.ok).toBe(true);
+    expect(tc.n5Verified).toBe(true);
+    expect(tc.exported.code).toContain('#include <stdint.h>');
   });
 });

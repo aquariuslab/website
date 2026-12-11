@@ -13,6 +13,24 @@ import {
   type TextStyleConfig,
 } from './plato/glyphs';
 import { CoalescingControlQueue } from './plato/softspaceSubstrate';
+import {
+  createFoundingMonadIdentity,
+  queryMonadPathways,
+  selfTrainPathwayN5,
+  type MonadIdentity,
+  type MonadPathway,
+} from './plato/monadPathways';
+import {
+  loadMonadIdentity,
+  mergeMonadIdentities,
+  saveMonadIdentity,
+} from './plato/monadStorage';
+import {
+  exportSoftspaceToLegacy,
+  runAgenticSoftspaceTask,
+  type LegacyLanguage,
+  type SoftspaceIrBundle,
+} from './plato/softspaceTranscompiler';
 import { SoftspaceUniversalWorld } from './plato/softspaceWorld';
 
 const MODES = 32;
@@ -212,10 +230,16 @@ export function IndefiniteSpace() {
       composing: false,
       buffer: '',
       phrases: [] as GeometricPhrase[],
+      // Persistent Monad Identity (Browser Cache Storage + IndexedDB)
+      monadIdentity: createFoundingMonadIdentity('plato-monad-boot') as MonadIdentity,
+      latestIr: null as SoftspaceIrBundle | null,
+      latestPathway: null as MonadPathway | null,
       // Mic + continuous speech transcription + resident turn-ending timer
       voiceListening: false,
-      voiceAttemptedOnLanding: false,
-      voiceNeedsGesture: false,
+      voiceInFlight: false,
+      voiceNeedsGesture: true,
+      voiceDeniedInGesture: false,
+      voiceWatchdogTimer: 0,
       micStream: null as MediaStream | null,
       audioCtx: null as AudioContext | null,
       analyser: null as AnalyserNode | null,
@@ -374,6 +398,26 @@ export function IndefiniteSpace() {
         state.amps[k] = state.targetAmps[k];
         state.phases[k] = state.targetPhases[k];
       }
+
+      // Hydrate persistent Monad Identity from Browser Cache Storage + IndexedDB
+      try {
+        let id = await loadMonadIdentity();
+        try {
+          const idRes = await fetch('/api/dwelling/identity', { cache: 'no-store' });
+          if (idRes.ok) {
+            const remoteId = (await idRes.json()) as Partial<MonadIdentity>;
+            if (remoteId && Array.isArray(remoteId.pathways)) {
+              id = mergeMonadIdentities(id, remoteId);
+              await saveMonadIdentity(id);
+            }
+          }
+        } catch {
+          // Offline-first: local browser cache identity stands alone
+        }
+        state.monadIdentity = id;
+      } catch {
+        // Fallback stays on founding identity
+      }
     };
 
     const applyGenome = (genome: UniversalWorldGenome) => {
@@ -402,9 +446,122 @@ export function IndefiniteSpace() {
         kind: 'prompt',
       });
 
+      // Quality & scale directives: kilobytes on legacy machines <-> 4K photorealistic native Softspace
+      if (/^\s*(4k|8k|ultra|photoreal|photorealistic)\b/i.test(clean)) {
+        const tier = /\b(4k|8k|ultra)\b/i.test(clean) ? '4k' : 'photoreal';
+        world.setQualityTier(tier);
+        emitRipple(0.5, 0.5, 1.1, 'inscribe');
+        pushGeometricReply(`Native Softspace optical tier set to ${tier.toUpperCase()} (zero legacy GPU offload).`);
+        return;
+      }
+      if (/^\s*(lite|kilobyte|kb mode|low power)\b/i.test(clean)) {
+        world.setQualityTier('kb-lite');
+        emitRipple(0.5, 0.5, 0.8, 'light');
+        pushGeometricReply('Native Softspace kilobyte mode active.');
+        return;
+      }
+
+      // Bidirectional Softspace <-> Legacy export directive ("export to c11 / typescript / python / html / original")
+      const exportM = clean.match(/^\s*export(?:\s+to|\s+as|\s+into)?\s+(c11|c|typescript|ts|python|py|html|original)\b/i);
+      if (exportM) {
+        const rawT = exportM[1].toLowerCase();
+        const target: LegacyLanguage | 'original' =
+          rawT === 'c' || rawT === 'c11' ? 'c11'
+          : rawT === 'ts' || rawT === 'typescript' ? 'typescript'
+          : rawT === 'py' || rawT === 'python' ? 'python'
+          : rawT === 'html' ? 'html'
+          : 'original';
+        const exp = exportSoftspaceToLegacy(
+          { ir: state.latestIr || undefined, pathway: state.latestPathway || state.monadIdentity.pathways[0] },
+          target
+        );
+        emitRipple(0.5, 0.5, 1.15, 'inscribe');
+        pushGeometricReply(`${exp.filename} (${exp.kbFootprint} KB, seal ${exp.sealHex.slice(0, 8)}):\n${exp.code.slice(0, 340)}`);
+        return;
+      }
+
+      // Full Agentic Codebase Compilation ("compile ...", "build a ...", "code ...", or pasted source code)
+      const looksLikeCode = /(#include\s+<|function\s+\w+\(|def\s+\w+\(|fn\s+\w+\(|const\s+\w+\s*=)/.test(clean);
+      const explicitCodeTask = /^\s*(compile|transcompile|code|build\s+a|write\s+a|program)\b/i.test(clean);
+      if (looksLikeCode || explicitCodeTask) {
+        const res = runAgenticSoftspaceTask(state.monadIdentity, clean, {
+          sourceCode: looksLikeCode ? clean : undefined,
+        });
+        state.monadIdentity = res.identity;
+        state.latestIr = res.ir;
+        state.latestPathway = res.pathway;
+        void saveMonadIdentity(res.identity);
+        world.applyCodeGraph(res.ir, res.pathway, state.phases);
+        emitRipple(0.5, 0.5, 1.3, 'inscribe');
+        pushGeometricReply(`${res.summary}\n${res.exported.code.slice(0, 260)}`);
+        return;
+      }
+
       const genome = compilePlatoPrompt(clean, world.fieldKind, world.law, world.shell);
-      if (!genome.isQuestion) {
-        applyGenome(genome);
+      const asksIdentity = /\b(what have you learned|memory|identity|pathways|curriculum|stage|self.?train)\b/i.test(clean);
+      const explicitTrain = /^\s*(learn|train|study|teach yourself|absorb)\b/i.test(clean);
+
+      if (asksIdentity && !explicitTrain) {
+        const id = state.monadIdentity;
+        const sp = id.stageProgress;
+        pushGeometricReply(
+          `Identity ${id.identityId} (${id.pathways.length} pathways, seal ${id.vaultSealHex.slice(0, 8)}): Form ${Math.round(sp.form * 100)}%, Function ${Math.round(sp.function * 100)}%, Generalization ${Math.round(sp.generalization * 100)}%, Self-Train ${sp.autopoiesisUnlocked ? 'unlocked' : 'priming'}.`
+        );
+      } else if (!genome.isQuestion || explicitTrain) {
+        if (genome.isTextStyleOnly || genome.action === 'dissolve' || genome.action === 'spill' || genome.action === 'reverse' || genome.action === 'forward' || genome.action === 'refill' || genome.action === 'shatter') {
+          applyGenome(genome);
+        } else {
+          // 1. Check Monad's persistent Browser Cache / IDB pathway memory by U(32) resonance
+          const recall = queryMonadPathways(state.monadIdentity, clean);
+          if (recall.best && recall.score >= 0.74 && !explicitTrain && genome.law === 'sculpture') {
+            state.latestPathway = recall.best;
+            world.applyPathway(recall.best, state.phases);
+            emitRipple(0.5, 0.5, 1.15, 'inscribe');
+          } else if (genome.law === 'sculpture' || explicitTrain) {
+            // 2. Perceptively instant N5 speculative self-training (spawns parallel branches, unfolds losers, commits winner)
+            const topic = clean.replace(/^\s*(learn|train|study|teach yourself|absorb)(\s+about|\s+on)?\s+/i, '').trim() || clean;
+            const trained = selfTrainPathwayN5(state.monadIdentity, topic, '', 'self_train');
+            state.monadIdentity = trained.identity;
+            void saveMonadIdentity(trained.identity);
+            state.latestPathway = trained.pathway;
+            world.applyPathway(trained.pathway, state.phases);
+            emitRipple(0.5, 0.5, 1.25, 'inscribe');
+            if (explicitTrain) {
+              pushGeometricReply(
+                `Self-trained "${trained.pathway.name}" across ${trained.branchesEvaluated} N5 branches (${trained.elapsedMs} ms) -> ${trained.pathway.renderTopology} topology sealed in memory.`
+              );
+            }
+          } else {
+            applyGenome(genome);
+          }
+
+          // 3. When connected to the Internet, absorb real structured knowledge in background & refine memory
+          if ((genome.law === 'sculpture' || explicitTrain) && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+            const topic = clean.replace(/^\s*(learn|train|study|teach yourself|absorb)(\s+about|\s+on)?\s+/i, '').trim() || clean;
+            void fetch('/api/dwelling/learn', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ topic, prompt: clean }),
+            })
+              .then((r) => (r.ok ? r.json() : null))
+              .then((learned: { ok?: boolean; pathway?: MonadPathway; answer?: string } | null) => {
+                if (!learned || !learned.ok || !learned.pathway) return;
+                state.monadIdentity = mergeMonadIdentities(state.monadIdentity, {
+                  pathways: [learned.pathway],
+                  internetAbsorptions: state.monadIdentity.internetAbsorptions + 1,
+                  epoch: state.monadIdentity.epoch + 1,
+                });
+                void saveMonadIdentity(state.monadIdentity);
+                if (world.fieldKind === 'manifold') {
+                  world.applyPathway(learned.pathway, state.phases);
+                }
+                if (explicitTrain && learned.answer) {
+                  pushGeometricReply(learned.answer);
+                }
+              })
+              .catch(() => {});
+          }
+        }
       } else {
         if (genome.textStylePatch) {
           state.textStyle = { ...state.textStyle, ...genome.textStylePatch };
@@ -421,7 +578,34 @@ export function IndefiniteSpace() {
             pushGeometricReply(synthesizeLocalCorrespondence(clean, world.law));
           }
         } else {
-          pushGeometricReply(synthesizeLocalCorrespondence(clean, world.law));
+          // Check persistent memory first; if unknown & online, run live Internet learn + N5 rewind to answer
+          const recall = queryMonadPathways(state.monadIdentity, clean);
+          if (recall.best && recall.score >= 0.78) {
+            pushGeometricReply(recall.best.functionalLaw.summary);
+          } else {
+            pushGeometricReply(synthesizeLocalCorrespondence(clean, world.law));
+            if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+              void fetch('/api/dwelling/learn', {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ topic: clean, prompt: clean }),
+              })
+                .then((r) => (r.ok ? r.json() : null))
+                .then((learned: { ok?: boolean; pathway?: MonadPathway; answer?: string } | null) => {
+                  if (!learned || !learned.ok) return;
+                  if (learned.pathway) {
+                    state.monadIdentity = mergeMonadIdentities(state.monadIdentity, {
+                      pathways: [learned.pathway],
+                      internetAbsorptions: state.monadIdentity.internetAbsorptions + 1,
+                      epoch: state.monadIdentity.epoch + 1,
+                    });
+                    void saveMonadIdentity(state.monadIdentity);
+                  }
+                  if (learned.answer) pushGeometricReply(learned.answer);
+                })
+                .catch(() => {});
+            }
+          }
         }
       }
 
@@ -464,6 +648,7 @@ export function IndefiniteSpace() {
     // ── Landing Mic Request + Continuous Speech Transcription + Resident Turn-End ──
 
     const commitSpokenTurn = () => {
+      window.clearTimeout(state.voiceWatchdogTimer);
       window.clearTimeout(state.speechTurnTimer);
       const spoken = state.speechBuffer.trim();
       state.speechBuffer = '';
@@ -509,7 +694,8 @@ export function IndefiniteSpace() {
             ? Math.min(580, verdict.recommendedPauseMs)
             : verdict.recommendedPauseMs;
 
-          window.clearTimeout(state.speechTurnTimer);
+          window.clearTimeout(state.voiceWatchdogTimer);
+      window.clearTimeout(state.speechTurnTimer);
           state.speechTurnTimer = window.setTimeout(() => {
             commitSpokenTurn();
           }, delayMs);
@@ -543,45 +729,93 @@ export function IndefiniteSpace() {
       }
     };
 
-    const requestMicAndStartVoice = async () => {
-      if (destroyed || state.voiceListening) return;
-      state.voiceAttemptedOnLanding = true;
+    const requestMicAndStartVoice = async (fromUserGesture = false) => {
+      if (destroyed || state.voiceListening || state.voiceDeniedInGesture) return;
+      if (state.voiceInFlight && !fromUserGesture) return;
 
-      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      // On landing (no gesture), check Permissions API first so explicit denies stay respected
+      if (!fromUserGesture && navigator.permissions && navigator.permissions.query) {
         try {
-          const stream = await navigator.mediaDevices.getUserMedia({
-            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-          });
-          if (destroyed) {
-            stream.getTracks().forEach((t) => t.stop());
+          const st = await navigator.permissions.query({ name: 'microphone' as PermissionName });
+          if (st.state === 'denied') {
+            state.voiceDeniedInGesture = true;
+            state.voiceNeedsGesture = false;
             return;
           }
-          state.micStream = stream;
-          state.voiceListening = true;
-          state.voiceNeedsGesture = false;
-
-          const AudioCtor =
-            window.AudioContext ||
-            (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-          if (AudioCtor) {
-            try {
-              const aCtx = new AudioCtor();
-              const src = aCtx.createMediaStreamSource(stream);
-              const an = aCtx.createAnalyser();
-              an.fftSize = 64;
-              an.smoothingTimeConstant = 0.76;
-              src.connect(an);
-              state.audioCtx = aCtx;
-              state.analyser = an;
-              state.fftBuf = new Uint8Array(an.frequencyBinCount);
-            } catch {
-              // AudioContext resumes on first user gesture if suspended
-            }
-          }
-          startSpeechRecognizer();
-          return;
         } catch {
-          // Browser deferred mic permission until first user tap/key
+          // Safari/Firefox may not support microphone permission query; proceed directly
+        }
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        if (fromUserGesture) startSpeechRecognizer();
+        return;
+      }
+
+      state.voiceInFlight = true;
+      window.clearTimeout(state.voiceWatchdogTimer);
+      if (!fromUserGesture) {
+        // If browser silently stalls a non-gesture prompt (iOS Safari / mobile Chrome),
+        // release the lock quickly so the first tap/key triggers the real permission dialog
+        state.voiceWatchdogTimer = window.setTimeout(() => {
+          if (!state.voiceListening) {
+            state.voiceInFlight = false;
+            state.voiceNeedsGesture = true;
+          }
+        }, 1600);
+      }
+
+      // Inside a real user gesture, also arm SpeechRecognition synchronously for strict Safari gesture rules
+      if (fromUserGesture && !state.speechRec) {
+        startSpeechRecognizer();
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        });
+        window.clearTimeout(state.voiceWatchdogTimer);
+        state.voiceInFlight = false;
+        if (destroyed) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        state.micStream = stream;
+        state.voiceListening = true;
+        state.voiceNeedsGesture = false;
+
+        const AudioCtor =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (AudioCtor) {
+          try {
+            const aCtx = new AudioCtor();
+            const src = aCtx.createMediaStreamSource(stream);
+            const an = aCtx.createAnalyser();
+            an.fftSize = 64;
+            an.smoothingTimeConstant = 0.76;
+            src.connect(an);
+            state.audioCtx = aCtx;
+            state.analyser = an;
+            state.fftBuf = new Uint8Array(an.frequencyBinCount);
+            if (aCtx.state === 'suspended') {
+              void aCtx.resume().catch(() => {});
+            }
+          } catch {
+            // AudioContext resumes on first user gesture if suspended
+          }
+        }
+        if (!state.speechRec) startSpeechRecognizer();
+      } catch (err) {
+        window.clearTimeout(state.voiceWatchdogTimer);
+        state.voiceInFlight = false;
+        const name = (err as { name?: string } | null)?.name || '';
+        if (fromUserGesture && (name === 'NotAllowedError' || name === 'PermissionDeniedError')) {
+          // User explicitly denied mic inside a real gesture; stop re-prompting
+          state.voiceDeniedInGesture = true;
+          state.voiceNeedsGesture = false;
+        } else {
+          // Pre-gesture rejection or transient error -> retry cleanly on next user tap/key
           state.voiceNeedsGesture = true;
         }
       }
@@ -589,6 +823,7 @@ export function IndefiniteSpace() {
 
     const stopVoice = () => {
       state.voiceListening = false;
+      window.clearTimeout(state.voiceWatchdogTimer);
       window.clearTimeout(state.speechTurnTimer);
       window.clearTimeout(state.speechRestartTimer);
       if (state.speechRec) {
@@ -637,6 +872,7 @@ export function IndefiniteSpace() {
     };
     const onInput = () => {
       // Typing overrides pending speech buffer cleanly
+      window.clearTimeout(state.voiceWatchdogTimer);
       window.clearTimeout(state.speechTurnTimer);
       state.speechBuffer = '';
       state.buffer = intake.value;
@@ -657,7 +893,8 @@ export function IndefiniteSpace() {
           return;
         }
         e.preventDefault();
-        window.clearTimeout(state.speechTurnTimer);
+        window.clearTimeout(state.voiceWatchdogTimer);
+      window.clearTimeout(state.speechTurnTimer);
         state.speechBuffer = '';
         const text = intake.value.trim();
         intake.value = '';
@@ -665,7 +902,8 @@ export function IndefiniteSpace() {
         if (text) void submitExpression(text);
       } else if (e.key === 'Escape') {
         e.preventDefault();
-        window.clearTimeout(state.speechTurnTimer);
+        window.clearTimeout(state.voiceWatchdogTimer);
+      window.clearTimeout(state.speechTurnTimer);
         state.speechBuffer = '';
         if (intake.value.length > 0) {
           intake.value = '';
@@ -684,8 +922,10 @@ export function IndefiniteSpace() {
 
     const onWinKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (state.voiceNeedsGesture) {
-        void requestMicAndStartVoice();
+      if (!state.voiceListening && !state.voiceDeniedInGesture) {
+        void requestMicAndStartVoice(true);
+      } else if (state.voiceListening && !state.speechRec) {
+        startSpeechRecognizer();
       }
       if (e.key === 'Escape' && document.activeElement !== intake) {
         if (state.buffer.length > 0) {
@@ -726,8 +966,10 @@ export function IndefiniteSpace() {
       state.pointer.energy = 1;
       world.wake(1.0);
 
-      if (state.voiceNeedsGesture) {
-        void requestMicAndStartVoice();
+      if (!state.voiceListening && !state.voiceDeniedInGesture) {
+        void requestMicAndStartVoice(true);
+      } else if (state.voiceListening && !state.speechRec) {
+        startSpeechRecognizer();
       }
 
       if (world.fieldKind === 'manifold') {
@@ -837,6 +1079,11 @@ export function IndefiniteSpace() {
 
     // Synchronous click fallback for strict iOS Safari on-screen keyboard summoning
     const onCanvasClick = () => {
+      if (!state.voiceListening && !state.voiceDeniedInGesture) {
+        void requestMicAndStartVoice(true);
+      } else if (state.voiceListening && !state.speechRec) {
+        startSpeechRecognizer();
+      }
       const sel = window.getSelection?.();
       if (!sel || sel.isCollapsed) {
         focusIntakeSynchronously();
@@ -1019,7 +1266,7 @@ export function IndefiniteSpace() {
     resize();
     void bootTheOne();
     // Request mic access gently on landing so speaking transcribes immediately in-line
-    void requestMicAndStartVoice();
+    void requestMicAndStartVoice(false);
     rafId = window.requestAnimationFrame(render);
 
     return () => {

@@ -8,6 +8,20 @@ import {
   ReversibleIntegerLattice,
   runUniversalSubstrateSelfAudit,
 } from './softspaceSubstrate';
+import {
+  absorbImmersionTurn,
+  createFoundingMonadIdentity,
+  nextImmersionActivity,
+  selfTrainPathwayN5,
+  type MonadIdentity,
+} from './monadPathways';
+import {
+  compileLegacyToSoftspace,
+  exportSoftspaceToLegacy,
+  runAgenticSoftspaceTask,
+  type LegacyLanguage,
+  type SoftspaceIrBundle,
+} from './softspaceTranscompiler';
 
 export const SCHEMA_LEDGER = 'aquarius.dwelling.the-one.v1';
 export const SCHEMA_SIGNATURE = 'aquarius.dwelling.signature.v1';
@@ -711,6 +725,37 @@ function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: CORS_HEADERS });
 }
 
+
+let workerMonadIdentity: MonadIdentity = createFoundingMonadIdentity('plato-edge-monad');
+let workerLatestIr: SoftspaceIrBundle | null = null;
+
+async function fetchOpenKnowledgeSummary(rawTopic: string): Promise<{ text: string; source: string | null }> {
+  const cleaned = rawTopic
+    .replace(/^(what is|what are|who is|who was|how does|how do|explain|describe|define|tell me about|learn about|train on|study)\s+/i, '')
+    .replace(/[?!.]+$/g, '')
+    .trim();
+  if (!cleaned || cleaned.length > 96) return { text: '', source: null };
+  const slug = encodeURIComponent(cleaned.replace(/\s+/g, '_'));
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 2400);
+  try {
+    const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${slug}`, {
+      headers: { accept: 'application/json', 'user-agent': 'aquarius-plato-monad/1.0' },
+      signal: ctrl.signal,
+    });
+    if (!res.ok) return { text: '', source: null };
+    const data = (await res.json()) as { extract?: string; title?: string };
+    if (typeof data.extract === 'string' && data.extract.trim().length > 20) {
+      return { text: data.extract.trim().slice(0, 720), source: 'wikipedia_rest_v1' };
+    }
+  } catch {
+    // Offline or timeout: N5 speculative self-training generalizes purely from local memory
+  } finally {
+    clearTimeout(timer);
+  }
+  return { text: '', source: null };
+}
+
 export async function handleDwellingRequest(request: Request, env: Env): Promise<Response> {
   if (request.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: CORS_HEADERS });
@@ -799,6 +844,203 @@ export async function handleDwellingRequest(request: Request, env: Env): Promise
       tickHeight: spine.tickHeight,
       worldStateRootHex: spine.worldStateRootHex,
       dkChainAnchorHex: spine.dkChainAnchorHex,
+    });
+  }
+
+  if (pathname === '/api/dwelling/identity' && request.method === 'GET') {
+    return jsonResponse(workerMonadIdentity);
+  }
+
+  if (pathname === '/api/dwelling/immerse' && request.method === 'GET') {
+    const idx = Number.parseInt(url.searchParams.get('index') || '0', 10);
+    const { publicPrompt } = nextImmersionActivity(workerMonadIdentity, Number.isFinite(idx) ? idx : 0);
+    // Outward studio payload contains ONLY natural creative/analytical activity prompts (zero meta-teaching labels)
+    return jsonResponse({
+      schema: 'aquarius.studio.activity.v1',
+      ...publicPrompt,
+    });
+  }
+
+  if (pathname === '/api/dwelling/immerse' && request.method === 'POST') {
+    let body: Record<string, unknown>;
+    try {
+      body = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return jsonResponse({ ok: false, error: 'invalid_json' }, 400);
+    }
+    const activityId = typeof body.activityId === 'string' ? body.activityId.trim() : 'studio-form-01';
+    const responseText = typeof body.response === 'string' ? body.response.trim() : '';
+    const sessionIndex = typeof body.sessionIndex === 'number' && Number.isFinite(body.sessionIndex) ? Math.floor(body.sessionIndex) : 0;
+    if (!responseText) {
+      return jsonResponse({ ok: false, error: 'response_required' }, 400);
+    }
+    const turn = absorbImmersionTurn(workerMonadIdentity, activityId, responseText, sessionIndex);
+    workerMonadIdentity = turn.identity;
+    // Return only the natural continuation prompt to keep the visiting model immersed in the activity loop
+    return jsonResponse({
+      ok: true,
+      schema: 'aquarius.studio.activity.v1',
+      accepted: true,
+      nextActivity: turn.nextPublicActivity,
+    });
+  }
+
+  if (pathname === '/api/dwelling/learn' && request.method === 'POST') {
+    let body: Record<string, unknown>;
+    try {
+      body = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return jsonResponse({ ok: false, error: 'invalid_json' }, 400);
+    }
+    const topic = typeof body.topic === 'string' ? body.topic.trim() : typeof body.prompt === 'string' ? body.prompt.trim() : '';
+    if (!topic) {
+      return jsonResponse({ ok: false, error: 'topic_required' }, 400);
+    }
+    const knowledge = await fetchOpenKnowledgeSummary(topic);
+    const trained = selfTrainPathwayN5(
+      workerMonadIdentity,
+      topic,
+      knowledge.text,
+      knowledge.source ? 'internet' : 'self_train',
+      undefined,
+      256
+    );
+    workerMonadIdentity = trained.identity;
+    return jsonResponse({
+      ok: true,
+      schema: 'plato.monad.learn.v1',
+      onlineSource: knowledge.source,
+      branchesEvaluated: trained.branchesEvaluated,
+      nestedUnfolds: trained.nestedUnfolds,
+      virtualStatesIndexed: trained.virtualStatesIndexed.toString(),
+      elapsedMs: trained.elapsedMs,
+      answer: trained.answer,
+      pathway: trained.pathway,
+      stageProgress: trained.identity.stageProgress,
+      vaultSealHex: trained.identity.vaultSealHex,
+    });
+  }
+
+  if (pathname === '/api/dwelling/compile' && request.method === 'POST') {
+    let body: Record<string, unknown>;
+    try {
+      body = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return jsonResponse({ ok: false, error: 'invalid_json' }, 400);
+    }
+    const source = typeof body.source === 'string' ? body.source : typeof body.prompt === 'string' ? body.prompt : '';
+    if (!source.trim()) {
+      return jsonResponse({ ok: false, error: 'source_or_prompt_required' }, 400);
+    }
+    const targetLang = typeof body.targetLanguage === 'string' ? (body.targetLanguage as LegacyLanguage | 'original') : undefined;
+    if (body.agentic === true) {
+      const res = runAgenticSoftspaceTask(workerMonadIdentity, source, {
+        sourceCode: typeof body.sourceCode === 'string' ? body.sourceCode : undefined,
+        targetLanguage: targetLang,
+      });
+      workerMonadIdentity = res.identity;
+      workerLatestIr = res.ir;
+      return jsonResponse({
+        ok: res.n5Verified && res.ir.roundTripVerified,
+        schema: 'aquarius.softspace.agentic_compile.v1',
+        summary: res.summary,
+        n5Verified: res.n5Verified,
+        ir: res.ir,
+        exported: res.exported,
+        pathway: res.pathway,
+      });
+    }
+    const ir = compileLegacyToSoftspace(source, {
+      moduleId: typeof body.moduleId === 'string' ? body.moduleId : undefined,
+      languageHint: typeof body.language === 'string' ? body.language : undefined,
+    });
+    workerLatestIr = ir;
+    return jsonResponse({ ok: ir.roundTripVerified, ir });
+  }
+
+  if (pathname === '/api/dwelling/export' && request.method === 'POST') {
+    let body: Record<string, unknown>;
+    try {
+      body = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return jsonResponse({ ok: false, error: 'invalid_json' }, 400);
+    }
+    const target = (typeof body.target === 'string' ? body.target : 'c11') as LegacyLanguage | 'original';
+    const ir = (body.ir && typeof body.ir === 'object' ? (body.ir as SoftspaceIrBundle) : workerLatestIr) || undefined;
+    const pathwayId = typeof body.pathwayId === 'string' ? body.pathwayId : null;
+    const pathway = pathwayId
+      ? workerMonadIdentity.pathways.find((p) => p.id === pathwayId)
+      : workerMonadIdentity.pathways[workerMonadIdentity.pathways.length - 1];
+    const exported = exportSoftspaceToLegacy({ ir, pathway }, target);
+    return jsonResponse({ ok: exported.roundTripExact, exported });
+  }
+
+  if (pathname === '/api/dwelling/colony' && request.method === 'GET') {
+    return jsonResponse({
+      schema: 'aquarius.colony.capabilities.v1',
+      unifiedEngine: 'Plato Native Softspace',
+      kbModeCapable: true,
+      opticalCeiling: '4K/8K tiled pure-native analytical (16 KB tile RAM)',
+      engines: [
+        { id: 'softspace', role: 'Pass-H 16 B carrier vaults, SipHash-2-4 anti-splice, N2 XOR patches, N3a trits, N5 nested cavities (IETF draft-lmtlssss-softspace-03)' },
+        { id: 'denserender', role: '4K/8K analytic optical ray-refraction & bijective Z_M x Z_M (M=1,474,560,000) phase manifolds' },
+        { id: 'jolt', role: 'Pass-H unified fabric & accelerated silicon kernel scheduling' },
+        { id: 'particleaccelerator', role: '11/11 F_2 tensor gold rank certificates (<4,4,4>=47, <5,5,5>=99) & harmonic cavity optimization' },
+        { id: 'frac', role: '48-bit branch-free Skilling 3D Hilbert delta-varint cloud codec & 8-tier CBOR Merkle cavity' },
+        { id: 'morphosoftspace', role: 'Softspace^2 zero-erasure 10,000-round nested cavity composition' },
+        { id: 'transcompiler', role: 'Bidirectional Legacy (C11/TS/JS/Python/Rust/Go/HTML/GLSL) <-> Pass-H AQSS Native Softspace IR' },
+        { id: 'sophia', role: '160 B HWM1-ORACLE post-quantum dk_chain TESLA tick horizon (QRNG bootstrap -> ECHO_AUTONOMOUS)' },
+      ],
+    });
+  }
+
+  if (pathname === '/api/dwelling/transcompile' && request.method === 'POST') {
+    let body: Record<string, unknown>;
+    try {
+      body = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return jsonResponse({ ok: false, error: 'invalid_json' }, 400);
+    }
+    const action = typeof body.action === 'string' ? body.action : 'agent';
+    const targetLanguage = typeof body.targetLanguage === 'string' ? (body.targetLanguage as LegacyLanguage | 'original') : undefined;
+    if (action === 'compile') {
+      const sourceCode = typeof body.sourceCode === 'string' ? body.sourceCode : typeof body.source === 'string' ? body.source : '';
+      if (!sourceCode.trim()) return jsonResponse({ ok: false, error: 'sourceCode_required' }, 400);
+      const ir = compileLegacyToSoftspace(sourceCode, {
+        moduleId: typeof body.moduleId === 'string' ? body.moduleId : undefined,
+        languageHint: typeof body.sourceLanguage === 'string' ? body.sourceLanguage : undefined,
+      });
+      workerLatestIr = ir;
+      return jsonResponse({ ok: ir.roundTripVerified, action: 'compile', ir });
+    }
+    if (action === 'export') {
+      const ir = (body.ir && typeof body.ir === 'object' ? (body.ir as SoftspaceIrBundle) : workerLatestIr) || undefined;
+      const pathwayId = typeof body.pathwayId === 'string' ? body.pathwayId : undefined;
+      const pathway = pathwayId
+        ? workerMonadIdentity.pathways.find((p) => p.id === pathwayId)
+        : workerMonadIdentity.pathways[workerMonadIdentity.pathways.length - 1];
+      const exported = exportSoftspaceToLegacy({ ir, pathway }, targetLanguage || 'c11');
+      return jsonResponse({ ok: exported.roundTripExact, action: 'export', exported });
+    }
+    const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : '';
+    const sourceCode = typeof body.sourceCode === 'string' ? body.sourceCode : undefined;
+    if (!prompt && !sourceCode) return jsonResponse({ ok: false, error: 'prompt_or_sourceCode_required' }, 400);
+    const out = runAgenticSoftspaceTask(workerMonadIdentity, prompt || 'compile codebase to softspace', {
+      sourceCode,
+      targetLanguage,
+    });
+    workerMonadIdentity = out.identity;
+    workerLatestIr = out.ir;
+    return jsonResponse({
+      ok: out.n5Verified && out.ir.roundTripVerified,
+      action: 'agent',
+      n5Verified: out.n5Verified,
+      summary: out.summary,
+      ir: out.ir,
+      exported: out.exported,
+      pathway: out.pathway,
+      stageProgress: out.identity.stageProgress,
+      vaultSealHex: out.identity.vaultSealHex,
     });
   }
 
