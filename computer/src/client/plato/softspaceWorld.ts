@@ -88,6 +88,8 @@ export class SoftspaceUniversalWorld {
   shellVisible = false;
   renderTopology: RenderTopology = 'sculpture';
   crystalHabit: CrystalHabit | null = null;
+  crystalField96: Float32Array | null = null;
+  crystalFieldTitle = '';
   activePathwayName = '';
   qualityTier: 'kb-lite' | 'balanced' | 'photoreal' | '4k' = 'photoreal';
   opticalQuality: 'kb' | 'hd' | '4k' = 'hd';
@@ -393,6 +395,19 @@ export class SoftspaceUniversalWorld {
     return true;
   }
 
+  applyCrystalField(program96: Float32Array, title: string): void {
+    this.crystalField96 = new Float32Array(program96);
+    this.crystalFieldTitle = title;
+    this.fieldKind = 'manifold';
+    this.shellVisible = false;
+    this.wake(1.2);
+  }
+
+  clearCrystalField(): void {
+    this.crystalField96 = null;
+    this.crystalFieldTitle = '';
+  }
+
   applyCrystalHabit(habit: CrystalHabit): void {
     this.crystalHabit = habit;
     if (this.fieldKind === 'stillness') {
@@ -477,6 +492,7 @@ export class SoftspaceUniversalWorld {
     const switchingLaw = wasStill || this.law !== genome.law;
     const prevShellVis = this.shellVisible;
 
+    this.clearCrystalField();
     this.fieldKind = 'manifold';
     this.law = genome.law;
     this.shell = genome.shell;
@@ -1336,7 +1352,8 @@ export class SoftspaceUniversalWorld {
 
     // Primary Pure-Softspace C11 WASM-SIMD128 Parallel Boundary Raytracer (zero GPU offload)
     const renderedByWasm = this.wasmOptics.renderOrBlit(ctx, {
-      mode: isStill ? 0 : 1,
+      mode: isStill ? 0 : (this.crystalField96 ? 2 : 1),
+      crystalField96: this.crystalField96,
       width,
       height,
       time: isStill ? timePhase : this.simTime,

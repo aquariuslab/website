@@ -46,6 +46,7 @@ import {
   unpackScreenCoordinate,
   type ScreenWorldSnapshot,
 } from './plato/crystalMorphology';
+import { crystallizeQuery } from './plato/crystalCore';
 import { SoftspaceUniversalWorld } from './plato/softspaceWorld';
 
 const MODES = 32;
@@ -690,6 +691,35 @@ export function IndefiniteSpace() {
         world.applyCodeGraph(res.ir, res.pathway, state.phases);
         emitRipple(0.5, 0.5, 1.3, 'inscribe');
         pushGeometricReply(`${res.summary}\n${res.exported.code.slice(0, 260)}`);
+        return;
+      }
+
+      // Unified Crystalline AGI Projection (zero remote calls):
+      // One crystalline calculus routes open expressions into executable multi-language programs,
+      // universal 96-float Crystal Fields (mode 2 WASM-SIMD128), physical vessels, or correspondence.
+      const crystalRes = crystallizeQuery(state.monadIdentity, clean);
+      if (crystalRes.projection === 'program' && crystalRes.program) {
+        pushGeometricReply(crystalRes.replyText);
+        emitRipple(0.5, 0.5, 1.32, 'inscribe');
+        // On local sovereign computer, compile & execute the synthesized program live on Apple Silicon
+        void fetch('/api/dwelling/synthesize', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ prompt: clean, execute: true }),
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((execRes: { ok?: boolean; execution?: { execVerified?: boolean; summary?: string; stdout?: string }; program?: { filename?: string; selectedOperatorIds?: string[] } } | null) => {
+            if (!execRes || !execRes.ok || !execRes.execution) return;
+            const tag = execRes.execution.execVerified ? 'SILICON EXEC PASS' : 'SILICON CHECK';
+            const outLine = execRes.execution.stdout ? ` · ${execRes.execution.stdout.split('\n')[0].slice(0, 72)}` : '';
+            pushGeometricReply(`${tag} · ${execRes.program?.filename || crystalRes.program?.filename} · ${execRes.execution.summary || ''}${outLine}`);
+          })
+          .catch(() => {});
+        return;
+      }
+      if (crystalRes.projection === 'field' && crystalRes.field) {
+        world.applyCrystalField(crystalRes.field.program96, crystalRes.field.title);
+        emitRipple(0.5, 0.5, 1.24, 'inscribe');
         return;
       }
 

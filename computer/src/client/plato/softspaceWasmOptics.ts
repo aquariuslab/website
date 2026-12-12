@@ -104,7 +104,7 @@ const MEDIUM_IRIDESCENCE: Record<string, number> = {
 };
 
 export interface WasmOpticsFrameInput {
-  mode: 0 | 1; // 0 = sovereign stillness crystal lens, 1 = 3D physical world
+  mode: 0 | 1 | 2; // 0 = stillness lens, 1 = 3D vessel/matter, 2 = universal crystal field bytecode
   width: number;
   height: number;
   time: number;
@@ -142,6 +142,7 @@ export interface WasmOpticsFrameInput {
   amps: Float64Array;
   phases: Float64Array;
   acoustic: Float64Array;
+  crystalField96?: Float32Array | null;
   qualityTier: 'kb-lite' | 'balanced' | 'photoreal' | '4k';
   isSettled: boolean;
 }
@@ -564,6 +565,8 @@ export class SoftspaceWasmOpticsPool {
         this.lattice.set(input.latField, 0);
         this.lattice.set(input.latMom, 1024);
       }
+    } else if (input.mode === 2 && input.crystalField96) {
+      this.harmonics.set(input.crystalField96.subarray(0, 96));
     } else {
       for (let k = 0; k < 32; k++) {
         this.harmonics[k] = input.amps[k] || 0;
@@ -600,7 +603,7 @@ export class SoftspaceWasmOpticsPool {
         uniforms: u,
         entities: input.mode === 1 ? eSlice : null,
         lattice: input.mode === 1 && input.law === 'wave' ? this.lattice : null,
-        harmonics: input.mode === 0 ? this.harmonics : null,
+        harmonics: input.mode === 0 || input.mode === 2 ? this.harmonics : null,
       });
     }
     for (let depth = 0; depth < OPTICS_PIPELINE_DEPTH; depth++) {
