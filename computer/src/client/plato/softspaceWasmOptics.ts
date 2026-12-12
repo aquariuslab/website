@@ -1,10 +1,16 @@
-// plato/softspaceWasmOptics.ts — Pure Native Softspace Parallel WASM-SIMD128 Optical Bridge
+// plato/softspaceWasmOptics.ts — pure native softspace parallel WASM-SIMD128 optical bridge
 //
 // Zero GPU offload. Zero WebGL2/WebGPU dependencies.
-// Compiles `/space/softspace_optics.wasm` once, fans horizontal scanline strips across parallel
-// Web Workers running the exact same freestanding C11 Softspace boundary raytracer as
-// `libaquarius.dylib`, and progressively refines from snappy interactive resolution up to crisp
-// 1:1 native Retina / 4K photographic glass & matter whenever the camera settles.
+// Compiles `/space/softspace_optics.wasm` once and drives one WASM instance per lane through the
+// frame / band protocol of `softspace-optics-worker.js`:
+//   1. every lane receives the frame inputs and prepares the scene once
+//   2. the main thread hands out horizontal row bands as lanes finish (pipeline depth 2), centre
+//      bands first, so performance-core lanes take more bands than efficiency-core lanes
+//   3. a pixel is a pure function of the prepared frame and its (x, y), so any band partition and
+//      any lane count assemble to identical bytes
+// While the camera moves the pool renders at an interactive resolution; once the pose settles it
+// refines progressively: first the 1:1 CSS-pixel plate, then the native device-pixel plate
+// (Retina / 4K), each inside a measured per-frame time budget.
 
 import type { CrystalHabit } from './crystalMorphology';
 import type { BoundaryShellKind, DynamicsLaw, OpticalMediumSpec } from './compiler';
@@ -33,6 +39,68 @@ const SHELL_CODES: Record<BoundaryShellKind, number> = {
   sphere: 5,
   torus: 6,
   horizon: 7,
+};
+
+/** Uniform slot indices of `include/softspace_optics_wasm.h` (flat 64-float block). */
+export const OPTICS_UNIFORM = {
+  MODE: 0,
+  WIDTH: 1,
+  HEIGHT: 2,
+  TIME: 3,
+  YAW: 4,
+  PITCH: 5,
+  ZOOM: 6,
+  COUNT: 7,
+  LAW: 8,
+  IOR: 9,
+  METALLIC: 10,
+  EMISSIVE: 11,
+  ABS_R: 12,
+  ABS_G: 13,
+  ABS_B: 14,
+  COHERENCE: 15,
+  SPLAT_RAD: 16,
+  HORIZON_RAD: 17,
+  SHELL_VISIBLE: 18,
+  SHELL_KIND: 19,
+  SHELL_RBASE: 20,
+  SHELL_RRIM: 21,
+  SHELL_HEIGHT: 22,
+  SHELL_BASE: 23,
+  SHELL_WALL: 24,
+  SHELL_ANGLE: 25,
+  SHELL_LIFTY: 26,
+  PAL0_R: 27,
+  PAL1_R: 30,
+  PAL2_R: 33,
+  HABIT_SYM: 36,
+  HABIT_RINGS: 37,
+  HABIT_CHIRAL: 38,
+  HABIT_SHARP: 39,
+  HABIT_PHASE: 40,
+  HABIT_IOR: 41,
+  VOICE_ACTIVE: 42,
+  POINTER_ENERGY: 43,
+  DISPERSION: 44,
+  ROUGHNESS: 45,
+  IRIDESCENCE: 46,
+  CAUSTIC_GAIN: 47,
+  COUNT_SLOTS: 64,
+} as const;
+
+
+/** Bands in flight per lane: one rendering, one queued behind it. */
+export const OPTICS_PIPELINE_DEPTH = 2;
+export const OPTICS_MAX_PARCELS = 2048;
+
+/** Thin-film strength of organic / crystalline media (0 = plain dielectric). */
+const MEDIUM_IRIDESCENCE: Record<string, number> = {
+  oil: 0.85,
+  ice: 0.34,
+  plasma: 0.22,
+  sand: 0.18,
+  honey: 0.12,
+  wine: 0.08,
 };
 
 export interface WasmOpticsFrameInput {
@@ -78,6 +146,164 @@ export interface WasmOpticsFrameInput {
   isSettled: boolean;
 }
 
+/** The subset of a frame input that fills the uniform block. */
+export type WasmOpticsUniformInput = Pick<
+  WasmOpticsFrameInput,
+  | 'mode' | 'time' | 'yaw' | 'pitch' | 'zoom' | 'count' | 'law' | 'medium' | 'palette'
+  | 'shellKind' | 'shellVisible' | 'shellRBase' | 'shellRRim' | 'shellHeight' | 'shellBase'
+  | 'shellWall' | 'shellAngle' | 'shellLiftY' | 'coherence' | 'splatRadius' | 'emissiveBoost'
+  | 'horizonRadius' | 'habit' | 'voiceActive' | 'pointerEnergy'
+>;
+
+/**
+ * Row bands of one frame, ordered centre-out (the subject sits near the centre, so the costly
+ * bands start first and the pure #000000 bands near the frame edges fill the tail).
+ */
+export function planOpticsBands(height: number): { rows: number; bands: Array<[number, number]> } {
+  const h = Math.max(1, Math.floor(height));
+  const rows = Math.max(8, Math.min(32, Math.ceil(h / 60)));
+  const bands: Array<[number, number]> = [];
+  for (let y = 0; y < h; y += rows) bands.push([y, Math.min(h, y + rows)]);
+  const mid = h * 0.52;
+  bands.sort((a, b) => Math.abs((a[0] + a[1]) * 0.5 - mid) - Math.abs((b[0] + b[1]) * 0.5 - mid));
+  return { rows, bands };
+}
+
+/** Thin-film iridescence strength (slot 46) from the medium, the law and the crystal habit. */
+export function opticsIridescence(input: Pick<WasmOpticsUniformInput, 'mode' | 'law' | 'medium' | 'habit'>): number {
+  if (input.mode === 0) {
+    const sharp = input.habit ? input.habit.facetSharpness : 0.45;
+    return Math.max(0, Math.min(1, 0.18 + 0.4 * sharp));
+  }
+  let v = MEDIUM_IRIDESCENCE[input.medium.id] ?? 0;
+  if (input.law === 'lattice' || input.law === 'sculpture') v += 0.3;
+  return Math.max(0, Math.min(1, v));
+}
+
+/** Fills the flat 64-float uniform block (layout of `include/softspace_optics_wasm.h`). */
+export function packOpticsUniforms(u: Float32Array, rw: number, rh: number, input: WasmOpticsUniformInput): void {
+  u.fill(0);
+  const habit = input.habit;
+  const [p0, p1, p2] = input.palette;
+  const optEvo = habit?.opticalEvolution;
+
+  u[0] = input.mode;
+  u[1] = rw;
+  u[2] = rh;
+  u[3] = input.time;
+  u[4] = input.yaw;
+  u[5] = input.pitch;
+  u[6] = input.zoom;
+  u[7] = Math.min(OPTICS_MAX_PARCELS, input.count);
+  u[8] = LAW_CODES[input.law] ?? 0;
+  u[9] = input.medium.ior;
+  u[10] = input.medium.metallic;
+  u[11] = Math.min(1, input.medium.emissive + input.emissiveBoost);
+  u[12] = input.medium.absorption[0];
+  u[13] = input.medium.absorption[1];
+  u[14] = input.medium.absorption[2];
+  u[15] = Math.min(1, input.coherence * (optEvo ? optEvo.coherenceGain : 1.0));
+  u[16] = input.splatRadius;
+  u[17] = input.horizonRadius;
+  u[18] = input.shellVisible ? 1 : 0;
+  u[19] = SHELL_CODES[input.shellKind] ?? 0;
+  u[20] = input.shellRBase;
+  u[21] = input.shellRRim;
+  u[22] = input.shellHeight;
+  u[23] = input.shellBase;
+  u[24] = input.shellWall;
+  u[25] = input.shellAngle;
+  u[26] = input.shellLiftY;
+  u[27] = p0[0]; u[28] = p0[1]; u[29] = p0[2];
+  u[30] = p1[0]; u[31] = p1[1]; u[32] = p1[2];
+  u[33] = p2[0]; u[34] = p2[1]; u[35] = p2[2];
+  u[36] = habit ? habit.symmetryOrder : 12;
+  u[37] = habit ? habit.ringCount : 6;
+  u[38] = habit ? habit.chirality : 1;
+  u[39] = habit ? habit.facetSharpness : 0.45;
+  u[40] = habit ? habit.phaseAngleRad : 0;
+  u[41] = habit ? habit.dispersionIor : 1.62;
+  u[42] = input.voiceActive ? 1 : 0;
+  u[43] = input.pointerEnergy;
+  u[44] = optEvo ? optEvo.dispersionStrength : 0.018;
+  u[45] = optEvo ? optEvo.surfaceRoughness : 0.035;
+  u[46] = opticsIridescence(input);
+  u[47] = optEvo ? Math.max(0.8, Math.min(1.35, optEvo.causticSharpness)) : 1.0;
+
+
+}
+
+export type OpticsQualityTier = 'kb-lite' | 'balanced' | 'photoreal' | '4k';
+
+export interface OpticsResolutionChoice {
+  rw: number;
+  rh: number;
+  /** 0 = interactive, 1 = settled 1:1 CSS-pixel plate, 2 = settled native device-pixel plate */
+  stage: 0 | 1 | 2;
+}
+
+/** Per-frame time budget of a settled refinement plate (the scene keeps animating at ~12 Hz). */
+export const OPTICS_SETTLED_BUDGET_MS = 55;
+
+/**
+ * Target plate size.
+ *   moving           → interactive resolution steered by the measured frame time
+ *   settled, stage 1 → 1:1 CSS pixels
+ *   settled, stage 2 → native device pixels (Retina / 4K), bounded by the tier ceiling and by the
+ *                      measured throughput (`msPerMegapixel`) so one plate stays inside the budget
+ */
+export function chooseOpticsResolution(
+  viewW: number,
+  viewH: number,
+  tier: OpticsQualityTier,
+  settledStage: 0 | 1 | 2,
+  avgFrameMs: number,
+  devicePixelRatio: number,
+  msPerMegapixel: number
+): OpticsResolutionChoice {
+  const aspect = Math.max(0.4, Math.min(3.0, viewW / Math.max(1, viewH)));
+  const sized = (rw: number, stage: 0 | 1 | 2): OpticsResolutionChoice => {
+    const w = Math.max(160, Math.round(rw));
+    return { rw: w, rh: Math.max(90, Math.round(w / aspect)), stage };
+  };
+  if (tier === 'kb-lite') return sized(320, 0);
+
+  if (settledStage === 0) {
+    // Interactive motion: hold the pool near one display refresh
+    const speedScale = avgFrameMs > 28 ? 0.78 : avgFrameMs < 14 ? 1.12 : 1.0;
+    const baseW = tier === '4k' ? 760 : tier === 'photoreal' ? 640 : 480;
+    return sized(Math.max(360, Math.min(960, baseW * speedScale)), 0);
+  }
+
+  const cssCeil = tier === 'balanced' ? 1280 : 1920;
+  const cssW = Math.max(640, Math.min(cssCeil, viewW));
+  if (settledStage === 1) return sized(cssW, 1);
+
+  const dpr = Math.max(1, Math.min(3, devicePixelRatio || 1));
+  const nativeCeil = tier === '4k' ? 3840 : tier === 'photoreal' ? 2880 : 1920;
+  let nativeW = Math.max(cssW, Math.min(nativeCeil, viewW * dpr));
+  if (msPerMegapixel > 0) {
+    // Largest plate whose predicted time fits the settled budget (never below the CSS plate)
+    const budgetMp = OPTICS_SETTLED_BUDGET_MS / msPerMegapixel;
+    const fitW = Math.sqrt(budgetMp * 1e6 * aspect);
+    nativeW = Math.max(cssW, Math.min(nativeW, fitW));
+  }
+  return sized(nativeW, 2);
+}
+
+interface LaneMessage {
+  type: string;
+  frameId?: number;
+  workerId?: number;
+  y0?: number;
+  y1?: number;
+  width?: number;
+  void?: boolean;
+  stale?: boolean;
+  prepareMs?: number;
+  buffer?: ArrayBuffer;
+}
+
 export class SoftspaceWasmOpticsPool {
   private workers: Worker[] = [];
   private readyCount = 0;
@@ -91,21 +317,34 @@ export class SoftspaceWasmOpticsPool {
   private presentH = 0;
   private hasCompletedFrame = false;
 
-  // In-flight parallel frame assembly state
+  // In-flight frame assembly state (frame / band protocol)
   private frameSeq = 0;
   private activeFrameId = 0;
   private activeW = 0;
   private activeH = 0;
-  private pendingStrips = 0;
+  private activeStage: 0 | 1 | 2 = 0;
+  private frameInFlight = false;
+  private bandQueue: Array<[number, number]> = [];
+  private bandCursor = 0;
+  private bandsDone = 0;
   private assembleImg: ImageData | null = null;
+  private assemble32: Uint32Array | null = null;
   private lastDispatchMs = 0;
   private avgFrameMs = 16.0;
-  private lastRefinedKey = '';
-  private settledRenderDone = false;
+  private msPerMegapixel = 0;
+  private slowestPrepareMs = 0;
+  private framePrepareMs = 0;
+
+  // Settle refinement state
+  private lastPoseKey = '';
+  private lastTickKey = '';
+  private settledStage: 0 | 1 | 2 = 0;
+  private tickRendered = false;
+
 
   // Reusable flat typed arrays (zero per-frame heap churn)
-  private readonly uniforms = new Float32Array(64);
-  private readonly entities = new Float32Array(2048 * 6);
+  private readonly uniforms = new Float32Array(OPTICS_UNIFORM.COUNT_SLOTS);
+  private readonly entities = new Float32Array(OPTICS_MAX_PARCELS * 6);
   private readonly lattice = new Int32Array(2048);
   private readonly harmonics = new Float32Array(96);
 
@@ -118,7 +357,7 @@ export class SoftspaceWasmOpticsPool {
   }
 
   get isReady(): boolean {
-    return this.initialized && this.readyCount > 0 && !this.failed;
+    return this.initialized && this.readyCount > 0 && this.readyCount === this.workers.length && !this.failed;
   }
 
   get hasFrame(): boolean {
@@ -127,6 +366,22 @@ export class SoftspaceWasmOpticsPool {
 
   get lastFrameMs(): number {
     return this.avgFrameMs;
+  }
+
+  /** Slowest lane's scene preparation time of the last completed frame (ms). */
+  get lastPrepareMs(): number {
+    return this.slowestPrepareMs;
+  }
+
+  /** Refinement stage of the plate on screen: 0 interactive, 1 CSS-pixel, 2 native device-pixel. */
+  get presentedStage(): 0 | 1 | 2 {
+    return this.activeStage;
+  }
+
+
+  /** Frames handed to the lanes so far. */
+  get dispatchedFrames(): number {
+    return this.frameSeq;
   }
 
   private async boot(): Promise<void> {
@@ -141,7 +396,7 @@ export class SoftspaceWasmOpticsPool {
 
       for (let i = 0; i < numWorkers; i++) {
         const w = new Worker('/space/softspace-optics-worker.js');
-        w.onmessage = (ev) => this.handleWorkerMessage(ev.data);
+        w.onmessage = (ev) => this.handleWorkerMessage(ev.data as LaneMessage);
         w.onerror = () => {
           this.failed = true;
         };
@@ -170,15 +425,13 @@ export class SoftspaceWasmOpticsPool {
     return true;
   }
 
-  private handleWorkerMessage(msg: {
-    type: string;
-    frameId?: number;
-    width?: number;
-    height?: number;
-    yStart?: number;
-    yEnd?: number;
-    buffer?: ArrayBuffer;
-  }): void {
+  private handOutBand(lane: number): void {
+    if (this.bandCursor >= this.bandQueue.length) return;
+    const [y0, y1] = this.bandQueue[this.bandCursor++];
+    this.workers[lane].postMessage({ type: 'band', frameId: this.activeFrameId, y0, y1 });
+  }
+
+  private handleWorkerMessage(msg: LaneMessage): void {
     if (!msg) return;
     if (msg.type === 'ready') {
       this.readyCount++;
@@ -188,80 +441,82 @@ export class SoftspaceWasmOpticsPool {
       this.failed = true;
       return;
     }
-    if (msg.type === 'strip' && msg.frameId === this.activeFrameId && this.assembleImg) {
-      const yStart = msg.yStart ?? 0;
-      const width = msg.width ?? this.activeW;
-      if (msg.buffer && msg.buffer.byteLength > 0) {
-        const src = new Uint8ClampedArray(msg.buffer);
-        this.assembleImg.data.set(src, yStart * width * 4);
+    if (msg.frameId !== this.activeFrameId || !this.frameInFlight) return;
+    if (msg.type === 'prepared') {
+      if ((msg.prepareMs ?? 0) > this.framePrepareMs) this.framePrepareMs = msg.prepareMs ?? 0;
+      return;
+    }
+    if (msg.type !== 'strip' || msg.stale || !this.assembleImg || !this.assemble32) return;
+
+    const y0 = msg.y0 ?? 0;
+    const y1 = msg.y1 ?? y0;
+    const w = this.activeW;
+    if (msg.buffer && msg.buffer.byteLength === (y1 - y0) * w * 4) {
+      this.assembleImg.data.set(new Uint8ClampedArray(msg.buffer), y0 * w * 4);
+    } else {
+      // Pure #000000 band
+      this.assemble32.fill(0xff000000, y0 * w, y1 * w);
+    }
+    this.bandsDone++;
+
+    if (this.bandsDone >= this.bandQueue.length) {
+      this.frameInFlight = false;
+      const dt = performance.now() - this.lastDispatchMs;
+      this.avgFrameMs = this.avgFrameMs * 0.8 + dt * 0.2;
+      const mp = (this.activeW * this.activeH) / 1e6;
+      if (mp > 0.05) {
+        const perMp = dt / mp;
+        this.msPerMegapixel = this.msPerMegapixel > 0 ? this.msPerMegapixel * 0.7 + perMp * 0.3 : perMp;
       }
-      this.pendingStrips--;
-      if (this.pendingStrips <= 0) {
-        const dt = performance.now() - this.lastDispatchMs;
-        this.avgFrameMs = this.avgFrameMs * 0.8 + dt * 0.2;
-        if (this.ensurePresentCanvas(this.activeW, this.activeH) && this.presentCtx) {
-          this.presentCtx.putImageData(this.assembleImg, 0, 0);
-          this.hasCompletedFrame = true;
-        }
+      this.slowestPrepareMs = this.framePrepareMs;
+      if (this.ensurePresentCanvas(this.activeW, this.activeH) && this.presentCtx) {
+        this.presentCtx.putImageData(this.assembleImg, 0, 0);
+        this.hasCompletedFrame = true;
       }
+      return;
+    }
+    if (typeof msg.workerId === 'number' && msg.workerId >= 0 && msg.workerId < this.workers.length) {
+      this.handOutBand(msg.workerId);
     }
   }
 
   /**
-   * Computes optimal Softspace target pixel dimensions:
-   * - Smooth 60 fps interactive resolution during active gesture/motion
-   * - Crisp 1:1 native Retina / 4K photographic plate as soon as camera settles or `4k` mode is chosen
-   */
-  private chooseResolution(
-    viewW: number,
-    viewH: number,
-    tier: 'kb-lite' | 'balanced' | 'photoreal' | '4k',
-    isSettled: boolean
-  ): { rw: number; rh: number; isHiRes: boolean } {
-    const aspect = Math.max(0.4, Math.min(3.0, viewW / Math.max(1, viewH)));
-    if (tier === 'kb-lite') {
-      const rw = 320;
-      return { rw, rh: Math.max(180, Math.round(rw / aspect)), isHiRes: false };
-    }
-    if (isSettled) {
-      const dpr = typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1;
-      const maxW = tier === '4k' ? Math.min(1920, Math.round(viewW * dpr)) : Math.min(1440, Math.round(viewW * dpr));
-      const rw = Math.max(640, maxW);
-      return { rw, rh: Math.max(360, Math.round(rw / aspect)), isHiRes: true };
-    }
-    // Interactive motion: target < 22 ms across worker pool
-    const speedScale = this.avgFrameMs > 28 ? 0.78 : this.avgFrameMs < 14 ? 1.12 : 1.0;
-    const baseW = tier === '4k' ? 760 : tier === 'photoreal' ? 640 : 480;
-    const rw = Math.max(360, Math.min(960, Math.round(baseW * speedScale)));
-    return { rw, rh: Math.max(200, Math.round(rw / aspect)), isHiRes: false };
-  }
-
-  /**
-   * Dispatches a fresh parallel WASM-SIMD frame when workers are free, and blits
-   * the latest completed native photographic plate cleanly onto `ctx`.
-   * Returns `true` when WASM rendered the frame, or `false` if still booting.
+   * Dispatches a fresh parallel frame when the lanes are free and blits the latest completed
+   * plate onto `ctx`. Returns `true` when a native plate was drawn, `false` while still booting.
    */
   renderOrBlit(ctx: CanvasRenderingContext2D, input: WasmOpticsFrameInput): boolean {
     if (!this.isReady) return false;
 
-    const poseKey = `${input.mode}|${input.law}|${input.yaw.toFixed(3)}|${input.pitch.toFixed(3)}|${input.zoom.toFixed(3)}|${input.shellAngle.toFixed(3)}|${Math.floor(input.time * 12)}`;
-    const poseChanged = poseKey !== this.lastRefinedKey;
+    // Camera / scene pose (settle detection) and the 12 Hz animation tick while settled
+    const poseKey = `${input.mode}|${input.law}|${input.yaw.toFixed(3)}|${input.pitch.toFixed(3)}|${input.zoom.toFixed(3)}|${input.shellAngle.toFixed(3)}|${input.width}x${input.height}`;
+    const tickKey = `${poseKey}|${Math.floor(input.time * 12)}`;
+    const poseChanged = poseKey !== this.lastPoseKey;
     if (poseChanged) {
-      this.settledRenderDone = false;
-      this.lastRefinedKey = poseKey;
+      this.lastPoseKey = poseKey;
+      this.settledStage = 0;
+    }
+    if (tickKey !== this.lastTickKey) {
+      this.lastTickKey = tickKey;
+      this.tickRendered = false;
     }
 
-    // Dispatch new parallel scanline render if no frame is currently in flight
-    if (this.pendingStrips <= 0 && (!input.isSettled || !this.settledRenderDone)) {
-      const { rw, rh, isHiRes } = this.chooseResolution(
-        input.width,
-        input.height,
-        input.qualityTier,
-        input.isSettled && !poseChanged
-      );
-      if (isHiRes) this.settledRenderDone = true;
+    // A settled refinement plate in flight yields to fresh motion
+    if (this.frameInFlight && poseChanged && this.activeStage > 0) {
+      this.frameInFlight = false;
+    }
 
-      this.dispatchFrame(rw, rh, input);
+    if (!this.frameInFlight) {
+      const settled = input.isSettled && !poseChanged;
+      if (!settled) {
+        this.settledStage = 0;
+        this.dispatchFrame(input, 0);
+      } else if (!this.tickRendered || this.settledStage < 2) {
+        // First settled plate at 1:1 CSS pixels, every later one at native device pixels
+        const stage: 1 | 2 = this.settledStage === 0 ? 1 : 2;
+        this.settledStage = stage;
+        this.tickRendered = true;
+        this.dispatchFrame(input, stage);
+      }
     }
 
     if (this.hasCompletedFrame && this.presentCanvas) {
@@ -275,58 +530,25 @@ export class SoftspaceWasmOpticsPool {
     return false;
   }
 
-  private dispatchFrame(rw: number, rh: number, input: WasmOpticsFrameInput): void {
+  private dispatchFrame(input: WasmOpticsFrameInput, stage: 0 | 1 | 2): void {
     const nWorkers = this.workers.length;
     if (nWorkers === 0) return;
 
+    const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
+    const { rw, rh } = chooseOpticsResolution(
+      input.width,
+      input.height,
+      input.qualityTier,
+      stage,
+      this.avgFrameMs,
+      dpr,
+      this.msPerMegapixel
+    );
+
     const u = this.uniforms;
-    u.fill(0);
-    const habit = input.habit;
-    const [p0, p1, p2] = input.palette;
-    const optEvo = habit?.opticalEvolution;
+    packOpticsUniforms(u, rw, rh, input);
 
-    u[0] = input.mode;
-    u[1] = rw;
-    u[2] = rh;
-    u[3] = input.time;
-    u[4] = input.yaw;
-    u[5] = input.pitch;
-    u[6] = input.zoom;
-    u[7] = Math.min(2048, input.count);
-    u[8] = LAW_CODES[input.law] ?? 0;
-    u[9] = input.medium.ior;
-    u[10] = input.medium.metallic;
-    u[11] = Math.min(1, input.medium.emissive + input.emissiveBoost);
-    u[12] = input.medium.absorption[0];
-    u[13] = input.medium.absorption[1];
-    u[14] = input.medium.absorption[2];
-    u[15] = Math.min(1, input.coherence * (optEvo ? optEvo.coherenceGain : 1.0));
-    u[16] = input.splatRadius;
-    u[17] = input.horizonRadius;
-    u[18] = input.shellVisible ? 1 : 0;
-    u[19] = SHELL_CODES[input.shellKind] ?? 0;
-    u[20] = input.shellRBase;
-    u[21] = input.shellRRim;
-    u[22] = input.shellHeight;
-    u[23] = input.shellBase;
-    u[24] = input.shellWall;
-    u[25] = input.shellAngle;
-    u[26] = input.shellLiftY;
-    u[27] = p0[0]; u[28] = p0[1]; u[29] = p0[2];
-    u[30] = p1[0]; u[31] = p1[1]; u[32] = p1[2];
-    u[33] = p2[0]; u[34] = p2[1]; u[35] = p2[2];
-    u[36] = habit ? habit.symmetryOrder : 12;
-    u[37] = habit ? habit.ringCount : 6;
-    u[38] = habit ? habit.chirality : 1;
-    u[39] = habit ? habit.facetSharpness : 0.45;
-    u[40] = habit ? habit.phaseAngleRad : 0;
-    u[41] = habit ? habit.dispersionIor : 1.62;
-    u[42] = input.voiceActive ? 1 : 0;
-    u[43] = input.pointerEnergy;
-    u[44] = optEvo ? optEvo.dispersionStrength : 0.018;
-    u[45] = optEvo ? optEvo.surfaceRoughness : 0.035;
-
-    const count = Math.min(2048, input.count);
+    const count = Math.min(OPTICS_MAX_PARCELS, input.count);
     const eSlice = this.entities.subarray(0, count * 6);
     if (input.mode === 1) {
       for (let i = 0; i < count; i++) {
@@ -350,33 +572,39 @@ export class SoftspaceWasmOpticsPool {
       }
     }
 
+
     if (!this.assembleImg || this.assembleImg.width !== rw || this.assembleImg.height !== rh) {
       this.assembleImg = new ImageData(rw, rh);
+      this.assemble32 = new Uint32Array(this.assembleImg.data.buffer);
     }
 
+    const plan = planOpticsBands(rh);
     this.activeFrameId = ++this.frameSeq;
     this.activeW = rw;
     this.activeH = rh;
-    this.pendingStrips = nWorkers;
+    this.activeStage = stage;
+    this.bandQueue = plan.bands;
+    this.bandCursor = 0;
+    this.bandsDone = 0;
+    this.framePrepareMs = 0;
+    this.frameInFlight = true;
     this.lastDispatchMs = performance.now();
 
-    const rowsPerWorker = Math.ceil(rh / nWorkers);
     for (let i = 0; i < nWorkers; i++) {
-      const yStart = i * rowsPerWorker;
-      const yEnd = Math.min(rh, yStart + rowsPerWorker);
       this.workers[i].postMessage({
-        type: 'render',
+        type: 'frame',
         frameId: this.activeFrameId,
-        workerId: i,
         width: rw,
         height: rh,
-        yStart,
-        yEnd,
+        maxBandRows: plan.rows,
         uniforms: u,
         entities: input.mode === 1 ? eSlice : null,
         lattice: input.mode === 1 && input.law === 'wave' ? this.lattice : null,
         harmonics: input.mode === 0 ? this.harmonics : null,
       });
+    }
+    for (let depth = 0; depth < OPTICS_PIPELINE_DEPTH; depth++) {
+      for (let i = 0; i < nWorkers; i++) this.handOutBand(i);
     }
   }
 
@@ -386,5 +614,6 @@ export class SoftspaceWasmOpticsPool {
     }
     this.workers = [];
     this.readyCount = 0;
+    this.frameInFlight = false;
   }
 }

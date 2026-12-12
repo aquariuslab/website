@@ -1356,7 +1356,7 @@ export class SoftspaceUniversalWorld {
       shellWall: prof.wall,
       shellAngle: this.angle,
       shellLiftY: this.liftY,
-      coherence: isContinuousBody ? 0.94 : 0.48,
+      coherence: isStill || isContinuousBody ? 0.94 : 0.48,
       splatRadius,
       emissiveBoost,
       horizonRadius: this.shell === 'horizon' ? 0.36 : 0,

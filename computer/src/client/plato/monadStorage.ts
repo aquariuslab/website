@@ -1,4 +1,4 @@
-import { ensurePersonalCrystalState, forkSovereignMonadFromSeed } from './crystalMorphology';
+import { ensurePersonalCrystalState, forkSovereignMonadFromSeed, mergeCrystalLattice } from './crystalMorphology';
 // plato/monadStorage.ts — 4-Tier Persistent Monad Identity Vault
 // (OPFS Pass-H Crystal + Browser Cache Storage + IndexedDB + localStorage)
 //
@@ -319,7 +319,7 @@ export function mergeMonadIdentities(local: MonadIdentity, remote: Partial<Monad
     pathways: mergedPathways,
     ...(savedModules.length > 0 ? { savedModules } : {}),
   };
-  const merged = { ...nextBase, crystal: local.crystal || remote.crystal, vaultSealHex: '' };
+  const merged = { ...nextBase, crystal: mergeCrystalLattice(local.crystal, remote.crystal), vaultSealHex: '' };
   const ensured = ensurePersonalCrystalState(merged as MonadIdentity);
   return { ...ensured, vaultSealHex: computeIdentityVaultSeal(ensured) };
 }

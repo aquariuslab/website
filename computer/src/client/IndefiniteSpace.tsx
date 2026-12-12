@@ -8,6 +8,7 @@ import {
 import {
   DEFAULT_TEXT_STYLE,
   drawGeometricPhrase,
+  textStyleFromCrystalHabit,
   type GeometricPhrase,
   type GeometricTextRect,
   type TextStyleConfig,
@@ -38,6 +39,7 @@ import {
 import {
   accretePersonalMonolayer,
   coEvolveSofterspaceBillions,
+  crystalImageDigest,
   ensurePersonalCrystalState,
   packScreenCoordinate,
   projectCrystalHabit,
@@ -420,10 +422,14 @@ export function IndefiniteSpace() {
           const mcryRes = await fetch('/dwelling/founding-crystal.mcry', { cache: 'default' });
           if (mcryRes.ok) {
             const rawBuf = new Uint8Array(await mcryRes.arrayBuffer());
-            const unpackedSeed = unpackIdentityCrystal(rawBuf);
-            if (unpackedSeed && Array.isArray(unpackedSeed.pathways)) {
-              id = mergeMonadIdentities(id, unpackedSeed);
-              mergedAny = true;
+            const foundingDigest = crystalImageDigest(rawBuf);
+            if (foundingDigest && id.crystal?.foundingImageDigest !== foundingDigest) {
+              const unpackedSeed = unpackIdentityCrystal(rawBuf);
+              if (unpackedSeed && Array.isArray(unpackedSeed.pathways)) {
+                id = ensurePersonalCrystalState(mergeMonadIdentities(id, unpackedSeed));
+                if (id.crystal) id = { ...id, crystal: { ...id.crystal, foundingImageDigest: foundingDigest } };
+                mergedAny = true;
+              }
             }
           }
         } catch {
@@ -448,14 +454,7 @@ export function IndefiniteSpace() {
         state.monadIdentity = id;
         const habit = projectCrystalHabit(id);
         world.applyCrystalHabit(habit);
-        state.textStyle = {
-          ...state.textStyle,
-          texture: habit.typography.texture,
-          weight: habit.typography.weight,
-          slant: habit.typography.slant,
-          promptRgb: habit.typography.promptRgb,
-          replyRgb: habit.typography.replyRgb,
-        };
+        state.textStyle = textStyleFromCrystalHabit(habit, state.textStyle);
       } catch {
         // Fallback stays on founding identity
       }
@@ -1412,7 +1411,7 @@ export function IndefiniteSpace() {
       // 2. Subtle ephemeral ripples
       for (let i = state.ripples.length - 1; i >= 0; i--) {
         const rp = state.ripples[i];
-        const age = (nowMs - rp.born) / rp.life;
+        const age = Math.max(0, (nowMs - rp.born) / rp.life);
         if (age >= 1) {
           state.ripples.splice(i, 1);
           continue;

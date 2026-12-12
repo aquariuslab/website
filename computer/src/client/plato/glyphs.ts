@@ -9,6 +9,8 @@
 // Returns exact geometric line bounds so actual text (and ONLY actual text) can be
 // dynamically selectable on demand.
 
+import type { CrystalHabit } from './crystalMorphology';
+
 type Stroke = readonly (readonly [number, number])[];
 
 export type TextTextureKind = 'pure' | 'hand' | 'chalk' | 'blueprint' | 'glow';
@@ -22,6 +24,42 @@ export interface TextStyleConfig {
   promptRgb: [number, number, number];
   replyRgb: [number, number, number];
   glow: number;            // 0 .. 1
+  // Expressive coupling of the crystal G(C_t). Each field is optional and its absence draws
+  // exactly as before, so a style without a crystal keeps the plain single-stroke hand.
+  /** Structural precision 0..1: a precise crystal rules its joins (mitre), a looser one rounds them and lets the nib live. */
+  precision?: number;
+  /** Cadence clarity 0..1: a clearer cadence unfolds a reply sooner. */
+  cadence?: number;
+  /** Expressive depth 0..1: leading and the stroke contrast of replies. */
+  depth?: number;
+  /** Crystal chirality: handedness of the nib perturbation. */
+  chirality?: 1 | -1;
+  /** Phase of the vessel in [0, 1): two vessels with one texture still write differently. */
+  phase?: number;
+}
+
+/**
+ * Projects the living crystal habit onto the typeface: texture, weight, slant and tint from the
+ * typographic habit, joins / cadence / leading from the expressive evolution state, handedness
+ * and phase from the crystal itself. Scale, tracking overrides and glow the person asked for
+ * (`base`) are kept.
+ */
+export function textStyleFromCrystalHabit(habit: CrystalHabit, base: TextStyleConfig): TextStyleConfig {
+  const expr = habit.expressiveEvolution;
+  const clamp = (x: number): number => (x <= 0 ? 0 : x >= 1 ? 1 : x);
+  return {
+    ...base,
+    texture: habit.typography.texture,
+    weight: habit.typography.weight,
+    slant: habit.typography.slant,
+    promptRgb: habit.typography.promptRgb,
+    replyRgb: habit.typography.replyRgb,
+    precision: clamp(expr.structuralPrecision),
+    cadence: clamp(expr.cadenceClarity),
+    depth: clamp(expr.expressiveDepth),
+    chirality: habit.chirality,
+    phase: clamp((habit.phaseAngleRad + Math.PI) / (2 * Math.PI)),
+  };
 }
 
 export const DEFAULT_TEXT_STYLE: TextStyleConfig = {
@@ -247,15 +285,23 @@ export function drawGeometricPhrase(
     }
   }
 
-  // Live typing and live transcription render INSTANTLY (unfold = 1); replies unfold briskly over 240ms
-  const unfold = isLiveInput ? 1 : Math.min(1, age / 240);
+  // Expressive coupling (0.5 is the neutral value: it reproduces the uncoupled drawing exactly)
+  const precision = style.precision ?? 0.5;
+  const cadence = style.cadence ?? 0.5;
+  const depth = style.depth ?? 0.5;
+  const chirality = style.chirality ?? 1;
+  const phaseSeed = (style.phase ?? 0) * 977;
+
+  // Live typing and live transcription render INSTANTLY (unfold = 1); replies unfold briskly
+  // (240 ms at neutral cadence, sooner for a clearer one)
+  const unfold = isLiveInput ? 1 : Math.min(1, age / (240 / (0.7 + 0.6 * cadence)));
   const baseScale = Math.max(13, Math.min(23, width * (phrase.kind === 'prompt' ? 0.018 : 0.0155)));
   const scale = baseScale * style.scaleMult;
   const charW = scale * style.tracking;
   const maxWidth = Math.min(width * 0.82, 780);
   const maxChars = Math.max(16, Math.floor(maxWidth / charW));
   const lines = wrapLines(phrase.text, maxChars);
-  const lineH = scale * 1.72;
+  const lineH = scale * (1.72 + 0.16 * (depth - 0.5));
   const totalH = lines.length * lineH;
 
   const usableTop = safeTopPx + 24;
@@ -269,12 +315,17 @@ export function drawGeometricPhrase(
 
   const rgb = phrase.kind === 'prompt' ? style.promptRgb : style.replyRgb;
   const [cr, cg, cb] = rgb;
-  const strokeBaseW = (phrase.kind === 'prompt' ? 1.18 : 1.06) * style.weight;
-  const handAmp = style.texture === 'hand' ? scale * 0.028 : style.texture === 'chalk' ? scale * 0.036 : 0;
+  const strokeBaseW =
+    (phrase.kind === 'prompt' ? 1.18 : 1.06 * (1 + 0.18 * (depth - 0.5))) * style.weight;
+  const handAmp =
+    (style.texture === 'hand' ? scale * 0.028 : style.texture === 'chalk' ? scale * 0.036 : 0) * (1.6 - 1.2 * precision);
+  // A precise crystal rules its joins; hand and chalk keep the round nib at any precision
+  const ruled = precision >= 0.9 && style.texture !== 'hand' && style.texture !== 'chalk';
 
   ctx.save();
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
+  ctx.lineCap = ruled ? 'square' : 'round';
+  ctx.lineJoin = ruled ? 'miter' : 'round';
+  ctx.miterLimit = 3;
   if (style.texture === 'glow' || style.glow > 0.05) {
     const gAmt = Math.max(style.glow, style.texture === 'glow' ? 0.85 : 0);
     ctx.shadowColor = `rgba(${cr}, ${cg}, ${cb}, ${(0.55 * gAmt * alpha).toFixed(3)})`;
@@ -322,8 +373,8 @@ export function drawGeometricPhrase(
               let jx = 0;
               let jy = 0;
               if (handAmp > 0) {
-                const seed = charIdx * 17 + si * 7 + pi * 13 + pass * 31;
-                jx = Math.sin(seed * 1.91) * handAmp;
+                const seed = charIdx * 17 + si * 7 + pi * 13 + pass * 31 + phaseSeed;
+                jx = Math.sin(seed * 1.91) * handAmp * chirality;
                 jy = Math.cos(seed * 2.37) * handAmp;
               }
               const slantX = (1 - ny) * scale * style.slant;
