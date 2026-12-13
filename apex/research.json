@@ -1,6 +1,6 @@
 {
   "schema": "aquarius.research.v1",
-  "updated": "2026-12-08",
+  "updated": "2026-12-13",
   "allowedStatuses": [
     "proved",
     "measured",
@@ -11,7 +11,7 @@
     "kicker": "aquarius♒︎lab",
     "title": "research",
     "lede": "one exact Theorem A18(c) quotient spine across four build stages (gross wall power, 1 TOPS/W = 10^12 ops/J): stock GPUs today hold a flat 22.04 mJ boundary pass while scaling interior reversible depth across 15 orders of magnitude (4.76e10 TOPS/W CRT, 57.585 bits/particle, 5,784/11,355 TOPS/W on 405x EPFL twenty, 57.7 s live WebGPU Linux); physical prototypes progress from the 240 x 80 mm CNC cast-PMMA benchtop ring to the 300 K monocrystalline sapphire resonator (11.7M TOPS/W gate, 23,400 TOPS/W gross INT8 at 3 um, 492 TOPS/W gross INT8 at 10 um water). every entry lists its status and primary record.",
-    "description": "Aquarius 2.2.0 (290 Lean 4.35.0 proofs across 22 modules, Theorems A0–A26, DOI 10.5281/zenodo.24958314), IETF draft-lmtlssss-softspace-03 (Posted 173872, DOI 10.5281/zenodo.24985270), harmonic-cavity (<4,4,4>=47, <4,4,5>=62), denserender 859× 4K, NeonMath-Softspace², softspace-ipr-math, computer.aquariuslab.org, and the 6.7M× sapphire core."
+    "description": "aquarius 2.2.0 (290 Lean 4.35.0 proofs across 22 modules, Theorems A0–A26, DOI 10.5281/zenodo.24958314), Plato v2.0.0 innerface monograph (DOI 10.5281/zenodo.25165509, concept DOI 10.5281/zenodo.25165508, colonytech/plato), IETF draft-lmtlssss-softspace-03 (Posted 173872, DOI 10.5281/zenodo.24985270), harmonic-cavity (<4,4,4>=47, <4,4,5>=62), denserender 859× 4K, computer.aquariuslab.org, colony.technology, and the 6.7M× sapphire core."
   },
   "entries": [
     {
@@ -37,6 +37,42 @@
         }
       ],
       "summary": "290 machine-checked Lean 4.35.0 declarations across 22 modules (root Aquarius.lean + 21 submodules) with zero sorry and standard axioms alone (proved). Theorems A0 to A26 unify one closed circulation from steady Navier-Stokes and magneto-thermal coupling through twelve-vessel rings, carry-trit junctions, zero-erasure reversible water networks, multi-channel odd-harmonic clocks, shadow-seam quotient spines, zero-work switching at rest, boundary-locked erasure nesting, Theorem A20 (The Monad in the Cup), Aquarius 2.0 co-rotating conjugate transport and Kronecker-separable binary tensor resonance (A21–A22), Aquarius 2.1 counter-rotating dual-lens dyadic partitions, Q64.64 conservation, and asymmetric cooperative equilibrium (A23–A25), and Aquarius 2.2 Mycelial Anastomosis K_8 cycle-space collective resonance (A26, 479.53–532.31 PH/s native softspace on Apple M1 Metal; 1.648 EH/s on RTX 3070)."
+    },
+    {
+      "id": "plato",
+      "title": "Plato: From Inference to Innerface (Version 2.0.0): Reversible Matter, Undivided Analytic Fields, Commuting Monads, and the Equatorial Horizon of Sophia",
+      "version": "2.0.0",
+      "date": "2026-12-13",
+      "status": "measured",
+      "doi": "10.5281/zenodo.25165509",
+      "conceptDoi": "10.5281/zenodo.25165508",
+      "repoPath": "colonytech/plato",
+      "repoUrl": "https://github.com/colonytech/plato",
+      "livePage": "https://aquariuslab.org/blog/plato-from-inference-to-innerface",
+      "receiptUrl": "https://github.com/colonytech/plato/blob/main/receipts/ZENODO-PLATO-RECEIPT.json",
+      "extraLinks": [
+        {
+          "label": "plato.pdf (23 pp.)",
+          "href": "https://aquariuslab.org/plato.pdf"
+        },
+        {
+          "label": "zenodo 2.0.0",
+          "href": "https://doi.org/10.5281/zenodo.25165509"
+        },
+        {
+          "label": "concept doi",
+          "href": "https://doi.org/10.5281/zenodo.25165508"
+        },
+        {
+          "label": "computer.aquariuslab.org",
+          "href": "https://computer.aquariuslab.org/"
+        },
+        {
+          "label": "colony.technology",
+          "href": "https://colony.technology/"
+        }
+      ],
+      "summary": "Version 2.0.0 technical monograph (10,538 words, 23-page vector LaTeX PDF, Zenodo DOI 10.5281/zenodo.25165509, Concept DOI 10.5281/zenodo.25165508, public repo github.com/colonytech/plato) documenting Plato's pure-softspace C11/WASM-SIMD128 optical raytracer (112,847 B, 0 imports, 0 WebGL/GPU offload, 26-point strength-7 octahedral cubature, 41.2 ms single-lane / ~6.9 ms 6-lane, 40.61 ms 7-run median), undivided single-utterance CAD/code/optics synthesis emitting watertight ASCII STL and ISO 10303-21 STEP shells verified closed-manifold across 7/7 part families in Blender 5.2.3 LTS (0 defects), Cycle 80 Sovereign Monad Crystal (350 operators, 296/306 live-executed silicon kernels, 0.9976 4-axis score, 99.99% tetrahedral equal-branch Hilbert balance, 53.57 ms cold Pass-H unpack across 13.16 MB), canonical M15 W(3,2) 8+7 symplectic carrier, commuting U(32) Monads (1.75e-16 commutator), 10-billion-entity 16.00 MiB streaming reversible fluids, and Sophia's 160 B post-quantum HWM1-ORACLE with dk_chain TESLA. Maintained across github.com/aquariuslab and github.com/colonytech; inquiries: lmtlssss@colony.technology."
     },
     {
       "id": "softspace-ietf",

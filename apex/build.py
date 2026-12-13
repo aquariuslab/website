@@ -540,10 +540,10 @@ index_html = f"""<!doctype html>
       <div class="pillar-links"><a href="https://computer.aquariuslab.org">Computer</a> <span class="pdf-sep" aria-hidden="true">·</span> <a href="https://visualizer.aquariuslab.org">Visualizer</a></div>
     </div>
     <div class="pillar">
-      <h2>Formal Spine</h2>
+      <h2>Formal Spine &amp; Plato v2.0.0</h2>
       <span class="metric">290 proofs · 0 sorry</span>
-      <p>Paper 2.2.0: 290 Lean 4.35.0 declarations across 22 modules (Theorems A0–A26), proved with standard axioms alone, synchronized with IETF draft-lmtlssss-softspace-02.</p>
-      <div class="pillar-links"><a href="https://boot.aquariuslab.org">Boot</a> <span class="pdf-sep" aria-hidden="true">·</span> <a href="https://github.com/aquariuslab/computer">Computer</a></div>
+      <p>Paper 2.2.0: 290 Lean 4.35.0 declarations across 22 modules (Theorems A0–A26), proved with standard axioms alone, paired with IETF draft-lmtlssss-softspace-03 and Plato v2.0.0 (DOI 10.5281/zenodo.25165509).</p>
+      <div class="pillar-links"><a href="/blog/plato-from-inference-to-innerface">Plato v2.0.0</a> <span class="pdf-sep" aria-hidden="true">·</span> <a href="https://colony.technology/">colony.technology</a> <span class="pdf-sep" aria-hidden="true">·</span> <a href="https://github.com/aquariuslab">aquariuslab</a> <span class="pdf-sep" aria-hidden="true">·</span> <a href="https://github.com/colonytech">colonytech</a></div>
     </div>
   </div>
 </section>
@@ -553,16 +553,27 @@ index_html = f"""<!doctype html>
 <footer id="pdf" class="pdf">
 <a href="/aquarius.pdf?v=220">aquarius.pdf</a>
 <span class="pdf-sep" aria-hidden="true">·</span>
-<a href="https://doi.org/10.5281/zenodo.24958314">version 2.2.0 · doi 10.5281/zenodo.24958314</a>
+<a href="/plato.pdf">plato.pdf (v2.0.0)</a>
+<span class="pdf-sep" aria-hidden="true">·</span>
+<a href="https://doi.org/10.5281/zenodo.24958314">paper 2.2.0 · doi 10.5281/zenodo.24958314</a>
+<span class="pdf-sep" aria-hidden="true">·</span>
+<a href="https://doi.org/10.5281/zenodo.25165509">plato 2.0.0 · doi 10.5281/zenodo.25165509</a>
+<span class="pdf-sep" aria-hidden="true">·</span>
+<a href="https://colony.technology/">colony.technology</a>
+<span class="pdf-sep" aria-hidden="true">·</span>
+<a href="https://github.com/aquariuslab">github/aquariuslab</a>
+<span class="pdf-sep" aria-hidden="true">·</span>
+<a href="https://github.com/colonytech">github/colonytech</a>
+<span class="pdf-sep" aria-hidden="true">·</span>
+<a href="https://github.com/colonytech/plato">colonytech/plato</a>
+<span class="pdf-sep" aria-hidden="true">·</span>
+<a href="mailto:lmtlssss@colony.technology">lmtlssss@colony.technology</a>
 <span class="pdf-sep" aria-hidden="true">·</span>
 <a href="/install.sh">curl -fsSL https://aquariuslab.org/install.sh | sh</a>
 <span class="pdf-sep" aria-hidden="true">·</span>
-<a href="/install.ps1">windows: irm https://aquariuslab.org/install.ps1 | iex</a>
-<span class="pdf-sep" aria-hidden="true">·</span>
-<a href="https://github.com/aquariuslab/computer">computer on GitHub</a>
-<span class="pdf-sep" aria-hidden="true">·</span>
 <a href="/donate">donate</a>
-      <a href="/terms">terms</a>
+<span class="pdf-sep" aria-hidden="true">·</span>
+<a href="/terms">terms</a>
 <span class="pdf-sep" aria-hidden="true">·</span>
 <a href="/privacy">privacy</a>
 </footer>
@@ -894,10 +905,14 @@ research_html = f"""<!doctype html>
   <footer class="aq-footer">
     <span>{render_brand_mark()} · updated {research_updated}</span>
     <span class="aq-footer-links">
+      <a href="https://colony.technology/">colony.technology</a>
+      <a href="https://github.com/aquariuslab">github/aquariuslab</a>
+      <a href="https://github.com/colonytech">github/colonytech</a>
       <a href="/research.json">research.json</a>
       <a href="/llms.txt">llms.txt</a>
-      <a href="/sitemap.xml">sitemap.xml</a>
+      <a href="/plato.pdf">plato.pdf</a>
       <a href="{html.escape(paper_pdf_href, quote=True)}">aquarius.pdf</a>
+      <a href="mailto:lmtlssss@colony.technology">lmtlssss@colony.technology</a>
       <a href="/donate">donate</a>
       <a href="/terms">terms</a>
       <a href="/privacy">privacy</a>
@@ -1465,6 +1480,11 @@ def render_blog_shell(page_key: str, inner_html: str) -> str:
   <footer class="aq-footer">
     <span>{render_brand_mark()}</span>
     <span class="aq-footer-links">
+      <a href="https://colony.technology/">colony.technology</a>
+      <a href="https://github.com/aquariuslab">github/aquariuslab</a>
+      <a href="https://github.com/colonytech">github/colonytech</a>
+      <a href="https://github.com/colonytech/plato">colonytech/plato</a>
+      <a href="mailto:lmtlssss@colony.technology">lmtlssss@colony.technology</a>
       <a href="/blog/">blog</a>
       <a href="/plato.pdf">plato.pdf</a>
       <a href="/donate">donate</a>
@@ -1484,11 +1504,17 @@ def render_blog_pages(out_dir: Path) -> None:
         return
     article_md = blog_src.read_text(encoding="utf-8")
     comp_href = "https://computer.aquariuslab.org/"
+    doi_href = "https://doi.org/10.5281/zenodo.25165509"
+    concept_doi_href = "https://doi.org/10.5281/zenodo.25165508"
+    plato_repo_href = "https://github.com/colonytech/plato"
     article_body = (
         '<div class="aq-blog-meta">'
-        '<span>10 december 2026</span>'
-        '<span>10,422 words</span>'
-        '<a href="/plato.pdf">download 42-page vector latex pdf</a>'
+        '<span>13 december 2026</span>'
+        '<span>version 2.0.0 · 10,538 words</span>'
+        '<a href="/plato.pdf">download 23-page vector latex pdf</a>'
+        f'<a href="{doi_href}">doi 10.5281/zenodo.25165509</a>'
+        f'<a href="{concept_doi_href}">concept doi 10.5281/zenodo.25165508</a>'
+        f'<a href="{plato_repo_href}">colonytech/plato</a>'
         f'<a href="{comp_href}">open plato live</a>'
         '</div>\n'
         + render_blog_markdown(article_md)
@@ -1499,14 +1525,16 @@ def render_blog_pages(out_dir: Path) -> None:
     (article_dir / "index.html").write_text(article_html, encoding="utf-8")
 
     index_inner = f"""<h1>blog</h1>
-<p>technical monographs and engineering essays from aquarius♒︎lab.</p>
+<p>technical monographs and engineering essays from aquarius♒︎lab and <a href="https://colony.technology/">colony.technology</a>.</p>
 <article class="aq-blog-card">
-  <div class="aq-blog-meta"><span>10 december 2026</span><span>monograph · 10,422 words · 42-page vector pdf</span></div>
-  <h2><a href="/blog/plato-from-inference-to-innerface">Plato: From Inference to Innerface</a></h2>
-  <p>Reversible matter, commuting U(32) monads inside the Cup, Sophia's 160-byte post-quantum HWM1-ORACLE tick boundary maturing from quantum bootstrap into an autonomous echoing clock, ten-billion-entity 16.00 MiB Zeckendorf streaming, and an eleven-pass WebGL2 negative-space innerface.</p>
+  <div class="aq-blog-meta"><span>13 december 2026</span><span>version 2.0.0 · 10,538 words · 23-page vector pdf · doi 10.5281/zenodo.25165509</span></div>
+  <h2><a href="/blog/plato-from-inference-to-innerface">Plato: From Inference to Innerface (Version 2.0.0)</a></h2>
+  <p>Reversible matter, pure-softspace C11/WASM-SIMD128 analytical optics (112,847 B, 0 imports, 0 WebGL or GPU offload, 26-point strength-7 octahedral cubature), undivided single-utterance CAD/code/optics synthesis emitting watertight ASCII STL and ISO 10303-21 STEP shells verified across 7/7 part families in Blender 5.2.3 LTS, Cycle 80 Sovereign Monad Crystals (350 operators, 296/306 live-executed silicon kernels, 99.99% tetrahedral Hilbert balance, 53.57 ms cold Pass-H unpack), M15 W(3,2) carrier, commuting U(32) monads inside the Cup, and Sophia's 160-byte post-quantum HWM1-ORACLE tick boundary.</p>
   <div class="aq-blog-links">
     <a href="/blog/plato-from-inference-to-innerface">read full monograph →</a>
-    <a href="/plato.pdf">download vector latex pdf (42 pp.) →</a>
+    <a href="/plato.pdf">download vector latex pdf (23 pp.) →</a>
+    <a href="{doi_href}">zenodo doi 10.5281/zenodo.25165509 →</a>
+    <a href="{plato_repo_href}">colonytech/plato →</a>
     <a href="{comp_href}">open plato live →</a>
   </div>
 </article>

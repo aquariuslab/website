@@ -48,9 +48,14 @@
       "href": "https://aquariuslab.org/donate"
     },
     {
+      "id": "colony",
+      "label": "colony",
+      "href": "https://colony.technology/"
+    },
+    {
       "id": "engine",
       "label": "github",
-      "href": "https://github.com/aquariuslab/computer"
+      "href": "https://github.com/aquariuslab"
     }
   ],
   "pages": {
@@ -170,17 +175,17 @@
       "title": "blog / aquarius♒︎lab",
       "url": "https://aquariuslab.org/blog/",
       "type": "website",
-      "description": "long-form technical monographs and engineering essays from aquarius♒︎lab: Plato (from inference to innerface), Sophia 160 B HWM1-ORACLE, and reversible softspace.",
+      "description": "long-form technical monographs from aquarius♒︎lab and colony.technology: Plato v2.0.0 (DOI 10.5281/zenodo.25165509, colonytech/plato), undivided analytic fields, pure-softspace WASM-SIMD128 optics, and Sophia 160 B HWM1-ORACLE.",
       "ogImage": "https://aquariuslab.org/og/aquarius-20261208.jpg",
-      "ogImageAlt": "Aquarius glass vessel seen from the pole: core ring, amber inner vortex, and cobalt outer circulation."
+      "ogImageAlt": "aquarius glass vessel seen from the pole: core ring, amber inner vortex, and cobalt outer circulation."
     },
     "plato": {
-      "title": "Plato: From Inference to Innerface / aquarius♒︎lab",
+      "title": "Plato: From Inference to Innerface (v2.0.0) / aquarius♒︎lab",
       "url": "https://aquariuslab.org/blog/plato-from-inference-to-innerface",
       "type": "article",
-      "description": "Plato unifies the computer and the model into one reversible negative-space innerface backed by the Cup, commuting U(32) Monads, and Sophia 160 B HWM1-ORACLE ticks.",
+      "description": "Plato v2.0.0 (DOI 10.5281/zenodo.25165509, Concept DOI 10.5281/zenodo.25165508, colonytech/plato): pure-softspace C11/WASM-SIMD128 optics (112,847 B, 0 imports), undivided STL/STEP CAD/code/optics synthesis (7/7 Blender 5.2.3 LTS closed-manifold), Cycle 80 Sovereign Monad Crystal, M15 W(3,2) carrier, commuting U(32) Monads, and Sophia 160 B HWM1-ORACLE.",
       "ogImage": "https://aquariuslab.org/og/computer-20261208.jpg",
-      "ogImageAlt": "Plato innerface and Aquarius closed-circulation architecture monograph."
+      "ogImageAlt": "Plato v2.0.0 innerface and aquarius closed-circulation architecture monograph."
     }
   }
 }
