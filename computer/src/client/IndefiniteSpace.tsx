@@ -695,10 +695,17 @@ export function IndefiniteSpace() {
       }
 
       // Unified Crystalline AGI Projection (zero remote calls):
-      // One crystalline calculus routes open expressions into executable multi-language programs,
-      // universal 96-float Crystal Fields (mode 2 WASM-SIMD128), physical vessels, or correspondence.
+      // One crystalline calculus resolves an open expression into every facet it calls into being:
+      // executable multi-language programs, universal 96-float Crystal Fields (mode 2 WASM-SIMD128),
+      // exact manufacturable solids, physical vessels, or correspondence. A mechanical utterance is
+      // undivided: its field (with homologation cutaway), its program and its geometry appear together.
       const crystalRes = crystallizeQuery(state.monadIdentity, clean);
-      if (crystalRes.projection === 'program' && crystalRes.program) {
+      const undivided = crystalRes.manufacturable !== null;
+      const fieldFacet = crystalRes.field && (undivided || crystalRes.projection === 'field') ? crystalRes.field : null;
+      const programFacet = crystalRes.program && (undivided || crystalRes.projection === 'program') ? crystalRes.program : null;
+      if (fieldFacet) world.applyCrystalField(fieldFacet.program96, fieldFacet.title);
+      if (undivided && !programFacet) pushGeometricReply(crystalRes.replyText);
+      if (programFacet) {
         pushGeometricReply(crystalRes.replyText);
         emitRipple(0.5, 0.5, 1.32, 'inscribe');
         // On local sovereign computer, compile & execute the synthesized program live on Apple Silicon
@@ -712,13 +719,12 @@ export function IndefiniteSpace() {
             if (!execRes || !execRes.ok || !execRes.execution) return;
             const tag = execRes.execution.execVerified ? 'SILICON EXEC PASS' : 'SILICON CHECK';
             const outLine = execRes.execution.stdout ? ` · ${execRes.execution.stdout.split('\n')[0].slice(0, 72)}` : '';
-            pushGeometricReply(`${tag} · ${execRes.program?.filename || crystalRes.program?.filename} · ${execRes.execution.summary || ''}${outLine}`);
+            pushGeometricReply(`${tag} · ${execRes.program?.filename || programFacet.filename} · ${execRes.execution.summary || ''}${outLine}`);
           })
           .catch(() => {});
         return;
       }
-      if (crystalRes.projection === 'field' && crystalRes.field) {
-        world.applyCrystalField(crystalRes.field.program96, crystalRes.field.title);
+      if (fieldFacet) {
         emitRipple(0.5, 0.5, 1.24, 'inscribe');
         return;
       }
