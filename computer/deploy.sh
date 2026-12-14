@@ -1,11 +1,11 @@
 #!/bin/bash
 # deploy.sh: build and deploy computer.aquariuslab.org to Cloudflare Workers
 # Uses the same Cloudflare account as visualizer.aquariuslab.org (CLOUDFLARE_NEW_ACCOUNT_ID)
-# via /usr/local/bin/mini-envstack run --, sharing D1 database aquariuslab-accounts.
+# using standard Cloudflare environment variables, sharing D1 database aquariuslab-accounts.
 #
 # Prerequisites before first deploy:
 #   1. Create shared D1 database once (or reuse database_id from deploy-account.sh):
-#        /usr/local/bin/mini-envstack run -- /bin/sh -c 'CLOUDFLARE_API_TOKEN="$CLOUDFLARE_NEW_API_TOKEN" CLOUDFLARE_ACCOUNT_ID="$CLOUDFLARE_NEW_ACCOUNT_ID" npx wrangler d1 create aquariuslab-accounts'
+#        npx wrangler d1 create aquariuslab-accounts
 #      and set database_id in wrangler.toml (or pass D1_DATABASE_ID env var).
 #   2. Deploy account.aquariuslab.org with ./deploy-account.sh.
 #
@@ -48,20 +48,17 @@ if [ -n "${D1_DATABASE_ID:-}" ]; then
 fi
 
 echo "Applying remote D1 migrations to aquariuslab-accounts..."
-/usr/local/bin/mini-envstack run -- /bin/sh -c \
-  'CLOUDFLARE_API_TOKEN="$CLOUDFLARE_NEW_API_TOKEN" CLOUDFLARE_ACCOUNT_ID="$CLOUDFLARE_NEW_ACCOUNT_ID" CI=1 npx --yes wrangler@4 d1 migrations apply aquariuslab-accounts --remote --config "'"$WRANGLER_CFG"'"'
+CLOUDFLARE_API_TOKEN="${CLOUDFLARE_API_TOKEN:-${CLOUDFLARE_NEW_API_TOKEN:-}}" CLOUDFLARE_ACCOUNT_ID="${CLOUDFLARE_ACCOUNT_ID:-${CLOUDFLARE_NEW_ACCOUNT_ID:-}}" CI=1 npx --yes wrangler@4 d1 migrations apply aquariuslab-accounts --remote --config ""$WRANGLER_CFG"'"'
 
 echo "Deploying Cloudflare Worker aquarius-computer to computer.aquariuslab.org..."
-/usr/local/bin/mini-envstack run -- /bin/sh -c '
-  export CLOUDFLARE_API_TOKEN="$CLOUDFLARE_NEW_API_TOKEN"
-  export CLOUDFLARE_ACCOUNT_ID="$CLOUDFLARE_NEW_ACCOUNT_ID"
+  export CLOUDFLARE_API_TOKEN="${CLOUDFLARE_API_TOKEN:-${CLOUDFLARE_NEW_API_TOKEN:-}}"
+  export CLOUDFLARE_ACCOUNT_ID="${CLOUDFLARE_ACCOUNT_ID:-${CLOUDFLARE_NEW_ACCOUNT_ID:-}}"
   VAR_ARGS=""
   if [ -n "${TURNSTILE_SITE_KEY:-}" ]; then
     VAR_ARGS="--var TURNSTILE_SITE_KEY:$TURNSTILE_SITE_KEY"
   fi
   # shellcheck disable=SC2086
   npx --yes wrangler@4 deploy --config "'"$WRANGLER_CFG"'" $VAR_ARGS
-'
 
 ip="$(dig +short computer.aquariuslab.org @1.1.1.1 | grep -E '^[0-9.]+$' | head -1 || true)"
 if [ -n "$ip" ]; then

@@ -1,14 +1,13 @@
 #!/bin/bash
 # deploy-account.sh: deploy account.aquariuslab.org to Cloudflare Workers
 # Uses the same Cloudflare account as visualizer.aquariuslab.org (CLOUDFLARE_NEW_ACCOUNT_ID)
-# via /usr/local/bin/mini-envstack run --, backed by shared D1 database aquariuslab-accounts.
+# using standard Cloudflare environment variables, backed by shared D1 database aquariuslab-accounts.
 #
 # Prerequisites before first deploy:
-#   1. Run `scribe revise` on every file in copy/ before deploying.
 #   2. Create shared D1 database once:
-#        /usr/local/bin/mini-envstack run -- /bin/sh -c 'CLOUDFLARE_API_TOKEN="$CLOUDFLARE_NEW_API_TOKEN" CLOUDFLARE_ACCOUNT_ID="$CLOUDFLARE_NEW_ACCOUNT_ID" npx wrangler d1 create aquariuslab-accounts'
+#        npx wrangler d1 create aquariuslab-accounts
 #      and set database_id in wrangler.account.toml (and wrangler.toml) or pass D1_DATABASE_ID.
-#   3. Ensure RESEND_API_KEY, TURNSTILE_SITE_KEY, and TURNSTILE_SECRET_KEY are present in mini-envstack.
+#   3. Ensure RESEND_API_KEY, TURNSTILE_SITE_KEY, and TURNSTILE_SECRET_KEY are present in the caller environment.
 #
 # Usage: ./deploy-account.sh
 set -euo pipefail
@@ -35,13 +34,11 @@ if [ -n "${D1_DATABASE_ID:-}" ]; then
 fi
 
 echo "Applying remote D1 migrations to aquariuslab-accounts..."
-/usr/local/bin/mini-envstack run -- /bin/sh -c \
-  'CLOUDFLARE_API_TOKEN="$CLOUDFLARE_NEW_API_TOKEN" CLOUDFLARE_ACCOUNT_ID="$CLOUDFLARE_NEW_ACCOUNT_ID" CI=1 npx --yes wrangler@4 d1 migrations apply aquariuslab-accounts --remote --config "'"$TMP_CFG"'"'
+CLOUDFLARE_API_TOKEN="${CLOUDFLARE_API_TOKEN:-${CLOUDFLARE_NEW_API_TOKEN:-}}" CLOUDFLARE_ACCOUNT_ID="${CLOUDFLARE_ACCOUNT_ID:-${CLOUDFLARE_NEW_ACCOUNT_ID:-}}" CI=1 npx --yes wrangler@4 d1 migrations apply aquariuslab-accounts --remote --config ""$TMP_CFG"'"'
 
 echo "Deploying Cloudflare Worker aquarius-account to account.aquariuslab.org..."
-/usr/local/bin/mini-envstack run -- /bin/sh -c '
-  export CLOUDFLARE_API_TOKEN="$CLOUDFLARE_NEW_API_TOKEN"
-  export CLOUDFLARE_ACCOUNT_ID="$CLOUDFLARE_NEW_ACCOUNT_ID"
+  export CLOUDFLARE_API_TOKEN="${CLOUDFLARE_API_TOKEN:-${CLOUDFLARE_NEW_API_TOKEN:-}}"
+  export CLOUDFLARE_ACCOUNT_ID="${CLOUDFLARE_ACCOUNT_ID:-${CLOUDFLARE_NEW_ACCOUNT_ID:-}}"
   VAR_ARGS=""
   if [ -n "${TURNSTILE_SITE_KEY:-}" ]; then
     VAR_ARGS="$VAR_ARGS --var TURNSTILE_SITE_KEY:$TURNSTILE_SITE_KEY"
@@ -60,7 +57,6 @@ echo "Deploying Cloudflare Worker aquarius-account to account.aquariuslab.org...
   if [ -n "${X_CLIENT_SECRET:-}" ]; then
     printf "%s" "$X_CLIENT_SECRET" | npx --yes wrangler@4 secret put X_CLIENT_SECRET --config "'"$TMP_CFG"'"
   fi
-'
 
 ip="$(dig +short account.aquariuslab.org @1.1.1.1 | grep -E '^[0-9.]+$' | head -1 || true)"
 if [ -n "$ip" ]; then

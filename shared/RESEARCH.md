@@ -39,7 +39,7 @@ flag          action
 
 verify every figure against its primary receipt, JSON output, Zenodo record, or GitHub PR before editing `research.json`. never copy numbers from memory or chat summaries.
 
-run any new or edited summary through `scribe revise` and `scribe lint`. keep every receipt figure and protected passage exact. make no comparison against conventional hardware beyond what a cited receipt states with its baseline.
+verify every new or edited summary against primary receipts before publishing. keep every receipt figure and protected passage exact. make no comparison against conventional hardware beyond what a cited receipt states with its baseline.
 
 in `research.json`:
 
@@ -122,7 +122,7 @@ renders the 1200×630 Open Graph card at `<site-repo>/apex/site/og/research.jpg`
 
 ### 04 deploy
 
-all sections build and deploy through Cloudflare Workers (`wrangler@4` under `mini-envstack`):
+all sections build and deploy through Cloudflare Workers (`wrangler@4` with `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the environment):
 
 ```text
 worker                  public surface

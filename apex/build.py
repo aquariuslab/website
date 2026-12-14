@@ -525,7 +525,7 @@ index_html = f"""<!doctype html>
 {paper_html.replace(f'<p class="aq-paper-kicker">{SITE_NAME}</p>', f'<p class="aq-paper-kicker">{render_brand_mark()}</p>')}
 </main>
 <footer id="pdf" class="pdf aq-colophon">
-  <div class="aq-colophon-col"><a href="/aquarius.pdf?v=220">aquarius.pdf</a><a href="/plato.pdf">plato.pdf (v3.0.0)</a><a href="https://doi.org/10.5281/zenodo.24958314">paper 2.2.0 · doi 10.5281/zenodo.24958314</a><a href="https://doi.org/10.5281/zenodo.25202594">plato 3.0.0 · doi 10.5281/zenodo.25202594</a></div>
+  <div class="aq-colophon-col"><a href="/aquarius.pdf?v=220">aquarius.pdf</a><a href="/plato.pdf">plato.pdf (v3.1.0)</a><a href="https://doi.org/10.5281/zenodo.24958314">paper 2.2.0 · doi 10.5281/zenodo.24958314</a><a href="https://doi.org/10.5281/zenodo.25202594">plato 3.1.0 · doi 10.5281/zenodo.25215175</a></div>
   <div class="aq-colophon-col"><a href="https://colony.technology/">colony.technology</a><a href="https://github.com/aquariuslab">github/aquariuslab</a><a href="https://github.com/colonytech">github/colonytech</a><a href="https://github.com/colonytech/plato">colonytech/plato</a></div>
   <div class="aq-colophon-col"><a href="mailto:lmtlssss@colony.technology">lmtlssss@colony.technology</a><a href="/install.sh">curl -fsSL https://aquariuslab.org/install.sh | sh</a></div>
   <div class="aq-colophon-col"><a href="/donate">donate</a><a href="/terms">terms</a><a href="/privacy">privacy</a></div>
@@ -1483,15 +1483,15 @@ def render_blog_pages(out_dir: Path) -> None:
         return
     article_md = blog_src.read_text(encoding="utf-8")
     comp_href = "https://computer.aquariuslab.org/"
-    doi_href = "https://doi.org/10.5281/zenodo.25202594"
+    doi_href = "https://doi.org/10.5281/zenodo.25215175"
     concept_doi_href = "https://doi.org/10.5281/zenodo.25165508"
     plato_repo_href = "https://github.com/colonytech/plato"
     article_body = (
         '<header class="aq-article-head">\n'
         '  <h1>Plato: From Inference to Innerface</h1>\n'
-        '  <p class="aq-article-sub">Lossless Settling, Invariant Word-Law Silicon, Incremental Seals, Two-Vessel Cosmology, and the Equatorial Horizon of Sophia</p>\n'
-        '  <p class="aq-article-meta">14 december 2026 · version 3.0.0 · 13,842 words · 🜘lmtlssss🜐</p>\n'
-        f'  <p class="aq-article-links"><a href="/plato.pdf">plato.pdf (29 pp.)</a><a href="{doi_href}">doi 10.5281/zenodo.25202594</a><a href="{concept_doi_href}">concept doi 10.5281/zenodo.25165508</a><a href="{plato_repo_href}">colonytech/plato</a><a href="{comp_href}">open plato live</a></p>\n'
+        '  <p class="aq-article-sub">Lossless Settling, Reversible Matter, Commuting Monads, and the Equatorial Horizon of Sophia</p>\n'
+        '  <p class="aq-article-meta">14 december 2026 · version 3.1.0 · 13,632 words · 🜘lmtlssss🜐</p>\n'
+        f'  <p class="aq-article-links"><a href="/plato.pdf">plato.pdf (49 pp.)</a><a href="{doi_href}">doi 10.5281/zenodo.25215175</a><a href="{concept_doi_href}">concept doi 10.5281/zenodo.25165508</a><a href="{plato_repo_href}">colonytech/plato</a><a href="{comp_href}">open plato live</a></p>\n'
         '</header>\n'
         + render_blog_markdown(article_md)
     )
@@ -1504,9 +1504,9 @@ def render_blog_pages(out_dir: Path) -> None:
 <p class="aq-blog-lede">technical monographs and engineering essays from aquarius♒︎lab and <a href="https://colony.technology/">colony.technology</a>.</p>
 <ol class="aq-blog-list">
   <li class="aq-blog-entry">
-    <p class="aq-blog-entry-meta">14 december 2026 · version 3.0.0 · 13,842 words · doi 10.5281/zenodo.25202594</p>
+    <p class="aq-blog-entry-meta">14 december 2026 · version 3.1.0 · 13,632 words · doi 10.5281/zenodo.25215175</p>
     <h2 class="aq-blog-entry-title"><a href="/blog/plato-from-inference-to-innerface">Plato: From Inference to Innerface</a></h2>
-    <p class="aq-blog-entry-summary">Lossless settling as the foundational primitive, the invariant 8 x uint32 word law over K = Q(sqrt(2), sqrt(3), sqrt(5)) and resident-softspace (435/435 macOS tests, green Ubuntu Linux CI run 49274806469 at 54b8707), Kyle Schwenn's sub-microsecond incremental seal (330-333 ns 1-byte commit on 64 MB, 224 B involutory patch, 258/258 C11 checks), BudMax v0.5.8-a-dot unfolding geometry and six unconstrained generative forms, voluntary arrival (41-55 ms yield), Two-Vessel Cosmology with returning-browser service-worker retirement (16/16 local, 13/13 live), live out-of-distribution operator genesis (5/5 specs grafted to 355 operators), the undivided_cavity_substrate C11 binary, pure-softspace WASM-SIMD128 optics (112,847 B, 0 imports), 7/7 Blender 5.2.3 LTS closed-manifold STL/STEP synthesis, Sophia's 160 B post-quantum HWM1-ORACLE, and the Primary Instrument Standard (NO TOYS).</p>
+    <p class="aq-blog-entry-summary">Lossless settling inside one reversible negative-space innerface: the invariant 8 x uint32 algebraic word law over K = Q(sqrt(2), sqrt(3), sqrt(5)) and resident softspace, sub-microsecond incremental seals (301-333 ns commits, 224 B involutory patches), BudMax v0.5.8-a-dot polygonal unfolding typography, freestanding edge-to-edge C11/WASM and WebGPU optical cavities, undivided CAD/code/optics synthesis, live out-of-distribution operator genesis, Two-Vessel Cosmology separating the zero-account collective web surface from the auto-updating sovereign local computer, and Sophia's 160 B post-quantum HWM1-ORACLE pulse.</p>
     <p class="aq-blog-entry-links"><a href="/blog/plato-from-inference-to-innerface">read →</a><a href="/plato.pdf">plato.pdf</a></p>
   </li>
 </ol>

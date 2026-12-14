@@ -1360,5 +1360,31 @@ describe('GPU-softspace WebGPU WGSL optical compute cavity (INV-003)', () => {
     expect(harness.buffers.length).toBe(allocsAfterFirst);
     expect(gpuPool.webgpuCavity!.getMetrics().steadyStateBufferAllocations).toBe(0);
     gpuPool.dispose();
+
+    // Guard against Mode 1 glass-vessel downgrade: when WASM workers are enabled (default browser
+    // configuration), Mode 1 must route to the full 5-piece photorealistic softspace_optics.wasm
+    // raytracer instead of dispatching WebGpuOpticsCavity's simplified Mode 1 stub, while Modes 0/2/3
+    // continue dispatching GPU-first on WebGPU.
+    const hybridHarness = createMockWebGpuHarness();
+    const hybridPool = new SoftspaceWasmOpticsPool({
+      preferWebGpu: true,
+      webgpuDevice: hybridHarness.device,
+      webgpuCanvasContext: hybridHarness.canvasContext,
+      maxGpuWidth: 1920,
+      maxGpuHeight: 1080,
+      disableWasmWorkers: false,
+    });
+    expect(hybridPool.activeBackend).toBe('webgpu-cavity');
+    expect(
+      hybridPool.renderOrBlit(mock2dCtx, makeSampleFrameInput({ mode: 0, width: 320, height: 180, isSettled: false }))
+    ).toBe(true);
+    const gpuFramesAfterMode0 = hybridPool.webgpuCavity!.dispatchedFrames;
+    expect(gpuFramesAfterMode0).toBe(1);
+    // Mode 1 must NOT dispatch onto the simplified WebGPU stub (returns false while headless WASM workers are absent)
+    expect(
+      hybridPool.renderOrBlit(mock2dCtx, makeSampleFrameInput({ mode: 1, width: 320, height: 180, isSettled: false }))
+    ).toBe(false);
+    expect(hybridPool.webgpuCavity!.dispatchedFrames).toBe(gpuFramesAfterMode0);
+    hybridPool.dispose();
   });
 });

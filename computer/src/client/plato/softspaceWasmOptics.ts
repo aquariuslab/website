@@ -562,6 +562,12 @@ export class SoftspaceWasmOpticsPool {
 
     if (this.preferWebGpu && typeof window !== 'undefined' && isWebGpuOpticsAvailable()) {
       void this.bootWebGpu(options?.maxGpuWidth, options?.maxGpuHeight);
+      // Boot parallel WASM-SIMD128 lanes alongside WebGPU so Mode 1 (5-piece glass vessel,
+      // liquid free surface, capillary meniscus, Cauchy photon caustics) always runs on the
+      // full photorealistic softspace_optics.wasm raytracer while Modes 0/2/3 run GPU-first.
+      if (!this.disableWasmWorkers) {
+        this.startWasmFallback();
+      }
       return;
     }
 
@@ -650,9 +656,13 @@ export class SoftspaceWasmOpticsPool {
     return this.gpuCavity;
   }
 
+  get isWasmReady(): boolean {
+    return this.initialized && this.readyCount > 0 && this.readyCount === this.workers.length && !this.failed;
+  }
+
   get isReady(): boolean {
     if (this.gpuCavity && this.gpuCavity.isReady && !this.gpuFailed) return true;
-    return this.initialized && this.readyCount > 0 && this.readyCount === this.workers.length && !this.failed;
+    return this.isWasmReady;
   }
 
   get hasFrame(): boolean {
@@ -818,15 +828,21 @@ export class SoftspaceWasmOpticsPool {
   }
 
   /**
-   * Dispatches a fresh frame (GPU-first WebGPU optical cavity when available, automatic
-   * fallback to parallel WASM-SIMD128 lanes otherwise) and blits the latest completed
-   * plate onto `ctx`. Returns `true` when a plate was drawn, `false` while still booting.
+   * Dispatches a fresh frame and blits the latest completed plate onto `ctx`.
+   * Modes 0, 2, and 3 run GPU-first on `WebGpuOpticsCavity` (>44 dB parity with WASM);
+   * Mode 1 (5-piece glass vessel, liquid free surface, capillary meniscus, Cauchy photon caustics)
+   * routes directly to the full photorealistic `softspace_optics.wasm` raytracer unless WASM
+   * workers are explicitly disabled for unit-test GPU harness verification.
    */
   renderOrBlit(ctx: CanvasRenderingContext2D, input: WasmOpticsFrameInput): boolean {
-    if (this.gpuCavity && this.gpuCavity.isReady && !this.gpuFailed) {
+    const canUseWebGpu = Boolean(this.gpuCavity && this.gpuCavity.isReady && !this.gpuFailed);
+    if (canUseWebGpu && (input.mode !== 1 || this.disableWasmWorkers)) {
       return this.renderOrBlitWebGpu(ctx, input);
     }
-    if (!this.isReady) return false;
+    if (!this.wasmBootStarted && !this.disableWasmWorkers) {
+      this.startWasmFallback();
+    }
+    if (!this.isWasmReady) return false;
 
     // Camera / scene pose (settle detection) and the 12 Hz animation tick while settled
     const poseKey = `${input.mode}|${input.law}|${input.yaw.toFixed(3)}|${input.pitch.toFixed(3)}|${input.zoom.toFixed(3)}|${input.shellAngle.toFixed(3)}|${input.width}x${input.height}`;
