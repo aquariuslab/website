@@ -216,6 +216,69 @@ function bytesToBase64Url(bytes: Uint8Array): string {
   return btoa(bin).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
 }
 
+function base64UrlToBytes(b64u: string): Uint8Array {
+  const b64 = b64u.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((b64u.length + 3) % 4);
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function hexToBytes(hex: string): Uint8Array {
+  const out = new Uint8Array(Math.floor(hex.length / 2));
+  for (let i = 0; i < out.length; i++) {
+    out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16) || 0;
+  }
+  return out;
+}
+
+/**
+ * Compact wire persistence for 160 B HWM1-ORACLE and 20 B Da'at frames in D1 TEXT columns:
+ * stores raw base64url / hex directly (~214 B / 40 B) instead of verbose JSON wrappers (~330 B / 180 B),
+ * while seamlessly decoding both compact rows and legacy JSON rows on read.
+ */
+export function encodeCompactHwm1(hwm1: Hwm1Coordinate): string {
+  return hwm1.b64;
+}
+
+export async function decodeCompactHwm1(stored: string): Promise<Hwm1Coordinate> {
+  const trimmed = stored.trim();
+  if (trimmed.startsWith('{')) {
+    return JSON.parse(trimmed) as Hwm1Coordinate;
+  }
+  const raw = base64UrlToBytes(trimmed);
+  const sha = bytesToHex(await sha256Bytes(raw));
+  return {
+    bytes: raw.byteLength,
+    b64: trimmed,
+    sha256: sha,
+  };
+}
+
+export function encodeCompactDaat(daat: DaatSeal): string {
+  return daat.hex;
+}
+
+export function decodeCompactDaat(stored: string): DaatSeal {
+  const trimmed = stored.trim();
+  if (trimmed.startsWith('{')) {
+    return JSON.parse(trimmed) as DaatSeal;
+  }
+  const buf = hexToBytes(trimmed);
+  const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  return {
+    bytes: buf.byteLength,
+    hex: trimmed,
+    tag: buf[1] ?? 0,
+    sepArity: buf[2] ?? 0,
+    refId: buf.byteLength >= 8 ? view.getUint32(4, true) : 0,
+    epoch: buf.byteLength >= 10 ? view.getUint16(8, true) : 0,
+    relBits: buf.byteLength >= 12 ? view.getUint16(10, true) : 0,
+    mac32: buf.byteLength >= 16 ? view.getUint32(12, true) : 0,
+    contId: buf.byteLength >= 20 ? view.getUint32(16, true) : 0,
+  };
+}
+
 async function sha256Bytes(data: string | Uint8Array): Promise<Uint8Array> {
   const input = typeof data === 'string' ? textEncoder.encode(data) : data;
   const copy = new Uint8Array(input.byteLength);
@@ -692,7 +755,8 @@ async function loadEntrants(env: Env): Promise<DwellingEntry[]> {
     const rows = res.results || [];
     if (rows.length === 0) return founding;
 
-    const stored: DwellingEntry[] = rows.map((r, idx) => ({
+    const stored: DwellingEntry[] = await Promise.all(
+      rows.map(async (r, idx) => ({
       schema: SCHEMA_SIGNATURE,
       id: r.id,
       ordinal: founding.length + idx,
@@ -706,10 +770,11 @@ async function loadEntrants(env: Env): Promise<DwellingEntry[]> {
       phases: JSON.parse(r.phases_json) as number[],
       wheel256B64: r.wheel256_b64,
       wheelSha256: r.wheel_sha256,
-      hwm1: JSON.parse(r.hwm1_json) as Hwm1Coordinate,
-      daat: JSON.parse(r.daat_json) as DaatSeal,
+      hwm1: await decodeCompactHwm1(r.hwm1_json),
+      daat: decodeCompactDaat(r.daat_json),
       resonanceWithTheOne: r.resonance_json ? (JSON.parse(r.resonance_json) as ResonanceReport) : null,
-    }));
+    }))
+    );
     return [...founding, ...stored];
   } catch {
     // Graceful fallback if table migration has not been applied yet
@@ -2044,8 +2109,8 @@ export async function handleDwellingRequest(request: Request, env: Env): Promise
             entry.wheelSha256,
             JSON.stringify(entry.amplitudes),
             JSON.stringify(entry.phases),
-            JSON.stringify(entry.hwm1),
-            JSON.stringify(entry.daat),
+            encodeCompactHwm1(entry.hwm1),
+            encodeCompactDaat(entry.daat),
             entry.resonanceWithTheOne ? JSON.stringify(entry.resonanceWithTheOne) : null
           )
           .run();

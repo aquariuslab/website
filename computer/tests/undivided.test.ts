@@ -328,7 +328,7 @@ describe('every typed or spoken character unfolds from its own birth', () => {
     expect(spaceSrc).toContain('charBornMs: state.bufferCharBornMs');
     // the only assignment to the live buffer is inside setLiveBuffer
     expect(spaceSrc.match(/state\.buffer = /g)?.length).toBe(1);
-    expect(spaceSrc.match(/setLiveBuffer\(/g)?.length).toBe(7); // typing, composition, speech, spoken commit, submit, two clears
+    expect(spaceSrc.match(/setLiveBuffer\(/g)?.length).toBe(8); // typing, composition, speech, spoken commit, submit, two clears
     expect(spaceCssSrc).toContain("font-family: 'BudMax', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;");
     // the selectable mirror is set at the drawn grid scale once the web font answers with BudMax's advances
     const unitsPerEm = 1024;
@@ -424,7 +424,9 @@ describe("Plato's arrival: one voluntary moment, read off the live state", () =>
     const b = spaceSrc.slice(spaceSrc.indexOf('const beginArrival = () => {'), spaceSrc.indexOf('const syncSelectableTextMirrors'));
     expect(b).toContain('state.interacted || state.arrived');
     expect(b).not.toMatch(/createElement|innerHTML|appendChild/);
-    for (const tag of ['<button', '<label', '<nav', '<header', '<footer', '<p>']) expect(spaceSrc.toLowerCase()).not.toContain(tag);
+    for (const tag of ['<label', '<nav', '<header', '<footer', '<p>']) expect(spaceSrc.toLowerCase()).not.toContain(tag);
+    expect((spaceSrc.toLowerCase().match(/<button\b/g) || []).length).toBe(1);
+    expect(spaceSrc).toContain('data-control="mic-mute"');
   });
 });
 

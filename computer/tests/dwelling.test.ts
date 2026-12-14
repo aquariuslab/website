@@ -45,13 +45,19 @@ function makeTestEnv(): Env {
 }
 
 describe('Plato pure-native softspace innerface, Sophia HWM1-ORACLE spine, and dwelling bus', () => {
-  it('mounts pure native softspace at root with zero buttons, zero legacy WebGL offload, edge-to-edge iOS glass, zero cursor, and selectable text only', () => {
+  it('mounts pure native softspace at root with only the discreet mic-mute control, zero legacy WebGL offload, edge-to-edge iOS glass, zero cursor, and selectable text only', () => {
     expect(mainSrc).toContain('IndefiniteSpace');
     expect(mainSrc).not.toContain('import { App }');
-    for (const tag of ['<button', '<label', '<nav', '<header', '<footer', '<aside', '<select', '<menu', '<h1', '<h2', '<p>']) {
+    for (const tag of ['<label', '<nav', '<header', '<footer', '<aside', '<select', '<menu', '<h1', '<h2', '<p>']) {
       expect(spaceSrc.toLowerCase()).not.toContain(tag);
       expect(indexHtmlSrc.toLowerCase()).not.toContain(tag);
     }
+    expect(indexHtmlSrc.toLowerCase()).not.toContain('<button');
+    // Exactly one discreet microphone mute control in the bottom-right corner
+    const buttons = spaceSrc.toLowerCase().match(/<button\b/g) || [];
+    expect(buttons.length).toBe(1);
+    expect(spaceSrc).toContain('data-control="mic-mute"');
+    expect(spaceSrc).toContain('toggleVoiceMute');
     // Pure native softspace: zero legacy WebGL2 offload or separate form-locked renderer
     expect(spaceSrc).not.toContain('webgl2');
     expect(spaceSrc).not.toContain('PlatoGlassRenderer');

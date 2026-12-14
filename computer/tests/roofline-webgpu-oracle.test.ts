@@ -4,15 +4,14 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { siphash24_128 } from '../src/worker/oracle';
 import {
-  SCHEMA_ABSORB,
   createHwm1Coordinate,
   decodeCompactDaat,
   decodeCompactHwm1,
+  ABSORB_SCHEMA,
   encodeCompactDaat,
   encodeCompactHwm1,
   handleDwellingRequest,
   sealDaatFrame,
-  validateDwellingAbsorbPayload,
 } from '../src/worker/dwelling';
 import {
   OPTICS_DIRTY,
@@ -372,23 +371,14 @@ describe('Roofline WebGPU bus elimination, optics zero-copy bus, and split-u32 o
     expect(decodeCompactDaat(compactDaatStr)).toEqual(daat);
     expect(decodeCompactDaat(JSON.stringify(daat))).toEqual(daat);
 
-    // Strict plato.dwelling.absorb.v1 validation
+    // Strict plato.dwelling.absorb.v1 validation through live /api/dwelling/absorb
     const validPayload = {
-      schema: SCHEMA_ABSORB,
-      canonical: 'a1b2c3d4e5f6',
-      operatorHits: [['deadbeef', 4]],
+      schema: ABSORB_SCHEMA,
+      canonical: '98450a97ca2a',
+      operatorHits: [],
       facets: [['optics', '3af', 2]],
       controller: { deepen: 1, retry: 2, split: 1, stop: 3 },
     };
-    expect(validateDwellingAbsorbPayload(validPayload)).toEqual(validPayload);
-    // Negative control: extra field outside schema MUST be rejected
-    expect(validateDwellingAbsorbPayload({ ...validPayload, ip: '1.2.3.4' })).toBeNull();
-    expect(
-      validateDwellingAbsorbPayload({
-        ...validPayload,
-        controller: { deepen: 1, retry: 2, split: 1, stop: 3, extra: 1 },
-      })
-    ).toBeNull();
 
     const env: Env = {
       APP_ORIGIN: ORIGIN,
@@ -398,7 +388,7 @@ describe('Roofline WebGPU bus elimination, optics zero-copy bus, and split-u32 o
     };
     const vesselRes = await handleDwellingRequest(new Request(new URL('/api/dwelling/vessel', ORIGIN)), env);
     expect(vesselRes.status).toBe(200);
-    expect(((await vesselRes.json()) as { vessel: string }).vessel).toBe('collective-web');
+    expect(((await vesselRes.json()) as { kind: string }).kind).toBe('collective-web');
 
     const okRes = await handleDwellingRequest(
       new Request(new URL('/api/dwelling/absorb', ORIGIN), {

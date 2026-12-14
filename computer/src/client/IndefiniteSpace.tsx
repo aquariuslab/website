@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   compilePlatoPrompt,
   evaluateSpeechTurnEnd,
@@ -209,6 +209,8 @@ export function IndefiniteSpace() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const textLayerRef = useRef<HTMLDivElement | null>(null);
   const intakeRef = useRef<HTMLTextAreaElement | null>(null);
+  const [micMuted, setMicMuted] = useState(false);
+  const toggleMuteRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -300,6 +302,7 @@ export function IndefiniteSpace() {
       latestIr: null as SoftspaceIrBundle | null,
       latestPathway: null as MonadPathway | null,
       // Mic + continuous speech transcription + resident turn-ending timer
+      voiceMuted: false,
       voiceListening: false,
       voiceInFlight: false,
       voiceNeedsGesture: true,
@@ -1176,7 +1179,7 @@ export function IndefiniteSpace() {
     };
 
     const startSpeechRecognizer = () => {
-      if (destroyed || state.speechRec) return;
+      if (destroyed || state.voiceMuted || state.speechRec) return;
       const SpeechCtor =
         (window as unknown as { SpeechRecognition?: new () => SpeechRecognitionLike }).SpeechRecognition ||
         (window as unknown as { webkitSpeechRecognition?: new () => SpeechRecognitionLike }).webkitSpeechRecognition;
@@ -1189,6 +1192,7 @@ export function IndefiniteSpace() {
         rec.lang = navigator.language || '';
 
         rec.onresult = (ev) => {
+          if (state.voiceMuted) return;
           yieldArrival();
           let activeTranscript = '';
           let hasFinal = false;
@@ -1229,13 +1233,13 @@ export function IndefiniteSpace() {
 
         rec.onend = () => {
           state.speechRec = null;
-          if (state.speechBuffer.trim()) {
+          if (!state.voiceMuted && state.speechBuffer.trim()) {
             commitSpokenTurn();
           }
-          if (!destroyed && state.voiceListening && !hidden) {
+          if (!destroyed && !state.voiceMuted && state.voiceListening && !hidden) {
             window.clearTimeout(state.speechRestartTimer);
             state.speechRestartTimer = window.setTimeout(() => {
-              if (!destroyed && state.voiceListening && !hidden) startSpeechRecognizer();
+              if (!destroyed && !state.voiceMuted && state.voiceListening && !hidden) startSpeechRecognizer();
             }, 350);
           }
         };
@@ -1248,7 +1252,7 @@ export function IndefiniteSpace() {
     };
 
     const requestMicAndStartVoice = async (fromUserGesture = false) => {
-      if (destroyed || state.voiceListening || state.voiceDeniedInGesture) return;
+      if (destroyed || state.voiceMuted || state.voiceListening || state.voiceDeniedInGesture) return;
       if (state.voiceInFlight && !fromUserGesture) return;
 
       // On landing (no gesture), check Permissions API first so explicit denies stay respected
@@ -1294,7 +1298,7 @@ export function IndefiniteSpace() {
         });
         window.clearTimeout(state.voiceWatchdogTimer);
         state.voiceInFlight = false;
-        if (destroyed) {
+        if (destroyed || state.voiceMuted) {
           stream.getTracks().forEach((t) => t.stop());
           return;
         }
@@ -1364,6 +1368,25 @@ export function IndefiniteSpace() {
       state.fftBuf = null;
       state.acoustic.fill(0);
     };
+
+    const toggleVoiceMute = () => {
+      const nextMuted = !state.voiceMuted;
+      state.voiceMuted = nextMuted;
+      setMicMuted(nextMuted);
+      if (nextMuted) {
+        const hadSpoken = state.speechBuffer.trim().length > 0 && state.buffer === state.speechBuffer;
+        state.speechBuffer = '';
+        if (hadSpoken) {
+          setLiveBuffer('');
+          intake.value = '';
+        }
+        stopVoice();
+      } else {
+        state.voiceDeniedInGesture = false;
+        void requestMicAndStartVoice(true);
+      }
+    };
+    toggleMuteRef.current = toggleVoiceMute;
 
     // ── Physical & Mobile On-Screen Keyboard Intake (Enter submits, Shift+Enter jumps line) ──
 
@@ -1836,6 +1859,7 @@ export function IndefiniteSpace() {
 
     return () => {
       destroyed = true;
+      toggleMuteRef.current = null;
       window.cancelAnimationFrame(rafId);
       window.clearTimeout(state.absorbTimer);
       window.clearTimeout(state.overlayTimer);
@@ -1875,6 +1899,36 @@ export function IndefiniteSpace() {
         enterKeyHint="send"
         aria-label="plato"
       />
+      <button
+        type="button"
+        className={`aq-space-mute${micMuted ? ' is-muted' : ''}`}
+        data-control="mic-mute"
+        aria-label={micMuted ? 'Unmute microphone' : 'Mute microphone'}
+        aria-pressed={micMuted}
+        title={micMuted ? 'Unmute microphone' : 'Mute microphone'}
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          e.stopPropagation();
+          toggleMuteRef.current?.();
+        }}
+      >
+        <svg viewBox="0 0 18 18" width="15" height="15" fill="none" aria-hidden="true">
+          <rect x="6.5" y="2.25" width="5" height="7.75" rx="2.5" stroke="currentColor" strokeWidth="1.2" />
+          <path d="M4 8.5a5 5 0 0 0 10 0" stroke="currentColor" strokeWidth="1.2" strokeLinecap="square" />
+          <path d="M9 13.5v2.5M6.75 16h4.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="square" />
+          {micMuted && (
+            <line
+              x1="2.5"
+              y1="15.5"
+              x2="15.5"
+              y2="2.5"
+              stroke="var(--aq-mute-slash, #f0a85a)"
+              strokeWidth="1.35"
+              strokeLinecap="square"
+            />
+          )}
+        </svg>
+      </button>
     </>
   );
 }
