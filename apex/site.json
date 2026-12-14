@@ -175,17 +175,17 @@
       "title": "blog / aquarius♒︎lab",
       "url": "https://aquariuslab.org/blog/",
       "type": "website",
-      "description": "long-form technical monographs from aquarius♒︎lab and colony.technology: Plato v2.0.0 (DOI 10.5281/zenodo.25165509, colonytech/plato), undivided analytic fields, pure-softspace WASM-SIMD128 optics, and Sophia 160 B HWM1-ORACLE.",
+      "description": "long-form technical monographs from aquarius♒︎lab and colony.technology: Plato v3.0.0 (DOI 10.5281/zenodo.25202594, colonytech/plato), lossless settling, invariant uint32 word law, 333 ns incremental seal, BudMax typography, two-vessel cosmology, and Sophia 160 B HWM1-ORACLE.",
       "ogImage": "https://aquariuslab.org/og/aquarius-20261208.jpg",
       "ogImageAlt": "aquarius glass vessel seen from the pole: core ring, amber inner vortex, and cobalt outer circulation."
     },
     "plato": {
-      "title": "Plato: From Inference to Innerface (v2.0.0) / aquarius♒︎lab",
+      "title": "Plato: From Inference to Innerface (v3.0.0) / aquarius♒︎lab",
       "url": "https://aquariuslab.org/blog/plato-from-inference-to-innerface",
       "type": "article",
-      "description": "Plato v2.0.0 (DOI 10.5281/zenodo.25165509, Concept DOI 10.5281/zenodo.25165508, colonytech/plato): pure-softspace C11/WASM-SIMD128 optics (112,847 B, 0 imports), undivided STL/STEP CAD/code/optics synthesis (7/7 Blender 5.2.3 LTS closed-manifold), Cycle 80 Sovereign Monad Crystal, M15 W(3,2) carrier, commuting U(32) Monads, and Sophia 160 B HWM1-ORACLE.",
+      "description": "Plato v3.0.0 (DOI 10.5281/zenodo.25202594, Concept DOI 10.5281/zenodo.25165508, colonytech/plato): lossless settling, invariant 8 x uint32 word law & resident-softspace (435/435 macOS, Linux CI 49274806469), 330-333 ns incremental seal, BudMax v0.5.8-a-dot unfolding & 6 generative forms, Two-Vessel Cosmology with returning-browser SW retirement, live OOD operator genesis (350 -> 355 ops), undivided_cavity_substrate, 112,847 B WASM-SIMD128 optics, 7/7 Blender 5.2.3 LTS STL/STEP, and NO TOYS.",
       "ogImage": "https://aquariuslab.org/og/computer-20261208.jpg",
-      "ogImageAlt": "Plato v2.0.0 innerface and aquarius closed-circulation architecture monograph."
+      "ogImageAlt": "Plato v3.0.0 innerface and aquarius closed-circulation architecture monograph."
     }
   }
 }

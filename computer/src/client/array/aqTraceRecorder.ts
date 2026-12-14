@@ -971,7 +971,13 @@ class WebGpuUnifiedTraceRunner implements UnifiedTraceRunner {
   private readonly ioBuf: WgBuffer;
   private readonly curJuncBuf: WgBuffer;
   private readonly chunkOutBuf: WgBuffer;
-  private readonly chunkReadBuf: WgBuffer;
+  // Persistent double-buffered staging ring + persistent 4 B mismatch readback buffer
+  private readonly chunkReadRing: [WgBuffer, WgBuffer];
+  private chunkReadSlot = 0;
+  private readonly mismatchReadBuf: WgBuffer;
+  private readonly zeroU32 = new Uint32Array([0]);
+  private readonly cyclesU32 = new Uint32Array([0]);
+  private validatedOnce = false;
 
   private readonly bindGroup: unknown;
   private readonly pBusLoadPc: unknown;
@@ -1088,8 +1094,18 @@ class WebGpuUnifiedTraceRunner implements UnifiedTraceRunner {
       size: chunkOutBytes,
       usage: GPU_BUF.STORAGE | GPU_BUF.COPY_SRC,
     });
-    this.chunkReadBuf = this.device.createBuffer({
-      size: chunkOutBytes,
+    this.chunkReadRing = [
+      this.device.createBuffer({
+        size: chunkOutBytes,
+        usage: GPU_BUF.MAP_READ | GPU_BUF.COPY_DST,
+      }),
+      this.device.createBuffer({
+        size: chunkOutBytes,
+        usage: GPU_BUF.MAP_READ | GPU_BUF.COPY_DST,
+      }),
+    ];
+    this.mismatchReadBuf = this.device.createBuffer({
+      size: 4,
       usage: GPU_BUF.MAP_READ | GPU_BUF.COPY_DST,
     });
 
@@ -1189,15 +1205,22 @@ class WebGpuUnifiedTraceRunner implements UnifiedTraceRunner {
     const ramLatchWorkgroups = Math.ceil(this.net.ramLatches.length / 256);
 
     // Reset chunk slot counter to 0 and record chunkCycles in ioBuf
-    this.device.queue.writeBuffer(this.ioBuf, IO_TRACE_INDEX * 4, new Uint32Array([0]));
-    this.device.queue.writeBuffer(this.ioBuf, IO_CHUNK_CYCLES * 4, new Uint32Array([cycles]));
+    this.cyclesU32[0] = cycles;
+    this.device.queue.writeBuffer(this.ioBuf, IO_TRACE_INDEX * 4, this.zeroU32);
+    this.device.queue.writeBuffer(this.ioBuf, IO_CHUNK_CYCLES * 4, this.cyclesU32);
 
     const juncWordsCount = cycles * AQTRACE_JUNCTION_WORDS_PER_CYCLE;
     const metaWordsCount = cycles * AQTRACE_CYCLE_META_WORDS;
     const totalWords = juncWordsCount + metaWordsCount;
     const copyBytes = totalWords * 4;
 
-    this.device.pushErrorScope?.('validation');
+    const readBuf = this.chunkReadRing[this.chunkReadSlot & 1];
+    this.chunkReadSlot = (this.chunkReadSlot + 1) & 1;
+
+    const checkValidation = !this.validatedOnce;
+    if (checkValidation) {
+      this.device.pushErrorScope?.('validation');
+    }
     const enc = this.device.createCommandEncoder();
     const runPass = (pipe: unknown, wgX: number) => {
       const p = enc.beginComputePass();
@@ -1225,45 +1248,44 @@ class WebGpuUnifiedTraceRunner implements UnifiedTraceRunner {
       runPass(this.pCommitCycleMeta, 1);
     }
 
-    enc.copyBufferToBuffer(this.chunkOutBuf, 0, this.chunkReadBuf, 0, copyBytes);
+    enc.copyBufferToBuffer(this.chunkOutBuf, 0, readBuf, 0, copyBytes);
     this.device.queue.submit([enc.finish()]);
-    const err = this.device.popErrorScope
-      ? await awaitWebGpuWithDeviceLoss(this.ctx, this.device.popErrorScope())
-      : null;
-    if (err) {
-      throw new Error(err.message || 'WebGPU unified trace validation error');
+    if (checkValidation) {
+      this.validatedOnce = true;
+      const err = this.device.popErrorScope
+        ? await awaitWebGpuWithDeviceLoss(this.ctx, this.device.popErrorScope())
+        : null;
+      if (err) {
+        throw new Error(err.message || 'WebGPU unified trace validation error');
+      }
     }
 
     await awaitWebGpuWithDeviceLoss(
       this.ctx,
-      this.chunkReadBuf.mapAsync(GPU_MAP_READ, 0, copyBytes)
+      readBuf.mapAsync(GPU_MAP_READ, 0, copyBytes)
     );
-    const mapped = new Uint32Array(this.chunkReadBuf.getMappedRange(0, copyBytes));
-    const junctionWords = mapped.slice(0, juncWordsCount);
-    const cycleMeta = mapped.slice(juncWordsCount, totalWords);
-    this.chunkReadBuf.unmap();
-
-    return { junctionWords, cycleMeta };
+    try {
+      const mapped = new Uint32Array(readBuf.getMappedRange(0, copyBytes));
+      const junctionWords = mapped.slice(0, juncWordsCount);
+      const cycleMeta = mapped.slice(juncWordsCount, totalWords);
+      return { junctionWords, cycleMeta };
+    } finally {
+      readBuf.unmap();
+    }
   }
 
   async readA10MismatchCount(): Promise<number> {
     if (this.ctx.isLost()) {
       throw new Error('WebGPU device lost');
     }
-    const readBuf = this.device.createBuffer({
-      size: 4,
-      usage: GPU_BUF.MAP_READ | GPU_BUF.COPY_DST,
-    });
+    const enc = this.device.createCommandEncoder();
+    enc.copyBufferToBuffer(this.ioBuf, IO_A10_MISMATCHES * 4, this.mismatchReadBuf, 0, 4);
+    this.device.queue.submit([enc.finish()]);
+    await awaitWebGpuWithDeviceLoss(this.ctx, this.mismatchReadBuf.mapAsync(GPU_MAP_READ, 0, 4));
     try {
-      const enc = this.device.createCommandEncoder();
-      enc.copyBufferToBuffer(this.ioBuf, IO_A10_MISMATCHES * 4, readBuf, 0, 4);
-      this.device.queue.submit([enc.finish()]);
-      await awaitWebGpuWithDeviceLoss(this.ctx, readBuf.mapAsync(GPU_MAP_READ, 0, 4));
-      const val = new Uint32Array(readBuf.getMappedRange(0, 4))[0];
-      readBuf.unmap();
-      return val;
+      return new Uint32Array(this.mismatchReadBuf.getMappedRange(0, 4))[0];
     } finally {
-      try { readBuf.destroy(); } catch { /* ignore */ }
+      this.mismatchReadBuf.unmap();
     }
   }
 
@@ -1277,7 +1299,9 @@ class WebGpuUnifiedTraceRunner implements UnifiedTraceRunner {
     this.ioBuf.destroy();
     this.curJuncBuf.destroy();
     this.chunkOutBuf.destroy();
-    this.chunkReadBuf.destroy();
+    this.chunkReadRing[0].destroy();
+    this.chunkReadRing[1].destroy();
+    this.mismatchReadBuf.destroy();
   }
 }
 
