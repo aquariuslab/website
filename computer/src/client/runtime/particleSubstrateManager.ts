@@ -365,42 +365,31 @@ async function runWebGpuPassHCalibrationPulse(
   try {
     device.queue.writeBuffer(countersBuf, 0, new Uint32Array([0, 0, 0, 0]));
     const t0 = performance.now();
-    const dispatchesPerWave = 8;
-    const maxWaves = 8; // up to 64 dispatches total across batched waves
-    const workgroups = Math.ceil(nParticles / 256);
-    const paramsU32 = new Uint32Array(4);
     let dispatches = 0;
-    let waves = 0;
 
-    // Batch calibration dispatches into one command encoder per wave and hoist
-    // onSubmittedWorkDone() completely outside the inner wave loop (inner_loop_pcie_transfers == 0).
-    while (performance.now() - t0 < targetWindowMs || waves === 0) {
-      paramsU32[0] = nParticles;
-      paramsU32[1] = (0x20261201 + waves * 131) >>> 0;
-      paramsU32[2] = iterationsPerDispatch;
-      paramsU32[3] = 0;
-      device.queue.writeBuffer(paramsBuf, 0, paramsU32);
-
+    while (performance.now() - t0 < targetWindowMs || dispatches === 0) {
+      device.queue.writeBuffer(
+        paramsBuf,
+        0,
+        new Uint32Array([nParticles, (0x20261201 + dispatches * 131) >>> 0, iterationsPerDispatch, 0])
+      );
       const enc = device.createCommandEncoder();
-      for (let d = 0; d < dispatchesPerWave; d++) {
-        const pass = enc.beginComputePass();
-        pass.setPipeline(pipeline);
-        pass.setBindGroup(0, bindGroup);
-        pass.dispatchWorkgroups(workgroups, 1, 1);
-        pass.end();
-      }
+      const pass = enc.beginComputePass();
+      pass.setPipeline(pipeline);
+      pass.setBindGroup(0, bindGroup);
+      pass.dispatchWorkgroups(Math.ceil(nParticles / 256), 1, 1);
+      pass.end();
       device.queue.submit([enc.finish()]);
-      dispatches += dispatchesPerWave;
-      waves += 1;
-      if (waves >= maxWaves) break;
+      if (device.queue.onSubmittedWorkDone) {
+        await device.queue.onSubmittedWorkDone();
+      }
+      dispatches += 1;
+      if (dispatches >= 64) break;
     }
 
     const copyEnc = device.createCommandEncoder();
     copyEnc.copyBufferToBuffer(countersBuf, 0, readbackBuf, 0, 16);
     device.queue.submit([copyEnc.finish()]);
-    if (device.queue.onSubmittedWorkDone) {
-      await device.queue.onSubmittedWorkDone();
-    }
     await readbackBuf.mapAsync(WEBGPU_MAP_READ, 0, 16);
     const out = new Uint32Array(readbackBuf.getMappedRange(0, 16).slice(0));
     readbackBuf.unmap();

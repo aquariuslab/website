@@ -93,147 +93,6 @@ export const OPTICS_UNIFORM = {
 export const OPTICS_PIPELINE_DEPTH = 2;
 export const OPTICS_MAX_PARCELS = 2048;
 
-/** Dirty-input bitmask for zero-redundant-clone frame dispatch. */
-export const OPTICS_DIRTY = {
-  NONE: 0,
-  UNIFORMS: 1,
-  ENTITIES: 2,
-  LATTICE: 4,
-  HARMONICS: 8,
-  ALL: 15,
-} as const;
-
-/** Reusable per-lane transferable ArrayBuffer ring (zero steady-state GC churn). */
-export class OpticsTransferRing {
-  private readonly pools: ArrayBuffer[][];
-  private readonly maxPerLane: number;
-  private recycledCount = 0;
-
-  constructor(laneCount: number, maxPerLane = OPTICS_PIPELINE_DEPTH + 2) {
-    this.maxPerLane = Math.max(1, maxPerLane);
-    this.pools = Array.from({ length: Math.max(0, laneCount) }, () => []);
-  }
-
-  ensureLanes(laneCount: number): void {
-    while (this.pools.length < laneCount) this.pools.push([]);
-  }
-
-  returnBuffer(lane: number, buf: ArrayBuffer | undefined): void {
-    if (!buf || buf.byteLength <= 0 || lane < 0 || lane >= this.pools.length) return;
-    const q = this.pools[lane];
-    if (q.length >= this.maxPerLane) {
-      let minIdx = 0;
-      for (let i = 1; i < q.length; i++) {
-        if (q[i].byteLength < q[minIdx].byteLength) minIdx = i;
-      }
-      if (q[minIdx].byteLength >= buf.byteLength) return;
-      q[minIdx] = buf;
-      return;
-    }
-    q.push(buf);
-  }
-
-  takeForLane(lane: number): ArrayBuffer | undefined {
-    if (lane < 0 || lane >= this.pools.length) return undefined;
-    const q = this.pools[lane];
-    if (q.length === 0) return undefined;
-    this.recycledCount++;
-    return q.pop();
-  }
-
-  get totalRecycled(): number {
-    return this.recycledCount;
-  }
-
-  clear(): void {
-    for (const q of this.pools) q.length = 0;
-  }
-}
-
-export interface OpticsSceneFingerprint {
-  uniformsHash: number;
-  entitiesHash: number;
-  entitiesLen: number;
-  latticeHash: number;
-  latticeActive: boolean;
-  harmonicsHash: number;
-  harmonicsActive: boolean;
-}
-
-function hashU32Slice(u32: Uint32Array, len: number): number {
-  let h = 2166136261 >>> 0;
-  for (let i = 0; i < len; i++) {
-    h ^= u32[i];
-    h = Math.imul(h, 16777619) >>> 0;
-  }
-  return h >>> 0;
-}
-
-/**
- * Computes a zero-allocation deterministic fingerprint of the current frame inputs and the
- * exact `dirtyMask` against `prev`, allowing settled refinement stages `1 -> 2` to skip
- * redundant `N*` structured-clones of `entities`/`lattice`/`harmonics` and redundant prepares.
- */
-export function computeOpticsSceneDelta(
-  prev: OpticsSceneFingerprint | null,
-  uniforms: Float32Array,
-  entities: Float32Array | null,
-  lattice: Int32Array | null,
-  harmonics: Float32Array | null
-): { fingerprint: OpticsSceneFingerprint; dirtyMask: number; sceneContentChanged: boolean } {
-  const u32Uniforms = new Uint32Array(uniforms.buffer, uniforms.byteOffset, uniforms.length);
-  const uniformsHash = hashU32Slice(u32Uniforms, uniforms.length);
-  const entitiesLen = entities ? entities.length : 0;
-  const entitiesHash =
-    entities && entitiesLen > 0
-      ? hashU32Slice(new Uint32Array(entities.buffer, entities.byteOffset, entitiesLen), entitiesLen)
-      : 0;
-  const latticeActive = lattice !== null && lattice.length > 0;
-  const latticeHash = latticeActive
-    ? hashU32Slice(new Uint32Array(lattice.buffer, lattice.byteOffset, lattice.length), lattice.length)
-    : 0;
-  const harmonicsActive = harmonics !== null && harmonics.length > 0;
-  const harmonicsHash = harmonicsActive
-    ? hashU32Slice(new Uint32Array(harmonics.buffer, harmonics.byteOffset, harmonics.length), harmonics.length)
-    : 0;
-
-  const fingerprint: OpticsSceneFingerprint = {
-    uniformsHash,
-    entitiesHash,
-    entitiesLen,
-    latticeHash,
-    latticeActive,
-    harmonicsHash,
-    harmonicsActive,
-  };
-
-  if (!prev) {
-    return { fingerprint, dirtyMask: OPTICS_DIRTY.ALL, sceneContentChanged: true };
-  }
-
-  let dirtyMask = OPTICS_DIRTY.NONE;
-  if (prev.uniformsHash !== uniformsHash) dirtyMask |= OPTICS_DIRTY.UNIFORMS;
-  if (prev.entitiesHash !== entitiesHash || prev.entitiesLen !== entitiesLen) dirtyMask |= OPTICS_DIRTY.ENTITIES;
-  if (prev.latticeHash !== latticeHash || prev.latticeActive !== latticeActive) dirtyMask |= OPTICS_DIRTY.LATTICE;
-  if (prev.harmonicsHash !== harmonicsHash || prev.harmonicsActive !== harmonicsActive) {
-    dirtyMask |= OPTICS_DIRTY.HARMONICS;
-  }
-
-  return {
-    fingerprint,
-    dirtyMask,
-    sceneContentChanged: dirtyMask !== OPTICS_DIRTY.NONE,
-  };
-}
-
-/** True when zero-copy SharedArrayBuffer optical slab transport is available. */
-export function supportsSharedOpticsSlab(): boolean {
-  return (
-    typeof SharedArrayBuffer !== 'undefined' &&
-    Boolean((globalThis as { crossOriginIsolated?: boolean }).crossOriginIsolated === true)
-  );
-}
-
 /** Thin-film strength of organic / crystalline media (0 = plain dielectric). */
 const MEDIUM_IRIDESCENCE: Record<string, number> = {
   oil: 0.85,
@@ -442,10 +301,7 @@ interface LaneMessage {
   width?: number;
   void?: boolean;
   stale?: boolean;
-  shared?: boolean;
   prepareMs?: number;
-  prepareSkipped?: boolean;
-  byteLength?: number;
   buffer?: ArrayBuffer;
 }
 
@@ -468,32 +324,24 @@ export class SoftspaceWasmOpticsPool {
   private activeW = 0;
   private activeH = 0;
   private activeStage: 0 | 1 | 2 = 0;
-  private activeUsesShared = false;
   private frameInFlight = false;
   private bandQueue: Array<[number, number]> = [];
   private bandCursor = 0;
   private bandsDone = 0;
   private assembleImg: ImageData | null = null;
   private assemble32: Uint32Array | null = null;
-  private sharedRgba: SharedArrayBuffer | null = null;
-  private sharedRgbaView: Uint8ClampedArray | null = null;
-  private sharedRgba32: Uint32Array | null = null;
-  private readonly transferRing = new OpticsTransferRing(0);
   private lastDispatchMs = 0;
   private avgFrameMs = 16.0;
   private msPerMegapixel = 0;
   private slowestPrepareMs = 0;
   private framePrepareMs = 0;
 
-  // Settle refinement & scene-input generation state (eliminates redundant clones & prepares)
+  // Settle refinement state
   private lastPoseKey = '';
   private lastTickKey = '';
   private settledStage: 0 | 1 | 2 = 0;
   private tickRendered = false;
-  private lastFingerprint: OpticsSceneFingerprint | null = null;
-  private sceneGen = 0;
-  private lastDispatchedW = 0;
-  private lastDispatchedH = 0;
+
 
   // Reusable flat typed arrays (zero per-frame heap churn)
   private readonly uniforms = new Float32Array(OPTICS_UNIFORM.COUNT_SLOTS);
@@ -531,6 +379,7 @@ export class SoftspaceWasmOpticsPool {
     return this.activeStage;
   }
 
+
   /** Frames handed to the lanes so far. */
   get dispatchedFrames(): number {
     return this.frameSeq;
@@ -545,7 +394,6 @@ export class SoftspaceWasmOpticsPool {
 
       const cores = typeof navigator !== 'undefined' && navigator.hardwareConcurrency ? navigator.hardwareConcurrency : 4;
       const numWorkers = Math.max(2, Math.min(6, cores >= 8 ? 6 : cores >= 4 ? 4 : 2));
-      this.transferRing.ensureLanes(numWorkers);
 
       for (let i = 0; i < numWorkers; i++) {
         const w = new Worker('/space/softspace-optics-worker.js');
@@ -560,16 +408,6 @@ export class SoftspaceWasmOpticsPool {
     } catch {
       this.failed = true;
     }
-  }
-
-  private ensureSharedSlab(byteLength: number): SharedArrayBuffer | null {
-    if (!supportsSharedOpticsSlab() || byteLength <= 0) return null;
-    if (!this.sharedRgba || this.sharedRgba.byteLength < byteLength) {
-      this.sharedRgba = new SharedArrayBuffer(byteLength);
-      this.sharedRgbaView = new Uint8ClampedArray(this.sharedRgba);
-      this.sharedRgba32 = new Uint32Array(this.sharedRgba);
-    }
-    return this.sharedRgba;
   }
 
   private ensurePresentCanvas(w: number, h: number): boolean {
@@ -591,15 +429,7 @@ export class SoftspaceWasmOpticsPool {
   private handOutBand(lane: number): void {
     if (this.bandCursor >= this.bandQueue.length) return;
     const [y0, y1] = this.bandQueue[this.bandCursor++];
-    const recycleBuffer = this.activeUsesShared ? undefined : this.transferRing.takeForLane(lane);
-    if (recycleBuffer) {
-      this.workers[lane].postMessage(
-        { type: 'band', frameId: this.activeFrameId, y0, y1, recycleBuffer },
-        [recycleBuffer]
-      );
-    } else {
-      this.workers[lane].postMessage({ type: 'band', frameId: this.activeFrameId, y0, y1 });
-    }
+    this.workers[lane].postMessage({ type: 'band', frameId: this.activeFrameId, y0, y1 });
   }
 
   private handleWorkerMessage(msg: LaneMessage): void {
@@ -612,46 +442,26 @@ export class SoftspaceWasmOpticsPool {
       this.failed = true;
       return;
     }
-    const lane = typeof msg.workerId === 'number' ? msg.workerId : -1;
-    if (msg.frameId !== this.activeFrameId || !this.frameInFlight) {
-      if (msg.buffer && lane >= 0) this.transferRing.returnBuffer(lane, msg.buffer);
-      return;
-    }
+    if (msg.frameId !== this.activeFrameId || !this.frameInFlight) return;
     if (msg.type === 'prepared') {
       if ((msg.prepareMs ?? 0) > this.framePrepareMs) this.framePrepareMs = msg.prepareMs ?? 0;
       return;
     }
-    if (msg.type !== 'strip' || msg.stale || !this.assembleImg || !this.assemble32) {
-      if (msg.buffer && lane >= 0) this.transferRing.returnBuffer(lane, msg.buffer);
-      return;
-    }
+    if (msg.type !== 'strip' || msg.stale || !this.assembleImg || !this.assemble32) return;
 
     const y0 = msg.y0 ?? 0;
     const y1 = msg.y1 ?? y0;
     const w = this.activeW;
-    const expectedBytes = (y1 - y0) * w * 4;
-    if (!msg.shared) {
-      const stripBytes = msg.byteLength ?? (msg.buffer ? msg.buffer.byteLength : 0);
-      if (msg.buffer && stripBytes === expectedBytes && msg.buffer.byteLength >= expectedBytes) {
-        this.assembleImg.data.set(new Uint8ClampedArray(msg.buffer, 0, expectedBytes), y0 * w * 4);
-        if (lane >= 0) this.transferRing.returnBuffer(lane, msg.buffer);
-      } else {
-        if (msg.buffer && lane >= 0) this.transferRing.returnBuffer(lane, msg.buffer);
-        // Pure #000000 band (clear shared slab too when active so end-of-frame copy has zero stale pixels)
-        if (this.activeUsesShared && this.sharedRgba32 && y1 * w <= this.sharedRgba32.length) {
-          this.sharedRgba32.fill(0xff000000, y0 * w, y1 * w);
-        } else {
-          this.assemble32.fill(0xff000000, y0 * w, y1 * w);
-        }
-      }
+    if (msg.buffer && msg.buffer.byteLength === (y1 - y0) * w * 4) {
+      this.assembleImg.data.set(new Uint8ClampedArray(msg.buffer), y0 * w * 4);
+    } else {
+      // Pure #000000 band
+      this.assemble32.fill(0xff000000, y0 * w, y1 * w);
     }
     this.bandsDone++;
 
     if (this.bandsDone >= this.bandQueue.length) {
       this.frameInFlight = false;
-      if (this.activeUsesShared && this.sharedRgbaView) {
-        this.assembleImg.data.set(this.sharedRgbaView.subarray(0, this.activeW * this.activeH * 4));
-      }
       const dt = performance.now() - this.lastDispatchMs;
       this.avgFrameMs = this.avgFrameMs * 0.8 + dt * 0.2;
       const mp = (this.activeW * this.activeH) / 1e6;
@@ -666,8 +476,8 @@ export class SoftspaceWasmOpticsPool {
       }
       return;
     }
-    if (lane >= 0 && lane < this.workers.length) {
-      this.handOutBand(lane);
+    if (typeof msg.workerId === 'number' && msg.workerId >= 0 && msg.workerId < this.workers.length) {
+      this.handOutBand(msg.workerId);
     }
   }
 
@@ -765,52 +575,17 @@ export class SoftspaceWasmOpticsPool {
       }
     }
 
-    const activeEntities = input.mode === 1 ? eSlice : null;
-    const activeLattice = input.mode === 1 && input.law === 'wave' ? this.lattice : null;
-    const activeHarmonics = input.mode === 0 || input.mode === 2 ? this.harmonics : null;
-    const delta = computeOpticsSceneDelta(
-      this.lastFingerprint,
-      u,
-      activeEntities,
-      activeLattice,
-      activeHarmonics
-    );
-
-    // If stage 1 -> 2 resolves to identical dimensions and identical scene inputs, the
-    // already-presented plate is bit-exact: skip N* structured-clones and N* prepares.
-    if (
-      stage === 2 &&
-      !delta.sceneContentChanged &&
-      rw === this.lastDispatchedW &&
-      rh === this.lastDispatchedH &&
-      this.hasCompletedFrame
-    ) {
-      this.activeStage = 2;
-      this.slowestPrepareMs = 0;
-      return;
-    }
-
-    if (delta.sceneContentChanged) {
-      this.sceneGen++;
-      this.lastFingerprint = delta.fingerprint;
-    }
-    const skipPrepare =
-      !delta.sceneContentChanged && rw === this.lastDispatchedW && rh === this.lastDispatchedH;
-    this.lastDispatchedW = rw;
-    this.lastDispatchedH = rh;
 
     if (!this.assembleImg || this.assembleImg.width !== rw || this.assembleImg.height !== rh) {
       this.assembleImg = new ImageData(rw, rh);
       this.assemble32 = new Uint32Array(this.assembleImg.data.buffer);
     }
 
-    const sharedRgba = this.ensureSharedSlab(rw * rh * 4);
     const plan = planOpticsBands(rh);
     this.activeFrameId = ++this.frameSeq;
     this.activeW = rw;
     this.activeH = rh;
     this.activeStage = stage;
-    this.activeUsesShared = sharedRgba !== null;
     this.bandQueue = plan.bands;
     this.bandCursor = 0;
     this.bandsDone = 0;
@@ -818,34 +593,18 @@ export class SoftspaceWasmOpticsPool {
     this.frameInFlight = true;
     this.lastDispatchMs = performance.now();
 
-    const dirtyMask = delta.dirtyMask;
-    const sendEntities = (dirtyMask & OPTICS_DIRTY.ENTITIES) !== 0 ? activeEntities : null;
-    const sendLattice = (dirtyMask & OPTICS_DIRTY.LATTICE) !== 0 ? activeLattice : null;
-    const sendHarmonics = (dirtyMask & OPTICS_DIRTY.HARMONICS) !== 0 ? activeHarmonics : null;
-
     for (let i = 0; i < nWorkers; i++) {
-      const recycleBuffer = this.activeUsesShared ? undefined : this.transferRing.takeForLane(i);
-      const payload = {
+      this.workers[i].postMessage({
         type: 'frame',
         frameId: this.activeFrameId,
         width: rw,
         height: rh,
         maxBandRows: plan.rows,
-        sceneGen: this.sceneGen,
-        dirtyMask,
-        skipPrepare,
-        sharedRgba,
-        uniforms: (dirtyMask & OPTICS_DIRTY.UNIFORMS) !== 0 ? u : null,
-        entities: sendEntities,
-        lattice: sendLattice,
-        harmonics: sendHarmonics,
-        ...(recycleBuffer ? { recycleBuffer } : {}),
-      };
-      if (recycleBuffer) {
-        this.workers[i].postMessage(payload, [recycleBuffer]);
-      } else {
-        this.workers[i].postMessage(payload);
-      }
+        uniforms: u,
+        entities: input.mode === 1 ? eSlice : null,
+        lattice: input.mode === 1 && input.law === 'wave' ? this.lattice : null,
+        harmonics: input.mode === 0 || input.mode === 2 ? this.harmonics : null,
+      });
     }
     for (let depth = 0; depth < OPTICS_PIPELINE_DEPTH; depth++) {
       for (let i = 0; i < nWorkers; i++) this.handOutBand(i);
@@ -859,10 +618,5 @@ export class SoftspaceWasmOpticsPool {
     this.workers = [];
     this.readyCount = 0;
     this.frameInFlight = false;
-    this.transferRing.clear();
-    this.sharedRgba = null;
-    this.sharedRgbaView = null;
-    this.sharedRgba32 = null;
-    this.lastFingerprint = null;
   }
 }

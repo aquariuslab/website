@@ -13,8 +13,6 @@ export const PASS_G_BITS_PER_PARTICLE = 52.0;
 export const PASS_H_BITS_PER_PARTICLE = 57.584962500721156;
 export const PASS_H_STATES_PER_PARTICLE = 216_172_782_113_783_808;
 export const PASS_D_PARTICLES_PER_ENGINE = 13;
-/** On-device atomicAdd reduction yields a single 4-byte scalar readback instead of 4*N bytes D2H. */
-export const CAPACITOR_ERR_READBACK_BYTES = 4;
 
 export type CapacitorDensityMode = 'pass-g' | 'pass-h';
 
@@ -61,8 +59,7 @@ struct CapParams {
 };
 
 @group(0) @binding(0) var<uniform> params: CapParams;
-// Host contract: callers MUST zero errBuf[0] to 0u before each compute dispatch (4 B scalar readback).
-@group(0) @binding(1) var<storage, read_write> errBuf: array<atomic<u32>>;
+@group(0) @binding(1) var<storage, read_write> errBuf: array<u32>;
 
 fn refPhase(i: u32) -> u32 {
   return i * 2654435761u + 28633115u;
@@ -133,10 +130,7 @@ fn pulse(@builtin(global_invocation_id) gid: vec3<u32>) {
     let ang = (f32(symSec) + 0.5) * step12;
     if (u32(floor(ang / step12)) % params.sectorMod != symSec) { errs = errs + 1u; }
   }
-  // Accumulate per-particle mismatches into errBuf[0] (pre-zeroed by caller before dispatch).
-  if (errs > 0u) {
-    atomicAdd(&errBuf[0], errs);
-  }
+  errBuf[idx] = errs;
 }
 `;
 
