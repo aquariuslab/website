@@ -533,6 +533,10 @@ export function IndefiniteSpace() {
 
       const id = phraseSeq++;
       const bornMs = performance.now() + (still ? 0 : 700);
+      // The cut part stands in a lit studio field: there the greeting is written in dark ink of the
+      // habit's own hue and set inside the lit disc (the habit's light tints are for the black field)
+      const lit = plan.demonstration === 'cutaway' && world.crystalField96 !== null;
+      const tint = state.textStyle.replyRgb;
       state.phrases = state.phrases.filter((ph) => ph.kind !== 'reply');
       state.phrases.push({
         id,
@@ -540,8 +544,9 @@ export function IndefiniteSpace() {
         bornMs,
         holdMs: plan.holdMs,
         fadeMs: plan.fadeMs,
-        yFrac: 0.84,
+        yFrac: lit ? 0.76 : 0.84,
         kind: 'reply',
+        ...(lit ? { style: { replyRgb: [Math.round(tint[0] * 0.14), Math.round(tint[1] * 0.14), Math.round(tint[2] * 0.18)] as [number, number, number] } } : {}),
       });
       state.arrival = { phraseId: id, demonstration: plan.demonstration, bornMs, timers, still };
       // The words leave on their own; the demonstration stays, calm, for the person to take up
