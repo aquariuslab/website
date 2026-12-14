@@ -37,6 +37,11 @@ const files = walk(distDir)
   .filter((file) => !EXCLUDE.has(relative(distDir, file).split(sep).join('/')))
   .sort();
 
+// The page shell names its build (src/client/plato/workerGeneration.ts reads it).
+const shellPath = join(distDir, 'index.html');
+const buildMeta = /<meta name="aq-build" content="[^"]*">/;
+const UNBUILT_META = '<meta name="aq-build" content="dev">';
+
 const hash = createHash('sha256');
 let totalBytes = 0;
 const urls = [];
@@ -48,7 +53,10 @@ for (const file of files) {
   const url = toUrl(file);
   urls.push(url);
   totalBytes += bytes.byteLength;
-  hash.update(url).update('\0').update(bytes).update('\0');
+  // The shell is hashed as built: the build it names is written after the hash is known, so a
+  // second run over the same files gives the same version.
+  const hashed = file === shellPath ? Buffer.from(bytes.toString('utf8').replace(buildMeta, UNBUILT_META)) : bytes;
+  hash.update(url).update('\0').update(hashed).update('\0');
 }
 
 const version = hash.digest('hex').slice(0, 16);
@@ -74,6 +82,12 @@ const next = sw
   .replace(manifestLine, `const PRECACHE_URLS = ${JSON.stringify(urls)}; /*__AQ_PRECACHE_MANIFEST__*/`)
   .replace(canonicalLine, `const CANONICAL_CRYSTAL_SHA256 = ${JSON.stringify(crystalSha256)}; /*__AQ_CANONICAL_SHA256__*/`);
 writeFileSync(swPath, next);
+
+// The page shell names the same build as the worker, so a page can tell whether the worker in
+// control of it is this build's.
+const shell = readFileSync(shellPath, 'utf8');
+if (!buildMeta.test(shell)) throw new Error(`${shellPath} is missing <meta name="aq-build">`);
+writeFileSync(shellPath, shell.replace(buildMeta, `<meta name="aq-build" content="${version}">`));
 
 const mib = (totalBytes / (1024 * 1024)).toFixed(2);
 console.log(`sw.js precache: ${urls.length} files, ${mib} MiB, version ${version}, canonical crystal release ${canonical.release} sha256 ${crystalSha256.slice(0, 12)}`);

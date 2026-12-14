@@ -53,6 +53,9 @@ import {
 import { selfTrainPathwayN5, unpackIdentityCrystal } from '../src/client/plato/monadPathways';
 import spaceSrc from '../src/client/IndefiniteSpace.tsx?raw';
 import arrivalSrc from '../src/client/plato/arrival.ts?raw';
+import mainSrc from '../src/client/main.tsx?raw';
+import { retireLegacyBrowserTiers } from '../src/client/plato/monadStorage';
+import { askWorkerBuild, pageBuild, settleWorkerGeneration, WORKER_CACHE_PREFIX } from '../src/client/plato/workerGeneration';
 
 const __dir = dirname(fileURLToPath(import.meta.url));
 const read = (rel: string) => readFileSync(resolve(__dir, '..', rel));
@@ -801,5 +804,232 @@ describe('a visitor\'s words are composed and answered, never stored', () => {
     expect(spaceSrc).toContain("lineage: INNERFACE_LINEAGE }),");
     expect(spaceSrc).toContain('speculative: !sovereign,');
     expect(spaceSrc).not.toContain('saveLocalCache');
+  });
+});
+
+describe('a returning browser: the worker of an earlier build gives up its cache before the page reads', () => {
+  const BUILD = '295b03b702c22eda';
+  const EARLIER = '7aa47f7b816552f5';
+  const shell = (content: string | null) => ({
+    querySelector: (selector: string) => (selector === 'meta[name="aq-build"]' && content !== null ? { getAttribute: () => content } : null),
+  });
+  const cachesOf = (names: string[]) => {
+    const held = new Set(names);
+    return { held, keys: async () => [...held], delete: async (name: string) => held.delete(name) };
+  };
+  /** `version`: a string the worker names, null for a worker that never answers, undefined for no worker in control. */
+  const containerOf = (version: string | null | undefined) => {
+    const listeners = new Set<(event: { data?: unknown }) => void>();
+    const state = { posted: [] as unknown[], started: 0 };
+    const controller =
+      version === undefined
+        ? null
+        : {
+            postMessage: (message: unknown) => {
+              state.posted.push(message);
+              if (version !== null) queueMicrotask(() => listeners.forEach((l) => l({ data: { type: 'aq-sw-status', version, files: 63 } })));
+            },
+          };
+    return {
+      state,
+      listeners,
+      controller,
+      addEventListener: (_type: 'message', l: (event: { data?: unknown }) => void) => void listeners.add(l),
+      removeEventListener: (_type: 'message', l: (event: { data?: unknown }) => void) => void listeners.delete(l),
+      startMessages: () => void state.started++,
+    };
+  };
+
+  it('the page shell names its build; an unbuilt or malformed shell names none', () => {
+    expect(pageBuild(shell(BUILD))).toBe(BUILD);
+    expect(pageBuild(shell(` ${BUILD} `))).toBe(BUILD);
+    for (const none of ['dev', '', 'not-a-build', '<script>', null]) expect(pageBuild(shell(none))).toBeNull();
+    expect(pageBuild(null)).toBeNull();
+    expect(read('src/client/index.html').toString('utf8')).toContain('<meta name="aq-build" content="dev">');
+  });
+
+  it('asks the worker in control for its build, hears the answer once, and stops listening', async () => {
+    const container = containerOf(EARLIER);
+    expect(await askWorkerBuild(container, 50)).toBe(EARLIER);
+    expect(container.state.posted).toEqual([{ type: 'aq-sw-status' }]);
+    expect(container.state.started).toBe(1);
+    expect(container.listeners.size).toBe(0);
+    // a worker that never answers, and no worker at all
+    const silent = containerOf(null);
+    expect(await askWorkerBuild(silent, 20)).toBeNull();
+    expect(silent.listeners.size).toBe(0);
+    expect(await askWorkerBuild(containerOf(undefined), 20)).toBeNull();
+  });
+
+  it('with no worker in control, the worker of this build, or an unbuilt page, nothing is retired', async () => {
+    const names = [`${WORKER_CACHE_PREFIX}${EARLIER}`, `${WORKER_CACHE_PREFIX}${BUILD}`, 'plato-monad-identity-v1'];
+    for (const [build, version] of [
+      [BUILD, undefined],
+      [BUILD, BUILD],
+      [null, EARLIER],
+    ] as const) {
+      const caches = cachesOf(names);
+      const out = await settleWorkerGeneration({ build, container: containerOf(version), caches, waitMs: 20 });
+      expect(out.retired).toEqual([]);
+      expect([...caches.held]).toEqual(names);
+    }
+    // no Cache Storage and no worker container: the page goes on
+    expect((await settleWorkerGeneration({ build: BUILD, container: null, caches: cachesOf(names) })).retired).toEqual([]);
+    expect((await settleWorkerGeneration({ build: BUILD, container: containerOf(EARLIER), caches: null })).retired).toEqual([]);
+  });
+
+  it('a worker of another build loses its own cache and only that one', async () => {
+    const other = `${WORKER_CACHE_PREFIX}0123456789abcdef`;
+    const caches = cachesOf([`${WORKER_CACHE_PREFIX}${EARLIER}`, `${WORKER_CACHE_PREFIX}${BUILD}`, other, 'plato-monad-identity-v1']);
+    const out = await settleWorkerGeneration({ build: BUILD, container: containerOf(EARLIER), caches, waitMs: 50 });
+    expect(out).toEqual({ build: BUILD, controller: EARLIER, retired: [`${WORKER_CACHE_PREFIX}${EARLIER}`] });
+    // this build's cache (its worker may be installing into it), an unrelated worker's and a cache of another kind stay
+    expect([...caches.held]).toEqual([`${WORKER_CACHE_PREFIX}${BUILD}`, other, 'plato-monad-identity-v1']);
+  });
+
+  it("a worker that names no build loses every worker cache except this build's", async () => {
+    const caches = cachesOf([`${WORKER_CACHE_PREFIX}${EARLIER}`, `${WORKER_CACHE_PREFIX}${BUILD}`, `${WORKER_CACHE_PREFIX}0123456789abcdef`, 'plato-monad-identity-v1']);
+    const out = await settleWorkerGeneration({ build: BUILD, container: containerOf(null), caches, waitMs: 20 });
+    expect(out.controller).toBe('silent');
+    expect(out.retired).toEqual([`${WORKER_CACHE_PREFIX}${EARLIER}`, `${WORKER_CACHE_PREFIX}0123456789abcdef`]);
+    expect([...caches.held]).toEqual([`${WORKER_CACHE_PREFIX}${BUILD}`, 'plato-monad-identity-v1']);
+  });
+
+  it('negative_control: a Cache Storage that refuses is survived, and the page still starts', async () => {
+    const refusing = { keys: async () => Promise.reject(new Error('closed')), delete: async () => false };
+    const out = await settleWorkerGeneration({ build: BUILD, container: containerOf(EARLIER), caches: refusing, waitMs: 20 });
+    expect(out.retired).toEqual([]);
+    expect(out.controller).toBe(EARLIER);
+  });
+
+  it('the page settles its worker before it renders, and one build name goes into the worker and the shell', () => {
+    // the only render is inside start(), and start runs whether the settling resolves or rejects
+    expect(mainSrc).toContain('void settleWorkerGenerationInBrowser().then(start, start);');
+    expect(mainSrc.match(/createRoot\(/g)).toHaveLength(1);
+    expect(mainSrc.indexOf('const start = () => {')).toBeLessThan(mainSrc.indexOf('createRoot('));
+    expect(mainSrc.indexOf('createRoot(')).toBeLessThan(mainSrc.indexOf('settleWorkerGenerationInBrowser().then('));
+    const inject = read('scripts/inject-sw-precache.mjs').toString('utf8');
+    expect(inject).toContain('<meta name="aq-build" content="${version}">');
+    // the version is the hash of the shell as built, so a second run over the same files agrees
+    expect(inject).toContain('.replace(buildMeta, UNBUILT_META)');
+    // the worker answers with the same name, and still answers assets from its cache whatever the query
+    expect(swSrc).toContain('version: PRECACHE_VERSION,');
+    expect(swSrc).toContain('cache.match(request, { ignoreSearch: true })');
+  });
+});
+
+describe('what an earlier build left in the browser is removed at once, tier by tier', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** A browser's four stores, as far as the retirement touches them. `foreignHandles` are handles another page holds. */
+  const browser = (foreignHandles = 0) => {
+    const local = new Map<string, string>([
+      ['plato.monad.identity.v1', 'x'.repeat(2_660_000)],
+      ['aquarius.dwelling.the-one.local.v1', '[{"utterance":"words an earlier build kept"}]'],
+      ['aquarius.plato.session.v2', '{"v":2,"salt":"0123456789abcdef"}'],
+    ]);
+    const cacheNames = new Set(['plato-monad-identity-v1', 'aquarius-computer-90c7233071e906f8']);
+    const opfs = new Set(['plato-monad-identity.aqss', 'another-file']);
+    const idb = { exists: true, open: foreignHandles, deletePending: false, deleted: false, blockedEvents: 0 };
+    const settleDelete = () => {
+      if (idb.deletePending && idb.open === 0) {
+        idb.deletePending = false;
+        idb.exists = false;
+        idb.deleted = true;
+      }
+    };
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => (local.has(k) ? local.get(k)! : null),
+      setItem: (k: string, v: string) => void local.set(k, v),
+      removeItem: (k: string) => void local.delete(k),
+    });
+    vi.stubGlobal('caches', {
+      has: async (n: string) => cacheNames.has(n),
+      delete: async (n: string) => cacheNames.delete(n),
+      open: async () => ({ match: async () => undefined }),
+    });
+    vi.stubGlobal('navigator', {
+      storage: {
+        getDirectory: async () => ({
+          removeEntry: async (name: string) => {
+            if (!opfs.delete(name)) throw new Error('NotFoundError');
+          },
+        }),
+      },
+    });
+    vi.stubGlobal('indexedDB', {
+      open: () => {
+        const req: { result?: unknown; onsuccess?: () => void; onupgradeneeded?: () => void; onerror?: () => void; transaction?: { abort(): void } } = {};
+        queueMicrotask(() => {
+          if (!idb.exists) {
+            req.transaction = { abort: () => undefined };
+            req.onupgradeneeded?.();
+            req.result = { objectStoreNames: { contains: () => false }, close: () => undefined };
+            req.onsuccess?.();
+            return;
+          }
+          idb.open++;
+          let closed = false;
+          req.result = {
+            objectStoreNames: { contains: (store: string) => store === 'identity' },
+            close: () => {
+              if (closed) return;
+              closed = true;
+              idb.open--;
+              settleDelete();
+            },
+          };
+          req.onsuccess?.();
+        });
+        return req;
+      },
+      deleteDatabase: () => {
+        const req: { onsuccess?: () => void; onerror?: () => void; onblocked?: () => void } = {};
+        queueMicrotask(() => {
+          idb.deletePending = true;
+          if (idb.open > 0) {
+            idb.blockedEvents++;
+            req.onblocked?.();
+          } else {
+            settleDelete();
+            req.onsuccess?.();
+          }
+        });
+        return req;
+      },
+    });
+    return { local, cacheNames, opfs, idb };
+  };
+
+  it('all four tiers are gone when the call returns, and what is not theirs stays', async () => {
+    const b = browser();
+    const retired = await retireLegacyBrowserTiers();
+    expect(retired).toEqual([
+      'localStorage:plato.monad.identity.v1',
+      'localStorage:aquarius.dwelling.the-one.local.v1',
+      'cache:plato-monad-identity-v1',
+      'indexedDB:plato_monad_identity_db',
+      'opfs:plato-monad-identity.aqss',
+    ]);
+    expect([...b.local.keys()]).toEqual(['aquarius.plato.session.v2']);
+    expect([...b.cacheNames]).toEqual(['aquarius-computer-90c7233071e906f8']);
+    expect([...b.opfs]).toEqual(['another-file']);
+    // the database is deleted, not waiting: this page held no handle when it asked for the delete
+    expect(b.idb).toMatchObject({ deleted: true, deletePending: false, open: 0, blockedEvents: 0 });
+  });
+
+  it('a second call finds nothing and removes nothing', async () => {
+    browser();
+    await retireLegacyBrowserTiers();
+    expect(await retireLegacyBrowserTiers()).toEqual([]);
+  });
+
+  it('negative_control: a database another page still holds open is left waiting, and the call still returns with the other tiers gone', async () => {
+    const b = browser(1);
+    const retired = await retireLegacyBrowserTiers();
+    expect(retired).toContain('localStorage:plato.monad.identity.v1');
+    expect(retired).toContain('opfs:plato-monad-identity.aqss');
+    // only the other page's handle remains; the delete completes when that page lets go
+    expect(b.idb).toMatchObject({ deleted: false, deletePending: true, open: 1, blockedEvents: 1 });
   });
 });

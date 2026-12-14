@@ -303,7 +303,11 @@ export async function retireLegacyBrowserTiers(): Promise<string[]> {
     // Cache Storage is not available in this context
   }
   if (typeof indexedDB !== 'undefined') {
-    const existed = (await openExistingIdb()) !== null;
+    // The handle that answers "was it there" is closed before the delete: an open handle of this
+    // page would hold the delete back until the page is gone.
+    const held = await openExistingIdb();
+    const existed = held !== null;
+    held?.close();
     await new Promise<void>((resolve) => {
       try {
         const req = indexedDB.deleteDatabase(IDB_NAME);
