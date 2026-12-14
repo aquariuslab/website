@@ -7,13 +7,14 @@
     "dev:client": "vite",
     "dev": "npm run build:client && wrangler dev",
     "build": "npm run typecheck && npm run build:client",
-    "build:client": "vite build && node scripts/inject-sw-precache.mjs dist/client",
+    "build:client": "node scripts/write-canonical-manifest.mjs --check && vite build && node scripts/inject-sw-precache.mjs dist/client",
     "typecheck": "tsc -p tsconfig.worker.json --noEmit && tsc -p tsconfig.client.json --noEmit",
     "test": "vitest run",
     "test:e2e": "node tests/browser.e2e.mjs",
     "build:image": "python3 scripts/build-alpine-image.py",
     "capture:state": "node scripts/capture-v86-state.mjs",
-    "build:visualizer": "node scripts/sync-visualizer.mjs"
+    "build:visualizer": "node scripts/sync-visualizer.mjs",
+    "canonical:manifest": "node scripts/write-canonical-manifest.mjs"
   },
   "dependencies": {
     "@xterm/addon-fit": "^0.11.0",

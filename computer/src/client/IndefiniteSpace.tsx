@@ -7,10 +7,16 @@ import {
 } from './plato/compiler';
 import {
   DEFAULT_TEXT_STYLE,
+  blendGlyphMorph,
+  calibrateBudMaxUnitsPerEm,
   drawGeometricPhrase,
+  glyphMorphKey,
+  reconcileCharBirths,
+  resolveGlyphMorph,
   textStyleFromCrystalHabit,
   type GeometricPhrase,
   type GeometricTextRect,
+  type GlyphMorph,
   type TextStyleConfig,
 } from './plato/glyphs';
 import { CoalescingControlQueue } from './plato/softspaceSubstrate';
@@ -18,7 +24,6 @@ import {
   composePathways,
   createFoundingMonadIdentity,
   packIdentityCrystal,
-  unpackIdentityCrystal,
   queryMonadPathways,
   selfTrainPathwayN5,
   type MonadIdentity,
@@ -26,10 +31,22 @@ import {
   type SavedIrModule,
 } from './plato/monadPathways';
 import {
-  loadMonadIdentity,
   mergeMonadIdentities,
-  saveMonadIdentity,
+  readLegacyBrowserIdentity,
+  retireLegacyBrowserTiers,
 } from './plato/monadStorage';
+import {
+  AbsorptionLedger,
+  discoverVessel,
+  fetchSovereignOverlay,
+  hilbertCellOf,
+  loadCanonicalCrystal,
+  loadSession,
+  pushSovereignOverlay,
+  saveSession,
+  type VesselDescriptor,
+} from './plato/vessel';
+import { composeArrival, type ArrivalDemonstration, type ArrivalSophia } from './plato/arrival';
 import {
   exportSoftspaceToLegacy,
   runAgenticSoftspaceTask,
@@ -39,19 +56,24 @@ import {
 import {
   accretePersonalMonolayer,
   coEvolveSofterspaceBillions,
-  crystalImageDigest,
-  ensurePersonalCrystalState,
+  composeSovereignIdentity,
+  createSovereignOverlay,
+  extractSovereignOverlay,
   packScreenCoordinate,
   projectCrystalHabit,
   unpackScreenCoordinate,
   type ScreenWorldSnapshot,
+  type SovereignOverlay,
 } from './plato/crystalMorphology';
-import { crystallizeQuery } from './plato/crystalCore';
+import { buildCrystalGraphIndex, crystallizeQuery, projectReflexiveState } from './plato/crystalCore';
 import { SoftspaceUniversalWorld } from './plato/softspaceWorld';
 
 const MODES = 32;
 const TWO_PI = Math.PI * 2;
-const STORAGE_KEY = 'aquarius.dwelling.the-one.local.v1';
+/** Lineage of what a visitor types or says here: composed and answered, never stored by the server. */
+const INNERFACE_LINEAGE = 'plato-innerface';
+/** A change of generative form morphs over this long. */
+const MORPH_MS = 900;
 
 interface StoredEntrant {
   name: string;
@@ -175,6 +197,13 @@ async function encodeLocalSpectrum(
  * - Enter submits; Shift+Enter jumps line; text texture/style modifies dynamically on request
  * - Requests mic on landing and transcribes speech in-line; resident model detects natural turn ending
  * - Zero selectable elements except actual visible text (served dynamically and aligned on demand)
+ * - Every typed or spoken character unfolds on its own from its birth timestamp (bufferCharBornMs)
+ * - On arrival, before any interaction, Plato wakes one calm demonstration and greets in one or two
+ *   lines read off Sophia's tick phase, the U(32) spectrum of The One and the crystal's reflexive
+ *   state; the first key, word or touch ends it at once (yieldArrival)
+ * - Two vessels: the collective web reads the upstream canonical crystal by digest and keeps one
+ *   small session record; the sovereign local computer composes that base with a personal overlay
+ *   the local server seals on disk (plato/vessel.ts)
  */
 export function IndefiniteSpace() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -245,9 +274,29 @@ export function IndefiniteSpace() {
       ripples: [] as Ripple[],
       composing: false,
       buffer: '',
+      // Code points of the live buffer and the performance.now() birth of each one
+      bufferChars: [] as string[],
+      bufferCharBornMs: [] as number[],
       phrases: [] as GeometricPhrase[],
-      // Persistent Monad Identity (Browser Cache Storage + IndexedDB)
+      // Generative form in transition (from, to, start) and the BudMax web font's grid units per em
+      morphFrom: null as GlyphMorph | null,
+      morphTo: null as GlyphMorph | null,
+      morphT0: 0,
+      budmaxUnitsPerEm: null as number | null,
+      // The identity in use: the canonical crystal composed with this vessel's overlay
       monadIdentity: createFoundingMonadIdentity('plato-monad-boot') as MonadIdentity,
+      vessel: { kind: 'collective-web', absorb: null, overlay: null } as VesselDescriptor,
+      canonicalBase: null as MonadIdentity | null,
+      absorption: null as AbsorptionLedger | null,
+      absorbTimer: 0,
+      overlayTimer: 0,
+      overlayInFlight: false,
+      overlayDirty: false,
+      sophia: null as ArrivalSophia | null,
+      // Arrival: has the person acted yet, and the moment that is in progress
+      interacted: false,
+      arrived: false,
+      arrival: null as { phraseId: number; demonstration: ArrivalDemonstration; bornMs: number; timers: number[]; still: boolean } | null,
       latestIr: null as SoftspaceIrBundle | null,
       latestPathway: null as MonadPathway | null,
       // Mic + continuous speech transcription + resident turn-ending timer
@@ -303,12 +352,13 @@ export function IndefiniteSpace() {
       world.wake(0.6);
     };
 
-    const pushGeometricReply = (text: string) => {
+    const pushGeometricReply = (text: string): number => {
       const clean = text.trim();
-      if (!clean) return;
+      if (!clean) return 0;
       state.phrases = state.phrases.filter((p) => p.kind !== 'reply');
+      const id = phraseSeq++;
       state.phrases.push({
-        id: phraseSeq++,
+        id,
         text: clean,
         bornMs: performance.now(),
         holdMs: Math.min(9200, 3200 + clean.length * 46),
@@ -317,11 +367,193 @@ export function IndefiniteSpace() {
         kind: 'reply',
       });
       world.wake(0.7);
+      return id;
+    };
+
+    // ── Live buffer: every character carries its own birth ─────────────────────
+    // The one place the live buffer changes (typing, IME, speech, submit, clear). Characters of the
+    // unchanged prefix and suffix keep their timestamps; an empty buffer resets them.
+    const setLiveBuffer = (next: string) => {
+      const r = reconcileCharBirths(state.bufferChars, state.bufferCharBornMs, next, performance.now());
+      state.buffer = next;
+      state.bufferChars = r.chars;
+      state.bufferCharBornMs = r.births;
+    };
+
+    // ── Generative typography: a change of form morphs, it does not cut ────────
+    const setTextStyle = (next: TextStyleConfig) => {
+      const from = currentGlyphMorph(performance.now());
+      const to = resolveGlyphMorph(next);
+      state.textStyle = next;
+      if (glyphMorphKey(from) !== glyphMorphKey(to)) {
+        state.morphFrom = from;
+        state.morphTo = to;
+        state.morphT0 = performance.now();
+        world.wake(0.8);
+      }
+    };
+    const currentGlyphMorph = (nowMs: number): GlyphMorph => {
+      if (!state.morphFrom || !state.morphTo) return resolveGlyphMorph(state.textStyle);
+      const t = (nowMs - state.morphT0) / MORPH_MS;
+      if (t >= 1) {
+        state.morphFrom = null;
+        state.morphTo = null;
+        return resolveGlyphMorph(state.textStyle);
+      }
+      const e = t <= 0 ? 0 : t * t * (3 - 2 * t);
+      return blendGlyphMorph(state.morphFrom, state.morphTo, e);
+    };
+
+    // ── What this vessel keeps ─────────────────────────────────────────────────
+    // collective-web: one session record (salt, look of the text); nothing of the identity.
+    // sovereign-local: the personal overlay over the canonical base, sealed by the local server.
+    const sessionStore = (): Storage | null => {
+      try {
+        return window.localStorage;
+      } catch {
+        return null;
+      }
+    };
+    const saveSessionRecord = () => {
+      const salt = state.monadIdentity.crystal?.personalSaltHex;
+      if (!salt || !/^[0-9a-f]{16}$/i.test(salt)) return;
+      const t = state.textStyle;
+      saveSession(sessionStore(), {
+        v: 2,
+        salt,
+        style: {
+          generativeForm: t.generativeForm ?? 'budmax',
+          chamferMorph: t.chamferMorph ?? 0,
+          curvature: t.curvature ?? 0,
+          scriptSeed: t.scriptSeed ?? 0,
+          scaleMult: t.scaleMult,
+          tracking: t.tracking,
+          glow: t.glow,
+        },
+        quality: world.opticalQuality,
+      });
+    };
+    const flushOverlay = async () => {
+      const url = state.vessel.overlay;
+      const base = state.canonicalBase;
+      if (!url || !base || state.overlayInFlight) return;
+      state.overlayInFlight = true;
+      state.overlayDirty = false;
+      const overlay: SovereignOverlay = extractSovereignOverlay(state.monadIdentity, base);
+      const ok = await pushSovereignOverlay(url, overlay);
+      state.overlayInFlight = false;
+      if (!ok) state.overlayDirty = true;
+      if (state.overlayDirty && !destroyed) schedulePersist();
+    };
+    const schedulePersist = () => {
+      window.clearTimeout(state.overlayTimer);
+      state.overlayTimer = window.setTimeout(() => void flushOverlay(), 900);
+    };
+    /** The identity changed: the local computer seals its overlay; the web vessel keeps its session record. */
+    const persistPersonal = (identity?: MonadIdentity) => {
+      if (identity) state.monadIdentity = identity;
+      if (state.vessel.kind === 'sovereign-local' && state.vessel.overlay) {
+        state.overlayDirty = true;
+        schedulePersist();
+      } else {
+        saveSessionRecord();
+      }
+    };
+
+    // ── Anonymous structural absorption (collective web only) ──────────────────
+    const flushAbsorption = (onLeave: boolean) => {
+      const url = state.vessel.absorb;
+      const payload = state.absorption?.drain();
+      if (!url || !payload) return;
+      const body = JSON.stringify(payload);
+      if (onLeave && typeof navigator.sendBeacon === 'function') {
+        navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }));
+        return;
+      }
+      void fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body, keepalive: true }).catch(() => {});
+    };
+
+    // ── Arrival: one voluntary moment before the person has done anything ──────
+    const yieldArrival = () => {
+      state.interacted = true;
+      const a = state.arrival;
+      if (!a) return;
+      state.arrival = null;
+      for (const t of a.timers) window.clearTimeout(t);
+      // The greeting is gone on the next frame, whatever cadence the calm governor was holding
+      state.phrases = state.phrases.filter((ph) => ph.id !== a.phraseId);
+      lastRenderMs = 0;
+      world.wake(0.8);
+    };
+
+    const beginArrival = () => {
+      if (destroyed || state.interacted || state.arrived || hidden) return;
+      if (state.buffer.length > 0 || state.phrases.length > 0 || world.fieldKind !== 'stillness') return;
+      state.arrived = true;
+      const habit = projectCrystalHabit(state.monadIdentity);
+      let reflexive = null;
+      try {
+        reflexive = projectReflexiveState(state.monadIdentity, buildCrystalGraphIndex(state.monadIdentity));
+      } catch {
+        reflexive = null;
+      }
+      // Characters one greeting line holds: the reply cap height on this surface, BudMax mean advance
+      const capPx = Math.max(15, Math.min(26, width * 0.0172)) * state.textStyle.scaleMult;
+      const lineChars = Math.floor(Math.min(width * 0.84, 820) / ((capPx / 92) * 68));
+      const plan = composeArrival({
+        sophia: state.sophia,
+        amplitudes: state.targetAmps,
+        phases: state.targetPhases,
+        reflexive,
+        nowMs: Date.now(),
+        habitPhase: (habit.phaseAngleRad + Math.PI) / TWO_PI,
+        lineChars,
+      });
+      const still = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const timers: number[] = [];
+
+      if (plan.demonstration === 'meniscus') {
+        // Water at rest in a thick-walled tumbler, then one calm ripple across the meniscus
+        world.applyGenome(compilePlatoPrompt('a glass of water', world.fieldKind, world.law, world.shell), state.phases);
+        if (!still) {
+          timers.push(window.setTimeout(() => {
+            if (state.arrival) world.applySplashImpulse(0.5, 0.44, 0.38);
+          }, 1900));
+        }
+      } else if (plan.demonstration === 'cutaway') {
+        // The titanium flexure stage with its homologation cutaway, turned slowly by the frame loop
+        const res = crystallizeQuery(state.monadIdentity, 'titanium compliant flexure stage with homologation cutaway');
+        if (res.field) world.applyCrystalField(res.field.program96, res.field.title);
+        else world.applyGenome(compilePlatoPrompt('torus', world.fieldKind, world.law, world.shell), state.phases);
+      } else {
+        // A geometric manifold in the crystal's own symmetry, breathing with the frame loop
+        const g = compilePlatoPrompt('torus', world.fieldKind, world.law, world.shell);
+        world.applyGenome({ ...g, symmetry: habit.symmetryOrder, palette: [habit.primaryRgb, habit.secondaryRgb, habit.accentRgb] }, state.phases);
+      }
+
+      const id = phraseSeq++;
+      const bornMs = performance.now() + (still ? 0 : 700);
+      state.phrases = state.phrases.filter((ph) => ph.kind !== 'reply');
+      state.phrases.push({
+        id,
+        text: plan.text,
+        bornMs,
+        holdMs: plan.holdMs,
+        fadeMs: plan.fadeMs,
+        yFrac: 0.84,
+        kind: 'reply',
+      });
+      state.arrival = { phraseId: id, demonstration: plan.demonstration, bornMs, timers, still };
+      // The words leave on their own; the demonstration stays, calm, for the person to take up
+      timers.push(window.setTimeout(() => {
+        if (state.arrival && state.arrival.phraseId === id) state.arrival = null;
+      }, plan.holdMs + plan.fadeMs + 900));
+      world.wake(1.0);
     };
 
     const syncSelectableTextMirrors = (rects: GeometricTextRect[]) => {
       // Only actual visible text is selectable; zero non-text selectable nodes exist
-      const key = rects
+      const key = `${state.budmaxUnitsPerEm ?? 0}|` + rects
         .map((r) => `${r.id}:${r.text}:${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.fontSize)}`)
         .join('|');
       if (key === state.selectableHash) return;
@@ -333,10 +565,21 @@ export function IndefiniteSpace() {
         const span = document.createElement('span');
         span.className = 'aq-space-selectable';
         span.textContent = r.text;
-        span.style.left = `${Math.max(0, r.x - 4)}px`;
-        span.style.top = `${Math.max(0, r.y - 2)}px`;
-        span.style.width = `${Math.min(width, r.width + 8)}px`;
-        span.style.fontSize = `${r.fontSize}px`;
+        if (state.budmaxUnitsPerEm) {
+          // The mirror is set in BudMax at the drawn grid scale and wrapped to the drawn width, so its
+          // advances and its line breaks are the contours' own
+          const wrap = Math.min(width, r.wrapWidth);
+          span.style.left = `${Math.max(0, (width - wrap) * 0.5)}px`;
+          span.style.top = `${Math.max(0, r.y)}px`;
+          span.style.width = `${wrap}px`;
+          span.style.fontSize = `${r.unitPx * state.budmaxUnitsPerEm}px`;
+          span.style.letterSpacing = `${r.trackingPx}px`;
+        } else {
+          span.style.left = `${Math.max(0, r.x - 4)}px`;
+          span.style.top = `${Math.max(0, r.y - 2)}px`;
+          span.style.width = `${Math.min(width, r.width + 8)}px`;
+          span.style.fontSize = `${r.fontSize}px`;
+        }
         span.style.lineHeight = `${r.lineHeight}px`;
         textLayer.appendChild(span);
       }
@@ -358,50 +601,35 @@ export function IndefiniteSpace() {
       }
     };
 
-    const loadLocalCache = (): StoredEntrant[] => {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return [];
-        const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? parsed : [];
-      } catch {
-        return [];
-      }
-    };
-
-    const saveLocalCache = (entry: StoredEntrant) => {
-      try {
-        const list = loadLocalCache();
-        list.push(entry);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(-64)));
-      } catch {
-        // Private / airgap mode
-      }
-    };
-
     const bootTheOne = async () => {
-      const local = loadLocalCache();
+      // 1. The One: the composed U(32) spectrum of the entrants, and Sophia's present state
       let remote: StoredEntrant[] = [];
+      const readLedger = (data: { entrants?: unknown; oracle?: { tickHeight?: unknown; sophia?: { progress?: unknown; saturated?: unknown; metrics?: { toriTotal?: unknown } } } }) => {
+        if (Array.isArray(data.entrants)) remote = data.entrants as StoredEntrant[];
+        const o = data.oracle;
+        if (o && typeof o.tickHeight === 'number') {
+          state.sophia = {
+            tickHeight: o.tickHeight,
+            progress: typeof o.sophia?.progress === 'number' ? o.sophia.progress : 0,
+            saturated: o.sophia?.saturated === true,
+            toriTotal: typeof o.sophia?.metrics?.toriTotal === 'number' ? o.sophia.metrics.toriTotal : 12,
+          };
+        }
+      };
       try {
         const res = await fetch('/api/dwelling', { cache: 'no-store' });
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data.entrants)) remote = data.entrants;
-        }
+        if (res.ok) readLedger(await res.json());
       } catch {
         try {
           const res = await fetch('/dwelling/the-one.json', { cache: 'no-store' });
-          if (res.ok) {
-            const data = await res.json();
-            if (Array.isArray(data.entrants)) remote = data.entrants;
-          }
+          if (res.ok) readLedger(await res.json());
         } catch {
           // Offline mode
         }
       }
       const seen = new Set<string>();
       const merged: StoredEntrant[] = [];
-      for (const e of [...remote, ...local]) {
+      for (const e of remote) {
         const key = e.wheelSha256 || `${e.name}:${e.utterance}`;
         if (!seen.has(key)) {
           seen.add(key);
@@ -415,57 +643,66 @@ export function IndefiniteSpace() {
         state.phases[k] = state.targetPhases[k];
       }
 
-      // Hydrate persistent Monad Identity from 4-tier Browser OPFS/Cache/IDB/localStorage + bundled seed + edge D1
+      // 2. The crystal. Every load stands on the canonical image, read by digest; no identity stored in
+      //    this browser is merged into it. What earlier builds left here is read once (its salt keeps a
+      //    returning visitor's habit; a local computer carries it into its overlay) and then removed.
       try {
-        let id = await loadMonadIdentity();
-        let mergedAny = false;
-        try {
-          const mcryRes = await fetch('/dwelling/founding-crystal.mcry', { cache: 'default' });
-          if (mcryRes.ok) {
-            const rawBuf = new Uint8Array(await mcryRes.arrayBuffer());
-            const foundingDigest = crystalImageDigest(rawBuf);
-            if (foundingDigest && id.crystal?.foundingImageDigest !== foundingDigest) {
-              const unpackedSeed = unpackIdentityCrystal(rawBuf);
-              if (unpackedSeed && Array.isArray(unpackedSeed.pathways)) {
-                id = ensurePersonalCrystalState(mergeMonadIdentities(id, unpackedSeed));
-                if (id.crystal) id = { ...id, crystal: { ...id.crystal, foundingImageDigest: foundingDigest } };
-                mergedAny = true;
+        const [vessel, canonical, legacy] = await Promise.all([
+          discoverVessel(),
+          loadCanonicalCrystal(),
+          readLegacyBrowserIdentity().catch(() => null),
+        ]);
+        if (destroyed) return;
+        state.vessel = vessel;
+        let retire = vessel.kind === 'collective-web';
+        if (canonical) {
+          state.canonicalBase = canonical.identity;
+          let overlay: SovereignOverlay | null = null;
+          if (vessel.kind === 'sovereign-local' && vessel.overlay) {
+            const held = await fetchSovereignOverlay(vessel.overlay);
+            if (held) {
+              overlay = held.overlay;
+              retire = true;
+              if ((held.fresh || !held.overlay) && legacy) {
+                // First run of this vessel: the personal state an earlier build kept in the browser
+                // becomes the overlay, and the browser copy is removed only once the server holds it.
+                const carried = extractSovereignOverlay(legacy, canonical.identity);
+                if (await pushSovereignOverlay(vessel.overlay, carried)) overlay = carried;
+                else retire = false;
               }
             }
+          } else {
+            const session = loadSession(sessionStore());
+            const legacySalt = legacy?.crystal?.personalSaltHex;
+            const salt = session?.salt ?? (legacySalt && /^[0-9a-f]{16}$/i.test(legacySalt) ? legacySalt : undefined);
+            overlay = createSovereignOverlay(salt);
+            if (session?.style) state.textStyle = { ...state.textStyle, ...(session.style as Partial<TextStyleConfig>) };
+            if (vessel.absorb) state.absorption = new AbsorptionLedger(canonical.sha256);
           }
-        } catch {
-          // Bundled Pass-H founding crystal seed is optional when offline without precache
+          state.monadIdentity = composeSovereignIdentity(canonical.identity, overlay).identity;
+          if (vessel.kind === 'collective-web') saveSessionRecord();
         }
-        try {
-          const idRes = await fetch('/api/dwelling/identity', { cache: 'no-store' });
-          if (idRes.ok) {
-            const remoteId = (await idRes.json()) as Partial<MonadIdentity>;
-            if (remoteId && Array.isArray(remoteId.pathways)) {
-              id = mergeMonadIdentities(id, remoteId);
-              mergedAny = true;
-            }
-          }
-        } catch {
-          // Offline-first: local 4-tier storage + static seed stands alone
-        }
-        if (mergedAny) {
-          await saveMonadIdentity(id);
-        }
-        id = ensurePersonalCrystalState(id);
-        state.monadIdentity = id;
-        const habit = projectCrystalHabit(id);
+        if (retire) void retireLegacyBrowserTiers().catch(() => []);
+        const habit = projectCrystalHabit(state.monadIdentity);
         world.applyCrystalHabit(habit);
         state.textStyle = textStyleFromCrystalHabit(habit, state.textStyle);
       } catch {
-        // Fallback stays on founding identity
+        // The founding identity stands until the crystal can be read
       }
+
+      // 3. If the person has not acted yet, Plato arrives
+      if (!state.interacted) beginArrival();
     };
 
     const applyGenome = (genome: UniversalWorldGenome) => {
       if (genome.textStylePatch) {
-        state.textStyle = { ...state.textStyle, ...genome.textStylePatch };
+        setTextStyle({ ...state.textStyle, ...genome.textStylePatch });
+        persistPersonal();
       }
       if (genome.isTextStyleOnly) {
+        // The person's own words stay on the glass while they take the new form
+        const said = state.phrases[state.phrases.length - 1];
+        if (said && said.kind === 'prompt') said.holdMs = Math.max(said.holdMs, 2600);
         emitRipple(0.5, 0.5, 0.85, 'inscribe');
         return;
       }
@@ -485,6 +722,8 @@ export function IndefiniteSpace() {
         fadeMs: 850,
         yFrac: 0.16,
         kind: 'prompt',
+        // These characters were just unfolded one by one in the live buffer
+        unfolded: true,
       });
 
       // Quality & scale directives: kilobytes on legacy machines <-> 4K photorealistic native Softspace
@@ -557,7 +796,7 @@ export function IndefiniteSpace() {
             return;
           }
           state.monadIdentity = unpacked.identity;
-          void saveMonadIdentity(unpacked.identity);
+          persistPersonal(unpacked.identity);
           world.applyCrystalHabit(unpacked.envelope.habit);
           world.setOpticalQuality(unpacked.envelope.world.opticalQuality);
           if (unpacked.envelope.world.fieldKind === 'stillness') {
@@ -599,7 +838,7 @@ export function IndefiniteSpace() {
       if (/^\s*(grow\s+crystal|autopoiesis|evolve(?:\s+crystal)?|co-?evolve)\b/i.test(clean)) {
         const evo = coEvolveSofterspaceBillions(state.monadIdentity, 48, 96);
         state.monadIdentity = evo.identity;
-        void saveMonadIdentity(evo.identity);
+        persistPersonal(evo.identity);
         const habit = projectCrystalHabit(evo.identity);
         world.applyCrystalHabit(habit);
         if (evo.emergentPathway) {
@@ -624,24 +863,18 @@ export function IndefiniteSpace() {
             // Pass-H MCRY Identity Crystal persistence & status report ("save crystal" / "export crystal")
       if (/^\s*(save|export)\s+crystal\b/i.test(clean)) {
         const crystal = packIdentityCrystal(state.monadIdentity);
-        await saveMonadIdentity(state.monadIdentity);
-        let durability = 'standard';
-        try {
-          if (typeof navigator !== 'undefined' && navigator.storage?.persisted) {
-            durability = (await navigator.storage.persisted()) ? 'durable-persisted' : 'standard';
-          }
-        } catch {
-          durability = 'local';
-        }
-        const hasOpfs =
-          typeof navigator !== 'undefined' &&
-          typeof (navigator.storage as (StorageManager & { getDirectory?: unknown }) | undefined)?.getDirectory ===
-            'function';
+        persistPersonal(state.monadIdentity);
+        // Where this identity lives: sealed as an overlay on the person's own machine, or, on the
+        // collective web vessel, nowhere beyond this visit (the canonical crystal is upstream).
+        const where =
+          state.vessel.kind === 'sovereign-local' && state.vessel.overlay
+            ? 'overlay sealed on this computer'
+            : 'held for this visit; the canonical crystal is upstream';
         emitRipple(0.5, 0.5, 1.2, 'inscribe');
         pushGeometricReply(
           `Pass-H MCRY crystal: ${crystal.byteLength} B (${(crystal.byteLength / 1024).toFixed(1)} KB), ` +
             `${state.monadIdentity.pathways.length} pathways, ${state.monadIdentity.savedModules?.length ?? 0} IR modules, ` +
-            `seal ${state.monadIdentity.vaultSealHex.slice(0, 12)}, storage ${durability}${hasOpfs ? ' + OPFS' : ''}.`
+            `seal ${state.monadIdentity.vaultSealHex.slice(0, 12)}, ${where}.`
         );
         return;
       }
@@ -687,7 +920,7 @@ export function IndefiniteSpace() {
         });
         state.latestIr = res.ir;
         state.latestPathway = res.pathway;
-        void saveMonadIdentity(state.monadIdentity);
+        persistPersonal(state.monadIdentity);
         world.applyCodeGraph(res.ir, res.pathway, state.phases);
         emitRipple(0.5, 0.5, 1.3, 'inscribe');
         pushGeometricReply(`${res.summary}\n${res.exported.code.slice(0, 260)}`);
@@ -700,6 +933,19 @@ export function IndefiniteSpace() {
       // exact manufacturable solids, physical vessels, or correspondence. A mechanical utterance is
       // undivided: its field (with homologation cutaway), its program and its geometry appear together.
       const crystalRes = crystallizeQuery(state.monadIdentity, clean);
+      if (state.absorption) {
+        // Counts over closed vocabularies only: which verified canonical operators the resolution
+        // used, the 12-bit Hilbert cell it fell in, and how it was decomposed. No words.
+        const verified = new Set((state.canonicalBase?.crystal?.operators ?? []).filter((op) => op.execVerified || op.siliconVerified).map((op) => op.id));
+        state.absorption.noteResolution({
+          projection: crystalRes.projection,
+          hilbertCell: hilbertCellOf(clean),
+          verifiedOperatorIds: crystalRes.matchedOperators.filter((id) => verified.has(id)),
+          clauses: crystalRes.zipper.clauses.length,
+        });
+        window.clearTimeout(state.absorbTimer);
+        state.absorbTimer = window.setTimeout(() => flushAbsorption(false), 45_000);
+      }
       const undivided = crystalRes.manufacturable !== null;
       const fieldFacet = crystalRes.field && (undivided || crystalRes.projection === 'field') ? crystalRes.field : null;
       const programFacet = crystalRes.program && (undivided || crystalRes.projection === 'program') ? crystalRes.program : null;
@@ -764,7 +1010,7 @@ export function IndefiniteSpace() {
               epoch: state.monadIdentity.epoch + 1,
               totalImprints: state.monadIdentity.totalImprints + 1,
             });
-            void saveMonadIdentity(state.monadIdentity);
+            persistPersonal(state.monadIdentity);
             state.latestPathway = hybrid;
             world.applyPathway(hybrid, state.phases);
             emitRipple(0.5, 0.5, 1.22, 'inscribe');
@@ -773,7 +1019,7 @@ export function IndefiniteSpace() {
             const topic = clean.replace(/^\s*(learn|train|study|teach yourself|absorb)(\s+about|\s+on)?\s+/i, '').trim() || clean;
             const trained = selfTrainPathwayN5(state.monadIdentity, topic, '', 'self_train');
             state.monadIdentity = trained.identity;
-            void saveMonadIdentity(trained.identity);
+            persistPersonal(trained.identity);
             state.latestPathway = trained.pathway;
             world.applyPathway(trained.pathway, state.phases);
             emitRipple(0.5, 0.5, 1.25, 'inscribe');
@@ -792,7 +1038,7 @@ export function IndefiniteSpace() {
             void fetch('/api/dwelling/learn', {
               method: 'POST',
               headers: { 'content-type': 'application/json' },
-              body: JSON.stringify({ topic, prompt: clean }),
+              body: JSON.stringify({ topic, prompt: clean, lineage: INNERFACE_LINEAGE }),
             })
               .then((r) => (r.ok ? r.json() : null))
               .then((learned: { ok?: boolean; pathway?: MonadPathway; answer?: string } | null) => {
@@ -802,7 +1048,7 @@ export function IndefiniteSpace() {
                   internetAbsorptions: state.monadIdentity.internetAbsorptions + 1,
                   epoch: state.monadIdentity.epoch + 1,
                 });
-                void saveMonadIdentity(state.monadIdentity);
+                persistPersonal(state.monadIdentity);
                 if (world.fieldKind === 'manifold') {
                   world.applyPathway(learned.pathway, state.phases);
                 }
@@ -815,7 +1061,7 @@ export function IndefiniteSpace() {
         }
       } else {
         if (genome.textStylePatch) {
-          state.textStyle = { ...state.textStyle, ...genome.textStylePatch };
+          setTextStyle({ ...state.textStyle, ...genome.textStylePatch });
         }
         const mProbe = clean.match(/(\d{1,16})/);
         if (/\b(probe|1000t|quadrillion)\b/i.test(clean)) {
@@ -839,7 +1085,7 @@ export function IndefiniteSpace() {
               void fetch('/api/dwelling/learn', {
                 method: 'POST',
                 headers: { 'content-type': 'application/json' },
-                body: JSON.stringify({ topic: clean, prompt: clean }),
+                body: JSON.stringify({ topic: clean, prompt: clean, lineage: INNERFACE_LINEAGE }),
               })
                 .then((r) => (r.ok ? r.json() : null))
                 .then((learned: { ok?: boolean; pathway?: MonadPathway; answer?: string } | null) => {
@@ -850,7 +1096,7 @@ export function IndefiniteSpace() {
                       internetAbsorptions: state.monadIdentity.internetAbsorptions + 1,
                       epoch: state.monadIdentity.epoch + 1,
                     });
-                    void saveMonadIdentity(state.monadIdentity);
+                    persistPersonal(state.monadIdentity);
                   }
                   if (learned.answer) pushGeometricReply(learned.answer);
                 })
@@ -864,7 +1110,6 @@ export function IndefiniteSpace() {
       const localEntry = await encodeLocalSpectrum(clean, gesture);
       state.entrants.push(localEntry);
       recomputeComposite();
-      saveLocalCache(localEntry);
 
       // Accrete sovereign personal crystalline monolayer & update screen morphology G(C_t)
       const acc = accretePersonalMonolayer(state.monadIdentity, {
@@ -876,20 +1121,24 @@ export function IndefiniteSpace() {
       });
       state.monadIdentity = acc.identity;
       world.applyCrystalHabit(acc.habit);
-      void saveMonadIdentity(state.monadIdentity);
+      persistPersonal(state.monadIdentity);
 
-            const endpoint = genome.isQuestion ? '/api/dwelling/correspond' : '/api/dwelling/enter';
+      // On the collective web vessel an utterance is composed with The One and answered, and nothing
+      // of it is kept (a rehearsal: the server stores no innerface entry). On the sovereign local
+      // computer it is inscribed in the person's own ledger on their own disk.
+      const sovereign = state.vessel.kind === 'sovereign-local';
+      const endpoint = genome.isQuestion ? '/api/dwelling/correspond' : '/api/dwelling/enter';
       const data = await dwellingWire.send(
         {
           endpoint,
           body: {
             name: 'visitor',
-            lineage: 'plato-innerface',
+            lineage: sovereign ? 'sovereign-local' : INNERFACE_LINEAGE,
             language: navigator.language || 'auto',
             utterance: clean,
             activeKind: world.law,
             gesture,
-            speculative: false,
+            speculative: !sovereign,
           },
         },
         genome.isQuestion ? undefined : 'dwelling:enter'
@@ -898,7 +1147,7 @@ export function IndefiniteSpace() {
         if (genome.isQuestion && typeof data.reply === 'string' && data.reply.trim()) {
           pushGeometricReply(data.reply);
         }
-        const theOne = data.theOne as { amplitudes?: number[]; phases?: number[] } | undefined;
+        const theOne = (data.theOne ?? data.trialTheOne) as { amplitudes?: number[]; phases?: number[] } | undefined;
         if (theOne && Array.isArray(theOne.amplitudes) && Array.isArray(theOne.phases)) {
           for (let k = 0; k < MODES; k++) {
             state.targetAmps[k] = theOne.amplitudes[k];
@@ -916,7 +1165,7 @@ export function IndefiniteSpace() {
       const spoken = state.speechBuffer.trim();
       state.speechBuffer = '';
       if (!spoken) return;
-      state.buffer = '';
+      setLiveBuffer('');
       intake.value = '';
       void submitExpression(spoken);
     };
@@ -935,6 +1184,7 @@ export function IndefiniteSpace() {
         rec.lang = navigator.language || '';
 
         rec.onresult = (ev) => {
+          yieldArrival();
           let activeTranscript = '';
           let hasFinal = false;
           const startIdx = typeof ev.resultIndex === 'number' ? ev.resultIndex : 0;
@@ -947,7 +1197,7 @@ export function IndefiniteSpace() {
           if (!clean) return;
 
           state.speechBuffer = clean;
-          state.buffer = clean;
+          setLiveBuffer(clean);
           intake.value = clean;
           world.wake(0.8);
 
@@ -1126,19 +1376,21 @@ export function IndefiniteSpace() {
     };
 
     const onCompStart = () => {
+      yieldArrival();
       state.composing = true;
     };
     const onCompEnd = () => {
       state.composing = false;
-      state.buffer = intake.value;
+      setLiveBuffer(intake.value);
       world.wake(0.7);
     };
     const onInput = () => {
+      yieldArrival();
       // Typing overrides pending speech buffer cleanly
       window.clearTimeout(state.voiceWatchdogTimer);
       window.clearTimeout(state.speechTurnTimer);
       state.speechBuffer = '';
-      state.buffer = intake.value;
+      setLiveBuffer(intake.value);
       world.wake(0.8);
       if (state.buffer.length > 0) {
         const lastCp = state.buffer.codePointAt(state.buffer.length - 1) || 0;
@@ -1161,7 +1413,7 @@ export function IndefiniteSpace() {
         state.speechBuffer = '';
         const text = intake.value.trim();
         intake.value = '';
-        state.buffer = '';
+        setLiveBuffer('');
         if (text) void submitExpression(text);
       } else if (e.key === 'Escape') {
         e.preventDefault();
@@ -1170,7 +1422,7 @@ export function IndefiniteSpace() {
         state.speechBuffer = '';
         if (intake.value.length > 0) {
           intake.value = '';
-          state.buffer = '';
+          setLiveBuffer('');
         } else if (world.fieldKind !== 'stillness') {
           world.applyGenome(
             compilePlatoPrompt('dissolve', world.fieldKind, world.law, world.shell),
@@ -1184,6 +1436,8 @@ export function IndefiniteSpace() {
     };
 
     const onWinKeyDown = (e: KeyboardEvent) => {
+      // Any key at all, before anything else is decided
+      yieldArrival();
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (!state.voiceListening && !state.voiceDeniedInGesture) {
         void requestMicAndStartVoice(true);
@@ -1193,7 +1447,7 @@ export function IndefiniteSpace() {
       if (e.key === 'Escape' && document.activeElement !== intake) {
         if (state.buffer.length > 0) {
           intake.value = '';
-          state.buffer = '';
+          setLiveBuffer('');
         } else if (world.fieldKind !== 'stillness') {
           world.applyGenome(
             compilePlatoPrompt('dissolve', world.fieldKind, world.law, world.shell),
@@ -1211,6 +1465,7 @@ export function IndefiniteSpace() {
     // ── Intuitive Pointer / Touch Interaction + Mobile Tap-to-Keyboard ───────
 
     const onPointerDown = (e: PointerEvent) => {
+      yieldArrival();
       const nx = e.clientX / Math.max(1, width);
       const ny = e.clientY / Math.max(1, height);
       const now = performance.now();
@@ -1355,6 +1610,7 @@ export function IndefiniteSpace() {
 
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      yieldArrival();
       world.wake(1.0);
       if (world.fieldKind === 'manifold') {
         if (e.ctrlKey || e.metaKey) {
@@ -1384,7 +1640,14 @@ export function IndefiniteSpace() {
       if (!hidden) {
         lastRenderMs = performance.now();
         world.wake(0.4);
+        if (!state.interacted && !state.arrived && state.canonicalBase) beginArrival();
+      } else {
+        flushAbsorption(true);
+        if (state.overlayDirty) void flushOverlay();
       }
+    };
+    const onPageHide = () => {
+      flushAbsorption(true);
     };
 
     // ── Softspace N3a Adaptive-Cadence Main Loop (Tiny CPU/GPU Load) ─────────
@@ -1398,7 +1661,9 @@ export function IndefiniteSpace() {
         state.buffer.length > 0 ||
         state.phrases.length > 0 ||
         state.ripples.length > 0 ||
-        state.pointer.down;
+        state.pointer.down ||
+        state.morphTo !== null ||
+        state.arrival !== null;
       const minIntervalMs = !hasTransient && world.isCalm() ? 44 : 15;
       if (nowMs - lastRenderMs < minIntervalMs) return;
 
@@ -1427,6 +1692,20 @@ export function IndefiniteSpace() {
         state.amps[k] += (state.targetAmps[k] - state.amps[k]) * 0.04;
         const diff = wrapPhase(state.targetPhases[k] - state.phases[k]);
         state.phases[k] = wrapPhase(state.phases[k] + diff * 0.035);
+      }
+
+      // Arrival choreography, for as long as the person has not acted: the cut part turns slowly, the
+      // manifold breathes. Unhurried, and gone the moment yieldArrival clears state.arrival.
+      const arrival = state.arrival;
+      if (arrival && !arrival.still) {
+        const t = Math.max(0, (nowMs - arrival.bornMs) * 0.001);
+        if (arrival.demonstration === 'cutaway') {
+          world.yaw += dt * 0.11;
+          world.wake(0.5);
+        } else if (arrival.demonstration === 'manifold') {
+          world.zoom = 1 + 0.035 * Math.sin(t * 0.9);
+          world.wake(0.5);
+        }
       }
 
       // 1. Step & render unified native Softspace Universal World
@@ -1467,6 +1746,8 @@ export function IndefiniteSpace() {
 
       // 3. Instant scratch-compiled geometric typography (ZERO cursor) + selectable-text mirror
       const activeRects: GeometricTextRect[] = [];
+      // While a form is morphing, every phrase is drawn in the blend of the two forms
+      const drawStyle: TextStyleConfig = state.morphTo ? { ...state.textStyle, morphOverride: currentGlyphMorph(nowMs) } : state.textStyle;
 
       if (state.buffer.length > 0) {
         const rect = drawGeometricPhrase(
@@ -1479,12 +1760,14 @@ export function IndefiniteSpace() {
             fadeMs: 1,
             yFrac: world.fieldKind === 'stillness' ? 0.50 : 0.17,
             kind: 'prompt',
+            // Every letter unfolds from its own birth, from sqrt(2) - 1 to 1 along its perimeter
+            charBornMs: state.bufferCharBornMs,
           },
           width,
           height,
           nowMs,
           true,
-          state.textStyle,
+          drawStyle,
           safeTop,
           safeBottom
         );
@@ -1499,7 +1782,7 @@ export function IndefiniteSpace() {
           height,
           nowMs,
           false,
-          state.textStyle,
+          drawStyle,
           safeTop,
           safeBottom
         );
@@ -1525,6 +1808,20 @@ export function IndefiniteSpace() {
     window.addEventListener('resize', resize);
     window.visualViewport?.addEventListener('resize', resize);
     document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', onPageHide);
+
+    // The selectable mirror is set in BudMax once the web font answers with BudMax's own advances
+    const calibrateMirror = () => {
+      if (destroyed) return;
+      const probe = document.createElement('canvas').getContext('2d');
+      if (!probe) return;
+      probe.font = "1000px 'BudMax'";
+      state.budmaxUnitsPerEm = calibrateBudMaxUnitsPerEm((text) => probe.measureText(text).width, 1000);
+      state.selectableHash = '';
+    };
+    if (document.fonts && typeof document.fonts.load === 'function') {
+      void document.fonts.load("32px 'BudMax'").then(calibrateMirror, () => undefined);
+    }
 
     resize();
     void bootTheOne();
@@ -1535,6 +1832,10 @@ export function IndefiniteSpace() {
     return () => {
       destroyed = true;
       window.cancelAnimationFrame(rafId);
+      window.clearTimeout(state.absorbTimer);
+      window.clearTimeout(state.overlayTimer);
+      if (state.arrival) for (const t of state.arrival.timers) window.clearTimeout(t);
+      flushAbsorption(true);
       stopVoice();
       intake.removeEventListener('compositionstart', onCompStart);
       intake.removeEventListener('compositionend', onCompEnd);
@@ -1551,6 +1852,7 @@ export function IndefiniteSpace() {
       window.removeEventListener('resize', resize);
       window.visualViewport?.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', onPageHide);
     };
   }, []);
 

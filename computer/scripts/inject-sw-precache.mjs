@@ -59,14 +59,25 @@ if (!versionLine.test(sw) || !manifestLine.test(sw)) {
   throw new Error(`${swPath} is missing the precache markers`);
 }
 
+// The canonical crystal of this build: its manifest must describe the image that is shipped.
+const canonicalLine = /^const CANONICAL_CRYSTAL_SHA256 = .*\/\*__AQ_CANONICAL_SHA256__\*\/$/m;
+if (!canonicalLine.test(sw)) throw new Error(`${swPath} is missing the canonical crystal marker`);
+const canonical = JSON.parse(readFileSync(join(distDir, 'dwelling', 'canonical.json'), 'utf8'));
+const crystalBytes = readFileSync(join(distDir, 'dwelling', 'founding-crystal.mcry'));
+const crystalSha256 = createHash('sha256').update(crystalBytes).digest('hex');
+if (canonical.sha256 !== crystalSha256 || canonical.bytes !== crystalBytes.byteLength) {
+  throw new Error(`dwelling/canonical.json (sha256 ${String(canonical.sha256).slice(0, 12)}) does not describe dwelling/founding-crystal.mcry (sha256 ${crystalSha256.slice(0, 12)}); run node scripts/write-canonical-manifest.mjs`);
+}
+
 const next = sw
   .replace(versionLine, `const PRECACHE_VERSION = ${JSON.stringify(version)}; /*__AQ_PRECACHE_VERSION__*/`)
-  .replace(manifestLine, `const PRECACHE_URLS = ${JSON.stringify(urls)}; /*__AQ_PRECACHE_MANIFEST__*/`);
+  .replace(manifestLine, `const PRECACHE_URLS = ${JSON.stringify(urls)}; /*__AQ_PRECACHE_MANIFEST__*/`)
+  .replace(canonicalLine, `const CANONICAL_CRYSTAL_SHA256 = ${JSON.stringify(crystalSha256)}; /*__AQ_CANONICAL_SHA256__*/`);
 writeFileSync(swPath, next);
 
 const mib = (totalBytes / (1024 * 1024)).toFixed(2);
-console.log(`sw.js precache: ${urls.length} files, ${mib} MiB, version ${version}`);
-for (const required of ['/', '/visualizer/', '/manifest.webmanifest']) {
+console.log(`sw.js precache: ${urls.length} files, ${mib} MiB, version ${version}, canonical crystal release ${canonical.release} sha256 ${crystalSha256.slice(0, 12)}`);
+for (const required of ['/', '/visualizer/', '/manifest.webmanifest', '/dwelling/canonical.json', '/dwelling/founding-crystal.mcry', '/fonts/budmax.woff2']) {
   if (!urls.includes(required)) throw new Error(`precache manifest is missing ${required}`);
 }
 if (!urls.some((u) => u.startsWith('/runtime/fixtures/boot/'))) {

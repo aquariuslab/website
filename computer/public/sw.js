@@ -1,14 +1,23 @@
 // aquarius computer: offline-first service worker.
 //
-// `npm run build` rewrites the two marked lines below with the exact list of every file in
-// dist/client (HTML shell, JS chunks, CSS, WASM, Linux 6.5.12 runtime image, /visualizer/*)
-// and a content hash of that list, so each deploy installs into its own cache.
+// `npm run build` rewrites the marked lines below with the exact list of every file in
+// dist/client (HTML shell, JS chunks, CSS, WASM, Linux 6.5.12 runtime image, /visualizer/*),
+// a content hash of that list, so each deploy installs into its own cache, and the digest of
+// the canonical crystal of that build.
+//
+// The canonical crystal is addressed by digest. The page reads /dwelling/canonical.json (network
+// first here, so a new release is seen at once) and asks for the image as
+// /dwelling/founding-crystal.mcry?d=<sha256>. This worker answers from its precache only when
+// that digest is the one it was built with; any other digest is read from the network and never
+// from an older cached image.
 // Install precaches the whole list atomically: once this worker is active, the computer,
 // terminals, Pass H / softerspace runtime, colony suite, and visualizer all load with the
 // network severed.
 
 const PRECACHE_VERSION = 'dev'; /*__AQ_PRECACHE_VERSION__*/
 const PRECACHE_URLS = ['/', '/manifest.webmanifest']; /*__AQ_PRECACHE_MANIFEST__*/
+// SHA-256 of the canonical crystal this worker was built with (dwelling/canonical.json).
+const CANONICAL_CRYSTAL_SHA256 = 'dev'; /*__AQ_CANONICAL_SHA256__*/
 
 const CACHE_PREFIX = 'aquarius-computer-';
 const CACHE_NAME = `${CACHE_PREFIX}${PRECACHE_VERSION}`;
@@ -49,6 +58,7 @@ self.addEventListener('message', (event) => {
       type: 'aq-sw-status',
       version: PRECACHE_VERSION,
       files: PRECACHE_URLS.length,
+      canonicalCrystalSha256: CANONICAL_CRYSTAL_SHA256,
     });
   }
 });
@@ -91,6 +101,41 @@ async function handleNavigation(request, url) {
   }
 }
 
+const CANONICAL_CRYSTAL_PATH = '/dwelling/founding-crystal.mcry';
+const CANONICAL_MANIFEST_PATH = '/dwelling/canonical.json';
+
+/** The release pointer: from the network when it answers, from this build's precache when offline. */
+async function handleCanonicalManifest(request) {
+  try {
+    const res = await fetchWithTimeout(new Request(request.url, { cache: 'no-store' }), NAVIGATION_TIMEOUT_MS);
+    if (res && res.ok) return res;
+  } catch {
+    // offline: this build's own pointer
+  }
+  const cache = await caches.open(CACHE_NAME);
+  return (
+    (await cache.match(CANONICAL_MANIFEST_PATH)) ||
+    new Response('offline', { status: 503, headers: { 'content-type': 'text/plain' } })
+  );
+}
+
+/** The canonical image by digest: the precached image only for this build's digest, else the network. */
+async function handleCanonicalCrystal(request, url) {
+  const wanted = url.searchParams.get('d');
+  const cache = await caches.open(CACHE_NAME);
+  if (!wanted || wanted === CANONICAL_CRYSTAL_SHA256) {
+    const hit = await cache.match(CANONICAL_CRYSTAL_PATH);
+    if (hit) return hit;
+  }
+  try {
+    return await fetch(new Request(request.url, { cache: 'no-store' }));
+  } catch {
+    // offline and another digest was asked for: the page verifies the digest of what it receives
+    const hit = await cache.match(CANONICAL_CRYSTAL_PATH);
+    return hit || new Response('offline', { status: 503, headers: { 'content-type': 'text/plain' } });
+  }
+}
+
 async function handleAsset(request) {
   const cache = await caches.open(CACHE_NAME);
   const cached = await cache.match(request, { ignoreSearch: true });
@@ -112,6 +157,15 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith(handleNavigation(request, url));
+    return;
+  }
+
+  if (url.pathname === CANONICAL_MANIFEST_PATH) {
+    event.respondWith(handleCanonicalManifest(request));
+    return;
+  }
+  if (url.pathname === CANONICAL_CRYSTAL_PATH) {
+    event.respondWith(handleCanonicalCrystal(request, url));
     return;
   }
 

@@ -1,17 +1,21 @@
-import { ensurePersonalCrystalState, forkSovereignMonadFromSeed, mergeCrystalLattice } from './crystalMorphology';
-// plato/monadStorage.ts — 4-Tier Persistent Monad Identity Vault
-// (OPFS Pass-H Crystal + Browser Cache Storage + IndexedDB + localStorage)
+import { ensurePersonalCrystalState, mergeCrystalLattice } from './crystalMorphology';
+// plato/monadStorage.ts — identity merge, crystal import / export, and the retired browser tiers
 //
-// The Monad's learned pathways (up to 512), saved Softspace IR modules (up to 64), stage mastery
-// (Form -> Function -> Generalization -> Autopoiesis), and Pass-H vault seal live durably across
-// OPFS binary crystal (`plato-monad-identity.aqss`), Cache Storage, IndexedDB, and localStorage.
+// A browser no longer holds an identity. On the collective web vessel the crystal is the upstream
+// canonical image, read by digest on every load (plato/vessel.ts); on the sovereign local computer
+// the personal overlay is sealed on disk by the local server. Earlier builds kept the whole
+// identity in four browser tiers (an OPFS Pass-H crystal `plato-monad-identity.aqss`, Cache
+// Storage, IndexedDB and a localStorage JSON copy of about 2.66 MB) and merged them over the
+// founding crystal at boot, which let a stale local copy shadow a newer canonical crystal and
+// pushed localStorage over its quota. What remains here of those tiers is their names: one
+// read of what an earlier build left (so a local computer can carry it into its overlay and a web
+// visit can keep its salt), and their removal.
 
 import {
   MAX_MONAD_PATHWAYS,
   MAX_SAVED_IR_MODULES,
   computeIdentityVaultSeal,
   computeStageProgress,
-  createFoundingMonadIdentity,
   packIdentityCrystal,
   unpackIdentityCrystal,
   type MonadIdentity,
@@ -26,19 +30,16 @@ const IDB_NAME = 'plato_monad_identity_db';
 const IDB_STORE = 'identity';
 const IDB_KEY = 'primary';
 const LS_KEY = 'plato.monad.identity.v1';
-
-interface OpfsWritableLike {
-  write(data: ArrayBuffer): Promise<void>;
-  close(): Promise<void>;
-}
+/** The visitor's own utterances and spectra, which earlier builds also kept in localStorage. */
+const LS_ENTRANTS_KEY = 'aquarius.dwelling.the-one.local.v1';
 
 interface OpfsFileHandleLike {
   getFile(): Promise<File>;
-  createWritable(): Promise<OpfsWritableLike>;
 }
 
 interface OpfsDirHandleLike {
   getFileHandle(name: string, opts?: { create?: boolean }): Promise<OpfsFileHandleLike>;
+  removeEntry(name: string): Promise<void>;
 }
 
 async function getOpfsRoot(): Promise<OpfsDirHandleLike | null> {
@@ -67,36 +68,25 @@ async function readFromOpfs(): Promise<MonadIdentity | null> {
   }
 }
 
-async function writeToOpfs(identity: MonadIdentity): Promise<void> {
-  const root = await getOpfsRoot();
-  if (!root) return;
-  try {
-    const handle = await root.getFileHandle(OPFS_FILE, { create: true });
-    const writable = await handle.createWritable();
-    const crystal = packIdentityCrystal(identity);
-    const copy = crystal.buffer.slice(
-      crystal.byteOffset,
-      crystal.byteOffset + crystal.byteLength
-    ) as ArrayBuffer;
-    await writable.write(copy);
-    await writable.close();
-  } catch {
-    // Private browsing or OPFS unavailable degrades cleanly to Cache/IDB/localStorage
-  }
-}
-
-function openIdb(): Promise<IDBDatabase | null> {
+function openExistingIdb(): Promise<IDBDatabase | null> {
   if (typeof indexedDB === 'undefined') return Promise.resolve(null);
   return new Promise((resolve) => {
     try {
-      const req = indexedDB.open(IDB_NAME, 1);
+      const req = indexedDB.open(IDB_NAME);
+      let created = false;
       req.onupgradeneeded = () => {
-        const db = req.result;
-        if (!db.objectStoreNames.contains(IDB_STORE)) {
-          db.createObjectStore(IDB_STORE);
+        // The database did not exist: nothing was left here, and nothing is created.
+        created = true;
+        req.transaction?.abort();
+      };
+      req.onsuccess = () => {
+        if (created || !req.result.objectStoreNames.contains(IDB_STORE)) {
+          req.result.close();
+          resolve(null);
+        } else {
+          resolve(req.result);
         }
       };
-      req.onsuccess = () => resolve(req.result);
       req.onerror = () => resolve(null);
     } catch {
       resolve(null);
@@ -105,7 +95,7 @@ function openIdb(): Promise<IDBDatabase | null> {
 }
 
 async function readFromIdb(): Promise<MonadIdentity | null> {
-  const db = await openIdb();
+  const db = await openExistingIdb();
   if (!db) return null;
   return new Promise((resolve) => {
     try {
@@ -127,31 +117,10 @@ async function readFromIdb(): Promise<MonadIdentity | null> {
   });
 }
 
-async function writeToIdb(identity: MonadIdentity): Promise<void> {
-  const db = await openIdb();
-  if (!db) return;
-  return new Promise((resolve) => {
-    try {
-      const tx = db.transaction(IDB_STORE, 'readwrite');
-      tx.objectStore(IDB_STORE).put(identity, IDB_KEY);
-      tx.oncomplete = () => {
-        db.close();
-        resolve();
-      };
-      tx.onerror = () => {
-        db.close();
-        resolve();
-      };
-    } catch {
-      db.close();
-      resolve();
-    }
-  });
-}
-
 async function readFromCacheStorage(): Promise<MonadIdentity | null> {
   if (typeof caches === 'undefined') return null;
   try {
+    if (!(await caches.has(CACHE_NAME))) return null;
     const cache = await caches.open(CACHE_NAME);
     const match = await cache.match(CACHE_KEY);
     if (!match) return null;
@@ -159,25 +128,6 @@ async function readFromCacheStorage(): Promise<MonadIdentity | null> {
     return parsed && parsed.schema === 'plato.monad.identity.v1' ? parsed : null;
   } catch {
     return null;
-  }
-}
-
-async function writeToCacheStorage(identity: MonadIdentity): Promise<void> {
-  if (typeof caches === 'undefined') return;
-  try {
-    const cache = await caches.open(CACHE_NAME);
-    const body = JSON.stringify(identity);
-    await cache.put(
-      CACHE_KEY,
-      new Response(body, {
-        headers: {
-          'content-type': 'application/json; charset=utf-8',
-          'x-monad-seal': identity.vaultSealHex,
-        },
-      })
-    );
-  } catch {
-    // Private browsing or quota constraint degrades cleanly to OPFS/IDB/localStorage
   }
 }
 
@@ -189,14 +139,6 @@ function readFromLocalStorage(): MonadIdentity | null {
     return parsed && parsed.schema === 'plato.monad.identity.v1' ? parsed : null;
   } catch {
     return null;
-  }
-}
-
-function writeToLocalStorage(identity: MonadIdentity): void {
-  try {
-    localStorage.setItem(LS_KEY, JSON.stringify(identity));
-  } catch {
-    // Private mode or quota limit
   }
 }
 
@@ -325,50 +267,63 @@ export function mergeMonadIdentities(local: MonadIdentity, remote: Partial<Monad
 }
 
 /**
- * Loads the Monad's persistent Identity across 4 browser tiers:
- * OPFS binary Pass-H crystal, Browser Cache Storage, IndexedDB, and localStorage.
- * Silently requests durable storage protection via `navigator.storage?.persist?.()`.
+ * What an earlier build left in this browser, read once and written nowhere: the identity of the
+ * tier with the highest epoch (then the most imprints), or null. The collective web vessel takes
+ * only its personal salt from it; the sovereign local computer carries it into its overlay.
  */
-export async function loadMonadIdentity(): Promise<MonadIdentity> {
-  if (typeof navigator !== 'undefined') {
-    void navigator.storage?.persist?.().catch(() => false);
-  }
-
-  const [fromOpfs, fromCache, fromIdb] = await Promise.all([
-    readFromOpfs(),
-    readFromCacheStorage(),
-    readFromIdb(),
-  ]);
-  const fromLs = readFromLocalStorage();
-
-  const candidates = [fromOpfs, fromCache, fromIdb, fromLs].filter(
-    (x): x is MonadIdentity => x !== null
-  );
-  let identity: MonadIdentity;
-  if (candidates.length === 0) {
-    const uid = `monad-${Math.random().toString(16).slice(2, 10)}`;
-    identity = forkSovereignMonadFromSeed(createFoundingMonadIdentity(uid), uid);
-    await saveMonadIdentity(identity);
-    return identity;
-  }
-
+export async function readLegacyBrowserIdentity(): Promise<MonadIdentity | null> {
+  const [fromOpfs, fromCache, fromIdb] = await Promise.all([readFromOpfs(), readFromCacheStorage(), readFromIdb()]);
+  const candidates = [fromOpfs, fromCache, fromIdb, readFromLocalStorage()].filter((x): x is MonadIdentity => x !== null);
+  if (candidates.length === 0) return null;
   candidates.sort((a, b) => b.epoch - a.epoch || b.totalImprints - a.totalImprints);
-  identity = candidates[0];
-  for (let i = 1; i < candidates.length; i++) {
-    identity = mergeMonadIdentities(identity, candidates[i]);
-  }
-  return ensurePersonalCrystalState(identity);
+  return candidates[0];
 }
 
 /**
- * Seals and persists the Monad's Identity across OPFS (`plato-monad-identity.aqss`),
- * Browser Cache Storage, IndexedDB, and localStorage.
+ * Removes the four identity tiers and the local utterance log of earlier builds. After this the
+ * browser holds no identity and no transcript; the names removed are returned.
  */
-export async function saveMonadIdentity(identity: MonadIdentity): Promise<void> {
-  writeToLocalStorage(identity);
-  await Promise.all([
-    writeToOpfs(identity),
-    writeToCacheStorage(identity),
-    writeToIdb(identity),
-  ]);
+export async function retireLegacyBrowserTiers(): Promise<string[]> {
+  const retired: string[] = [];
+  try {
+    for (const key of [LS_KEY, LS_ENTRANTS_KEY]) {
+      if (localStorage.getItem(key) !== null) {
+        localStorage.removeItem(key);
+        retired.push(`localStorage:${key}`);
+      }
+    }
+  } catch {
+    // storage is not available in this context
+  }
+  try {
+    if (typeof caches !== 'undefined' && (await caches.has(CACHE_NAME)) && (await caches.delete(CACHE_NAME))) {
+      retired.push(`cache:${CACHE_NAME}`);
+    }
+  } catch {
+    // Cache Storage is not available in this context
+  }
+  if (typeof indexedDB !== 'undefined') {
+    const existed = (await openExistingIdb()) !== null;
+    await new Promise<void>((resolve) => {
+      try {
+        const req = indexedDB.deleteDatabase(IDB_NAME);
+        req.onsuccess = () => resolve();
+        req.onerror = () => resolve();
+        req.onblocked = () => resolve();
+      } catch {
+        resolve();
+      }
+    });
+    if (existed) retired.push(`indexedDB:${IDB_NAME}`);
+  }
+  const root = await getOpfsRoot();
+  if (root) {
+    try {
+      await root.removeEntry(OPFS_FILE);
+      retired.push(`opfs:${OPFS_FILE}`);
+    } catch {
+      // no such file
+    }
+  }
+  return retired;
 }

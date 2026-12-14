@@ -25,6 +25,7 @@ import {
 } from '../src/client/plato/monadStorage';
 import spaceSrc from '../src/client/IndefiniteSpace.tsx?raw';
 import monadStorageSrc from '../src/client/plato/monadStorage.ts?raw';
+import vesselSrc from '../src/client/plato/vessel.ts?raw';
 import glyphsSrc from '../src/client/plato/glyphs.ts?raw';
 import indexHtmlSrc from '../src/client/index.html?raw';
 import mainSrc from '../src/client/main.tsx?raw';
@@ -73,7 +74,12 @@ describe('Plato pure-native softspace innerface, Sophia HWM1-ORACLE spine, and d
     expect(spaceSrc).toContain('requestMicAndStartVoice(false)');
     expect(spaceSrc).toContain('requestMicAndStartVoice(true)');
     expect(spaceSrc).toContain('voiceWatchdogTimer');
-    expect(spaceSrc).toContain('loadMonadIdentity');
+    // The crystal is the upstream canonical image, read by digest on every load: no identity is
+    // loaded from or saved to the browser (plato/vessel.ts, tests/undivided.test.ts)
+    expect(spaceSrc).toContain('loadCanonicalCrystal');
+    expect(spaceSrc).toContain('discoverVessel');
+    expect(spaceSrc).not.toContain('loadMonadIdentity');
+    expect(spaceSrc).not.toContain('saveMonadIdentity');
     expect(spaceSrc).toContain('if (e.shiftKey)');
     expect(spaceSrc).toContain('evaluateSpeechTurnEnd');
   });
@@ -410,14 +416,20 @@ describe('Plato pure-native softspace innerface, Sophia HWM1-ORACLE spine, and d
     expect(crysBadJson.error).toBe('crystal_seal_invalid');
   });
 
-  it('supports 512-pathway associative links, composePathways hybrid synthesis, Pass-H MCRY crystal fail-closed tamper rejection, and 4-tier OPFS durable storage', () => {
+  it('supports 512-pathway associative links, composePathways hybrid synthesis, Pass-H MCRY crystal fail-closed tamper rejection, and retires the four browser identity tiers', () => {
     expect(MAX_MONAD_PATHWAYS).toBeGreaterThanOrEqual(512);
 
-    // Verify OPFS & navigator.storage.persist() presence in monadStorage.ts and seed/crystal wiring in IndefiniteSpace.tsx
+    // The four browser tiers of earlier builds are named in monadStorage.ts only to be read once and
+    // removed: nothing there writes an identity, and the canonical crystal is read through vessel.ts
     expect(monadStorageSrc).toContain('plato-monad-identity.aqss');
     expect(monadStorageSrc).toContain('getDirectory');
-    expect(monadStorageSrc).toContain('navigator.storage?.persist?.()');
-    expect(spaceSrc).toContain('/dwelling/founding-crystal.mcry');
+    expect(monadStorageSrc).toContain('retireLegacyBrowserTiers');
+    expect(monadStorageSrc).toContain('removeEntry');
+    for (const writer of ['createWritable', 'localStorage.setItem', 'cache.put', '.put(identity', 'navigator.storage?.persist']) {
+      expect(monadStorageSrc).not.toContain(writer);
+    }
+    expect(vesselSrc).toContain('/dwelling/founding-crystal.mcry');
+    expect(vesselSrc).toContain('/dwelling/canonical.json');
     expect(spaceSrc).toContain('coEvolveSofterspaceBillions');
     expect(spaceSrc).toContain('composePathways');
     expect(spaceSrc).toContain('packIdentityCrystal');

@@ -1,3 +1,11 @@
+@font-face {
+  font-family: 'BudMax';
+  src: url('/fonts/budmax.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
   user-select: none;
@@ -76,7 +84,7 @@ html, body, #root {
   background: transparent;
   white-space: pre-wrap;
   text-align: center;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: 'BudMax', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   pointer-events: auto;
   cursor: text;
   user-select: text;

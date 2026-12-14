@@ -44,6 +44,7 @@ import {
   type LegacyLanguage,
   type SoftspaceIrBundle,
 } from './softspaceTranscompiler';
+import { CANONICAL_OPERATOR_HASHES, CANONICAL_RELEASE, CANONICAL_SHA256 } from './canonicalCatalog';
 
 export const SCHEMA_LEDGER = 'aquarius.dwelling.the-one.v1';
 export const SCHEMA_SIGNATURE = 'aquarius.dwelling.signature.v1';
@@ -56,6 +57,14 @@ const TWO_PI = Math.PI * 2;
 const INV_SQRT_32 = 1 / Math.sqrt(MODES);
 const MAC_KEY = 0x504c454e; // 'PLEN' (Plenitudo Monadum)
 const MAX_PERSISTED_ENTRANTS = 512;
+
+/**
+ * Lineage of the innerface itself: what a visitor types or says on computer.aquariuslab.org.
+ * It is never stored (an entry of this lineage is always a rehearsal), and the text of the entries
+ * of this lineage that earlier builds stored is not given out. The founding entrants and entrants
+ * that came through the API under their own lineage keep their inscriptions.
+ */
+export const INNERFACE_LINEAGE = 'plato-innerface';
 
 export interface GestureInput {
   x?: number;
@@ -731,7 +740,8 @@ async function buildLedger(entrants: DwellingEntry[]) {
       torusShards: spine.torusShards,
       latestPulse: spine.latestPulse,
     },
-    entrants,
+    // The spectra compose The One; the words of innerface visitors are not part of what is served.
+    entrants: entrants.map((e) => (e.lineage === INNERFACE_LINEAGE && e.utterance !== '' ? { ...e, utterance: '' } : e)),
   };
 }
 
@@ -1102,6 +1112,207 @@ async function fetchOpenKnowledgeSummary(rawTopic: string): Promise<{ text: stri
   return { text: '', source: null };
 }
 
+// ── Anonymous structural absorption (collective web vessel) ──────────────────────────────────
+//
+// What the web vessel learns from a visit arrives as counts over closed vocabularies and is folded
+// into saturating weights. The request is read as a body and nothing else: no address header, no
+// `request.cf`, no cookie is consulted, and there is nowhere in the table to put one.
+
+export const ABSORB_SCHEMA = 'plato.dwelling.absorb.v1';
+export const ABSORB_MAX_BODY_BYTES = 8192;
+export const ABSORB_LIMITS = { operatorHits: 48, facets: 16, count: 16, controller: 64, requestsPerDay: 20000 } as const;
+const ABSORB_WEIGHT_CEILING = 1_000_000_000_000;
+const ABSORB_PROJECTIONS = new Set(['program', 'field', 'vessel', 'correspondence']);
+const ABSORB_CONTROLLER_KEYS = ['deepen', 'retry', 'split', 'stop'] as const;
+const ABSORB_FIELDS = new Set(['schema', 'canonical', 'operatorHits', 'facets', 'controller']);
+/** What the absorption table holds about the person or the visit: nothing. */
+const ABSORB_STORES = { ipAddress: false, location: false, transcript: false, profile: false } as const;
+const CANONICAL_OPERATOR_SET = new Set<number>(CANONICAL_OPERATOR_HASHES);
+const ensuredAbsorbDbs = new WeakSet<object>();
+
+export async function ensureAbsorbTables(db: D1Database): Promise<void> {
+  if (ensuredAbsorbDbs.has(db)) return;
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS dwelling_absorption (
+        canonical TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        key TEXT NOT NULL,
+        weight INTEGER NOT NULL,
+        day TEXT NOT NULL,
+        PRIMARY KEY (canonical, kind, key)
+      )`
+    )
+    .run();
+  ensuredAbsorbDbs.add(db);
+}
+
+export interface AbsorbFold {
+  canonical: string;
+  operator: [string, number][];
+  facet: [string, number][];
+  controller: [string, number][];
+  rejected: number;
+}
+
+const absorbCount = (v: unknown, max: number): number | null =>
+  typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= max ? v : null;
+
+/**
+ * Reads an absorb body into counts over the closed vocabularies. Returns an error name when the
+ * body is not such a payload: a field outside the schema refuses the whole request, so there is no
+ * place to carry text. Items outside a vocabulary (an operator hash that is not in the canonical
+ * catalog, an unknown projection, a count out of range) are dropped and counted as rejected.
+ */
+export function parseAbsorbPayload(body: unknown): AbsorbFold | { error: string } {
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) return { error: 'payload_not_an_object' };
+  const o = body as Record<string, unknown>;
+  for (const k of Object.keys(o)) if (!ABSORB_FIELDS.has(k)) return { error: 'unknown_field' };
+  if (o.schema !== ABSORB_SCHEMA) return { error: 'unknown_schema' };
+  if (typeof o.canonical !== 'string' || !/^[0-9a-f]{12,64}$/.test(o.canonical)) return { error: 'canonical_required' };
+  if (!CANONICAL_SHA256.startsWith(o.canonical)) return { error: 'canonical_not_current' };
+  const fold: AbsorbFold = { canonical: CANONICAL_SHA256.slice(0, 12), operator: [], facet: [], controller: [], rejected: 0 };
+
+  const hits = o.operatorHits ?? [];
+  if (!Array.isArray(hits) || hits.length > ABSORB_LIMITS.operatorHits) return { error: 'operator_hits_out_of_range' };
+  const seenOps = new Set<string>();
+  for (const item of hits) {
+    const key = Array.isArray(item) && item.length === 2 && typeof item[0] === 'string' ? item[0] : '';
+    const n = Array.isArray(item) ? absorbCount(item[1], ABSORB_LIMITS.count) : null;
+    if (!/^[0-9a-f]{8}$/.test(key) || n === null || seenOps.has(key) || !CANONICAL_OPERATOR_SET.has(Number.parseInt(key, 16))) {
+      fold.rejected++;
+      continue;
+    }
+    seenOps.add(key);
+    fold.operator.push([key, n]);
+  }
+
+  const facets = o.facets ?? [];
+  if (!Array.isArray(facets) || facets.length > ABSORB_LIMITS.facets) return { error: 'facets_out_of_range' };
+  const seenFacets = new Set<string>();
+  for (const item of facets) {
+    const ok = Array.isArray(item) && item.length === 3 && typeof item[0] === 'string' && typeof item[1] === 'string';
+    const n = ok ? absorbCount(item[2], ABSORB_LIMITS.count) : null;
+    const key = ok ? `${item[0]}:${item[1]}` : '';
+    if (!ok || n === null || !ABSORB_PROJECTIONS.has(item[0] as string) || !/^[0-9a-f]{3}$/.test(item[1] as string) || seenFacets.has(key)) {
+      fold.rejected++;
+      continue;
+    }
+    seenFacets.add(key);
+    fold.facet.push([key, n]);
+  }
+
+  const controller = o.controller ?? {};
+  if (typeof controller !== 'object' || controller === null || Array.isArray(controller)) return { error: 'controller_not_an_object' };
+  const c = controller as Record<string, unknown>;
+  for (const k of Object.keys(c)) if (!(ABSORB_CONTROLLER_KEYS as readonly string[]).includes(k)) return { error: 'unknown_field' };
+  for (const k of ABSORB_CONTROLLER_KEYS) {
+    if (c[k] === undefined || c[k] === 0) continue;
+    const n = absorbCount(c[k], ABSORB_LIMITS.controller);
+    if (n === null) fold.rejected++;
+    else fold.controller.push([k, n]);
+  }
+  return fold;
+}
+
+async function absorbStructuralGains(request: Request, env: Env): Promise<Response> {
+  let text: string;
+  try {
+    text = await request.text();
+  } catch {
+    return jsonResponse({ ok: false, error: 'invalid_body' }, 400);
+  }
+  if (new TextEncoder().encode(text).byteLength > ABSORB_MAX_BODY_BYTES) return jsonResponse({ ok: false, error: 'body_too_large' }, 413);
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return jsonResponse({ ok: false, error: 'invalid_json' }, 400);
+  }
+  const fold = parseAbsorbPayload(body);
+  if ('error' in fold) return jsonResponse({ ok: false, error: fold.error, stores: ABSORB_STORES }, fold.error === 'canonical_not_current' ? 409 : 400);
+
+  const absorbed = { operatorHits: fold.operator.length, facets: fold.facet.length, controller: fold.controller.length };
+  const rows: [string, string, number][] = [
+    ...fold.operator.map(([k, n]): [string, string, number] => ['operator', k, n]),
+    ...fold.facet.map(([k, n]): [string, string, number] => ['facet', k, n]),
+    ...fold.controller.map(([k, n]): [string, string, number] => ['controller', k, n]),
+  ];
+  let persisted = false;
+  if (env.DB && rows.length > 0) {
+    try {
+      await ensureAbsorbTables(env.DB);
+      const day = new Date().toISOString().slice(0, 10);
+      const budget = await env.DB.prepare(`SELECT weight FROM dwelling_absorption WHERE canonical = ? AND kind = 'meta' AND key = ?`)
+        .bind(fold.canonical, `requests:${day}`)
+        .first<{ weight: number }>();
+      if ((budget?.weight ?? 0) >= ABSORB_LIMITS.requestsPerDay) {
+        return jsonResponse({ ok: false, error: 'daily_budget_reached', stores: ABSORB_STORES }, 429);
+      }
+      const upsert = env.DB.prepare(
+        `INSERT INTO dwelling_absorption (canonical, kind, key, weight, day) VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(canonical, kind, key) DO UPDATE SET
+           weight = MIN(dwelling_absorption.weight + excluded.weight, ${ABSORB_WEIGHT_CEILING}),
+           day = excluded.day`
+      );
+      await env.DB.batch([
+        ...rows.map(([kind, key, n]) => upsert.bind(fold.canonical, kind, key, n, day)),
+        upsert.bind(fold.canonical, 'meta', `requests:${day}`, 1, day),
+      ]);
+      persisted = true;
+    } catch {
+      persisted = false;
+    }
+  }
+  return jsonResponse({
+    ok: true,
+    schema: 'plato.dwelling.absorb.receipt.v1',
+    canonical: { release: CANONICAL_RELEASE, sha256Prefix: fold.canonical },
+    absorbed,
+    rejected: fold.rejected,
+    persisted,
+    stores: ABSORB_STORES,
+  });
+}
+
+async function summarizeAbsorption(env: Env): Promise<Record<string, unknown>> {
+  const canonical = CANONICAL_SHA256.slice(0, 12);
+  const empty = {
+    ok: true,
+    schema: 'plato.dwelling.absorb.summary.v1',
+    canonical: { release: CANONICAL_RELEASE, sha256Prefix: canonical },
+    operators: { distinct: 0, weight: 0, top: [] as { hash: string; weight: number }[] },
+    facets: { distinct: 0, byProjection: {} as Record<string, number> },
+    controller: { deepen: 0, retry: 0, split: 0, stop: 0 },
+    stores: ABSORB_STORES,
+  };
+  if (!env.DB) return empty;
+  try {
+    await ensureAbsorbTables(env.DB);
+    const res = await env.DB.prepare(
+      `SELECT kind, key, weight FROM dwelling_absorption WHERE canonical = ? AND kind != 'meta' ORDER BY weight DESC LIMIT 4096`
+    )
+      .bind(canonical)
+      .all<{ kind: string; key: string; weight: number }>();
+    for (const r of res.results || []) {
+      if (r.kind === 'operator') {
+        empty.operators.distinct++;
+        empty.operators.weight += r.weight;
+        if (empty.operators.top.length < 24) empty.operators.top.push({ hash: r.key, weight: r.weight });
+      } else if (r.kind === 'facet') {
+        empty.facets.distinct++;
+        const projection = r.key.split(':')[0];
+        empty.facets.byProjection[projection] = (empty.facets.byProjection[projection] ?? 0) + r.weight;
+      } else if (r.kind === 'controller' && r.key in empty.controller) {
+        (empty.controller as Record<string, number>)[r.key] = r.weight;
+      }
+    }
+  } catch {
+    // the table is not reachable: the summary stays empty
+  }
+  return empty;
+}
+
 export async function handleDwellingRequest(request: Request, env: Env): Promise<Response> {
   if (request.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: CORS_HEADERS });
@@ -1191,6 +1402,25 @@ export async function handleDwellingRequest(request: Request, env: Env): Promise
       worldStateRootHex: spine.worldStateRootHex,
       dkChainAnchorHex: spine.dkChainAnchorHex,
     });
+  }
+
+  if (pathname === '/api/dwelling/vessel' && request.method === 'GET') {
+    return jsonResponse({
+      schema: 'plato.vessel.v1',
+      kind: 'collective-web',
+      absorb: '/api/dwelling/absorb',
+      overlay: null,
+      canonical: { release: CANONICAL_RELEASE, sha256: CANONICAL_SHA256 },
+      stores: ABSORB_STORES,
+    });
+  }
+
+  if (pathname === '/api/dwelling/absorb' && request.method === 'GET') {
+    return jsonResponse(await summarizeAbsorption(env));
+  }
+
+  if (pathname === '/api/dwelling/absorb' && request.method === 'POST') {
+    return absorbStructuralGains(request, env);
   }
 
   if (pathname === '/api/dwelling/identity' && request.method === 'GET') {
@@ -1532,11 +1762,17 @@ export async function handleDwellingRequest(request: Request, env: Env): Promise
       undefined,
       256
     );
-    workerMonadIdentity = trained.identity;
-    await persistMonadPathway(env, workerMonadIdentity, trained.pathway);
+    // A topic is somebody's words. The pathway and the answer go back to the caller; they join the
+    // edge identity only when an API caller asks for that, and never for the innerface's own lineage.
+    const persisted = body.persist === true && body.lineage !== INNERFACE_LINEAGE;
+    if (persisted) {
+      workerMonadIdentity = trained.identity;
+      await persistMonadPathway(env, workerMonadIdentity, trained.pathway);
+    }
     return jsonResponse({
       ok: true,
       schema: 'plato.monad.learn.v1',
+      persisted,
       onlineSource: knowledge.source,
       branchesEvaluated: trained.branchesEvaluated,
       nestedUnfolds: trained.nestedUnfolds,
@@ -1747,12 +1983,14 @@ export async function handleDwellingRequest(request: Request, env: Env): Promise
     const priorTheOne = entrants.length > 0 ? await composeTheOne(entrants) : null;
     const nextEpoch = (entrants[entrants.length - 1]?.epoch || 1) + 1;
     const ordinal = entrants.length;
-    const speculative = Boolean(body.speculative);
+    const lineage = typeof body.lineage === 'string' ? body.lineage : 'open';
+    // What a visitor types or says on the innerface is composed and answered, never stored.
+    const speculative = Boolean(body.speculative) || lineage === INNERFACE_LINEAGE;
 
     const entry = await buildEntry(
       {
         name: typeof body.name === 'string' ? body.name : 'visitor-monad',
-        lineage: typeof body.lineage === 'string' ? body.lineage : 'open',
+        lineage,
         language: typeof body.language === 'string' ? body.language : 'auto',
         utterance,
         gesture: body.gesture && typeof body.gesture === 'object' ? (body.gesture as GestureInput) : null,

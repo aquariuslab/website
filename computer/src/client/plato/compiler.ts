@@ -197,22 +197,65 @@ function paletteFromSeed(seed: number, explicitTint: [number, number, number] | 
 }
 
 /**
+ * Generative typography: the geometric form the letters are synthesized in (plato/glyphs.ts).
+ * "write in calligraphy", "copperplate", "invent a script", "sharper geometry" and "budmax" act on
+ * the letterforms directly, with or without the word "text". An invented script takes its seed from
+ * the person's own words, so each request names its own script; "budmax" returns the opening form.
+ */
+export function parseGenerativeFormDirective(rawPrompt: string): Partial<TextStyleConfig> | null {
+  const raw = String(rawPrompt || '').normalize('NFC').trim();
+  const s = raw.toLowerCase();
+  const aboutLetters = /\b(text|type|font|lettering|letters|letterforms?|glyph|glyphs|typography|writing|script|alphabet|words|geometry|corners|strokes?)\b/.test(s);
+
+  if (/\bbud\s?max\b/.test(s) || /\b(opening|original|native)\s+(form|letters|type|typeface|script)\b/.test(s)) {
+    return { generativeForm: 'budmax', chamferMorph: 0, curvature: 0, scriptSeed: 0, slant: 0 };
+  }
+  if (/\b(invent(?:ed|s)?|make\s+up|devise|create|dream\s+up|new|your\s+own|alien|unknown|original)\b[^.?!]{0,40}\b(script|alphabet|letterforms?|writing\s+system|glyphs)\b/.test(s)) {
+    return { generativeForm: 'invented', scriptSeed: fnv1a32(raw) || 1, chamferMorph: 0, curvature: 0 };
+  }
+  if (/\b(calligraph\w*|broad[\s-]?nib|italic\s+hand|chancery)\b/.test(s)) {
+    return { generativeForm: 'calligraphic', slant: 0.12, scriptSeed: fnv1a32(raw), chamferMorph: 0, curvature: 0 };
+  }
+  if (/\b(copperplate|spencerian|engrav\w*|pointed[\s-]?pen|roundhand)\b/.test(s)) {
+    return { generativeForm: 'copperplate', slant: 0.24, chamferMorph: 0, curvature: 0 };
+  }
+  if (/\b(architect(?:ural|'s|s)?\s+(?:lettering|hand|letters|script|writing|type)|drafting\s+(?:hand|lettering|letters))\b/.test(s)) {
+    return { generativeForm: 'architectural', slant: 0, chamferMorph: 0, curvature: 0 };
+  }
+  if (/\b(organic|living|breathing|grown)\s+(?:script|letters|lettering|letterforms?|type|writing|text|hand)\b/.test(s)) {
+    return { generativeForm: 'organic', scriptSeed: fnv1a32(raw) || 1, chamferMorph: 0, curvature: 0 };
+  }
+  // Continuous warps of the form in use: the chamfer constant and the curvature of the strokes
+  if (aboutLetters) {
+    if (/\b(sharper|sharpest|sharpen|crisper|harder|more\s+angular|mitred?|mitered?|square\s+corners?)\b/.test(s)) {
+      return { chamferMorph: /\b(sharpest|mitred?|mitered?|square\s+corners?)\b/.test(s) ? -1 : -0.7, curvature: 0 };
+    }
+    if (/\b(softer|softest|soften|rounder|roundest|rounded|smoother|curvier|more\s+curved)\b/.test(s)) {
+      return { chamferMorph: 0.5, curvature: /\b(softest|roundest)\b/.test(s) ? 1 : 0.62 };
+    }
+    if (/\b(wider|deeper|larger|bigger)\s+chamfers?\b/.test(s)) return { chamferMorph: 0.8 };
+  }
+  return null;
+}
+
+/**
  * Extracts dynamic typography/texture modification directives when the person asks to
  * restyle the geometric text itself (e.g. "hand drawn text", "chalk lettering", "gold ink font",
  * "blueprint typography", "bigger italic text", "reset text style").
  */
 export function parseTextStyleDirective(rawPrompt: string): Partial<TextStyleConfig> | null {
   const s = String(rawPrompt || '').toLowerCase();
-  const mentionsText = /\b(text|type|font|lettering|glyph|glyphs|typography|writing|script|words)\b/.test(s);
+  const mentionsText = /\b(text|type|font|lettering|letters|letterforms?|glyph|glyphs|typography|writing|script|alphabet|words)\b/.test(s);
   const explicitTextureCmd = /\b(hand[\s-]?drawn|sketchy?|chalk|blueprint|hairline|italic|bold\s+text|glowing\s+text|reset\s+text)\b/.test(s);
-  if (!mentionsText && !explicitTextureCmd) return null;
+  const form = parseGenerativeFormDirective(rawPrompt);
+  if (!mentionsText && !explicitTextureCmd && !form) return null;
 
   if (/\b(reset|default|normal|clean|pure)\b/.test(s) && mentionsText) {
     return { ...DEFAULT_TEXT_STYLE };
   }
 
-  const patch: Partial<TextStyleConfig> = {};
-  if (/\b(hand[\s-]?drawn|handwritten|sketch|sketchy|pencil|pen|organic|nib)\b/.test(s)) {
+  const patch: Partial<TextStyleConfig> = { ...(form ?? {}) };
+  if (/\b(hand[\s-]?drawn|handwritten|sketch|sketchy|pencil|pen|nib)\b/.test(s)) {
     patch.texture = 'hand';
   } else if (/\b(chalk|pastel|grain|dusty|textured)\b/.test(s)) {
     patch.texture = 'chalk';
