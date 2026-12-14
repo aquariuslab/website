@@ -3,16 +3,17 @@
  * scripts/verify-webgpu-e2e.mjs
  *
  * Real differential parity & end-to-end verification harness for GPU-softspace WebGPU optics:
- *   1. Executes the live freestanding `public/space/softspace_optics.wasm` (119,053 B, f4922a26...)
- *      across Modes 0, 1, and 2.
+ *   1. Executes the live freestanding `public/space/softspace_optics.wasm` (123,093 B, d3daadd1...)
+ *      across Modes 0, 1, 2, and 3 (Cycle 91 EWA anisotropic Gaussian + phyllotaxis morphology).
  *   2. Executes the deterministic pure-TS WGSL-math differential evaluator (`evaluateSoftspaceOpticsWgslReference`)
  *      so CI always runs real quantitative pixel & digest verification + negative_control refusal.
  *   3. Launches live headless Chromium/Playwright WebGPU (when a Chromium/Chrome binary is present)
  *      to compile `SOFTSPACE_OPTICS_WGSL` & `SOFTSPACE_OPTICS_PRESENT_WGSL` in Tint, execute
- *      Modes 0/1/2 + Hilbert N2 static/partial dirty-tile scheduling on a real WebGPU GPUDevice,
+ *      Modes 0/1/2/3 + Hilbert N2 static/partial dirty-tile scheduling on a real WebGPU GPUDevice,
  *      and cross-check GPU pixels + 64 B shardDigests against both the TS evaluator and WASM.
- *   4. Verifies INV-003 160 B HWM1-ORACLE sealing (1,280/1,280 single-bit altered catch) and the
- *      native desktop `denserender` (`wgpu`) 4K loopback handshake + web-vessel isolation.
+ *   4. Verifies INV-003 160 B HWM1-ORACLE sealing (1,280/1,280 single-bit altered catch),
+ *      `negative_control` refusal of `mode: 4`, and the native desktop `denserender` (`wgpu`)
+ *      4K loopback handshake + web-vessel isolation.
  */
 
 import crypto from 'node:crypto';
@@ -27,16 +28,18 @@ const ROOT = path.resolve(__dirname, '..');
 const WASM_PATH = path.join(ROOT, 'public', 'space', 'softspace_optics.wasm');
 const CAVITY_TS_PATH = path.join(ROOT, 'src', 'client', 'plato', 'webgpuOpticsCavity.ts');
 
-const EXPECTED_WASM_BYTES = 119053;
-const EXPECTED_WASM_SHA256_PREFIX = 'f4922a26';
+const EXPECTED_WASM_BYTES = 123093;
+const EXPECTED_WASM_SHA256_PREFIX = 'd3daadd1';
 
-// Quantitative differential tolerances (WASM vs WGSL across Modes 0, 1, 2).
+// Quantitative differential tolerances (WASM vs WGSL across Modes 0, 1, 2, 3).
 // Mode 0/1 have small expected variance from WASM's CPU-only 128^2 caustic photon map and
-// 48^3 voxel grid vs WGSL's analytic raytrace; Mode 2 evaluates the exact same SDF bytecode.
+// 36^3 voxel grid vs WGSL's analytic raytrace; Mode 2 evaluates the exact same SDF bytecode;
+// Mode 3 evaluates the exact same Cycle 91 EWA anisotropic Gaussian + phyllotaxis SSPL splats.
 const DIFFERENTIAL_TOLERANCES = {
   0: { maxMaeRgb: 9.0, minPearsonLuma: 0.88, minApertureBlackMatch: 0.999 },
   1: { maxMaeRgb: 8.0, minPearsonLuma: 0.82, minApertureBlackMatch: 0.999 },
   2: { maxMaeRgb: 1.5, minPearsonLuma: 0.995, minApertureBlackMatch: 0.999 },
+  3: { maxMaeRgb: 0.5, minPearsonLuma: 0.999, minApertureBlackMatch: 0.999 },
 };
 
 const BROWSER_CANDIDATES = [
@@ -74,8 +77,8 @@ async function loadCavityModule(esmSource) {
   return await import(dataUrl);
 }
 
-/** Deterministic scene fixtures for Modes 0, 1, and 2 (shared by WASM, TS reference, and WebGPU). */
-function buildSceneFixtures(width, height) {
+/** Deterministic scene fixtures for Modes 0, 1, 2, and 3 (shared by WASM, TS reference, and WebGPU). */
+function buildSceneFixtures(width, height, cavityMod) {
   // Mode 0: Sovereign stillness meniscus lens (cymatic U(32) harmonics + Cauchy dispersion)
   const u0 = new Float32Array(64);
   u0[0] = 0;
@@ -195,10 +198,29 @@ function buildSceneFixtures(width, height) {
   h2[80] = 1.0; // exposure gain
   h2[85] = 0.25; // iridescence
 
+  // Mode 3: Cycle 91 EWA anisotropic Gaussian macro-splats + phyllotaxis botanical morphology (SSPL)
+  const ssplFixture = cavityMod.buildPhyllotaxisSsplFixture({
+    count: 144,
+    radius: 1.0,
+    dome: 0.42,
+    flat: 3.6,
+    elong: 8.5,
+  });
+  const u3 = new Float32Array(64);
+  u3[0] = 3;
+  u3[1] = width;
+  u3[2] = height;
+  u3[3] = 1.0;
+  u3[4] = 0.35;
+  u3[5] = 0.42;
+  u3[6] = 1.05;
+  u3[7] = ssplFixture.count;
+
   return [
-    { mode: 0, name: 'stillness-lens', uniforms: u0, entities: new Float32Array(0), lattice: new Int32Array(2048), harmonics: h0 },
-    { mode: 1, name: 'world-vessel', uniforms: u1, entities: e1, lattice: new Int32Array(2048), harmonics: new Float32Array(96) },
-    { mode: 2, name: 'crystal-field', uniforms: u2, entities: new Float32Array(0), lattice: new Int32Array(2048), harmonics: h2 },
+    { mode: 0, name: 'stillness-lens', uniforms: u0, entities: new Float32Array(0), lattice: new Int32Array(2048), harmonics: h0, ssplBytes: null },
+    { mode: 1, name: 'world-vessel', uniforms: u1, entities: e1, lattice: new Int32Array(2048), harmonics: new Float32Array(96), ssplBytes: null },
+    { mode: 2, name: 'crystal-field', uniforms: u2, entities: new Float32Array(0), lattice: new Int32Array(2048), harmonics: h2, ssplBytes: null },
+    { mode: 3, name: 'phyllotaxis-ewa-splat', uniforms: u3, entities: ssplFixture.entities, lattice: new Int32Array(2048), harmonics: new Float32Array(96), ssplBytes: ssplFixture.ssplBytes },
   ];
 }
 
@@ -215,11 +237,19 @@ async function createLiveWasmRunner() {
   const ex = instance.exports;
 
   function renderFrame(scene, width, height) {
+    if (scene.ssplBytes && scene.ssplBytes.byteLength > 0) {
+      const sPtr = ex.ss_opt_splat_ptr(scene.ssplBytes.byteLength);
+      new Uint8Array(ex.memory.buffer, sPtr, scene.ssplBytes.byteLength).set(scene.ssplBytes);
+      const loaded = ex.ss_opt_load_splat(scene.ssplBytes.byteLength) >>> 0;
+      if (loaded === 0) {
+        throw new Error('ss_opt_load_splat returned 0 for Mode 3 SSPL fixture');
+      }
+    }
     const byteLen = width * height * 4;
     const rgbaPtr = ex.ss_opt_rgba_ptr(byteLen);
     const mem = ex.memory.buffer;
     new Float32Array(mem, ex.ss_opt_uniforms_ptr(), 64).set(scene.uniforms);
-    if (scene.entities && scene.entities.length > 0) {
+    if (scene.entities && scene.entities.length > 0 && scene.mode !== 3) {
       new Float32Array(mem, ex.ss_opt_entities_ptr(), scene.entities.length).set(scene.entities);
     }
     if (scene.lattice && scene.lattice.length > 0) {
@@ -439,6 +469,38 @@ async function runLiveChromiumWebGpuVerification(esmSource, scenes, wasmResults,
           if (afterPartial.shards[i] !== freshFull.shards[i]) partialVsFullShardDiffs++;
         }
 
+        // 3b. Live WebGPU Hilbert N2 partial vs full dirty-tile parity check on Mode 3 (Cycle 91 EWA splat)
+        const s3 = scenesIn[3];
+        const m3Base = await runPass(s3, fullPlan);
+        const m3AfterStatic = await runPass(s3, staticPlan);
+        let m3StaticPlateDiffs = 0;
+        for (let i = 0; i < m3Base.plate.length; i++) {
+          if (m3Base.plate[i] !== m3AfterStatic.plate[i]) m3StaticPlateDiffs++;
+        }
+        let m3StaticShardDiffs = 0;
+        for (let i = 0; i < 16; i++) {
+          if (m3Base.shards[i] !== m3AfterStatic.shards[i]) m3StaticShardDiffs++;
+        }
+        const m3PrevEnt = new Float32Array(s3.entities);
+        const m3NextEnt = m3PrevEnt.slice();
+        m3NextEnt[0] += 0.08;
+        m3NextEnt[1] += 0.05;
+        const s3Mut = { ...s3, entities: Array.from(m3NextEnt) };
+        const m3DirtyRects = mod.projectEntitiesToDirtyRects(
+          w, h, new Float32Array(s3.uniforms), m3PrevEnt, m3PrevEnt.length / mod.OPTICS_SPLAT_STRIDE_FLOATS, m3NextEnt, m3NextEnt.length / mod.OPTICS_SPLAT_STRIDE_FLOATS
+        );
+        const m3PartialPlan = mod.buildHilbertTilePlan(w, h, { mode: 'partial', dirtyRects: m3DirtyRects });
+        const m3AfterPartial = await runPass(s3Mut, m3PartialPlan);
+        const m3FreshFull = await runPass(s3Mut, fullPlan);
+        let m3PartialVsFullPlateDiffs = 0;
+        for (let i = 0; i < m3FreshFull.plate.length; i++) {
+          if (m3AfterPartial.plate[i] !== m3FreshFull.plate[i]) m3PartialVsFullPlateDiffs++;
+        }
+        let m3PartialVsFullShardDiffs = 0;
+        for (let i = 0; i < 16; i++) {
+          if (m3AfterPartial.shards[i] !== m3FreshFull.shards[i]) m3PartialVsFullShardDiffs++;
+        }
+
         // 4. Exercise WebGpuOpticsCavity end-to-end with real GPU compute + fullscreen VRAM present
         //    render pass (offscreen GPUTexture render attachment) + INV-003 160 B HWM1-ORACLE seal
         const uncapturedErrors = [];
@@ -488,6 +550,22 @@ async function runLiveChromiumWebGpuVerification(esmSource, scenes, wasmResults,
           lattice: new Int32Array(s1.lattice),
           harmonics: new Float32Array(s1.harmonics),
         });
+        const rMode3Full = cavity.dispatchFrame({
+          width: w, height: h, mode: 3, stage: 1, sceneGen: 3,
+          dirtyMask: mod.OPTICS_CAVITY_DIRTY.ALL,
+          uniforms: new Float32Array(s3.uniforms),
+          entities: m3PrevEnt,
+          lattice: new Int32Array(s3.lattice),
+          harmonics: new Float32Array(s3.harmonics),
+        });
+        const rMode3Partial = cavity.dispatchFrame({
+          width: w, height: h, mode: 3, stage: 1, sceneGen: 4,
+          dirtyMask: mod.OPTICS_CAVITY_DIRTY.ENTITIES,
+          uniforms: new Float32Array(s3.uniforms),
+          entities: m3NextEnt,
+          lattice: new Int32Array(s3.lattice),
+          harmonics: new Float32Array(s3.harmonics),
+        });
         const sealed = await cavity.sealFrameCommit();
         const cavityMetrics = cavity.getMetrics();
         cavity.dispose();
@@ -512,6 +590,12 @@ async function runLiveChromiumWebGpuVerification(esmSource, scenes, wasmResults,
             partialReductionRatio: Number((1 - partialPlan.dirtyTileCount / fullPlan.totalTiles).toFixed(4)),
             partialVsFullPlateDiffs,
             partialVsFullShardDiffs,
+            mode3StaticPlateDiffs: m3StaticPlateDiffs,
+            mode3StaticShardDiffs: m3StaticShardDiffs,
+            mode3PartialTilesDispatched: m3PartialPlan.dirtyTileCount,
+            mode3PartialReductionRatio: Number((1 - m3PartialPlan.dirtyTileCount / fullPlan.totalTiles).toFixed(4)),
+            mode3PartialVsFullPlateDiffs: m3PartialVsFullPlateDiffs,
+            mode3PartialVsFullShardDiffs: m3PartialVsFullShardDiffs,
           },
           cavityLive: {
             steadyStateBufferAllocations: cavityMetrics.steadyStateBufferAllocations,
@@ -523,6 +607,8 @@ async function runLiveChromiumWebGpuVerification(esmSource, scenes, wasmResults,
             fullTiles: rFull.dirtyTileCount,
             staticTiles: rStatic.dirtyTileCount,
             partialTiles: rPartial.dirtyTileCount,
+            mode3FullTiles: rMode3Full.dirtyTileCount,
+            mode3PartialTiles: rMode3Partial.dirtyTileCount,
             hwm1Verified: sealed.verification.ok && sealed.verification.status === 'verified',
             hwm1FrameBytes: sealed.commit.frameBytes.byteLength,
             hwm1MerkleRootHex: sealed.commit.merkleRootHex,
@@ -637,6 +723,7 @@ async function runDenserenderHandshakeVerification(cavityMod) {
     const probe = await cavityMod.probeNativeDenserenderBridge({
       sessionOrigin: loopbackOrigin,
       endpointUrl: capUrl,
+      timeoutMs: 2000,
     });
     if (!probe.available || !probe.supports4k || probe.backend !== 'wgpu') {
       throw new Error(`Native denserender probe failed: ${JSON.stringify(probe)}`);
@@ -651,16 +738,24 @@ async function runDenserenderHandshakeVerification(cavityMod) {
       throw new Error(`Route selection mismatch: ${JSON.stringify({ route4k, routeInteractive })}`);
     }
     const dispatched = await cavityMod.dispatchNativeDenserenderFrame(probe, {
-      width: 3840, height: 2160, mode: 1, frameTick: 1, sceneGen: 1, uniforms: new Float32Array(64),
+      width: 3840, height: 2160, mode: 3, frameTick: 1, sceneGen: 1, uniforms: new Float32Array(64),
     });
     if (!dispatched.ok || dispatched.status !== 'rendered' || dispatched.frameSha256.length !== 64) {
-      throw new Error(`Native denserender dispatch failed: ${JSON.stringify(dispatched)}`);
+      throw new Error(`Native denserender Mode 3 dispatch failed: ${JSON.stringify(dispatched)}`);
+    }
+    const refusedMode4 = await cavityMod.dispatchNativeDenserenderFrame(probe, {
+      width: 3840, height: 2160, mode: 4, frameTick: 2, sceneGen: 1, uniforms: new Float32Array(64),
+    });
+    if (refusedMode4.ok || refusedMode4.status !== 'refused' || refusedMode4.reason !== 'invalid_mode') {
+      throw new Error(`Native denserender mode:4 negative_control failed: ${JSON.stringify(refusedMode4)}`);
     }
 
     return {
       ok: true,
       webVesselIsolatedRequests: 0,
       externalEndpointRefused: true,
+      mode3Dispatched4k: true,
+      mode4NegativeControlRefused: true,
       loopback4kRoute: route4k.route,
       interactiveRoute: routeInteractive.route,
       adapterName: probe.adapterName,
@@ -677,9 +772,9 @@ async function main() {
   const esmSource = await bundleCavityEsm();
   const cavityMod = await loadCavityModule(esmSource);
   const wasm = await createLiveWasmRunner();
-  const scenes = buildSceneFixtures(width, height);
+  const scenes = buildSceneFixtures(width, height, cavityMod);
 
-  // 1. Live WASM vs Pure-TS WGSL-Math Differential Oracle (Modes 0, 1, 2)
+  // 1. Live WASM vs Pure-TS WGSL-Math Differential Oracle (Modes 0, 1, 2, 3)
   const wasmResults = [];
   const tsRefResults = [];
   const tsVsWasm = [];
@@ -750,6 +845,48 @@ async function main() {
     throw new Error(`Hilbert N2 partial vs full mismatch: plateDiffs=${partialPlateDiffs}, shardDiffs=${partialShardDiffs}`);
   }
 
+  // 2b. Pure-TS Hilbert N2 Mode 3 partial vs full bit-exact parity
+  const s3 = scenes[3];
+  const m3BaseEval = tsRefResults[3];
+  const m3PrevEnt = s3.entities.slice();
+  const m3NextEnt = m3PrevEnt.slice();
+  m3NextEnt[0] += 0.08;
+  m3NextEnt[1] += 0.05;
+  const m3DirtyRects = cavityMod.projectEntitiesToDirtyRects(
+    width, height, s3.uniforms, m3PrevEnt, m3PrevEnt.length / cavityMod.OPTICS_SPLAT_STRIDE_FLOATS, m3NextEnt, m3NextEnt.length / cavityMod.OPTICS_SPLAT_STRIDE_FLOATS
+  );
+  const m3PartialPlan = cavityMod.buildHilbertTilePlan(width, height, { mode: 'partial', dirtyRects: m3DirtyRects });
+  const m3PartialEval = cavityMod.evaluateSoftspaceOpticsWgslReference({
+    width,
+    height,
+    uniforms: s3.uniforms,
+    entities: m3NextEnt,
+    lattice: s3.lattice,
+    harmonics: s3.harmonics,
+    tilePlan: m3PartialPlan,
+    existingPlateU32: m3BaseEval.rgbaU32,
+    existingShardDigests: m3BaseEval.shardDigests,
+  });
+  const m3FullMutEval = cavityMod.evaluateSoftspaceOpticsWgslReference({
+    width,
+    height,
+    uniforms: s3.uniforms,
+    entities: m3NextEnt,
+    lattice: s3.lattice,
+    harmonics: s3.harmonics,
+  });
+  let m3PartialPlateDiffs = 0;
+  for (let i = 0; i < m3FullMutEval.rgbaBytes.length; i++) {
+    if (m3PartialEval.rgbaBytes[i] !== m3FullMutEval.rgbaBytes[i]) m3PartialPlateDiffs++;
+  }
+  let m3PartialShardDiffs = 0;
+  for (let i = 0; i < 16; i++) {
+    if (m3PartialEval.shardDigests[i] !== m3FullMutEval.shardDigests[i]) m3PartialShardDiffs++;
+  }
+  if (m3PartialPlateDiffs !== 0 || m3PartialShardDiffs !== 0) {
+    throw new Error(`Hilbert N2 Mode 3 partial vs full mismatch: plateDiffs=${m3PartialPlateDiffs}, shardDiffs=${m3PartialShardDiffs}`);
+  }
+
   // 1080p Hilbert dirty-tile reduction measurement (1920x1080, 64x64 glyph update)
   const plan1080Full = cavityMod.buildHilbertTilePlan(1920, 1080, { mode: 'full' });
   const plan1080Static = cavityMod.buildHilbertTilePlan(1920, 1080, { mode: 'static' });
@@ -758,16 +895,16 @@ async function main() {
     dirtyRects: [{ x: 928, y: 512, width: 64, height: 64 }],
   });
 
-  // 3. INV-003 160 B HWM1-ORACLE seal + 1,280/1,280 single-bit altered catch + negative_control refusal
+  // 3. INV-003 160 B HWM1-ORACLE seal (Mode 3) + 1,280/1,280 single-bit altered catch + negative_control refusal
   const sealed = cavityMod.sealOpticsHwm1Frame({
     frameTick: 1,
     width,
     height,
-    mode: 1,
+    mode: 3,
     stage: 1,
     sceneGen: 2,
     dirtyShardMask: 0xffff,
-    shardDigests: partialEval.shardDigests,
+    shardDigests: m3PartialEval.shardDigests,
     prevPulseHash128: new Uint8Array(16),
   });
   const verified = cavityMod.verifyOpticsHwm1Frame(sealed.frameBytes, { expectedMerkleRoot: sealed.merkleRoot });
@@ -799,6 +936,19 @@ async function main() {
     throw new Error(`negative_control failed to refuse sky-off mutation: maeRgb=${negDiff.maeRgb}`);
   }
 
+  // Negative control 2: invalid mode 4 MUST be refused fail-closed
+  const uMode4 = scenes[3].uniforms.slice();
+  uMode4[0] = 4;
+  let mode4Refused = false;
+  try {
+    cavityMod.evaluateSoftspaceOpticsWgslReference({ width, height, uniforms: uMode4 });
+  } catch (err) {
+    mode4Refused = String(err?.message || err).includes('invalid_mode');
+  }
+  if (!mode4Refused) {
+    throw new Error('negative_control failed to refuse mode: 4 in evaluateSoftspaceOpticsWgslReference');
+  }
+
   // 4. Native desktop denserender (wgpu) loopback handshake & web-vessel isolation
   const denserender = await runDenserenderHandshakeVerification(cavityMod);
 
@@ -825,6 +975,10 @@ async function main() {
       chromiumWebGpu.hilbertLive.staticShardDiffs !== 0 ||
       chromiumWebGpu.hilbertLive.partialVsFullPlateDiffs !== 0 ||
       chromiumWebGpu.hilbertLive.partialVsFullShardDiffs !== 0 ||
+      chromiumWebGpu.hilbertLive.mode3StaticPlateDiffs !== 0 ||
+      chromiumWebGpu.hilbertLive.mode3StaticShardDiffs !== 0 ||
+      chromiumWebGpu.hilbertLive.mode3PartialVsFullPlateDiffs !== 0 ||
+      chromiumWebGpu.hilbertLive.mode3PartialVsFullShardDiffs !== 0 ||
       !chromiumWebGpu.cavityLive.hwm1Verified ||
       chromiumWebGpu.cavityLive.uncapturedErrors.length !== 0 ||
       chromiumWebGpu.cavityLive.steadyStateBufferAllocations !== 0 ||
@@ -857,6 +1011,13 @@ async function main() {
         partialVsFullPlateDiffs: partialPlateDiffs,
         partialVsFullShardDiffs: partialShardDiffs,
       },
+      mode3PartialSplat160x120: {
+        totalTiles: m3PartialPlan.totalTiles,
+        dirtyTiles: m3PartialPlan.dirtyTileCount,
+        reductionPct: Number(((1 - m3PartialPlan.dirtyTileCount / m3PartialPlan.totalTiles) * 100).toFixed(2)),
+        partialVsFullPlateDiffs: m3PartialPlateDiffs,
+        partialVsFullShardDiffs: m3PartialShardDiffs,
+      },
       hd1080p: {
         totalTiles: plan1080Full.totalTiles,
         staticTiles: plan1080Static.dirtyTileCount,
@@ -869,6 +1030,7 @@ async function main() {
       frameBytes: sealed.frameBytes.byteLength,
       singleBitAlteredCaught: `${alteredCaught}/1280`,
       negativeControlStatus: 'refused',
+      negativeControlMode4Refused: mode4Refused,
       negativeControlMaeRgb: Number(negDiff.maeRgb.toFixed(3)),
     },
     denserenderHandshake: denserender,

@@ -39,10 +39,23 @@ export const OPTICS_CAVITY_UNIFORM_SLOTS = 64;
 export const OPTICS_CAVITY_UNIFORM_BYTES = OPTICS_CAVITY_UNIFORM_SLOTS * 4; // 256 B
 export const OPTICS_CAVITY_MAX_PARCELS = 2048;
 export const OPTICS_CAVITY_ENTITIES_BYTES = OPTICS_CAVITY_MAX_PARCELS * 6 * 4; // 49,152 B
+/** Mode 3 EWA anisotropic Gaussian macro-splat stride (16 floats = 64 B; 768 splats fit in 49,152 B). */
+export const OPTICS_SPLAT_STRIDE_FLOATS = 16;
+export const OPTICS_CAVITY_MAX_SPLATS = (OPTICS_CAVITY_MAX_PARCELS * 6) / OPTICS_SPLAT_STRIDE_FLOATS; // 768
+export const OPTICS_VALID_MAX_MODE = 3;
+/** Golden-angle divergence 2*pi*(1 - 1/phi) matching Cycle 91 c91-phyllotaxis-macro-morphology. */
+export const PMM_GOLDEN_ANGLE = 2.3999632297286533;
 export const OPTICS_CAVITY_LATTICE_WORDS = 2048;
 export const OPTICS_CAVITY_LATTICE_BYTES = OPTICS_CAVITY_LATTICE_WORDS * 4; // 8,192 B
 export const OPTICS_CAVITY_HARMONICS_FLOATS = 96;
 export const OPTICS_CAVITY_HARMONICS_BYTES = OPTICS_CAVITY_HARMONICS_FLOATS * 4; // 384 B
+
+export type SoftspaceOpticsMode = 0 | 1 | 2 | 3;
+
+/** Strict fail-closed mode validator accepting only softspace Modes 0..3. */
+export function isValidOpticsMode(mode: number): mode is SoftspaceOpticsMode {
+  return Number.isInteger(mode) && mode >= 0 && mode <= OPTICS_VALID_MAX_MODE;
+}
 
 /** 16-shard GPU-reduced optical digest (16 x u32 = 64 B; never full RGBA D2H). */
 export const OPTICS_SHARD_COUNT = 16;
@@ -394,8 +407,9 @@ export function buildHilbertTilePlan(
 }
 
 /**
- * Projects changed Mode-1 entity positions (both old and new coordinates, padded by splat radius)
- * into screen-space dirty rectangles so partial entity updates dispatch only affected Hilbert tiles.
+ * Projects changed Mode-1 entity positions or Mode-3 EWA anisotropic Gaussian macro-splats
+ * (both old and new coordinates, padded by splat radius) into screen-space dirty rectangles
+ * so partial entity/splat updates dispatch only affected Hilbert tiles.
  */
 export function projectEntitiesToDirtyRects(
   width: number,
@@ -412,10 +426,10 @@ export function projectEntitiesToDirtyRects(
   const zoom = mode === 0 ? 1.08 : uniforms[6] > 0.35 ? uniforms[6] : 1.0;
   const dist = 3.15 / zoom;
   const targetY = mode === 0 ? 0.34 : 0.48;
-  const cy = Math.cos(yaw);
-  const sy = Math.sin(yaw);
-  const cp = Math.cos(pitch);
-  const sp = Math.sin(pitch);
+  const cy = mode === 3 ? refCos(yaw) : Math.cos(yaw);
+  const sy = mode === 3 ? refSin(yaw) : Math.sin(yaw);
+  const cp = mode === 3 ? refCos(pitch) : Math.cos(pitch);
+  const sp = mode === 3 ? refSin(pitch) : Math.sin(pitch);
   const eyeX = dist * sy * cp;
   const eyeY = targetY + dist * sp;
   const eyeZ = dist * cy * cp;
@@ -436,10 +450,84 @@ export function projectEntitiesToDirtyRects(
   const upZ = rightX * fwdY;
   const lens = 0.55;
   const aspect = width / Math.max(1, height);
-  // Generous influence radius matching Gaussian splat support (~3.5 * splatR)
-  const worldPad = Math.max(0.06, uniforms[16] || 0.088) * 4.0;
 
   const rects: OpticsDirtyRect[] = [];
+
+  if (mode === 3) {
+    const focal = (0.5 * height) / lens;
+    const hw = 0.5 * width;
+    const hh = 0.5 * height;
+    const projectSplat = (buf: Float32Array, off: number) => {
+      const alpha = buf[off + 12];
+      if (alpha < 0.025) return;
+      const dx = buf[off] - eyeX;
+      const dy = buf[off + 1] - eyeY;
+      const dz = buf[off + 2] - eyeZ;
+      const vz = dx * fwdX + dy * fwdY + dz * fwdZ;
+      if (vz <= 0.15 || vz >= 16.0) return;
+      const vx = dx * rightX + dz * rightZ;
+      const vy = dx * upX + dy * upY + dz * upZ;
+      const invz = focal / vz;
+      const sx = hw + vx * invz;
+      const syScreen = hh - vy * invz;
+      if (sx < -48 || sx > width + 48 || syScreen < -48 || syScreen > height + 48) return;
+
+      const c00 = buf[off + 3], c01 = buf[off + 4], c02 = buf[off + 5];
+      const c11 = buf[off + 6], c12 = buf[off + 7], c22 = buf[off + 8];
+      const rx = rightX * invz, ry = 0, rz = rightZ * invz;
+      const ux = -upX * invz, uy = -upY * invz, uz = -upZ * invz;
+      const sr0 = c00 * rx + c01 * ry + c02 * rz;
+      const sr1 = c01 * rx + c11 * ry + c12 * rz;
+      const sr2 = c02 * rx + c12 * ry + c22 * rz;
+      const su0 = c00 * ux + c01 * uy + c02 * uz;
+      const su1 = c01 * ux + c11 * uy + c12 * uz;
+      const su2 = c02 * ux + c12 * uy + c22 * uz;
+      const e00 = rx * sr0 + ry * sr1 + rz * sr2 + 0.30;
+      const e01 = rx * su0 + ry * su1 + rz * su2;
+      const e11 = ux * su0 + uy * su1 + uz * su2 + 0.30;
+      const det = e00 * e11 - e01 * e01;
+      if (det <= 1e-6) return;
+      const mid = 0.5 * (e00 + e11);
+      const disc = Math.sqrt(Math.max(0, mid * mid - det));
+      const rad = Math.min(36.0, 2.6 * Math.sqrt(mid + disc));
+      if (rad < 0.35) return;
+      const x0 = Math.max(0, Math.floor(sx - rad) - 1);
+      const y0 = Math.max(0, Math.floor(syScreen - rad) - 1);
+      const x1 = Math.min(width, Math.floor(sx + rad) + 2);
+      const y1 = Math.min(height, Math.floor(syScreen + rad) + 2);
+      if (x1 > x0 && y1 > y0) {
+        rects.push({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 });
+      }
+    };
+
+    const maxSplats = Math.min(OPTICS_CAVITY_MAX_SPLATS, Math.max(prevCount, nextCount));
+    for (let i = 0; i < maxSplats; i++) {
+      const o = i * OPTICS_SPLAT_STRIDE_FLOATS;
+      const hadPrev = i < prevCount && o + 12 < prevEntities.length;
+      const hasNext = i < nextCount && o + 12 < nextEntities.length;
+      if (!hadPrev && hasNext) {
+        projectSplat(nextEntities, o);
+      } else if (hadPrev && !hasNext) {
+        projectSplat(prevEntities, o);
+      } else if (hadPrev && hasNext) {
+        let changed = false;
+        for (let k = 0; k < 13; k++) {
+          if (prevEntities[o + k] !== nextEntities[o + k]) {
+            changed = true;
+            break;
+          }
+        }
+        if (changed) {
+          projectSplat(prevEntities, o);
+          projectSplat(nextEntities, o);
+        }
+      }
+    }
+    return rects;
+  }
+
+  // Generous influence radius matching Gaussian splat support (~3.5 * splatR)
+  const worldPad = Math.max(0.06, uniforms[16] || 0.088) * 4.0;
   const projectPoint = (px: number, py: number, pz: number) => {
     const dx = px - eyeX;
     const dy = py - eyeY;
@@ -485,6 +573,459 @@ export function projectEntitiesToDirtyRects(
 }
 
 // ============================================================================
+// Cycle 91 Mode 3: Phyllotaxis Macro-Morphology & SSPL EWA Splat Codec
+// ============================================================================
+
+export interface PhyllotaxisSplatOptions {
+  readonly count?: number;
+  readonly radius?: number;
+  readonly dome?: number;
+  readonly divAngle?: number;
+  readonly flat?: number;
+  readonly elong?: number;
+}
+
+export interface SsplMacroSplatFixture {
+  readonly count: number;
+  readonly ssplBytes: Uint8Array;
+  readonly entities: Float32Array;
+}
+
+function hilbert48Compact3(v: bigint): number {
+  let x = v & 0x1249249249249249n;
+  x = (x | (x >> 2n)) & 0x10c30c30c30c30c3n;
+  x = (x | (x >> 4n)) & 0x100f00f00f00f00fn;
+  x = (x | (x >> 8n)) & 0x001f0000ff0000ffn;
+  x = (x | (x >> 16n)) & 0x001f00000000ffffn;
+  x = (x | (x >> 32n)) & 0x000000000000ffffn;
+  return Number(x) & 0xffff;
+}
+
+function hilbert48Decode(key48: bigint): [number, number, number] {
+  const x = [
+    hilbert48Compact3(key48 >> 2n),
+    hilbert48Compact3(key48 >> 1n),
+    hilbert48Compact3(key48),
+  ];
+  const t = x[2] >>> 1;
+  x[2] ^= x[1];
+  x[1] ^= x[0];
+  x[0] ^= t;
+  for (let q = 2; q !== 1 << 16; q <<= 1) {
+    const p = q - 1;
+    for (let i = 2; i >= 0; i--) {
+      if ((x[i] & q) !== 0) {
+        x[0] ^= p;
+      } else {
+        const sw = (x[0] ^ x[i]) & p;
+        x[0] ^= sw;
+        x[i] ^= sw;
+      }
+    }
+  }
+  return [x[0] & 0xffff, x[1] & 0xffff, x[2] & 0xffff];
+}
+
+function hilbert48Encode(qx: number, qy: number, qz: number): bigint {
+  const x = [qx & 0xffff, qy & 0xffff, qz & 0xffff];
+  for (let q = 1 << 15; q >= 2; q >>>= 1) {
+    const p = q - 1;
+    for (let i = 0; i < 3; i++) {
+      if ((x[i] & q) !== 0) {
+        x[0] ^= p;
+      } else {
+        const sw = (x[0] ^ x[i]) & p;
+        x[0] ^= sw;
+        x[i] ^= sw;
+      }
+    }
+  }
+  // Exact inverse of (b2 = a2 ^ a1; b1 = a1 ^ a0; b0 = a0 ^ (a2 >> 1))
+  const g = (x[0] ^ x[1] ^ x[2]) & 0xffff;
+  let a2 = g;
+  a2 ^= a2 >>> 1;
+  a2 ^= a2 >>> 2;
+  a2 ^= a2 >>> 4;
+  a2 ^= a2 >>> 8;
+  a2 &= 0xffff;
+  const a1 = (x[2] ^ a2) & 0xffff;
+  const a0 = (x[1] ^ a1) & 0xffff;
+  let key = 0n;
+  for (let b = 15; b >= 0; b--) {
+    const bits = (((a0 >>> b) & 1) << 2) | (((a1 >>> b) & 1) << 1) | ((a2 >>> b) & 1);
+    key = (key << 3n) | BigInt(bits);
+  }
+  return key;
+}
+
+function ssplExpF32(xIn: number): number {
+  let x = f32(xIn);
+  if (x < -25.0) return 0;
+  if (x > 10.0) x = 10.0;
+  const kf = Math.floor(f32(f32(x * 1.4426950408889634) + 0.5));
+  const r = f32(x - f32(kf * 0.6931471805599453));
+  const p = f32(
+    1.0 +
+      f32(
+        r *
+          f32(
+            1.0 +
+              f32(
+                r *
+                  f32(
+                    0.5 +
+                      f32(
+                        r * f32(0.16666667 + f32(r * f32(0.04166667 + f32(r * 0.00833333))))
+                      )
+                  )
+              )
+          )
+      )
+  );
+  return f32(p * Math.pow(2, kf));
+}
+
+function rotMat3ToQuat(
+  r00: number, r01: number, r02: number,
+  r10: number, r11: number, r12: number,
+  r20: number, r21: number, r22: number
+): [number, number, number, number] {
+  const tr = r00 + r11 + r22;
+  let qw: number, qx: number, qy: number, qz: number;
+  if (tr > 0) {
+    const s = Math.sqrt(tr + 1.0) * 2.0;
+    qw = 0.25 * s;
+    qx = (r21 - r12) / s;
+    qy = (r02 - r20) / s;
+    qz = (r10 - r01) / s;
+  } else if (r00 > r11 && r00 > r22) {
+    const s = Math.sqrt(1.0 + r00 - r11 - r22) * 2.0;
+    qw = (r21 - r12) / s;
+    qx = 0.25 * s;
+    qy = (r01 + r10) / s;
+    qz = (r02 + r20) / s;
+  } else if (r11 > r22) {
+    const s = Math.sqrt(1.0 + r11 - r00 - r22) * 2.0;
+    qw = (r02 - r20) / s;
+    qx = (r01 + r10) / s;
+    qy = 0.25 * s;
+    qz = (r12 + r21) / s;
+  } else {
+    const s = Math.sqrt(1.0 + r22 - r00 - r11) * 2.0;
+    qw = (r10 - r01) / s;
+    qx = (r02 + r20) / s;
+    qy = (r12 + r21) / s;
+    qz = 0.25 * s;
+  }
+  const n = Math.hypot(qw, qx, qy, qz) || 1;
+  return [qw / n, qx / n, qy / n, qz / n];
+}
+
+function packQuatSmallestThree(qIn: [number, number, number, number]): [number, number, number] {
+  const q = [...qIn];
+  let best = 0;
+  for (let i = 1; i < 4; i++) if (Math.abs(q[i]) > Math.abs(q[best])) best = i;
+  if (q[best] < 0) for (let i = 0; i < 4; i++) q[i] = -q[i];
+  const invSqrt2 = 0.7071067811865475;
+  const comp: number[] = [];
+  for (let i = 0; i < 4; i++) {
+    if (i === best) continue;
+    const u = Math.max(0, Math.min(1, 0.5 * (q[i] / invSqrt2 + 1.0)));
+    comp.push(Math.min(16383, Math.floor(u * 16383.0 + 0.5)));
+  }
+  return [((best & 3) << 14) | (comp[0] & 0x3fff), comp[1] & 0x3fff, comp[2] & 0x3fff];
+}
+
+/**
+ * Decodes a Cycle 91 binary SSPL macro-splat container (`'SSPL'` + Hilbert-48 delta-varint
+ * coordinates + 16 B `SplatCore16` entries) identically to `ss_opt_load_splat` in
+ * `native/softspace_optics_wasm.c`, packing 16 floats per splat for GPU VRAM `entitiesBuf`.
+ */
+export function decodeSsplToOpticsEntities(ssplBytes: Uint8Array): { count: number; entities: Float32Array } {
+  if (ssplBytes.byteLength < 64) return { count: 0, entities: new Float32Array(0) };
+  if (ssplBytes[0] !== 0x53 || ssplBytes[1] !== 0x53 || ssplBytes[2] !== 0x50 || ssplBytes[3] !== 0x4c) {
+    return { count: 0, entities: new Float32Array(0) };
+  }
+  const dv = new DataView(ssplBytes.buffer, ssplBytes.byteOffset, ssplBytes.byteLength);
+  const count = dv.getUint32(8, true);
+  const hilbLen = dv.getUint32(12, true);
+  const coreBytes = dv.getUint32(16, true);
+  if (count === 0 || count > OPTICS_CAVITY_MAX_SPLATS || coreBytes !== count * 16 || 64 + hilbLen + coreBytes > ssplBytes.byteLength) {
+    return { count: 0, entities: new Float32Array(0) };
+  }
+  const bbMin = [dv.getFloat32(20, true), dv.getFloat32(24, true), dv.getFloat32(28, true)];
+  const bbMax = [dv.getFloat32(32, true), dv.getFloat32(36, true), dv.getFloat32(40, true)];
+  const sMin = dv.getFloat32(44, true);
+  const sMax = dv.getFloat32(48, true);
+  const span = [f32(bbMax[0] - bbMin[0]), f32(bbMax[1] - bbMin[1]), f32(bbMax[2] - bbMin[2])];
+  const inv65535 = f32(1.0 / 65535.0);
+
+  const entities = new Float32Array(count * OPTICS_SPLAT_STRIDE_FLOATS);
+  let hpos = 0;
+  let hkey = 0n;
+  const hpOff = 64;
+  const cpOff = 64 + hilbLen;
+
+  let cx = 0, cy = 0, cz = 0, wsum = 0;
+  for (let i = 0; i < count; i++) {
+    let delta = 0n;
+    let shift = 0n;
+    while (hpos < hilbLen) {
+      const b = ssplBytes[hpOff + hpos++];
+      delta |= BigInt(b & 0x7f) << shift;
+      if ((b & 0x80) === 0) break;
+      shift += 7n;
+    }
+    hkey += delta;
+    const [qx, qy, qz] = hilbert48Decode(hkey);
+    const wx = f32(bbMin[0] + f32(f32(qx * inv65535) * span[0]));
+    const wy = f32(-(f32(bbMin[1] + f32(f32(qy * inv65535) * span[1]))));
+    const wz = f32(bbMin[2] + f32(f32(qz * inv65535) * span[2]));
+    const o = i * OPTICS_SPLAT_STRIDE_FLOATS;
+    entities[o + 0] = wx;
+    entities[o + 1] = wy;
+    entities[o + 2] = wz;
+
+    const cOff = cpOff + i * 16;
+    const al = f32(ssplBytes[cOff + 3] * f32(1.0 / 255.0));
+    entities[o + 9] = f32(ssplBytes[cOff + 0] * f32(1.0 / 255.0));
+    entities[o + 10] = f32(ssplBytes[cOff + 1] * f32(1.0 / 255.0));
+    entities[o + 11] = f32(ssplBytes[cOff + 2] * f32(1.0 / 255.0));
+    entities[o + 12] = al;
+    if (al >= 0.12) {
+      cx += al * wx;
+      cy += al * wy;
+      cz += al * wz;
+      wsum += al;
+    }
+  }
+  if (wsum > 0) {
+    cx /= wsum;
+    cy /= wsum;
+    cz /= wsum;
+  }
+
+  let r2Sum = 0;
+  for (let i = 0; i < count; i++) {
+    const o = i * OPTICS_SPLAT_STRIDE_FLOATS;
+    const al = entities[o + 12];
+    if (al < 0.12) continue;
+    const dx = entities[o + 0] - cx;
+    const dy = entities[o + 1] - cy;
+    const dz = entities[o + 2] - cz;
+    r2Sum += al * (dx * dx + dy * dy + dz * dz);
+  }
+  let rRms = f32(Math.sqrt(f32(r2Sum / (wsum > 0 ? wsum : 1.0))));
+  if (rRms < 1e-4) rRms = 1.0;
+  const invR = f32(1.0 / rRms);
+  const fcx = f32(cx), fcy = f32(cy), fcz = f32(cz);
+
+  for (let i = 0; i < count; i++) {
+    const o = i * OPTICS_SPLAT_STRIDE_FLOATS;
+    entities[o + 0] = f32(f32(entities[o + 0] - fcx) * invR);
+    entities[o + 1] = f32(f32(entities[o + 1] - fcy) * invR);
+    entities[o + 2] = f32(f32(entities[o + 2] - fcz) * invR);
+
+    const cOff = cpOff + i * 16;
+    const sc = [0, 0, 0];
+    for (let a = 0; a < 3; a++) {
+      const qs = dv.getUint16(cOff + 4 + a * 2, true);
+      const ls = f32(sMin + f32(f32(qs * inv65535) * f32(sMax - sMin)));
+      let sv = f32(ssplExpF32(ls) * invR);
+      if (sv > 0.45) sv = f32(0.45);
+      sc[a] = sv;
+    }
+    const qp0 = dv.getUint16(cOff + 10, true);
+    const qp1 = dv.getUint16(cOff + 12, true);
+    const qp2 = dv.getUint16(cOff + 14, true);
+    const best = (qp0 >>> 14) & 3;
+    const comps = [qp0 & 0x3fff, qp1, qp2];
+    const q = [0, 0, 0, 0];
+    let sum2 = 0;
+    let k = 0;
+    for (let j = 0; j < 4; j++) {
+      if (j === best) continue;
+      const v = f32(f32(f32(comps[k++] * f32(2.0 / 16383.0)) - 1.0) * f32(0.70710678));
+      q[j] = v;
+      sum2 = f32(sum2 + f32(v * v));
+    }
+    q[best] = f32(Math.sqrt(Math.max(0, f32(1.0 - sum2))));
+
+    const qw = q[0], qx = q[1], qy = q[2], qz = q[3];
+    const m00 = f32(f32(1.0 - f32(2.0 * f32(f32(qy * qy) + f32(qz * qz)))) * sc[0]);
+    const m01 = f32(f32(2.0 * f32(f32(qx * qy) - f32(qw * qz))) * sc[1]);
+    const m02 = f32(f32(2.0 * f32(f32(qx * qz) + f32(qw * qy))) * sc[2]);
+    const m10 = f32(-f32(f32(2.0 * f32(f32(qx * qy) + f32(qw * qz))) * sc[0]));
+    const m11 = f32(-f32(f32(1.0 - f32(2.0 * f32(f32(qx * qx) + f32(qz * qz)))) * sc[1]));
+    const m12 = f32(-f32(f32(2.0 * f32(f32(qy * qz) - f32(qw * qx))) * sc[2]));
+    const m20 = f32(f32(2.0 * f32(f32(qx * qz) - f32(qw * qy))) * sc[0]);
+    const m21 = f32(f32(2.0 * f32(f32(qy * qz) + f32(qw * qx))) * sc[1]);
+    const m22 = f32(f32(1.0 - f32(2.0 * f32(f32(qx * qx) + f32(qy * qy)))) * sc[2]);
+
+    entities[o + 3] = f32(f32(m00 * m00) + f32(m01 * m01) + f32(m02 * m02));
+    entities[o + 4] = f32(f32(m00 * m10) + f32(m01 * m11) + f32(m02 * m12));
+    entities[o + 5] = f32(f32(m00 * m20) + f32(m01 * m21) + f32(m02 * m22));
+    entities[o + 6] = f32(f32(m10 * m10) + f32(m11 * m11) + f32(m12 * m12));
+    entities[o + 7] = f32(f32(m10 * m20) + f32(m11 * m21) + f32(m12 * m22));
+    entities[o + 8] = f32(f32(m20 * m20) + f32(m21 * m21) + f32(m22 * m22));
+  }
+
+  return { count, entities };
+}
+
+/**
+ * Constructs a deterministic Cycle 91 phyllotaxis botanical dome (golden-angle Vogel spiral,
+ * oriented tangent-plane anisotropic surfels matching `c91-phyllotaxis-macro-morphology.kernel.c`
+ * and `c91-anisotropic-gaussian-ewa-optics.kernel.c`), encodes it into a valid SSPL binary
+ * container for `softspace_optics.wasm` Mode 3, and decodes the matching VRAM `entities` buffer.
+ */
+export function buildPhyllotaxisSsplFixture(opts: PhyllotaxisSplatOptions = {}): SsplMacroSplatFixture {
+  const count = Math.max(16, Math.min(OPTICS_CAVITY_MAX_SPLATS, Math.floor(opts.count ?? 144)));
+  const radius = opts.radius ?? 1.0;
+  const dome = opts.dome ?? 0.42;
+  const divAngle = opts.divAngle ?? PMM_GOLDEN_ANGLE;
+  const flat = opts.flat ?? 3.6;
+  const elong = opts.elong ?? 8.5;
+
+  const c = radius / Math.sqrt(count);
+  const sBase = 0.28 * c;
+
+  interface RawSurfel {
+    x: number;
+    y: number; // OpenCV +Y down before ss_opt_load_splat flips Y
+    z: number;
+    s: [number, number, number];
+    q: [number, number, number, number];
+    r8: number;
+    g8: number;
+    b8: number;
+    a8: number;
+    hkey: bigint;
+  }
+
+  const raw: RawSurfel[] = [];
+  let minX = Infinity, minY = Infinity, minZ = Infinity;
+  let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+  let sMin = Infinity, sMax = -Infinity;
+
+  for (let k = 0; k < count; k++) {
+    const rk = c * Math.sqrt(k + 0.5);
+    const th = k * divAngle;
+    const ct = Math.cos(th);
+    const st = Math.sin(th);
+    const rn = rk / radius;
+    const yPlato = dome * (1.0 - rn * rn);
+    const dydr = (-2.0 * dome * rk) / (radius * radius);
+
+    // Outward dome normal in Plato (+Y up) coordinates, then tangent & bitangent
+    let nx = -dydr * ct, ny = 1.0, nz = -dydr * st;
+    const nLen = Math.hypot(nx, ny, nz) || 1;
+    nx /= nLen; ny /= nLen; nz /= nLen;
+
+    let tx = ct, ty = dydr, tz = st;
+    const tLen = Math.hypot(tx, ty, tz) || 1;
+    tx /= tLen; ty /= tLen; tz /= tLen;
+
+    // Bitangent b = cross(n, t) -> right-handed basis [n, b, t] with det = +1
+    const bx = ny * tz - nz * ty;
+    const by = nz * tx - nx * tz;
+    const bz = nx * ty - ny * tx;
+
+    // Reflect Y row for OpenCV-convention SSPL storage (ss_opt_load_splat flips Y back)
+    const q = rotMat3ToQuat(nx, bx, tx, -ny, -by, -ty, nz, bz, tz);
+    const whorlGain = 1.0 + 0.4 * rn * rn;
+    const s0 = sBase;
+    const s1 = sBase * flat;
+    const s2 = sBase * elong * whorlGain;
+
+    const wx = rk * ct;
+    const wyOpenCv = -yPlato;
+    const wz = rk * st;
+
+    if (wx < minX) minX = wx; if (wx > maxX) maxX = wx;
+    if (wyOpenCv < minY) minY = wyOpenCv; if (wyOpenCv > maxY) maxY = wyOpenCv;
+    if (wz < minZ) minZ = wz; if (wz > maxZ) maxZ = wz;
+    for (const sv of [s0, s1, s2]) {
+      const ls = Math.log(Math.max(1e-6, sv));
+      if (ls < sMin) sMin = ls;
+      if (ls > sMax) sMax = ls;
+    }
+
+    // Botanical coloration: golden disc florets at center transitioning to cool-ivory/cyan outer petals
+    const tCol = Math.min(1, rn * rn);
+    const r8 = Math.round((0.92 * (1 - tCol) + 0.26 * tCol) * 255);
+    const g8 = Math.round((0.68 * (1 - tCol) + 0.84 * tCol) * 255);
+    const b8 = Math.round((0.18 * (1 - tCol) + 0.96 * tCol) * 255);
+    const a8 = Math.round((0.88 - 0.14 * tCol) * 255);
+
+    raw.push({ x: wx, y: wyOpenCv, z: wz, s: [s0, s1, s2], q, r8, g8, b8, a8, hkey: 0n });
+  }
+
+  const pad = 0.01;
+  minX -= pad; maxX += pad;
+  minY -= pad; maxY += pad;
+  minZ -= pad; maxZ += pad;
+  sMin -= 0.05;
+  sMax += 0.05;
+
+  for (const item of raw) {
+    const qx = Math.max(0, Math.min(65535, Math.round(((item.x - minX) / (maxX - minX)) * 65535)));
+    const qy = Math.max(0, Math.min(65535, Math.round(((item.y - minY) / (maxY - minY)) * 65535)));
+    const qz = Math.max(0, Math.min(65535, Math.round(((item.z - minZ) / (maxZ - minZ)) * 65535)));
+    item.hkey = hilbert48Encode(qx, qy, qz);
+  }
+  raw.sort((a, b) => (a.hkey < b.hkey ? -1 : a.hkey > b.hkey ? 1 : 0));
+
+  const hilbBytes: number[] = [];
+  let prevKey = 0n;
+  for (const item of raw) {
+    let delta = item.hkey - prevKey;
+    prevKey = item.hkey;
+    while (delta >= 0x80n) {
+      hilbBytes.push(Number(delta & 0x7fn) | 0x80);
+      delta >>= 7n;
+    }
+    hilbBytes.push(Number(delta & 0x7fn));
+  }
+
+  const coreBytes = count * 16;
+  const totalBytes = 64 + hilbBytes.length + coreBytes;
+  const ssplBytes = new Uint8Array(totalBytes);
+  const dv = new DataView(ssplBytes.buffer);
+  ssplBytes[0] = 0x53; ssplBytes[1] = 0x53; ssplBytes[2] = 0x50; ssplBytes[3] = 0x4c; // "SSPL"
+  dv.setUint32(4, 1, true);
+  dv.setUint32(8, count, true);
+  dv.setUint32(12, hilbBytes.length, true);
+  dv.setUint32(16, coreBytes, true);
+  dv.setFloat32(20, minX, true); dv.setFloat32(24, minY, true); dv.setFloat32(28, minZ, true);
+  dv.setFloat32(32, maxX, true); dv.setFloat32(36, maxY, true); dv.setFloat32(40, maxZ, true);
+  dv.setFloat32(44, sMin, true); dv.setFloat32(48, sMax, true);
+
+  for (let i = 0; i < hilbBytes.length; i++) ssplBytes[64 + i] = hilbBytes[i];
+  const cpOff = 64 + hilbBytes.length;
+  for (let i = 0; i < count; i++) {
+    const item = raw[i];
+    const o = cpOff + i * 16;
+    ssplBytes[o + 0] = item.r8 & 0xff;
+    ssplBytes[o + 1] = item.g8 & 0xff;
+    ssplBytes[o + 2] = item.b8 & 0xff;
+    ssplBytes[o + 3] = item.a8 & 0xff;
+    for (let a = 0; a < 3; a++) {
+      const ls = Math.log(Math.max(1e-6, item.s[a]));
+      const qs = Math.max(0, Math.min(65535, Math.round(((ls - sMin) / (sMax - sMin)) * 65535)));
+      dv.setUint16(o + 4 + a * 2, qs, true);
+    }
+    const [qp0, qp1, qp2] = packQuatSmallestThree(item.q);
+    dv.setUint16(o + 10, qp0, true);
+    dv.setUint16(o + 12, qp1, true);
+    dv.setUint16(o + 14, qp2, true);
+  }
+
+  const decoded = decodeSsplToOpticsEntities(ssplBytes);
+  return { count: decoded.count, ssplBytes, entities: decoded.entities };
+}
+
+// ============================================================================
 // Bare-Metal GPU-softspace WGSL Optical Compute & Present Shaders (INV-003)
 // ============================================================================
 
@@ -492,11 +1033,12 @@ export function projectEntitiesToDirtyRects(
  * Pure GPU-softspace WGSL optical compute kernel.
  *
  * Strictly obeys INV-003 optimal trust-seam framing:
- *   - Bare-metal optical raytracing in VRAM across all 3 softspace modes aligned with
+ *   - Bare-metal optical raytracing in VRAM across all 4 softspace modes aligned with
  *     `native/softspace_optics_wasm.c`:
  *       mode 0 = sovereign stillness meniscus lens (cymatic U(32) facets + Cauchy dispersion)
  *       mode 1 = 3D revolved glass vessel / continuous physical matter + horizon lensing
  *       mode 2 = universal crystal field bytecode (96-float analytical SDF world)
+ *       mode 3 = Cycle 91 EWA anisotropic Gaussian macro-splats + phyllotaxis morphology (SSPL)
  *   - 32x32 Hilbert-ordered N2 dirty-tile dispatch (`dirtyTileSchedule` at binding 6):
  *       * full redraw writes pixels and accumulates fresh 16-shard digest
  *       * partial dirty-tile redraw updates only dirty Hilbert tiles and applies exact
@@ -510,15 +1052,18 @@ export const SOFTSPACE_OPTICS_WGSL = /* wgsl */ `
 const SS_PI: f32 = 3.141592653589793;
 const SS_TWO_PI: f32 = 6.283185307179586;
 const SS_INV_2PI: f32 = 0.15915494309189534;
+const SS_GOLDEN_ANGLE: f32 = 2.3999632297286533;
 const SS_FLOOR_R: f32 = 1.95;
 const SS_AP_FLAT: f32 = 0.70;
 const SS_AP_INV_BAND: f32 = 1.9607843137254901; // 1 / (1 - 0.70^2)
 const SS_N_GLASS: f32 = 1.50;
 const SS_TILE_SIZE: u32 = 32u;
+const SS_SPLAT_MAX: u32 = 768u;
+const SS_SPLAT_STRIDE: u32 = 16u;
 
 // 64-float flat uniform block (16 x vec4<f32> = 256 B, WGSL 16-byte uniform alignment)
 @group(0) @binding(0) var<uniform> uBlocks: array<vec4<f32>, 16>;
-// 2048 parcels x 6 floats: px, py, pz, vx, vy, vz
+// Mode 1: 2048 parcels x 6 floats; Mode 3: up to 768 EWA macro-splats x 16 floats (49,152 B)
 @group(0) @binding(1) var<storage, read> entities: array<f32>;
 // 32x32 wave lattice: field[1024], mom[1024]
 @group(0) @binding(2) var<storage, read> lattice: array<i32>;
@@ -532,6 +1077,11 @@ const SS_TILE_SIZE: u32 = 32u;
 @group(0) @binding(6) var<storage, read> dirtyTileSchedule: array<u32>;
 
 var<workgroup> wgDigest: atomic<u32>;
+// Workgroup-tiled Mode 3 projected EWA Gaussian batch cache (3,328 B <= 4 KiB)
+var<workgroup> wgSpPosRad: array<vec4<f32>, 64>;
+var<workgroup> wgSpConic: array<vec4<f32>, 64>;
+var<workgroup> wgSpCol: array<vec4<f32>, 64>;
+var<workgroup> wgSpKey: array<u32, 64>;
 
 fn uSlot(idx: u32) -> f32 {
   let v = uBlocks[idx >> 2u];
@@ -1430,6 +1980,70 @@ fn mixPixelDigest(x: u32, y: u32, rgba: u32) -> u32 {
   return h ^ (h >> 16u);
 }
 
+struct Mode3Splat3D {
+  pos: vec3<f32>,
+  c0: vec3<f32>, // c00, c01, c02
+  c1: vec3<f32>, // c11, c12, c22
+  col: vec4<f32>, // r, g, b, alpha
+};
+
+// Cycle 91 procedural phyllotaxis botanical surfel generator (used when mode == 3 and uSlot(7) == 0)
+fn synthPhyllotaxisSplat(idx: u32, totalCount: u32, timeS: f32, pal0: vec3<f32>, pal1: vec3<f32>) -> Mode3Splat3D {
+  let nf = f32(max(16u, totalCount));
+  let k = f32(idx);
+  let radius: f32 = 1.0;
+  let dome: f32 = 0.42;
+  let c = radius / sqrt(nf);
+  let rk = c * sqrt(k + 0.5);
+  let th = k * SS_GOLDEN_ANGLE + timeS * 0.12;
+  let ct = ssCos(th);
+  let st = ssSin(th);
+  let rn = rk / radius;
+  let yk = dome * (1.0 - rn * rn) - 0.18;
+  let dydr = -2.0 * dome * rk / (radius * radius);
+  let n = ssNorm(vec3<f32>(-dydr * ct, 1.0, -dydr * st));
+  let t = ssNorm(vec3<f32>(ct, dydr, st));
+  let b = cross(n, t);
+  let sBase = 0.28 * c;
+  let whorlGain = 1.0 + 0.4 * rn * rn;
+  let s0 = min(0.45, sBase);
+  let s1 = min(0.45, sBase * 3.6);
+  let s2 = min(0.45, sBase * 8.5 * whorlGain);
+  let m0 = n * s0;
+  let m1 = b * s1;
+  let m2 = t * s2;
+  let c00 = m0.x * m0.x + m1.x * m1.x + m2.x * m2.x;
+  let c01 = m0.x * m0.y + m1.x * m1.y + m2.x * m2.y;
+  let c02 = m0.x * m0.z + m1.x * m1.z + m2.x * m2.z;
+  let c11 = m0.y * m0.y + m1.y * m1.y + m2.y * m2.y;
+  let c12 = m0.y * m0.z + m1.y * m1.z + m2.y * m2.z;
+  let c22 = m0.z * m0.z + m1.z * m1.z + m2.z * m2.z;
+  let tCol = sat(rn * rn);
+  let p0 = select(vec3<f32>(0.92, 0.68, 0.18), pal1, pal1.x + pal1.y + pal1.z > 0.05);
+  let p1 = select(vec3<f32>(0.26, 0.84, 0.96), pal0, pal0.x + pal0.y + pal0.z > 0.05);
+  let rgb = mix(p0, p1, tCol);
+  let alpha = 0.88 - 0.14 * tCol;
+  return Mode3Splat3D(
+    vec3<f32>(rk * ct, yk, rk * st),
+    vec3<f32>(c00, c01, c02),
+    vec3<f32>(c11, c12, c22),
+    vec4<f32>(rgb.x, rgb.y, rgb.z, alpha)
+  );
+}
+
+fn loadMode3Splat(idx: u32, rawCount: u32, timeS: f32, pal0: vec3<f32>, pal1: vec3<f32>) -> Mode3Splat3D {
+  if (rawCount == 0u) {
+    return synthPhyllotaxisSplat(idx, 144u, timeS, pal0, pal1);
+  }
+  let o = idx * SS_SPLAT_STRIDE;
+  return Mode3Splat3D(
+    vec3<f32>(entities[o + 0u], entities[o + 1u], entities[o + 2u]),
+    vec3<f32>(entities[o + 3u], entities[o + 4u], entities[o + 5u]),
+    vec3<f32>(entities[o + 6u], entities[o + 7u], entities[o + 8u]),
+    vec4<f32>(entities[o + 9u], entities[o + 10u], entities[o + 11u], entities[o + 12u])
+  );
+}
+
 @compute @workgroup_size(8, 8, 1)
 fn renderOpticsPlate(
   @builtin(workgroup_id) wid: vec3<u32>,
@@ -1465,11 +2079,211 @@ fn renderOpticsPlate(
     }
   }
 
+  let wgOriginX = tileX * SS_TILE_SIZE + wid.x * 8u;
   let wgOriginY = tileY * SS_TILE_SIZE + wid.y * 8u;
-  let px = tileX * SS_TILE_SIZE + wid.x * 8u + lid.x;
+  let px = wgOriginX + lid.x;
   let py = wgOriginY + lid.y;
+  let mode = u32(max(0.0, floor(uSlot(0u) + 0.5)));
 
-  if (tileActive && px < width && py < height) {
+  if (mode == 3u) {
+    // Cycle 91 Mode 3: Workgroup-tiled EWA anisotropic Gaussian splats + phyllotaxis morphology
+    let fw = f32(width);
+    let fh = f32(height);
+    let yaw = uSlot(4u);
+    let pitch = uSlot(5u);
+    let zoom = select(1.0, uSlot(6u), uSlot(6u) > 0.35);
+    let cyaw = ssCos(yaw);
+    let syaw = ssSin(yaw);
+    let cp = ssCos(pitch);
+    let sp = ssSin(pitch);
+    let dist = 3.15 / zoom;
+    let camTarget = vec3<f32>(0.0, 0.48, 0.0);
+    let eye = vec3<f32>(camTarget.x + dist * syaw * cp, camTarget.y + dist * sp, camTarget.z + dist * cyaw * cp);
+    let fwd = ssNorm(camTarget - eye);
+    let right = ssNorm(vec3<f32>(-fwd.z, 0.0, fwd.x));
+    let up = cross(right, fwd);
+    let focal = 0.5 * fh / 0.55;
+    let hw = 0.5 * fw;
+    let hh = 0.5 * fh;
+    let zNear: f32 = 0.15;
+    let zFar: f32 = 16.0;
+    let zScale: f32 = 65535.0 / (zFar - zNear);
+
+    let rawCount = u32(max(0.0, floor(uSlot(7u) + 0.5)));
+    let splatCount = select(min(rawCount, SS_SPLAT_MAX), 144u, rawCount == 0u);
+    let timeS = uSlot(3u);
+    let pal0 = vec3<f32>(uSlot(27u), uSlot(28u), uSlot(29u));
+    let pal1 = vec3<f32>(uSlot(30u), uSlot(31u), uSlot(32u));
+
+    let wgMinX = f32(wgOriginX);
+    let wgMaxX = wgMinX + 7.0;
+    let wgMinY = f32(wgOriginY);
+    let wgMaxY = wgMinY + 7.0;
+
+    let apRad = max(1.0, 0.5 * min(fw, fh) - 1.0);
+    let apInvR2 = 1.0 / (apRad * apRad);
+    let apDx = f32(px) + 0.5 - fw * 0.5;
+    let apDy = f32(py) + 0.5 - fh * 0.5;
+    let ap = apertureWeight(apDx, apDy, apInvR2);
+    let pixelValid = tileActive && px < width && py < height && ap > 0.0;
+
+    var hitKey: array<u32, 24>;
+    var hitRgba: array<vec4<f32>, 24>;
+    var hitCount: u32 = 0u;
+
+    let batchCount = (splatCount + 63u) / 64u;
+    for (var b: u32 = 0u; b < batchCount; b = b + 1u) {
+      let sIdx = b * 64u + lidx;
+      var activeFlag: f32 = 0.0;
+      var sx: f32 = 0.0;
+      var sy: f32 = 0.0;
+      var rad: f32 = 0.0;
+      var a00: f32 = 0.0;
+      var a01: f32 = 0.0;
+      var a11: f32 = 0.0;
+      var sCol = vec4<f32>(0.0, 0.0, 0.0, 0.0);
+      var sortKey: u32 = 0u;
+
+      if (tileActive && sIdx < splatCount) {
+        let sp3 = loadMode3Splat(sIdx, rawCount, timeS, pal0, pal1);
+        if (sp3.col.w >= 0.025) {
+          let rel = sp3.pos - eye;
+          let vz = dot(rel, fwd);
+          if (vz > zNear && vz < zFar) {
+            let vx = dot(rel, right);
+            let vy = dot(rel, up);
+            let invz = focal / vz;
+            sx = hw + vx * invz;
+            sy = hh - vy * invz;
+            if (sx >= -48.0 && sx <= fw + 48.0 && sy >= -48.0 && sy <= fh + 48.0) {
+              let rVec = right * invz;
+              let uVec = (-up) * invz;
+              let sr = vec3<f32>(
+                sp3.c0.x * rVec.x + sp3.c0.y * rVec.y + sp3.c0.z * rVec.z,
+                sp3.c0.y * rVec.x + sp3.c1.x * rVec.y + sp3.c1.y * rVec.z,
+                sp3.c0.z * rVec.x + sp3.c1.y * rVec.y + sp3.c1.z * rVec.z
+              );
+              let su = vec3<f32>(
+                sp3.c0.x * uVec.x + sp3.c0.y * uVec.y + sp3.c0.z * uVec.z,
+                sp3.c0.y * uVec.x + sp3.c1.x * uVec.y + sp3.c1.y * uVec.z,
+                sp3.c0.z * uVec.x + sp3.c1.y * uVec.y + sp3.c1.z * uVec.z
+              );
+              let e00 = dot(rVec, sr) + 0.30;
+              let e01 = dot(rVec, su);
+              let e11 = dot(uVec, su) + 0.30;
+              let det = e00 * e11 - e01 * e01;
+              if (det > 1e-6) {
+                let invDet = 1.0 / det;
+                let mid = 0.5 * (e00 + e11);
+                let disc = sqrt(max(0.0, mid * mid - det));
+                let rawRad = 2.6 * sqrt(mid + disc);
+                if (rawRad >= 0.35) {
+                  rad = min(36.0, rawRad);
+                  let bx0 = floor(sx - rad);
+                  let bx1 = floor(sx + rad);
+                  let by0 = floor(sy - rad);
+                  let by1 = floor(sy + rad);
+                  if (bx1 >= wgMinX && bx0 <= wgMaxX && by1 >= wgMinY && by0 <= wgMaxY) {
+                    a00 = e11 * invDet;
+                    a01 = -e01 * invDet;
+                    a11 = e00 * invDet;
+                    let qfDepth = clamp((zFar - vz) * zScale, 0.0, 65535.0);
+                    let depthQ = u32(qfDepth);
+                    sortKey = (depthQ << 12u) | (sIdx & 0xfffu);
+                    sCol = sp3.col;
+                    activeFlag = 1.0;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+
+      wgSpPosRad[lidx] = vec4<f32>(sx, sy, rad, activeFlag);
+      wgSpConic[lidx] = vec4<f32>(a00, a01, a11, 0.0);
+      wgSpCol[lidx] = sCol;
+      wgSpKey[lidx] = sortKey;
+
+      workgroupBarrier();
+
+      if (pixelValid) {
+        let fpx = f32(px);
+        let fpy = f32(py);
+        let limit = min(64u, splatCount - b * 64u);
+        for (var j: u32 = 0u; j < limit; j = j + 1u) {
+          let pr = wgSpPosRad[j];
+          if (pr.w < 0.5) { continue; }
+          if (fpx < floor(pr.x - pr.z) || fpx > floor(pr.x + pr.z) ||
+              fpy < floor(pr.y - pr.z) || fpy > floor(pr.y + pr.z)) {
+            continue;
+          }
+          let dx = fpx - pr.x;
+          let dy = fpy - pr.y;
+          let cn = wgSpConic[j];
+          let qf = cn.x * dx * dx + 2.0 * cn.y * dx * dy + cn.z * dy * dy;
+          if (qf > 7.2) { continue; }
+          let sc = wgSpCol[j];
+          let a = sc.w * expMinus(0.5 * qf);
+          if (a < 0.004) { continue; }
+          let key = wgSpKey[j];
+          if (hitCount < 24u) {
+            var pos = hitCount;
+            for (var m: u32 = 0u; m < 24u; m = m + 1u) {
+              if (pos == 0u || hitKey[pos - 1u] <= key) { break; }
+              hitKey[pos] = hitKey[pos - 1u];
+              hitRgba[pos] = hitRgba[pos - 1u];
+              pos = pos - 1u;
+            }
+            hitKey[pos] = key;
+            hitRgba[pos] = vec4<f32>(sc.x, sc.y, sc.z, a);
+            hitCount = hitCount + 1u;
+          } else if (key > hitKey[0u]) {
+            var pos: u32 = 0u;
+            for (var m: u32 = 0u; m < 23u; m = m + 1u) {
+              if (hitKey[pos + 1u] >= key) { break; }
+              hitKey[pos] = hitKey[pos + 1u];
+              hitRgba[pos] = hitRgba[pos + 1u];
+              pos = pos + 1u;
+            }
+            hitKey[pos] = key;
+            hitRgba[pos] = vec4<f32>(sc.x, sc.y, sc.z, a);
+          }
+        }
+      }
+
+      workgroupBarrier();
+    }
+
+    if (tileActive && px < width && py < height) {
+      var packed: u32 = 0xff000000u;
+      if (ap > 0.0) {
+        var rgb = vec3<f32>(0.0, 0.0, 0.0);
+        for (var k: u32 = 0u; k < hitCount; k = k + 1u) {
+          let h = hitRgba[k];
+          let oma = 1.0 - h.w;
+          rgb = h.xyz * h.w + rgb * oma;
+        }
+        let rr = sat(rgb.x * ap);
+        let gg = sat(rgb.y * ap);
+        let bb = sat(rgb.z * ap);
+        let r8 = min(255u, u32(floor(rr * 255.0 + 0.5)));
+        let g8 = min(255u, u32(floor(gg * 255.0 + 0.5)));
+        let b8 = min(255u, u32(floor(bb * 255.0 + 0.5)));
+        packed = 0xff000000u | (b8 << 16u) | (g8 << 8u) | r8;
+      }
+      let pixIdx = py * width + px;
+      let hNew = mixPixelDigest(px, py, packed);
+      var hContrib = hNew;
+      if (isPartial) {
+        let oldPacked = rgbaPlate[pixIdx];
+        let hOld = mixPixelDigest(px, py, oldPacked);
+        hContrib = hNew - hOld;
+      }
+      rgbaPlate[pixIdx] = packed;
+      atomicAdd(&wgDigest, hContrib);
+    }
+  } else if (tileActive && px < width && py < height) {
     let fw = f32(width);
     let fh = f32(height);
     let apRad = max(1.0, 0.5 * min(fw, fh) - 1.0);
@@ -1480,7 +2294,6 @@ fn renderOpticsPlate(
 
     var packed: u32 = 0xff000000u;
     if (ap > 0.0) {
-      let mode = u32(max(0.0, floor(uSlot(0u) + 0.5)));
       var yaw = uSlot(4u);
       var pitch = uSlot(5u);
       var zoom = select(1.0, uSlot(6u), uSlot(6u) > 0.35);
@@ -2465,7 +3278,11 @@ export function evaluateSoftspaceOpticsWgslReference(
   const fh = f32(height);
   const apRad = Math.max(1, f32(f32(0.5 * Math.min(fw, fh)) - 1));
   const apInvR2 = f32(1 / f32(apRad * apRad));
-  const mode = Math.max(0, Math.floor(u[0] + 0.5)) | 0;
+  const rawMode = Math.floor(u[0] + 0.5);
+  if (!Number.isFinite(u[0]) || !isValidOpticsMode(rawMode)) {
+    throw new RangeError(`invalid_mode: ${u[0]}`);
+  }
+  const mode = rawMode;
   const yaw = mode === 0 ? f32(0.22) : u[4];
   const pitch = mode === 0 ? f32(0.54) : u[5];
   const zoom = mode === 0 ? f32(1.08) : u[6] > 0.35 ? u[6] : f32(1.0);
@@ -2560,8 +3377,141 @@ export function evaluateSoftspaceOpticsWgslReference(
     if (harm[o] > 0.5) cfMaxY = Math.max(cfMaxY, f32(harm[o + 2] + f32(harm[o + 4] * 1.6)));
   }
 
+  // Mode 3 projected EWA Gaussian splat cache (mirrors WGSL workgroup-tiled EWA projection)
+  interface RefProjSplat {
+    sx: number;
+    sy: number;
+    rad: number;
+    bx0: number;
+    bx1: number;
+    by0: number;
+    by1: number;
+    a00: number;
+    a01: number;
+    a11: number;
+    r: number;
+    g: number;
+    b: number;
+    alpha: number;
+    key: number;
+  }
+  const mode3Projected: RefProjSplat[] = [];
+  if (mode === 3) {
+    const focal = f32(f32(0.5 * fh) / f32(0.55));
+    const hw = f32(0.5 * fw);
+    const hh = f32(0.5 * fh);
+    const zNear = f32(0.15);
+    const zFar = f32(16.0);
+    const zScale = f32(65535.0 / f32(zFar - zNear));
+    const rawCount = Math.max(0, Math.floor(u[7] + 0.5)) | 0;
+    const splatCount = rawCount === 0 ? 144 : Math.min(rawCount, OPTICS_CAVITY_MAX_SPLATS);
+    const timeS = u[3];
+
+    for (let sIdx = 0; sIdx < splatCount; sIdx++) {
+      let spX: number, spY: number, spZ: number;
+      let c00: number, c01: number, c02: number, c11: number, c12: number, c22: number;
+      let srCol: number, sgCol: number, sbCol: number, sAlpha: number;
+      if (rawCount === 0) {
+        const nf = f32(Math.max(16, splatCount));
+        const kf = f32(sIdx);
+        const cPhy = f32(1.0 / f32(Math.sqrt(nf)));
+        const rk = f32(cPhy * f32(Math.sqrt(f32(kf + 0.5))));
+        const th = f32(f32(kf * f32(PMM_GOLDEN_ANGLE)) + f32(timeS * 0.12));
+        const ct = refCos(th), st = refSin(th);
+        const rn = rk;
+        const yk = f32(f32(0.42 * f32(1.0 - f32(rn * rn))) - 0.18);
+        const dydr = f32(f32(-0.84) * rk);
+        const n = refNorm3(f32(-f32(dydr * ct)), 1.0, f32(-f32(dydr * st)));
+        const t = refNorm3(ct, dydr, st);
+        const bx = f32(f32(n[1] * t[2]) - f32(n[2] * t[1]));
+        const by = f32(f32(n[2] * t[0]) - f32(n[0] * t[2]));
+        const bz = f32(f32(n[0] * t[1]) - f32(n[1] * t[0]));
+        const sBase = f32(0.28 * cPhy);
+        const wg = f32(1.0 + f32(0.4 * f32(rn * rn)));
+        const s0 = Math.min(f32(0.45), sBase);
+        const s1 = Math.min(f32(0.45), f32(sBase * 3.6));
+        const s2 = Math.min(f32(0.45), f32(f32(sBase * 8.5) * wg));
+        const m0x = f32(n[0] * s0), m0y = f32(n[1] * s0), m0z = f32(n[2] * s0);
+        const m1x = f32(bx * s1), m1y = f32(by * s1), m1z = f32(bz * s1);
+        const m2x = f32(t[0] * s2), m2y = f32(t[1] * s2), m2z = f32(t[2] * s2);
+        spX = f32(rk * ct); spY = yk; spZ = f32(rk * st);
+        c00 = f32(f32(m0x * m0x) + f32(m1x * m1x) + f32(m2x * m2x));
+        c01 = f32(f32(m0x * m0y) + f32(m1x * m1y) + f32(m2x * m2y));
+        c02 = f32(f32(m0x * m0z) + f32(m1x * m1z) + f32(m2x * m2z));
+        c11 = f32(f32(m0y * m0y) + f32(m1y * m1y) + f32(m2y * m2y));
+        c12 = f32(f32(m0y * m0z) + f32(m1y * m1z) + f32(m2y * m2z));
+        c22 = f32(f32(m0z * m0z) + f32(m1z * m1z) + f32(m2z * m2z));
+        const tCol = refSat(f32(rn * rn));
+        const p0x = pal1[0] + pal1[1] + pal1[2] > 0.05 ? pal1[0] : f32(0.92);
+        const p0y = pal1[0] + pal1[1] + pal1[2] > 0.05 ? pal1[1] : f32(0.68);
+        const p0z = pal1[0] + pal1[1] + pal1[2] > 0.05 ? pal1[2] : f32(0.18);
+        const p1x = pal0[0] + pal0[1] + pal0[2] > 0.05 ? pal0[0] : f32(0.26);
+        const p1y = pal0[0] + pal0[1] + pal0[2] > 0.05 ? pal0[1] : f32(0.84);
+        const p1z = pal0[0] + pal0[1] + pal0[2] > 0.05 ? pal0[2] : f32(0.96);
+        srCol = f32(p0x + f32(f32(p1x - p0x) * tCol));
+        sgCol = f32(p0y + f32(f32(p1y - p0y) * tCol));
+        sbCol = f32(p0z + f32(f32(p1z - p0z) * tCol));
+        sAlpha = f32(0.88 - f32(0.14 * tCol));
+      } else {
+        const o = sIdx * OPTICS_SPLAT_STRIDE_FLOATS;
+        if (o + 12 >= ent.length) break;
+        spX = ent[o + 0]; spY = ent[o + 1]; spZ = ent[o + 2];
+        c00 = ent[o + 3]; c01 = ent[o + 4]; c02 = ent[o + 5];
+        c11 = ent[o + 6]; c12 = ent[o + 7]; c22 = ent[o + 8];
+        srCol = ent[o + 9]; sgCol = ent[o + 10]; sbCol = ent[o + 11]; sAlpha = ent[o + 12];
+      }
+      if (sAlpha < 0.025) continue;
+      const relX = f32(spX - eyeX), relY = f32(spY - eyeY), relZ = f32(spZ - eyeZ);
+      const vz = f32(f32(relX * fwd[0]) + f32(relY * fwd[1]) + f32(relZ * fwd[2]));
+      if (vz <= zNear || vz >= zFar) continue;
+      const vx = f32(f32(relX * right[0]) + f32(relY * right[1]) + f32(relZ * right[2]));
+      const vy = f32(f32(relX * up[0]) + f32(relY * up[1]) + f32(relZ * up[2]));
+      const invz = f32(focal / vz);
+      const sx = f32(hw + f32(vx * invz));
+      const sy = f32(hh - f32(vy * invz));
+      if (sx < -48.0 || sx > f32(fw + 48.0) || sy < -48.0 || sy > f32(fh + 48.0)) continue;
+      const rx = f32(right[0] * invz), ry = f32(right[1] * invz), rz = f32(right[2] * invz);
+      const ux = f32(-up[0] * invz), uy = f32(-up[1] * invz), uz = f32(-up[2] * invz);
+      const sr0 = f32(f32(c00 * rx) + f32(c01 * ry) + f32(c02 * rz));
+      const sr1 = f32(f32(c01 * rx) + f32(c11 * ry) + f32(c12 * rz));
+      const sr2 = f32(f32(c02 * rx) + f32(c12 * ry) + f32(c22 * rz));
+      const su0 = f32(f32(c00 * ux) + f32(c01 * uy) + f32(c02 * uz));
+      const su1 = f32(f32(c01 * ux) + f32(c11 * uy) + f32(c12 * uz));
+      const su2 = f32(f32(c02 * ux) + f32(c12 * uy) + f32(c22 * uz));
+      const e00 = f32(f32(f32(rx * sr0) + f32(ry * sr1) + f32(rz * sr2)) + 0.30);
+      const e01 = f32(f32(rx * su0) + f32(ry * su1) + f32(rz * su2));
+      const e11 = f32(f32(f32(ux * su0) + f32(uy * su1) + f32(uz * su2)) + 0.30);
+      const det = f32(f32(e00 * e11) - f32(e01 * e01));
+      if (det <= 1e-6) continue;
+      const invDet = f32(1.0 / det);
+      const mid = f32(0.5 * f32(e00 + e11));
+      const disc = f32(Math.sqrt(Math.max(0, f32(f32(mid * mid) - det))));
+      const rawRad = f32(2.6 * f32(Math.sqrt(f32(mid + disc))));
+      if (rawRad < 0.35) continue;
+      const rad = Math.min(f32(36.0), rawRad);
+      const depthQ = Math.trunc(Math.max(0, Math.min(65535, f32(f32(zFar - vz) * zScale)))) & 0xffff;
+      mode3Projected.push({
+        sx, sy, rad,
+        bx0: Math.floor(f32(sx - rad)),
+        bx1: Math.floor(f32(sx + rad)),
+        by0: Math.floor(f32(sy - rad)),
+        by1: Math.floor(f32(sy + rad)),
+        a00: f32(e11 * invDet),
+        a01: f32(-e01 * invDet),
+        a11: f32(e00 * invDet),
+        r: srCol, g: sgCol, b: sbCol, alpha: sAlpha,
+        key: ((depthQ << 12) | (sIdx & 0xfff)) >>> 0,
+      });
+    }
+  }
+
   const listOffset = OPTICS_TILE_SCHEDULE_HEADER_WORDS + tilePlan.bitmaskWordCount;
   let pixelsEvaluated = 0;
+  const hitKeyScratch = new Uint32Array(24);
+  const hitRScratch = new Float32Array(24);
+  const hitGScratch = new Float32Array(24);
+  const hitBScratch = new Float32Array(24);
+  const hitAScratch = new Float32Array(24);
 
   for (let z = 0; z < tilePlan.dirtyTileCount; z++) {
     const packedTile = tilePlan.scheduleWords[listOffset + z * 2];
@@ -2590,7 +3540,66 @@ export function evaluateSoftspaceOpticsWgslReference(
             const ap = f32(f32(apS * apS * apS) * f32(f32(apS * f32(f32(6 * apS) - 15)) + 10));
 
             let packed = 0xff000000 >>> 0;
-            if (ap > 0) {
+            if (ap > 0 && mode === 3) {
+              const fpx = f32(px);
+              const fpy = f32(py);
+              let hitCount = 0;
+              for (let j = 0; j < mode3Projected.length; j++) {
+                const sp = mode3Projected[j];
+                if (fpx < sp.bx0 || fpx > sp.bx1 || fpy < sp.by0 || fpy > sp.by1) continue;
+                const sdx = f32(fpx - sp.sx);
+                const sdy = f32(fpy - sp.sy);
+                const qf = f32(f32(f32(sp.a00 * sdx) * sdx) + f32(f32(f32(2.0 * sp.a01) * sdx) * sdy) + f32(f32(sp.a11 * sdy) * sdy));
+                if (qf > 7.2) continue;
+                const a = f32(sp.alpha * refExpMinus(f32(0.5 * qf)));
+                if (a < 0.004) continue;
+                const key = sp.key;
+                if (hitCount < 24) {
+                  let pos = hitCount;
+                  while (pos > 0 && hitKeyScratch[pos - 1] > key) {
+                    hitKeyScratch[pos] = hitKeyScratch[pos - 1];
+                    hitRScratch[pos] = hitRScratch[pos - 1];
+                    hitGScratch[pos] = hitGScratch[pos - 1];
+                    hitBScratch[pos] = hitBScratch[pos - 1];
+                    hitAScratch[pos] = hitAScratch[pos - 1];
+                    pos--;
+                  }
+                  hitKeyScratch[pos] = key;
+                  hitRScratch[pos] = sp.r;
+                  hitGScratch[pos] = sp.g;
+                  hitBScratch[pos] = sp.b;
+                  hitAScratch[pos] = a;
+                  hitCount++;
+                } else if (key > hitKeyScratch[0]) {
+                  let pos = 0;
+                  while (pos < 23 && hitKeyScratch[pos + 1] < key) {
+                    hitKeyScratch[pos] = hitKeyScratch[pos + 1];
+                    hitRScratch[pos] = hitRScratch[pos + 1];
+                    hitGScratch[pos] = hitGScratch[pos + 1];
+                    hitBScratch[pos] = hitBScratch[pos + 1];
+                    hitAScratch[pos] = hitAScratch[pos + 1];
+                    pos++;
+                  }
+                  hitKeyScratch[pos] = key;
+                  hitRScratch[pos] = sp.r;
+                  hitGScratch[pos] = sp.g;
+                  hitBScratch[pos] = sp.b;
+                  hitAScratch[pos] = a;
+                }
+              }
+              let rAcc = 0, gAcc = 0, bAcc = 0;
+              for (let k = 0; k < hitCount; k++) {
+                const a = hitAScratch[k];
+                const oma = f32(1.0 - a);
+                rAcc = f32(f32(hitRScratch[k] * a) + f32(rAcc * oma));
+                gAcc = f32(f32(hitGScratch[k] * a) + f32(gAcc * oma));
+                bAcc = f32(f32(hitBScratch[k] * a) + f32(bAcc * oma));
+              }
+              const r8 = Math.min(255, Math.floor(f32(refSat(f32(rAcc * ap)) * 255.0) + 0.5)) & 0xff;
+              const g8 = Math.min(255, Math.floor(f32(refSat(f32(gAcc * ap)) * 255.0) + 0.5)) & 0xff;
+              const b8 = Math.min(255, Math.floor(f32(refSat(f32(bAcc * ap)) * 255.0) + 0.5)) & 0xff;
+              packed = (0xff000000 | (b8 << 16) | (g8 << 8) | r8) >>> 0;
+            } else if (ap > 0) {
               const uNdc = f32(f32(f32(2 * f32(px + 0.5)) / fw) - 1);
               let ray = refNorm3(
                 f32(fwd[0] + f32(right[0] * f32(f32(uNdc * lens) * aspect)) + f32(up[0] * f32(vNdc * lens))),
@@ -3287,7 +4296,7 @@ export interface NativeDenserenderRouteDecision {
 export interface NativeDenserenderFrameRequest {
   readonly width: number;
   readonly height: number;
-  readonly mode: 0 | 1 | 2;
+  readonly mode: 0 | 1 | 2 | 3;
   readonly frameTick: number;
   readonly sceneGen: number;
   readonly format?: 'rgba8' | 'bgra8' | 'nv12';
@@ -3528,6 +4537,18 @@ export async function dispatchNativeDenserenderFrame(
   req: NativeDenserenderFrameRequest,
   opts: { timeoutMs?: number; fetchImpl?: NativeDenserenderFetch } = {}
 ): Promise<NativeDenserenderFrameResult> {
+  if (!isValidOpticsMode(req.mode)) {
+    return {
+      ok: false,
+      status: 'refused',
+      reason: 'invalid_mode',
+      width: req.width,
+      height: req.height,
+      frameSha256: '',
+      hwm1FrameHex: null,
+      renderMs: 0,
+    };
+  }
   if (!probe.available || probe.isolated || !probe.renderEndpoint || !isLoopbackOrigin(probe.renderEndpoint)) {
     return {
       ok: false,
@@ -3651,7 +4672,7 @@ export interface WebGpuOpticsCavityOptions {
 export interface WebGpuOpticsDispatchInput {
   readonly width: number;
   readonly height: number;
-  readonly mode: 0 | 1 | 2;
+  readonly mode: 0 | 1 | 2 | 3;
   readonly stage: 0 | 1 | 2;
   readonly sceneGen: number;
   readonly dirtyMask: number;
@@ -3785,7 +4806,7 @@ export class WebGpuOpticsCavity {
   private frameTick = 0;
   private lastW = 0;
   private lastH = 0;
-  private lastMode: 0 | 1 | 2 = 0;
+  private lastMode: 0 | 1 | 2 | 3 = 0;
   private lastStage: 0 | 1 | 2 = 0;
   private lastSceneGen = 0;
   private prevShardDigests = new Uint32Array(OPTICS_SHARD_COUNT);
@@ -4029,6 +5050,9 @@ export class WebGpuOpticsCavity {
     if (!this.isReady) {
       throw new Error(this.deviceLost ? 'WebGPU optical cavity device lost' : 'WebGPU optical cavity disposed');
     }
+    if (!isValidOpticsMode(input.mode)) {
+      throw new RangeError(`invalid_mode: ${input.mode}`);
+    }
     const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
     const width = Math.max(1, Math.floor(input.width));
     const height = Math.max(1, Math.floor(input.height));
@@ -4066,12 +5090,14 @@ export class WebGpuOpticsCavity {
         cachedMap: hilbertMap,
       });
     } else if (
-      input.mode === 1 &&
+      (input.mode === 1 || input.mode === 3) &&
       dirty === OPTICS_CAVITY_DIRTY.ENTITIES &&
       input.entities &&
       input.entities.length > 0
     ) {
-      const nextCount = Math.min(OPTICS_CAVITY_MAX_PARCELS, Math.floor(input.entities.length / 6));
+      const stride = input.mode === 3 ? OPTICS_SPLAT_STRIDE_FLOATS : 6;
+      const maxItems = input.mode === 3 ? OPTICS_CAVITY_MAX_SPLATS : OPTICS_CAVITY_MAX_PARCELS;
+      const nextCount = Math.min(maxItems, Math.floor(input.entities.length / stride));
       const entityRects = projectEntitiesToDirtyRects(
         width,
         height,
@@ -4118,7 +5144,8 @@ export class WebGpuOpticsCavity {
       descriptorH2dBytes += len;
       const copyFloats = Math.min(this.lastEntitiesSnapshot.length, input.entities.length);
       this.lastEntitiesSnapshot.set(input.entities.subarray(0, copyFloats), 0);
-      this.lastEntityCount = Math.floor(copyFloats / 6);
+      const entityStride = input.mode === 3 ? OPTICS_SPLAT_STRIDE_FLOATS : 6;
+      this.lastEntityCount = Math.floor(copyFloats / entityStride);
     }
     if ((dirty & OPTICS_CAVITY_DIRTY.LATTICE) !== 0 && input.lattice && input.lattice.byteLength > 0) {
       const len = Math.min(input.lattice.byteLength, OPTICS_CAVITY_LATTICE_BYTES);

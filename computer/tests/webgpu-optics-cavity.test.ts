@@ -10,23 +10,28 @@ import {
   OPTICS_CAVITY_HARMONICS_FLOATS,
   OPTICS_CAVITY_LATTICE_WORDS,
   OPTICS_CAVITY_MAX_PARCELS,
+  OPTICS_CAVITY_MAX_SPLATS,
   OPTICS_CAVITY_UNIFORM_SLOTS,
   OPTICS_DIGEST_READBACK_BYTES,
   OPTICS_HILBERT_SUB_WG,
   OPTICS_HILBERT_TILE_SIZE,
   OPTICS_HWM1_FRAME_BYTES,
   OPTICS_SHARD_COUNT,
+  OPTICS_SPLAT_STRIDE_FLOATS,
   SOFTSPACE_OPTICS_PRESENT_WGSL,
   SOFTSPACE_OPTICS_WGSL,
   WebGpuOpticsCavity,
   buildHilbertTilePlan,
+  buildPhyllotaxisSsplFixture,
   computeOpticalDifferentialMetrics,
   computeOpticsMerkleRoot16,
+  decodeSsplToOpticsEntities,
   dispatchNativeDenserenderFrame,
   evaluateSoftspaceOpticsWgslReference,
   hilbertGridOrder,
   hilbertToXy,
   isLoopbackOrigin,
+  isValidOpticsMode,
   isWebGpuOpticsAvailable,
   opticsSiphash24_128,
   probeNativeDenserenderBridge,
@@ -344,12 +349,16 @@ describe('GPU-softspace WebGPU WGSL optical compute cavity (INV-003)', () => {
       '@group(0) @binding(6) var<storage, read> dirtyTileSchedule: array<u32>;'
     );
 
-    // Workgroup config, uniform-control-flow barrier, direction-safe ssRamp (no WGSL UB smoothstep), and all 3 modes
+    // Workgroup config, uniform-control-flow barrier, direction-safe ssRamp (no WGSL UB smoothstep), and all 4 modes
     expect(SOFTSPACE_OPTICS_WGSL).toContain('@compute @workgroup_size(8, 8, 1)');
     expect(SOFTSPACE_OPTICS_WGSL).toContain('fn renderOpticsPlate');
     expect(SOFTSPACE_OPTICS_WGSL).toContain('fn shadeStillnessRay');
     expect(SOFTSPACE_OPTICS_WGSL).toContain('fn shadeWorldRay');
     expect(SOFTSPACE_OPTICS_WGSL).toContain('fn shadeCrystalFieldRay');
+    expect(SOFTSPACE_OPTICS_WGSL).toContain('fn loadMode3Splat');
+    expect(SOFTSPACE_OPTICS_WGSL).toContain('fn synthPhyllotaxisSplat');
+    expect(SOFTSPACE_OPTICS_WGSL).toContain('if (mode == 3u)');
+    expect(SOFTSPACE_OPTICS_WGSL).toContain('var<workgroup> wgSpPosRad: array<vec4<f32>, 64>;');
     expect(SOFTSPACE_OPTICS_WGSL).toContain('fn ssRamp(');
     expect(SOFTSPACE_OPTICS_WGSL).not.toContain('smoothstep(');
     expect(SOFTSPACE_OPTICS_WGSL).toContain('workgroupBarrier()');
@@ -675,12 +684,11 @@ describe('GPU-softspace WebGPU WGSL optical compute cavity (INV-003)', () => {
     expect(alteredCaught).toBe(1280);
   });
 
-  it('executes live softspace_optics.wasm differential parity across Modes 0, 1, and 2 with negative_control refusal', async () => {
+  it('executes live softspace_optics.wasm differential parity across Modes 0, 1, 2, and 3 (Cycle 91 EWA + phyllotaxis) with Hilbert N2 Mode 3 parity and negative_control refusal', async () => {
     const wasmBytes = fs.readFileSync(LIVE_OPTICS_WASM_PATH);
     const wasmSha256 = crypto.createHash('sha256').update(wasmBytes).digest('hex');
-    expect(wasmBytes.byteLength).toBeGreaterThanOrEqual(119053);
-    expect(wasmBytes.byteLength).toBeLessThanOrEqual(140000);
-    expect(wasmSha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(wasmBytes.byteLength).toBe(123093);
+    expect(wasmSha256.startsWith('d3daadd1')).toBe(true);
 
     const { instance } = await WebAssembly.instantiate(wasmBytes, {});
     const ex = instance.exports as {
@@ -690,6 +698,8 @@ describe('GPU-softspace WebGPU WGSL optical compute cavity (INV-003)', () => {
       ss_opt_lattice_ptr: () => number;
       ss_opt_harmonics_ptr: () => number;
       ss_opt_rgba_ptr: (bytes: number) => number;
+      ss_opt_splat_ptr: (bytes: number) => number;
+      ss_opt_load_splat: (bytes: number) => number;
       ss_opt_prepare_scene: () => void;
       ss_opt_render_rows: (y0: number, y1: number, dstPtr: number) => number;
     };
@@ -700,13 +710,22 @@ describe('GPU-softspace WebGPU WGSL optical compute cavity (INV-003)', () => {
       uniforms: Float32Array,
       entities: Float32Array,
       lattice: Int32Array,
-      harmonics: Float32Array
+      harmonics: Float32Array,
+      ssplBytes?: Uint8Array
     ): Uint8Array => {
+      if (ssplBytes && ssplBytes.byteLength > 0) {
+        const sPtr = ex.ss_opt_splat_ptr(ssplBytes.byteLength);
+        new Uint8Array(ex.memory.buffer, sPtr, ssplBytes.byteLength).set(ssplBytes);
+        const loaded = ex.ss_opt_load_splat(ssplBytes.byteLength) >>> 0;
+        expect(loaded).toBeGreaterThan(0);
+      }
       const byteLen = w * h * 4;
       const rgbaPtr = ex.ss_opt_rgba_ptr(byteLen);
       const buf = ex.memory.buffer;
       new Float32Array(buf, ex.ss_opt_uniforms_ptr(), 64).set(uniforms);
-      if (entities.length > 0) new Float32Array(buf, ex.ss_opt_entities_ptr(), entities.length).set(entities);
+      if (entities.length > 0 && Math.round(uniforms[0]) !== 3) {
+        new Float32Array(buf, ex.ss_opt_entities_ptr(), entities.length).set(entities);
+      }
       if (lattice.length > 0) new Int32Array(buf, ex.ss_opt_lattice_ptr(), lattice.length).set(lattice);
       if (harmonics.length > 0) new Float32Array(buf, ex.ss_opt_harmonics_ptr(), harmonics.length).set(harmonics);
       ex.ss_opt_prepare_scene();
@@ -774,12 +793,120 @@ describe('GPU-softspace WebGPU WGSL optical compute cavity (INV-003)', () => {
     expect(diff2.pearsonLuma).toBeGreaterThan(0.995);
     expect(diff2.apertureBlackExactMatchRate).toBe(1);
 
-    // Negative control: turning off Mode 2 sky MUST fail the differential tolerance gate
+    // Mode 3: Cycle 91 EWA anisotropic Gaussian macro-splats + phyllotaxis botanical morphology (SSPL)
+    const ssplFixture = buildPhyllotaxisSsplFixture({ count: 144, radius: 1.0, dome: 0.42, flat: 3.6, elong: 8.5 });
+    expect(ssplFixture.count).toBe(144);
+    expect(ssplFixture.entities.length).toBe(144 * OPTICS_SPLAT_STRIDE_FLOATS);
+    const reDecoded = decodeSsplToOpticsEntities(ssplFixture.ssplBytes);
+    expect(reDecoded.count).toBe(144);
+
+    const u3 = new Float32Array(64);
+    u3[0] = 3;
+    u3[1] = w;
+    u3[2] = h;
+    u3[3] = 1.0;
+    u3[4] = 0.35;
+    u3[5] = 0.42;
+    u3[6] = 1.05;
+    u3[7] = ssplFixture.count;
+    const wasm3 = renderWasm(u3, ssplFixture.entities, new Int32Array(2048), new Float32Array(96), ssplFixture.ssplBytes);
+    const ref3 = evaluateSoftspaceOpticsWgslReference({ width: w, height: h, uniforms: u3, entities: ssplFixture.entities });
+    const diff3 = computeOpticalDifferentialMetrics(wasm3, ref3.rgbaBytes, w, h);
+    expect(diff3.maeRgb).toBeLessThan(0.5);
+    expect(diff3.psnrDb).toBeGreaterThan(45.0);
+    expect(diff3.pearsonLuma).toBeGreaterThan(0.999);
+    expect(diff3.apertureBlackExactMatchRate).toBe(1);
+
+    // Mode 3 Hilbert N2 partial dirty-tile update: moving a single EWA splat yields 0 pixel & 0 shard diffs vs full render
+    const movedSplats = ssplFixture.entities.slice();
+    movedSplats[0] += 0.08;
+    movedSplats[1] += 0.05;
+    const m3DirtyRects = projectEntitiesToDirtyRects(
+      w,
+      h,
+      u3,
+      ssplFixture.entities,
+      ssplFixture.count,
+      movedSplats,
+      ssplFixture.count
+    );
+    const m3PartialPlan = buildHilbertTilePlan(w, h, { mode: 'partial', dirtyRects: m3DirtyRects });
+    expect(m3PartialPlan.dirtyTileCount).toBeGreaterThan(0);
+    expect(m3PartialPlan.dirtyTileCount).toBeLessThan(m3PartialPlan.totalTiles);
+    const m3PartialEval = evaluateSoftspaceOpticsWgslReference({
+      width: w,
+      height: h,
+      uniforms: u3,
+      entities: movedSplats,
+      tilePlan: m3PartialPlan,
+      existingPlateU32: ref3.rgbaU32,
+      existingShardDigests: ref3.shardDigests,
+    });
+    const m3FullEval = evaluateSoftspaceOpticsWgslReference({
+      width: w,
+      height: h,
+      uniforms: u3,
+      entities: movedSplats,
+    });
+    expect(Array.from(m3PartialEval.rgbaU32)).toEqual(Array.from(m3FullEval.rgbaU32));
+    expect(Array.from(m3PartialEval.shardDigests)).toEqual(Array.from(m3FullEval.shardDigests));
+
+    // Mode 3 HWM1-ORACLE 160 B sealing + 1,280/1,280 altered bits rejection
+    const m3Seal = sealOpticsHwm1Frame({
+      frameTick: 3,
+      width: w,
+      height: h,
+      mode: 3,
+      stage: 1,
+      sceneGen: 1,
+      dirtyShardMask: 0xffff,
+      shardDigests: m3PartialEval.shardDigests,
+      prevPulseHash128: new Uint8Array(16),
+    });
+    expect(verifyOpticsHwm1Frame(m3Seal.frameBytes, { expectedMerkleRoot: m3Seal.merkleRoot }).ok).toBe(true);
+    let m3AlteredCaught = 0;
+    for (let b = 0; b < OPTICS_HWM1_FRAME_BYTES; b++) {
+      for (let bit = 0; bit < 8; bit++) {
+        const mut = m3Seal.frameBytes.slice();
+        mut[b] ^= 1 << bit;
+        const r = verifyOpticsHwm1Frame(mut);
+        if (!r.ok && r.status === 'altered') m3AlteredCaught++;
+      }
+    }
+    expect(m3AlteredCaught).toBe(1280);
+
+    // Negative control 1: turning off Mode 2 sky MUST fail the differential tolerance gate
     const h2Neg = h2.slice();
     h2Neg[0] = 0.0;
     const ref2Neg = evaluateSoftspaceOpticsWgslReference({ width: w, height: h, uniforms: u2, harmonics: h2Neg });
     const negDiff = computeOpticalDifferentialMetrics(wasm2, ref2Neg.rgbaBytes, w, h);
     expect(negDiff.maeRgb).toBeGreaterThan(25.0);
+
+    // Negative control 2: invalid mode 4 (and -1) MUST be refused fail-closed across validators, evaluator, and cavity
+    expect(isValidOpticsMode(3)).toBe(true);
+    expect(isValidOpticsMode(4)).toBe(false);
+    expect(isValidOpticsMode(-1)).toBe(false);
+    const uBadMode = u3.slice();
+    uBadMode[0] = 4;
+    expect(() => evaluateSoftspaceOpticsWgslReference({ width: w, height: h, uniforms: uBadMode })).toThrow(/invalid_mode/);
+    const negHarness = createMockWebGpuHarness();
+    const negCavity = new WebGpuOpticsCavity({ device: negHarness.device, maxWidth: w, maxHeight: h });
+    expect(() =>
+      negCavity.dispatchFrame({
+        width: w,
+        height: h,
+        mode: 4 as unknown as 3,
+        stage: 1,
+        sceneGen: 1,
+        dirtyMask: OPTICS_CAVITY_DIRTY.ALL,
+        uniforms: uBadMode,
+        entities: null,
+        lattice: null,
+        harmonics: null,
+      })
+    ).toThrow(/invalid_mode/);
+    expect(OPTICS_CAVITY_MAX_SPLATS).toBe(768);
+    negCavity.dispose();
   });
 
   it('probes native desktop denserender (wgpu) 4K bridge while enforcing strict web-vessel isolation', async () => {
@@ -873,7 +1000,7 @@ describe('GPU-softspace WebGPU WGSL optical compute cavity (INV-003)', () => {
       selectNativeDenserenderRoute(webIsolated, { width: 1280, height: 720, qualityTier: 'photoreal', webgpuReady: false }).route
     ).toBe('wasm-simd');
 
-    // 5. Authorized loopback 4K dispatch succeeds; unauthorized isolated dispatch is refused
+    // 5. Authorized loopback 4K dispatch succeeds for Mode 1 and Mode 3; mode 4 & isolated dispatch are refused
     const frameRes = await dispatchNativeDenserenderFrame(
       localProbe,
       { width: 3840, height: 2160, mode: 1, frameTick: 1, sceneGen: 1, uniforms: new Float32Array(64) },
@@ -882,6 +1009,23 @@ describe('GPU-softspace WebGPU WGSL optical compute cavity (INV-003)', () => {
     expect(frameRes.ok).toBe(true);
     expect(frameRes.status).toBe('rendered');
     expect(frameRes.frameSha256).toBe('a'.repeat(64));
+
+    const frameResMode3 = await dispatchNativeDenserenderFrame(
+      localProbe,
+      { width: 3840, height: 2160, mode: 3, frameTick: 2, sceneGen: 1, uniforms: new Float32Array(64) },
+      { fetchImpl: mockFetch }
+    );
+    expect(frameResMode3.ok).toBe(true);
+    expect(frameResMode3.status).toBe('rendered');
+
+    const refusedBadMode = await dispatchNativeDenserenderFrame(
+      localProbe,
+      { width: 3840, height: 2160, mode: 4 as unknown as 3, frameTick: 3, sceneGen: 1, uniforms: new Float32Array(64) },
+      { fetchImpl: mockFetch }
+    );
+    expect(refusedBadMode.ok).toBe(false);
+    expect(refusedBadMode.status).toBe('refused');
+    expect(refusedBadMode.reason).toBe('invalid_mode');
 
     const refusedRes = await dispatchNativeDenserenderFrame(
       webIsolated,

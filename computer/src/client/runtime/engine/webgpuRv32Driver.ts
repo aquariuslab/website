@@ -62,6 +62,13 @@ import {
   type ResidentStackedCapacityConfig,
 } from './stackedCapacityAbi.ts';
 import {
+  SS_CORE_DAAT20_BYTES,
+  SS_CORE_HWM1_SL2_BYTES,
+  SS_CORE_SL2_PRIME,
+  loadSoftspaceCoreWasmSync,
+  type SoftspaceCore,
+} from './softspaceCoreWasm.ts';
+import {
   PASS_D_CONSTANTS,
   createBrowserGrayStrideTransform,
   createBrowserPassDWordCodec,
@@ -1165,13 +1172,517 @@ interface M1GpuSession {
   readonly m1CfgBuf: WgBuffer;
   readonly positionsBuf: WgBuffer;
   readonly nextQBuf: WgBuffer;
+  readonly m1CfgScratchU32: Uint32Array;
+  readonly bgWrite: unknown;
+  readonly bgRead: unknown;
   opChain: Promise<void>;
   initialized: boolean;
   warmInBuf?: WgBuffer;
   warmOutBuf?: WgBuffer;
-  warmStageRing?: StagingRing2;
+  warmStageRing: StagingRing2;
   warmBgApply?: unknown;
   warmCapacityU32: number;
+}
+
+// ============================================================================
+// Persistent Grow-Only VRAM Cavity Pool & INV-003 Highwayman Mailbox Seals
+// ============================================================================
+
+export const RV32_HWM1_SL2_BYTES = SS_CORE_HWM1_SL2_BYTES; // 88 B
+export const RV32_DAAT20_BYTES = SS_CORE_DAAT20_BYTES;     // 20 B
+export const RV32_MAILBOX_WAVE_BYTES = RV32_HWM1_SL2_BYTES + RV32_DAAT20_BYTES; // 108 B
+
+const RV32_DEFAULT_SL2_A = 2;
+const RV32_DEFAULT_SL2_B = 1;
+const RV32_DEFAULT_SL2_C = 1;
+const RV32_DEFAULT_SL2_D = 1;
+
+const RV32_DEFAULT_SIP_KEY = new Uint8Array([
+  0x41, 0x51, 0x52, 0x56, 0x33, 0x32, 0x48, 0x57,
+  0x4d, 0x31, 0x53, 0x4c, 0x32, 0x30, 0x32, 0x36,
+]);
+const RV32_DEFAULT_ARX_K0 = 0x5256333248574d31n;
+const RV32_DEFAULT_ARX_K1 = 0x534c324441415432n;
+
+export interface Rv32MailboxWaveKeys {
+  readonly sipKey: Uint8Array;
+  readonly arxK0: bigint;
+  readonly arxK1: bigint;
+}
+
+export interface Rv32MailboxWaveSeal {
+  readonly hwm1Sl2: Uint8Array;
+  readonly daat20: Uint8Array;
+  readonly stateRoot: Uint8Array;
+  readonly signedEpoch: number;
+  readonly waveId: bigint;
+  readonly sl2Q: number;
+  readonly sl2P: number;
+  readonly mailboxPhysAddr: number;
+  readonly backend: 'wasm' | 'js-fallback';
+}
+
+export interface Rv32MailboxWaveVerifyResult {
+  readonly valid: boolean;
+  readonly hwm1Valid: boolean;
+  readonly daatValid: boolean;
+  readonly payloadMatch: boolean;
+  readonly bindingMatch: boolean;
+  readonly reverseCheckPassed: boolean;
+  readonly signedEpoch: number;
+  readonly sl2Q: number;
+  readonly sl2P: number;
+  readonly reason: string | null;
+}
+
+let cachedRv32SoftspaceCore: SoftspaceCore | null = null;
+
+function getRv32SoftspaceCore(override?: SoftspaceCore): SoftspaceCore {
+  if (override) return override;
+  if (!cachedRv32SoftspaceCore) {
+    cachedRv32SoftspaceCore = loadSoftspaceCoreWasmSync();
+  }
+  return cachedRv32SoftspaceCore;
+}
+
+function ctBytesEqual(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.byteLength !== b.byteLength) return false;
+  let diff = 0;
+  for (let i = 0; i < a.byteLength; i++) {
+    diff |= a[i] ^ b[i];
+  }
+  return diff === 0;
+}
+
+function defaultRv32MailboxKeys(): Rv32MailboxWaveKeys {
+  return {
+    sipKey: RV32_DEFAULT_SIP_KEY,
+    arxK0: RV32_DEFAULT_ARX_K0,
+    arxK1: RV32_DEFAULT_ARX_K1,
+  };
+}
+
+function readU32Le(bytes: Uint8Array, off: number): number {
+  return (
+    (bytes[off] | (bytes[off + 1] << 8) | (bytes[off + 2] << 16) | (bytes[off + 3] << 24)) >>> 0
+  );
+}
+
+/**
+ * Seals a GPU<->CPU RV32 mailbox/checkpoint transition with an INV-003 Highwayman
+ * 88 B `HWM1-SL2` wave frame + 20 B `Da'at-20` witness tag strictly via `softspaceCoreWasm.ts`
+ * (zero duplicate crypto). When `previousWave` is supplied, verifies it and advances the
+ * `SL(2, Z_65521)` phase-space coordinate forward (`t -> t + 1`).
+ */
+export function sealRv32MailboxWave(opts: {
+  readonly payload: Uint8Array;
+  readonly mailboxPhysAddr: number;
+  readonly previousWave?: Pick<Rv32MailboxWaveSeal, 'hwm1Sl2'> | null;
+  readonly signedEpoch?: number;
+  readonly waveId?: bigint;
+  readonly policyU64?: bigint;
+  readonly sl2Q?: number;
+  readonly sl2P?: number;
+  readonly tag?: number;
+  readonly arity?: number;
+  readonly keys?: Rv32MailboxWaveKeys;
+  readonly core?: SoftspaceCore;
+}): Rv32MailboxWaveSeal {
+  const core = getRv32SoftspaceCore(opts.core);
+  const keys = opts.keys ?? defaultRv32MailboxKeys();
+  const stateRoot = core.sha256(opts.payload);
+  const mailboxAddr = opts.mailboxPhysAddr >>> 0;
+
+  let hwm1Sl2: Uint8Array | null;
+  if (opts.previousWave) {
+    if (
+      opts.previousWave.hwm1Sl2.byteLength !== RV32_HWM1_SL2_BYTES ||
+      !core.hwm1Sl2Verify(opts.previousWave.hwm1Sl2, keys.sipKey, keys.arxK0, keys.arxK1)
+    ) {
+      throw new Error('Cannot advance RV32 mailbox wave: previous HWM1-SL2 frame failed verification');
+    }
+    hwm1Sl2 = core.hwm1Sl2Step(
+      opts.previousWave.hwm1Sl2,
+      true,
+      keys.sipKey,
+      keys.arxK0,
+      keys.arxK1,
+      stateRoot
+    );
+  } else {
+    const signedEpoch = (opts.signedEpoch ?? 0) | 0;
+    const waveId = opts.waveId ?? 1n;
+    const policyU64 = opts.policyU64 ?? 0x4151525633320001n;
+    const rootQ = (readU32Le(stateRoot, 0) % (SS_CORE_SL2_PRIME - 1)) + 1;
+    const rootP = (readU32Le(stateRoot, 4) % (SS_CORE_SL2_PRIME - 1)) + 1;
+    const sl2Q = (((opts.sl2Q ?? rootQ) % SS_CORE_SL2_PRIME) + SS_CORE_SL2_PRIME) % SS_CORE_SL2_PRIME;
+    const sl2P = (((opts.sl2P ?? rootP) % SS_CORE_SL2_PRIME) + SS_CORE_SL2_PRIME) % SS_CORE_SL2_PRIME;
+    hwm1Sl2 = core.hwm1Sl2Init(
+      {
+        signedEpoch,
+        sl2Q,
+        sl2P,
+        sl2A: RV32_DEFAULT_SL2_A,
+        sl2B: RV32_DEFAULT_SL2_B,
+        sl2C: RV32_DEFAULT_SL2_C,
+        sl2D: RV32_DEFAULT_SL2_D,
+        policyU64,
+        waveId,
+        stateRoot,
+      },
+      keys.sipKey,
+      keys.arxK0,
+      keys.arxK1
+    );
+  }
+
+  if (!hwm1Sl2 || hwm1Sl2.byteLength !== RV32_HWM1_SL2_BYTES) {
+    throw new Error('HWM1-SL2 mailbox wave seal failed');
+  }
+
+  const hdv = new DataView(hwm1Sl2.buffer, hwm1Sl2.byteOffset, hwm1Sl2.byteLength);
+  const signedEpoch = hdv.getInt32(4, true);
+  const sl2Q = hdv.getUint16(8, true);
+  const sl2P = hdv.getUint16(10, true);
+  const waveId = hdv.getBigUint64(32, true);
+  const refId = (mailboxAddr ^ readU32Le(stateRoot, 0)) >>> 0;
+  const relCode = ((sl2Q & 0xffff) | ((sl2P & 0xffff) << 16)) >>> 0;
+
+  const daat20 = core.daat20Seal(
+    {
+      tag: (opts.tag ?? 0x52) & 0xff,
+      arity: (opts.arity ?? 2) & 0xff,
+      refId,
+      epoch: signedEpoch >>> 0,
+      relCode,
+    },
+    keys.arxK0,
+    keys.arxK1
+  );
+
+  return {
+    hwm1Sl2,
+    daat20,
+    stateRoot,
+    signedEpoch,
+    waveId,
+    sl2Q,
+    sl2P,
+    mailboxPhysAddr: mailboxAddr,
+    backend: core.backend,
+  };
+}
+
+/**
+ * Verifies an INV-003 RV32 mailbox wave (`88 B HWM1-SL2` + `20 B Da'at-20`), refusing
+ * 100% of single-bit altered frames, payload/binding mismatches, and `t < 0` reverse-step
+ * sequence mismatches when `previousWave` is supplied.
+ */
+export function verifyRv32MailboxWave(
+  wave: Pick<Rv32MailboxWaveSeal, 'hwm1Sl2' | 'daat20'>,
+  opts: {
+    readonly payload?: Uint8Array;
+    readonly mailboxPhysAddr?: number;
+    readonly previousWave?: Pick<Rv32MailboxWaveSeal, 'hwm1Sl2'> | null;
+    readonly keys?: Rv32MailboxWaveKeys;
+    readonly core?: SoftspaceCore;
+  } = {}
+): Rv32MailboxWaveVerifyResult {
+  const core = getRv32SoftspaceCore(opts.core);
+  const keys = opts.keys ?? defaultRv32MailboxKeys();
+
+  if (wave.hwm1Sl2.byteLength !== RV32_HWM1_SL2_BYTES) {
+    return {
+      valid: false,
+      hwm1Valid: false,
+      daatValid: false,
+      payloadMatch: false,
+      bindingMatch: false,
+      reverseCheckPassed: false,
+      signedEpoch: 0,
+      sl2Q: 0,
+      sl2P: 0,
+      reason: `invalid_hwm1_length:${wave.hwm1Sl2.byteLength}`,
+    };
+  }
+  if (wave.daat20.byteLength !== RV32_DAAT20_BYTES) {
+    return {
+      valid: false,
+      hwm1Valid: false,
+      daatValid: false,
+      payloadMatch: false,
+      bindingMatch: false,
+      reverseCheckPassed: false,
+      signedEpoch: 0,
+      sl2Q: 0,
+      sl2P: 0,
+      reason: `invalid_daat20_length:${wave.daat20.byteLength}`,
+    };
+  }
+
+  const hwm1Valid = core.hwm1Sl2Verify(wave.hwm1Sl2, keys.sipKey, keys.arxK0, keys.arxK1);
+  const daatValid = core.daat20Verify(wave.daat20, keys.arxK0, keys.arxK1);
+
+  const hdv = new DataView(wave.hwm1Sl2.buffer, wave.hwm1Sl2.byteOffset, wave.hwm1Sl2.byteLength);
+  const ddv = new DataView(wave.daat20.buffer, wave.daat20.byteOffset, wave.daat20.byteLength);
+  const signedEpoch = hdv.getInt32(4, true);
+  const sl2Q = hdv.getUint16(8, true);
+  const sl2P = hdv.getUint16(10, true);
+  const frameRoot = wave.hwm1Sl2.subarray(40, 72);
+
+  const daatRefId = ddv.getUint32(4, true);
+  const daatEpoch = ddv.getUint32(8, true);
+  const daatRelCode = ddv.getUint32(12, true);
+  const expectedRelCode = ((sl2Q & 0xffff) | ((sl2P & 0xffff) << 16)) >>> 0;
+
+  let payloadMatch = true;
+  if (opts.payload !== undefined) {
+    const expRoot = core.sha256(opts.payload);
+    payloadMatch = ctBytesEqual(frameRoot, expRoot);
+  }
+
+  let bindingMatch = daatEpoch === (signedEpoch >>> 0) && daatRelCode === expectedRelCode;
+  if (bindingMatch && opts.mailboxPhysAddr !== undefined) {
+    const expRefId = ((opts.mailboxPhysAddr >>> 0) ^ readU32Le(frameRoot, 0)) >>> 0;
+    bindingMatch = daatRefId === expRefId;
+  }
+
+  let reverseCheckPassed = true;
+  if (opts.previousWave) {
+    const prevBytes = opts.previousWave.hwm1Sl2;
+    if (prevBytes.byteLength !== RV32_HWM1_SL2_BYTES) {
+      reverseCheckPassed = false;
+    } else {
+      const prevRoot = prevBytes.subarray(40, 72);
+      const reversed = core.hwm1Sl2Step(
+        wave.hwm1Sl2,
+        false,
+        keys.sipKey,
+        keys.arxK0,
+        keys.arxK1,
+        prevRoot
+      );
+      reverseCheckPassed = reversed !== null && ctBytesEqual(reversed, prevBytes);
+    }
+  }
+
+  const valid = hwm1Valid && daatValid && payloadMatch && bindingMatch && reverseCheckPassed;
+  const reason = !hwm1Valid
+    ? 'hwm1_sl2_verify_failed'
+    : !daatValid
+      ? 'daat20_verify_failed'
+      : !payloadMatch
+        ? 'payload_root_mismatch'
+        : !bindingMatch
+          ? 'daat_hwm1_binding_mismatch'
+          : !reverseCheckPassed
+            ? 't_lt_0_reverse_check_failed'
+            : null;
+
+  return {
+    valid,
+    hwm1Valid,
+    daatValid,
+    payloadMatch,
+    bindingMatch,
+    reverseCheckPassed,
+    signedEpoch,
+    sl2Q,
+    sl2P,
+    reason,
+  };
+}
+
+/**
+ * Applies `steps` exact `t < 0` inverse `SL(2, Z_65521)` wave transitions and verifies
+ * byte-exact restoration of `expectedAncestorHwm1Sl2`.
+ */
+export function verifyRv32MailboxWaveReverse(
+  currentHwm1Sl2: Uint8Array,
+  expectedAncestorHwm1Sl2: Uint8Array,
+  steps: number,
+  keys: Rv32MailboxWaveKeys = defaultRv32MailboxKeys(),
+  coreOverride?: SoftspaceCore
+): boolean {
+  if (
+    steps < 1 ||
+    !Number.isInteger(steps) ||
+    currentHwm1Sl2.byteLength !== RV32_HWM1_SL2_BYTES ||
+    expectedAncestorHwm1Sl2.byteLength !== RV32_HWM1_SL2_BYTES
+  ) {
+    return false;
+  }
+  const core = getRv32SoftspaceCore(coreOverride);
+  if (!core.hwm1Sl2Verify(currentHwm1Sl2, keys.sipKey, keys.arxK0, keys.arxK1)) {
+    return false;
+  }
+  const ancestorRoot = expectedAncestorHwm1Sl2.subarray(40, 72);
+  let cur: Uint8Array | null = currentHwm1Sl2;
+  for (let i = 0; i < steps; i++) {
+    const nextRoot = i === steps - 1 ? ancestorRoot : undefined;
+    cur = core.hwm1Sl2Step(cur, false, keys.sipKey, keys.arxK0, keys.arxK1, nextRoot);
+    if (!cur) return false;
+  }
+  return ctBytesEqual(cur, expectedAncestorHwm1Sl2);
+}
+
+interface Rv32VramCavityEntry {
+  buffer: WgBuffer;
+  capacityBytes: number;
+  usage: number;
+  contentFingerprint: string | null;
+}
+
+function align256(bytes: number): number {
+  const clamped = Math.max(16, Math.ceil(bytes));
+  return ((clamped + 255) & ~255) >>> 0;
+}
+
+function fingerprintU32Table(u32: Uint32Array): string {
+  const n = u32.length;
+  let h1 = 0x811c9dc5 >>> 0;
+  let h2 = 0x9e3779b9 >>> 0;
+  const stride = Math.max(1, n >>> 8);
+  for (let i = 0; i < n; i += stride) {
+    const v = u32[i] >>> 0;
+    h1 = Math.imul(h1 ^ v, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ ((v + i) >>> 0), 0x85ebca6b) >>> 0;
+  }
+  if (n > 0) {
+    h1 = Math.imul(h1 ^ (u32[0] >>> 0), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (u32[n - 1] >>> 0), 0x85ebca6b) >>> 0;
+  }
+  return `${n}:${h1.toString(16)}:${h2.toString(16)}`;
+}
+
+/**
+ * Persistent grow-only VRAM cavity & double-buffered `MAP_READ` staging ring pool.
+ * Eliminates transient per-call `device.createBuffer()` / `destroy()` churn across
+ * repeated helper, upload, and mailbox dispatches (`steady_state_createBuffer === 0`).
+ */
+export class Rv32VramCavityPool {
+  private readonly device: WgDevice;
+  private readonly cavities = new Map<string, Rv32VramCavityEntry>();
+  private readonly stagingRings = new Map<string, StagingRing2>();
+  private allocations = 0;
+  private destroys = 0;
+  private reuseHits = 0;
+  private disposed = false;
+
+  constructor(device: WgDevice) {
+    this.device = device;
+  }
+
+  get totalAllocations(): number {
+    let ringAllocs = 0;
+    for (const r of this.stagingRings.values()) ringAllocs += r.totalAllocations;
+    return this.allocations + ringAllocs;
+  }
+
+  get totalDestroys(): number {
+    return this.destroys;
+  }
+
+  get totalReuseHits(): number {
+    let ringHits = 0;
+    for (const r of this.stagingRings.values()) ringHits += r.totalReuseHits;
+    return this.reuseHits + ringHits;
+  }
+
+  get residentBytes(): number {
+    let total = 0;
+    for (const c of this.cavities.values()) total += c.capacityBytes;
+    for (const r of this.stagingRings.values()) total += r.residentBytes;
+    return total;
+  }
+
+  acquireCavity(
+    key: string,
+    minBytes: number,
+    usage: number,
+    exactSize = false
+  ): { readonly buffer: WgBuffer; readonly capacityBytes: number; readonly reallocated: boolean } {
+    if (this.disposed) {
+      throw new Error('Rv32VramCavityPool has been disposed');
+    }
+    const needed = exactSize ? Math.max(16, (minBytes + 3) & ~3) : align256(minBytes);
+    const existing = this.cavities.get(key);
+    if (existing && existing.capacityBytes >= needed && (existing.usage & usage) === usage) {
+      this.reuseHits += 1;
+      return {
+        buffer: existing.buffer,
+        capacityBytes: existing.capacityBytes,
+        reallocated: false,
+      };
+    }
+    const nextCap = existing && !exactSize ? Math.max(needed, existing.capacityBytes * 2) : needed;
+    const mergedUsage = existing ? existing.usage | usage : usage;
+    if (existing) {
+      existing.buffer.destroy();
+      this.destroys += 1;
+    }
+    const buffer = this.device.createBuffer({
+      size: nextCap,
+      usage: mergedUsage,
+    });
+    this.allocations += 1;
+    this.cavities.set(key, {
+      buffer,
+      capacityBytes: nextCap,
+      usage: mergedUsage,
+      contentFingerprint: null,
+    });
+    return { buffer, capacityBytes: nextCap, reallocated: true };
+  }
+
+  uploadStaticTableU32(
+    key: string,
+    table: Uint32Array,
+    usage: number = WEBGPU_BUF.STORAGE | WEBGPU_BUF.COPY_DST
+  ): { readonly buffer: WgBuffer; readonly uploaded: boolean; readonly reallocated: boolean } {
+    const fp = fingerprintU32Table(table);
+    const existing = this.cavities.get(key);
+    if (
+      existing &&
+      existing.capacityBytes >= table.byteLength &&
+      (existing.usage & usage) === usage &&
+      existing.contentFingerprint === fp
+    ) {
+      this.reuseHits += 1;
+      return { buffer: existing.buffer, uploaded: false, reallocated: false };
+    }
+    const acq = this.acquireCavity(key, table.byteLength, usage, true);
+    this.device.queue.writeBuffer(acq.buffer, 0, table);
+    const entry = this.cavities.get(key)!;
+    entry.contentFingerprint = fp;
+    return { buffer: acq.buffer, uploaded: true, reallocated: acq.reallocated };
+  }
+
+  getStagingRing(key: string): StagingRing2 {
+    if (this.disposed) {
+      throw new Error('Rv32VramCavityPool has been disposed');
+    }
+    let ring = this.stagingRings.get(key);
+    if (!ring) {
+      ring = new StagingRing2(this.device as unknown as StackedWgDevice, `rv32_${key}_ring2`);
+      this.stagingRings.set(key, ring);
+    }
+    return ring;
+  }
+
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    for (const c of this.cavities.values()) {
+      c.buffer.destroy();
+      this.destroys += 1;
+    }
+    this.cavities.clear();
+    for (const r of this.stagingRings.values()) {
+      r.dispose();
+    }
+    this.stagingRings.clear();
+  }
 }
 
 export interface WebGpuAdaptiveOperatingPoint {
@@ -1269,6 +1780,7 @@ interface SharedDeviceResources {
   readonly device: WgDevice;
   readonly isLost: () => boolean;
   readonly onLost: (cb: (info: WgDeviceLostInfo) => void) => () => void;
+  readonly cavityPool: Rv32VramCavityPool;
   readonly pipelines: Partial<Record<'pass_h' | 'pass_d', Promise<Rv32CodecPipelines>>>;
   readonly a0ShaderModules: Partial<Record<'pass_h' | 'pass_d', Promise<{ mod: WgShaderModule; compileMs: number; messages: readonly WgShaderCompilationMessage[] }>>>;
   readonly a0Pipelines: Map<string, Promise<Rv32CodecPipelines>>;
@@ -1319,6 +1831,7 @@ function getOrCreateDeviceSession(device: WgDevice): SharedDeviceResources {
         listeners.delete(cb);
       };
     },
+    cavityPool: new Rv32VramCavityPool(device),
     pipelines: {},
     a0ShaderModules: {},
     a0Pipelines: new Map(),
@@ -1657,11 +2170,12 @@ function getOrUploadA0IrTablesBuf(
   const existing = session.a0IrTablesBufs.get(scheduleBytes);
   if (existing) return existing;
   const pack = getOrPackA0Schedule(scheduleBytes);
-  const buf = session.device.createBuffer({
-    size: pack.irTablesU32.byteLength,
-    usage: WEBGPU_BUF.STORAGE | WEBGPU_BUF.COPY_DST,
-  });
-  session.device.queue.writeBuffer(buf, 0, pack.irTablesU32);
+  const cavityKey = `a0_ir_tables:${pack.kind}:${pack.irTablesU32.byteLength}`;
+  const { buffer: buf } = session.cavityPool.uploadStaticTableU32(
+    cavityKey,
+    pack.irTablesU32,
+    WEBGPU_BUF.STORAGE | WEBGPU_BUF.COPY_DST
+  );
   const entry = { buf, pack };
   session.a0IrTablesBufs.set(scheduleBytes, entry);
   return entry;
@@ -1671,11 +2185,12 @@ function getOrUploadIrTablesBuf(session: SharedDeviceResources, ir: LoadedRv32Ir
   const pack = compactAndPackRv32Ir(ir);
   const existing = session.irTablesBufs.get(ir);
   if (existing) return { buf: existing, pack };
-  const buf = session.device.createBuffer({
-    size: pack.irTablesU32.byteLength,
-    usage: WEBGPU_BUF.STORAGE | WEBGPU_BUF.COPY_DST,
-  });
-  session.device.queue.writeBuffer(buf, 0, pack.irTablesU32);
+  const cavityKey = `ir_tables:${pack.compactSignals}:${pack.irTablesU32.byteLength}`;
+  const { buffer: buf } = session.cavityPool.uploadStaticTableU32(
+    cavityKey,
+    pack.irTablesU32,
+    WEBGPU_BUF.STORAGE | WEBGPU_BUF.COPY_DST
+  );
   session.irTablesBufs.set(ir, buf);
   return { buf, pack };
 }
@@ -1715,11 +2230,11 @@ function getOrUploadGeomTablesBuf(
     offs = [0, tabLen, tabLen * 2, tabLen * 2 + 200];
   }
 
-  const buf = session.device.createBuffer({
-    size: packed.byteLength,
-    usage: WEBGPU_BUF.STORAGE | WEBGPU_BUF.COPY_DST,
-  });
-  session.device.queue.writeBuffer(buf, 0, packed);
+  const { buffer: buf } = session.cavityPool.uploadStaticTableU32(
+    `geom_tables:${codecFamily}`,
+    packed,
+    WEBGPU_BUF.STORAGE | WEBGPU_BUF.COPY_DST
+  );
   const entry = { buf, offs };
   session.geomTablesBufs[codecFamily] = entry;
   return entry;
@@ -1728,7 +2243,7 @@ function getOrUploadGeomTablesBuf(
 async function getOrCreateM1GpuSession(session: SharedDeviceResources): Promise<M1GpuSession> {
   if (session.m1SessionPromise) return session.m1SessionPromise;
   session.m1SessionPromise = (async () => {
-    const { device } = session;
+    const { device, cavityPool } = session;
     device.pushErrorScope?.('validation');
     const mod = device.createShaderModule({ code: M1_SWIRL_WGSL });
     const makePipe = async (entryPoint: string) => {
@@ -1747,17 +2262,63 @@ async function getOrCreateM1GpuSession(session: SharedDeviceResources): Promise<
       throw new Error(`M1 WGSL pipeline validation failed: ${valErr.message ?? 'unknown'}`);
     }
 
-    const m1CfgBuf = device.createBuffer({
-      size: 16,
-      usage: WEBGPU_BUF.UNIFORM | WEBGPU_BUF.COPY_DST,
+    const m1CfgBuf = cavityPool.acquireCavity(
+      'm1_cfg',
+      16,
+      WEBGPU_BUF.UNIFORM | WEBGPU_BUF.COPY_DST,
+      true
+    ).buffer;
+    const positionsBuf = cavityPool.acquireCavity(
+      'm1_positions',
+      M1_DOMAIN_SIZE * 8,
+      WEBGPU_BUF.STORAGE | WEBGPU_BUF.COPY_DST,
+      true
+    ).buffer;
+    const nextQBuf = cavityPool.acquireCavity(
+      'm1_next_q',
+      M1_DOMAIN_SIZE * 4,
+      WEBGPU_BUF.STORAGE | WEBGPU_BUF.COPY_DST,
+      true
+    ).buffer;
+    const initialWarmCapU32 = 4096;
+    const initialWarmBytes = initialWarmCapU32 * 4;
+    const warmInBuf = cavityPool.acquireCavity(
+      'm1_warm_in',
+      initialWarmBytes,
+      WEBGPU_BUF.STORAGE | WEBGPU_BUF.COPY_DST
+    ).buffer;
+    const warmOutBuf = cavityPool.acquireCavity(
+      'm1_warm_out',
+      initialWarmBytes,
+      WEBGPU_BUF.STORAGE | WEBGPU_BUF.COPY_SRC
+    ).buffer;
+    const warmStageRing = cavityPool.getStagingRing('m1_stage');
+    // Pre-warm double-buffered MAP_READ staging ring so first steady-state dispatch allocates 0 buffers
+    warmStageRing.acquire(initialWarmBytes);
+
+    const bgWrite = device.createBindGroup({
+      layout: (writePosition as { getBindGroupLayout(i: number): unknown }).getBindGroupLayout(0),
+      entries: [
+        { binding: 0, resource: { buffer: m1CfgBuf } },
+        { binding: 1, resource: { buffer: positionsBuf } },
+      ],
     });
-    const positionsBuf = device.createBuffer({
-      size: M1_DOMAIN_SIZE * 8,
-      usage: WEBGPU_BUF.STORAGE | WEBGPU_BUF.COPY_DST,
+    const bgRead = device.createBindGroup({
+      layout: (readAndAdvance as { getBindGroupLayout(i: number): unknown }).getBindGroupLayout(0),
+      entries: [
+        { binding: 0, resource: { buffer: m1CfgBuf } },
+        { binding: 1, resource: { buffer: positionsBuf } },
+        { binding: 2, resource: { buffer: nextQBuf } },
+      ],
     });
-    const nextQBuf = device.createBuffer({
-      size: M1_DOMAIN_SIZE * 4,
-      usage: WEBGPU_BUF.STORAGE | WEBGPU_BUF.COPY_DST,
+    const warmBgApply = device.createBindGroup({
+      layout: (applyConjugateStride as { getBindGroupLayout(i: number): unknown }).getBindGroupLayout(0),
+      entries: [
+        { binding: 0, resource: { buffer: m1CfgBuf } },
+        { binding: 2, resource: { buffer: nextQBuf } },
+        { binding: 3, resource: { buffer: warmInBuf } },
+        { binding: 4, resource: { buffer: warmOutBuf } },
+      ],
     });
     return {
       writePosition,
@@ -1766,9 +2327,16 @@ async function getOrCreateM1GpuSession(session: SharedDeviceResources): Promise<
       m1CfgBuf,
       positionsBuf,
       nextQBuf,
+      m1CfgScratchU32: new Uint32Array(4),
+      bgWrite,
+      bgRead,
       opChain: Promise.resolve(),
       initialized: false,
-      warmCapacityU32: 0,
+      warmInBuf,
+      warmOutBuf,
+      warmStageRing,
+      warmBgApply,
+      warmCapacityU32: initialWarmCapU32,
     };
   })();
   return session.m1SessionPromise;
@@ -2187,23 +2755,32 @@ export class WebGpuUnifiedRuntimeInstance implements BrowserAquariusEngineInstan
   private stateBuf: WgBuffer;
   private group0BindGroup: unknown;
 
-  // Reusable warm staging & scratch transfer buffers (zero per-call buffer churn)
-  private stateStageBuf: WgBuffer;
-  private uartTxStageBuf: WgBuffer;
+  // Reusable warm staging rings (double-buffered MAP_READ) & persistent VRAM cavities (zero per-call buffer churn)
+  private readonly stateStageRing: StagingRing2;
+  private readonly uartTxStageRing: StagingRing2;
+  private readonly snapStageRing: StagingRing2;
+  private readonly coreCoordsStageRing: StagingRing2;
   private snapTransferBuf: WgBuffer;
-  private snapStageBuf: WgBuffer;
   private snapG1BindGroup: unknown;
-  private coreCoordsStageBuf: WgBuffer;
   private warmTransferBuf: WgBuffer | null = null;
   private warmTransferG1BindGroup: unknown = null;
   private warmTransferCapacityBytes = 0;
-  private warmTransferStageRing: StagingRing2 | null = null;
+  private warmPageListBuf: WgBuffer | null = null;
+  private warmPageListG1BindGroup: unknown = null;
+  private warmPageListCapacityBytes = 0;
+  private readonly warmTransferStageRing: StagingRing2;
   private warmRamExportBuf: WgBuffer | null = null;
   private warmRamExportG1BindGroup: unknown = null;
-  private warmRamExportStageBuf: WgBuffer | null = null;
+  private warmRamExportStageRing: StagingRing2 | null = null;
   private warmRamExportCapacityBytes = 0;
   private warmBufferReuseHits = 0;
   private warmBufferAllocations = 0;
+  private readonly scratchU32_1 = new Uint32Array(1);
+  private readonly scratchU32_2 = new Uint32Array(2);
+  private readonly scratchU32_3 = new Uint32Array(3);
+  private readonly scratchU32_4 = new Uint32Array(4);
+  private readonly uartRxScratchU32 = new Uint32Array(RV32_UART_BUF_CAP);
+  private lastMailboxWave: Rv32MailboxWaveSeal | null = null;
 
   // Logical & pool memory state
   private ramAddrBits = 22;
@@ -2478,27 +3055,25 @@ export class WebGpuUnifiedRuntimeInstance implements BrowserAquariusEngineInstan
       usage: WEBGPU_BUF.STORAGE | WEBGPU_BUF.COPY_SRC | WEBGPU_BUF.COPY_DST,
     });
 
-    // Reusable readback staging buffers
-    this.stateStageBuf = this.device.createBuffer({
-      size: GPU_STATE_BYTES,
-      usage: WEBGPU_BUF.MAP_READ | WEBGPU_BUF.COPY_DST,
-    });
-    this.uartTxStageBuf = this.device.createBuffer({
-      size: RV32_UART_BUF_CAP * 4,
-      usage: WEBGPU_BUF.MAP_READ | WEBGPU_BUF.COPY_DST,
-    });
+    // Persistent double-buffered MAP_READ staging rings (0 steady-state createBuffer allocations)
+    const stackedDev = this.device as unknown as StackedWgDevice;
+    this.stateStageRing = new StagingRing2(stackedDev, 'rv32_state_stage_ring2');
+    this.stateStageRing.acquire(GPU_STATE_BYTES);
+    this.uartTxStageRing = new StagingRing2(stackedDev, 'rv32_uart_tx_stage_ring2');
+    this.uartTxStageRing.acquire(RV32_UART_BUF_CAP * 4);
     this.snapTransferBuf = this.device.createBuffer({
       size: SNAPSHOT_OUT_U32_LEN * 4,
       usage: WEBGPU_BUF.STORAGE | WEBGPU_BUF.COPY_SRC,
     });
-    this.snapStageBuf = this.device.createBuffer({
-      size: SNAPSHOT_OUT_U32_LEN * 4,
-      usage: WEBGPU_BUF.MAP_READ | WEBGPU_BUF.COPY_DST,
-    });
-    this.coreCoordsStageBuf = this.device.createBuffer({
-      size: RV32_LATCH_WORDS * this.wordBytes,
-      usage: WEBGPU_BUF.MAP_READ | WEBGPU_BUF.COPY_DST,
-    });
+    this.snapStageRing = new StagingRing2(stackedDev, 'rv32_snap_stage_ring2');
+    this.snapStageRing.acquire(SNAPSHOT_OUT_U32_LEN * 4);
+    this.coreCoordsStageRing = new StagingRing2(stackedDev, 'rv32_core_coords_stage_ring2');
+    this.coreCoordsStageRing.acquire(RV32_LATCH_WORDS * this.wordBytes);
+    this.warmTransferStageRing = new StagingRing2(stackedDev, 'rv32_warm_transfer_stage_ring2');
+    this.warmTransferStageRing.acquire(65536);
+    // Pre-warm persistent transfer & page-list VRAM cavities so repeated readMemory/writeMemory/mailbox calls do 0 createBuffer
+    this.ensureWarmTransferBuf(65536);
+    this.ensureWarmPageListBuf(16384);
 
     this.snapG1BindGroup = this.device.createBindGroup({
       layout: this.pipelines.group1Layout,
@@ -2616,20 +3191,41 @@ export class WebGpuUnifiedRuntimeInstance implements BrowserAquariusEngineInstan
     return { buf, g1 };
   }
 
+  private ensureWarmPageListBuf(minBytes: number): { buf: WgBuffer; g1: unknown } {
+    const aligned = Math.max(16384, ((minBytes + 4095) & ~4095) >>> 0);
+    if (this.warmPageListBuf && this.warmPageListCapacityBytes >= aligned) {
+      this.warmBufferReuseHits += 1;
+      return { buf: this.warmPageListBuf, g1: this.warmPageListG1BindGroup };
+    }
+    const nextCap = Math.max(aligned, this.warmPageListCapacityBytes * 2);
+    if (this.warmPageListBuf) this.warmPageListBuf.destroy();
+    const buf = this.device.createBuffer({
+      size: nextCap,
+      usage: WEBGPU_BUF.STORAGE | WEBGPU_BUF.COPY_SRC | WEBGPU_BUF.COPY_DST,
+    });
+    const g1 = this.device.createBindGroup({
+      layout: this.pipelines.group1Layout,
+      entries: [{ binding: 0, resource: { buffer: buf } }],
+    });
+    this.warmPageListBuf = buf;
+    this.warmPageListG1BindGroup = g1;
+    this.warmPageListCapacityBytes = nextCap;
+    this.warmBufferAllocations += 1;
+    return { buf, g1 };
+  }
+
+  private acquireRingStageBuf(ring: StagingRing2, minBytes: number): WgBuffer {
+    const prevAllocs = ring.totalAllocations;
+    const prevHits = ring.totalReuseHits;
+    const slot = ring.acquire(minBytes);
+    this.warmBufferAllocations += ring.totalAllocations - prevAllocs;
+    this.warmBufferReuseHits += ring.totalReuseHits - prevHits;
+    return slot.buffer as WgBuffer;
+  }
+
   private ensureWarmTransferStageBuf(minBytes: number): WgBuffer {
     const aligned = Math.max(65536, ((minBytes + 4095) & ~4095) >>> 0);
-    if (!this.warmTransferStageRing) {
-      this.warmTransferStageRing = new StagingRing2(
-        this.device as unknown as StackedWgDevice,
-        'rv32_warm_transfer_stage_ring2'
-      );
-    }
-    const prevAllocs = this.warmTransferStageRing.totalAllocations;
-    const prevHits = this.warmTransferStageRing.totalReuseHits;
-    const slot = this.warmTransferStageRing.acquire(aligned);
-    this.warmBufferAllocations += this.warmTransferStageRing.totalAllocations - prevAllocs;
-    this.warmBufferReuseHits += this.warmTransferStageRing.totalReuseHits - prevHits;
-    return slot.buffer as WgBuffer;
+    return this.acquireRingStageBuf(this.warmTransferStageRing, aligned);
   }
 
   private ensureWarmRamExportBufs(ramByteLen: number): {
@@ -2637,27 +3233,25 @@ export class WebGpuUnifiedRuntimeInstance implements BrowserAquariusEngineInstan
     g1: unknown;
     stageBuf: WgBuffer;
   } {
-    if (
-      this.warmRamExportBuf &&
-      this.warmRamExportStageBuf &&
-      this.warmRamExportCapacityBytes >= ramByteLen
-    ) {
+    if (!this.warmRamExportStageRing) {
+      this.warmRamExportStageRing = new StagingRing2(
+        this.device as unknown as StackedWgDevice,
+        'rv32_warm_ram_export_stage_ring2'
+      );
+    }
+    const stageBuf = this.acquireRingStageBuf(this.warmRamExportStageRing, ramByteLen);
+    if (this.warmRamExportBuf && this.warmRamExportCapacityBytes >= ramByteLen) {
       this.warmBufferReuseHits += 1;
       return {
         xferBuf: this.warmRamExportBuf,
         g1: this.warmRamExportG1BindGroup,
-        stageBuf: this.warmRamExportStageBuf,
+        stageBuf,
       };
     }
     if (this.warmRamExportBuf) this.warmRamExportBuf.destroy();
-    if (this.warmRamExportStageBuf) this.warmRamExportStageBuf.destroy();
     const xferBuf = this.device.createBuffer({
       size: ramByteLen,
       usage: WEBGPU_BUF.STORAGE | WEBGPU_BUF.COPY_SRC,
-    });
-    const stageBuf = this.device.createBuffer({
-      size: ramByteLen,
-      usage: WEBGPU_BUF.MAP_READ | WEBGPU_BUF.COPY_DST,
     });
     const g1 = this.device.createBindGroup({
       layout: this.pipelines.group1Layout,
@@ -2665,9 +3259,8 @@ export class WebGpuUnifiedRuntimeInstance implements BrowserAquariusEngineInstan
     });
     this.warmRamExportBuf = xferBuf;
     this.warmRamExportG1BindGroup = g1;
-    this.warmRamExportStageBuf = stageBuf;
     this.warmRamExportCapacityBytes = ramByteLen;
-    this.warmBufferAllocations += 2;
+    this.warmBufferAllocations += 1;
     return { xferBuf, g1, stageBuf };
   }
 
@@ -2689,16 +3282,18 @@ export class WebGpuUnifiedRuntimeInstance implements BrowserAquariusEngineInstan
   }
 
   private async readStateFromGpu(): Promise<Uint32Array<ArrayBuffer>> {
+    const stateStageBuf = this.acquireRingStageBuf(this.stateStageRing, GPU_STATE_BYTES);
     const enc = this.device.createCommandEncoder();
-    enc.copyBufferToBuffer(this.stateBuf, 0, this.stateStageBuf, 0, GPU_STATE_BYTES);
+    enc.copyBufferToBuffer(this.stateBuf, 0, stateStageBuf, 0, GPU_STATE_BYTES);
     this.device.queue.submit([enc.finish()]);
-    this.cachedStateU32 = await this.readStagingU32(this.stateStageBuf, GPU_STATE_BYTES);
+    this.cachedStateU32 = await this.readStagingU32(stateStageBuf, GPU_STATE_BYTES);
     return this.cachedStateU32;
   }
 
   private async clearGpuMemoryPages(): Promise<void> {
-    const zeros = new Uint32Array([0, 0]);
-    this.device.queue.writeBuffer(this.stateBuf, ST_ALLOCATED_PAGES * 4, zeros);
+    this.scratchU32_2[0] = 0;
+    this.scratchU32_2[1] = 0;
+    this.device.queue.writeBuffer(this.stateBuf, ST_ALLOCATED_PAGES * 4, this.scratchU32_2);
     this.cachedStateU32[ST_ALLOCATED_PAGES] = 0;
     this.cachedStateU32[ST_DIRTY_PAGES] = 0;
 
@@ -2715,7 +3310,7 @@ export class WebGpuUnifiedRuntimeInstance implements BrowserAquariusEngineInstan
     pass.end();
     this.device.queue.submit([enc.finish()]);
     this.gpuDispatches += 2;
-    await raceDeviceLoss(this.session, this.device.queue.onSubmittedWorkDone());
+    // WebGPU queue FIFO strictly orders subsequent writes/submits after this pass (0 inner onSubmittedWorkDone stall)
   }
 
   private async growPoolCapacity(targetPagesRequested: number): Promise<void> {
@@ -2803,11 +3398,12 @@ export class WebGpuUnifiedRuntimeInstance implements BrowserAquariusEngineInstan
 
     const baseStep = Math.max(1, this.cachedStateU32[ST_STEP_COUNTER] >>> 0);
     const nextStep = (baseStep + numWords) >>> 0;
-    this.device.queue.writeBuffer(this.stateBuf, ST_STEP_COUNTER * 4, new Uint32Array([nextStep]));
+    this.scratchU32_1[0] = nextStep;
+    this.device.queue.writeBuffer(this.stateBuf, ST_STEP_COUNTER * 4, this.scratchU32_1);
 
-    // 1. Allocate guest pages on GPU (reusing warm transfer buffer)
+    // 1. Allocate guest pages on GPU (dedicated persistent page-list VRAM cavity, 0 inner onSubmittedWorkDone stall)
     const pageListU32 = Uint32Array.from(pagesSet);
-    const { buf: pageListBuf, g1: g1Pages } = this.ensureWarmTransferBuf(Math.max(4, pageListU32.byteLength));
+    const { buf: pageListBuf, g1: g1Pages } = this.ensureWarmPageListBuf(Math.max(4, pageListU32.byteLength));
     this.device.queue.writeBuffer(pageListBuf, 0, pageListU32);
     this.uploadCodecUniform([pagesSet.length, 1, 0, 0]);
     {
@@ -2820,10 +3416,9 @@ export class WebGpuUnifiedRuntimeInstance implements BrowserAquariusEngineInstan
       pass.end();
       this.device.queue.submit([enc.finish()]);
       this.gpuDispatches += 1;
-      await raceDeviceLoss(this.session, this.device.queue.onSubmittedWorkDone());
     }
 
-    // 2. Parallel bulk encode words into GPU-private particle RAM (reusing warm transfer buffer)
+    // 2. Parallel bulk encode words into GPU-private particle RAM (persistent transfer VRAM cavity; queue FIFO ordered)
     const { buf: srcWordsBuf, g1: g1Words } = this.ensureWarmTransferBuf(Math.max(4, words.byteLength));
     this.device.queue.writeBuffer(srcWordsBuf, 0, words);
     this.uploadCodecUniform([baseWord, numWords, baseStep, 0]);
@@ -2835,11 +3430,12 @@ export class WebGpuUnifiedRuntimeInstance implements BrowserAquariusEngineInstan
       pass.setPipeline(this.pipelines.bulkEncodeWords);
       pass.dispatchWorkgroups(Math.ceil(numWords / 256), 1, 1);
       pass.end();
+      const stateStageBuf = this.acquireRingStageBuf(this.stateStageRing, GPU_STATE_BYTES);
+      enc.copyBufferToBuffer(this.stateBuf, 0, stateStageBuf, 0, GPU_STATE_BYTES);
       this.device.queue.submit([enc.finish()]);
       this.gpuDispatches += 1;
-      await raceDeviceLoss(this.session, this.device.queue.onSubmittedWorkDone());
+      this.cachedStateU32 = await this.readStagingU32(stateStageBuf, GPU_STATE_BYTES);
     }
-    await this.readStateFromGpu();
   }
 
   allocate(
@@ -2943,8 +3539,18 @@ export class WebGpuUnifiedRuntimeInstance implements BrowserAquariusEngineInstan
   }
 
   /**
+   * Returns the latest INV-003 `HWM1-SL2` + `Da'at-20` wave seal emitted by a
+   * GPU<->CPU RV32 mailbox transition on this runtime instance.
+   */
+  getLastMailboxWave(): Rv32MailboxWaveSeal | null {
+    return this.lastMailboxWave;
+  }
+
+  /**
    * Dispatches an `AQV2` (`0x41515632`) `10^15` CRT mailbox request resident in GPU particle RAM
-   * directly through `WebGpuStackedCapacityExecutor` and writes status + 64-bit digest back.
+   * directly through `WebGpuStackedCapacityExecutor`, seals the GPU<->CPU mailbox transition with
+   * an INV-003 `88 B HWM1-SL2` + `20 B Da'at-20` wave (verifying `t < 0` reversal back to the
+   * previous wave), and writes status + 64-bit digest back.
    */
   dispatchAqv2Mailbox(mailboxPhysAddr: number): Promise<{
     readonly magic: number;
@@ -2954,10 +3560,12 @@ export class WebGpuUnifiedRuntimeInstance implements BrowserAquariusEngineInstan
     readonly outputDigest64: string;
     readonly gpuExecuted: boolean;
     readonly elapsedMs: number;
+    readonly waveSeal: Rv32MailboxWaveSeal;
   }> {
     return this.enqueueInstanceOp(async () => {
       this.ensureLive();
-      const bytes = await this._readMemoryUnlocked(mailboxPhysAddr >>> 0, AQV2_MAILBOX_BYTES);
+      const addr = mailboxPhysAddr >>> 0;
+      const bytes = await this._readMemoryUnlocked(addr, AQV2_MAILBOX_BYTES);
       const req = parseAqv2MailboxRequest(bytes);
 
       const exec =
@@ -2990,7 +3598,25 @@ export class WebGpuUnifiedRuntimeInstance implements BrowserAquariusEngineInstan
         gpuExecuted: !this.isFallbackAdapter,
         outputDigest64: res.parity.outputDigest64,
       });
-      await this._writeMemoryUnlocked(mailboxPhysAddr >>> 0, reply);
+      const prevWave = this.lastMailboxWave;
+      const waveSeal = sealRv32MailboxWave({
+        payload: reply,
+        mailboxPhysAddr: addr,
+        previousWave: prevWave,
+      });
+      const verified = verifyRv32MailboxWave(waveSeal, {
+        payload: reply,
+        mailboxPhysAddr: addr,
+        previousWave: prevWave,
+      });
+      if (!verified.valid) {
+        throw new Error(
+          `INV-003 RV32 mailbox wave verification failed (${verified.reason ?? 'unknown'})`
+        );
+      }
+
+      await this._writeMemoryUnlocked(addr, reply);
+      this.lastMailboxWave = waveSeal;
       this.hostMutationEpoch += 1;
 
       return {
@@ -3001,6 +3627,7 @@ export class WebGpuUnifiedRuntimeInstance implements BrowserAquariusEngineInstan
         outputDigest64: res.parity.outputDigest64,
         gpuExecuted: !this.isFallbackAdapter,
         elapsedMs: res.aquariusTimings.coldTotalChargedMs,
+        waveSeal,
       };
     });
   }
@@ -3054,19 +3681,22 @@ export class WebGpuUnifiedRuntimeInstance implements BrowserAquariusEngineInstan
     }
 
     const resetPc = (entryPc ?? this.entryPc) >>> 0;
-    const resetPatch = new Uint32Array([resetPc, this.dtbPa >>> 0, hasKernel ? 1 : 0]);
-    this.device.queue.writeBuffer(this.stateBuf, ST_RESET_ENTRY_PC * 4, resetPatch);
+    this.scratchU32_3[0] = resetPc;
+    this.scratchU32_3[1] = this.dtbPa >>> 0;
+    this.scratchU32_3[2] = hasKernel ? 1 : 0;
+    this.device.queue.writeBuffer(this.stateBuf, ST_RESET_ENTRY_PC * 4, this.scratchU32_3);
 
+    const stateStageBuf = this.acquireRingStageBuf(this.stateStageRing, GPU_STATE_BYTES);
     const enc = this.device.createCommandEncoder();
     const pass = enc.beginComputePass();
     pass.setBindGroup(0, this.group0BindGroup);
     pass.setPipeline(this.pipelines.resetCold);
     pass.dispatchWorkgroups(1, 1, 1);
     pass.end();
-    enc.copyBufferToBuffer(this.stateBuf, 0, this.stateStageBuf, 0, GPU_STATE_BYTES);
+    enc.copyBufferToBuffer(this.stateBuf, 0, stateStageBuf, 0, GPU_STATE_BYTES);
     this.device.queue.submit([enc.finish()]);
     this.gpuDispatches += 1;
-    this.cachedStateU32 = await this.readStagingU32(this.stateStageBuf, GPU_STATE_BYTES);
+    this.cachedStateU32 = await this.readStagingU32(stateStageBuf, GPU_STATE_BYTES);
 
     this.resetMs = performance.now() - t0;
     this.bootPhase = 'reset';
@@ -3109,33 +3739,33 @@ export class WebGpuUnifiedRuntimeInstance implements BrowserAquariusEngineInstan
       const stepInsns = Math.min(chunkInsns, maxInsns - totalInsns);
       const stepCycs = Math.min(maxCycles - totalCycles, 0x7fffffff);
 
-      // Program batch budget & clear gpu uart_tx_count before dispatch
-      const ctrl = new Uint32Array([
-        stepInsns >>> 0,
-        stepCycs >>> 0,
-        stopOnSyscon ? 1 : 0,
-        stopAtPrompt ? 1 : 0,
-      ]);
-      this.device.queue.writeBuffer(this.stateBuf, ST_MAX_INSNS * 4, ctrl);
-      this.device.queue.writeBuffer(this.stateBuf, ST_UART_TX_COUNT * 4, new Uint32Array([0]));
+      // Program batch budget & clear gpu uart_tx_count before dispatch (reused scratch buffers)
+      this.scratchU32_4[0] = stepInsns >>> 0;
+      this.scratchU32_4[1] = stepCycs >>> 0;
+      this.scratchU32_4[2] = stopOnSyscon ? 1 : 0;
+      this.scratchU32_4[3] = stopAtPrompt ? 1 : 0;
+      this.device.queue.writeBuffer(this.stateBuf, ST_MAX_INSNS * 4, this.scratchU32_4);
+      this.scratchU32_1[0] = 0;
+      this.device.queue.writeBuffer(this.stateBuf, ST_UART_TX_COUNT * 4, this.scratchU32_1);
       if (stopAtPrompt) {
         // Clear previous prompt_detected flag only if we haven't detected one yet in this run
         if (!this.promptReached) {
-          this.device.queue.writeBuffer(this.stateBuf, ST_PROMPT_DETECTED * 4, new Uint32Array([0]));
+          this.device.queue.writeBuffer(this.stateBuf, ST_PROMPT_DETECTED * 4, this.scratchU32_1);
         }
       }
 
+      const stateStageBuf = this.acquireRingStageBuf(this.stateStageRing, GPU_STATE_BYTES);
       const enc = this.device.createCommandEncoder();
       const pass = enc.beginComputePass();
       pass.setBindGroup(0, this.group0BindGroup);
       pass.setPipeline(this.stepPipeline);
       pass.dispatchWorkgroups(1, 1, 1);
       pass.end();
-      enc.copyBufferToBuffer(this.stateBuf, 0, this.stateStageBuf, 0, GPU_STATE_BYTES);
+      enc.copyBufferToBuffer(this.stateBuf, 0, stateStageBuf, 0, GPU_STATE_BYTES);
       this.device.queue.submit([enc.finish()]);
       this.gpuDispatches += 1;
 
-      const st = await this.readStagingU32(this.stateStageBuf, GPU_STATE_BYTES);
+      const st = await this.readStagingU32(stateStageBuf, GPU_STATE_BYTES);
       this.cachedStateU32 = st;
 
       const chunkMs = Math.max(0.01, performance.now() - tChunk0);
@@ -3180,16 +3810,17 @@ export class WebGpuUnifiedRuntimeInstance implements BrowserAquariusEngineInstan
 
       if (txCount > 0) {
         const clampedTx = Math.min(txCount, RV32_UART_BUF_CAP);
+        const uartTxStageBuf = this.acquireRingStageBuf(this.uartTxStageRing, clampedTx * 4);
         const txEnc = this.device.createCommandEncoder();
         txEnc.copyBufferToBuffer(
           this.uartIoBuf,
           RV32_UART_BUF_CAP * 4,
-          this.uartTxStageBuf,
+          uartTxStageBuf,
           0,
           clampedTx * 4
         );
         this.device.queue.submit([txEnc.finish()]);
-        const txU32 = await this.readStagingU32(this.uartTxStageBuf, clampedTx * 4);
+        const txU32 = await this.readStagingU32(uartTxStageBuf, clampedTx * 4);
         const chunkBytes = new Uint8Array(clampedTx);
         for (let i = 0; i < clampedTx; i++) {
           const b = txU32[i] & 0xff;
@@ -3642,40 +4273,24 @@ export class WebGpuUnifiedRuntimeInstance implements BrowserAquariusEngineInstan
       this.ensureLive();
       const xform = createBrowserGrayStrideTransform(logicalStride, 20, 7);
 
-      // One-time materialization of the 2^20 swirl channel on GPU
+      // One-time materialization of the 2^20 swirl channel on GPU (0 inner onSubmittedWorkDone stall; FIFO ordered)
       if (!m1.initialized) {
-        this.device.queue.writeBuffer(
-          m1.m1CfgBuf,
-          0,
-          new Uint32Array([M1_DOMAIN_SIZE, xform.encMul, xform.decMul, 0])
-        );
-        const bgWrite = this.device.createBindGroup({
-          layout: (m1.writePosition as { getBindGroupLayout(i: number): unknown }).getBindGroupLayout(0),
-          entries: [
-            { binding: 0, resource: { buffer: m1.m1CfgBuf } },
-            { binding: 1, resource: { buffer: m1.positionsBuf } },
-          ],
-        });
-        const bgRead = this.device.createBindGroup({
-          layout: (m1.readAndAdvance as { getBindGroupLayout(i: number): unknown }).getBindGroupLayout(0),
-          entries: [
-            { binding: 0, resource: { buffer: m1.m1CfgBuf } },
-            { binding: 1, resource: { buffer: m1.positionsBuf } },
-            { binding: 2, resource: { buffer: m1.nextQBuf } },
-          ],
-        });
+        m1.m1CfgScratchU32[0] = M1_DOMAIN_SIZE;
+        m1.m1CfgScratchU32[1] = xform.encMul >>> 0;
+        m1.m1CfgScratchU32[2] = xform.decMul >>> 0;
+        m1.m1CfgScratchU32[3] = 0;
+        this.device.queue.writeBuffer(m1.m1CfgBuf, 0, m1.m1CfgScratchU32);
         const enc = this.device.createCommandEncoder();
         const pass = enc.beginComputePass();
         pass.setPipeline(m1.writePosition);
-        pass.setBindGroup(0, bgWrite);
+        pass.setBindGroup(0, m1.bgWrite);
         pass.dispatchWorkgroups(M1_DOMAIN_SIZE / 256, 1, 1);
         pass.setPipeline(m1.readAndAdvance);
-        pass.setBindGroup(0, bgRead);
+        pass.setBindGroup(0, m1.bgRead);
         pass.dispatchWorkgroups(M1_DOMAIN_SIZE / 256, 1, 1);
         pass.end();
         this.device.queue.submit([enc.finish()]);
         this.gpuDispatches += 2;
-        await raceDeviceLoss(this.session, this.device.queue.onSubmittedWorkDone());
         m1.initialized = true;
       }
 
@@ -3684,25 +4299,21 @@ export class WebGpuUnifiedRuntimeInstance implements BrowserAquariusEngineInstan
       }
 
       const byteLen = inputs.length * 4;
-      if (!m1.warmStageRing) {
-        m1.warmStageRing = new StagingRing2(
-          this.device as unknown as StackedWgDevice,
-          'rv32_m1_stage_ring2'
-        );
-      }
       if (!m1.warmInBuf || !m1.warmOutBuf || m1.warmCapacityU32 < inputs.length) {
         const capU32 = Math.max(4096, inputs.length, m1.warmCapacityU32 * 2);
         const capBytes = capU32 * 4;
-        m1.warmInBuf?.destroy();
-        m1.warmOutBuf?.destroy();
-        m1.warmInBuf = this.device.createBuffer({
-          size: capBytes,
-          usage: WEBGPU_BUF.STORAGE | WEBGPU_BUF.COPY_DST,
-        });
-        m1.warmOutBuf = this.device.createBuffer({
-          size: capBytes,
-          usage: WEBGPU_BUF.STORAGE | WEBGPU_BUF.COPY_SRC,
-        });
+        const inAcq = this.session.cavityPool.acquireCavity(
+          'm1_warm_in',
+          capBytes,
+          WEBGPU_BUF.STORAGE | WEBGPU_BUF.COPY_DST
+        );
+        const outAcq = this.session.cavityPool.acquireCavity(
+          'm1_warm_out',
+          capBytes,
+          WEBGPU_BUF.STORAGE | WEBGPU_BUF.COPY_SRC
+        );
+        m1.warmInBuf = inAcq.buffer;
+        m1.warmOutBuf = outAcq.buffer;
         m1.warmBgApply = this.device.createBindGroup({
           layout: (m1.applyConjugateStride as { getBindGroupLayout(i: number): unknown }).getBindGroupLayout(0),
           entries: [
@@ -3713,7 +4324,7 @@ export class WebGpuUnifiedRuntimeInstance implements BrowserAquariusEngineInstan
           ],
         });
         m1.warmCapacityU32 = capU32;
-        this.warmBufferAllocations += 2;
+        this.warmBufferAllocations += (inAcq.reallocated ? 1 : 0) + (outAcq.reallocated ? 1 : 0);
       } else {
         this.warmBufferReuseHits += 1;
       }
@@ -3723,11 +4334,11 @@ export class WebGpuUnifiedRuntimeInstance implements BrowserAquariusEngineInstan
       const stageBuf = stageSlot.buffer as WgBuffer;
 
       this.device.queue.writeBuffer(m1.warmInBuf, 0, inputs);
-      this.device.queue.writeBuffer(
-        m1.m1CfgBuf,
-        0,
-        new Uint32Array([inputs.length >>> 0, xform.encMul, xform.decMul, 0])
-      );
+      m1.m1CfgScratchU32[0] = inputs.length >>> 0;
+      m1.m1CfgScratchU32[1] = xform.encMul >>> 0;
+      m1.m1CfgScratchU32[2] = xform.decMul >>> 0;
+      m1.m1CfgScratchU32[3] = 0;
+      this.device.queue.writeBuffer(m1.m1CfgBuf, 0, m1.m1CfgScratchU32);
 
       const enc = this.device.createCommandEncoder();
       const pass = enc.beginComputePass();
@@ -3774,12 +4385,23 @@ export class WebGpuUnifiedRuntimeInstance implements BrowserAquariusEngineInstan
     const raw = typeof bytes === 'string' ? new TextEncoder().encode(bytes) : bytes;
     if (raw.length === 0) return;
 
-    for (let i = 0; i < raw.length; i++) {
-      const slot = this.uartRxTail % RV32_UART_BUF_CAP;
-      this.device.queue.writeBuffer(this.uartIoBuf, slot * 4, new Uint32Array([raw[i] & 0xff]));
-      this.uartRxTail = (this.uartRxTail + 1) >>> 0;
+    let pos = 0;
+    while (pos < raw.length) {
+      const startSlot = this.uartRxTail % RV32_UART_BUF_CAP;
+      const run = Math.min(raw.length - pos, RV32_UART_BUF_CAP - startSlot);
+      for (let i = 0; i < run; i++) {
+        this.uartRxScratchU32[i] = raw[pos + i] & 0xff;
+      }
+      this.device.queue.writeBuffer(
+        this.uartIoBuf,
+        startSlot * 4,
+        this.uartRxScratchU32.subarray(0, run)
+      );
+      this.uartRxTail = (this.uartRxTail + run) >>> 0;
+      pos += run;
     }
-    this.device.queue.writeBuffer(this.stateBuf, ST_UART_RX_TAIL * 4, new Uint32Array([this.uartRxTail]));
+    this.scratchU32_1[0] = this.uartRxTail;
+    this.device.queue.writeBuffer(this.stateBuf, ST_UART_RX_TAIL * 4, this.scratchU32_1);
     this.hostMutationEpoch += 1;
   }
 
@@ -3848,6 +4470,7 @@ export class WebGpuUnifiedRuntimeInstance implements BrowserAquariusEngineInstan
       this.device.queue.writeBuffer(xferBuf, 0, packed);
 
       this.uploadCodecUniform([(baseOfs + offset) >>> 0, len >>> 0, 0, 0]);
+      const stateStageBuf = this.acquireRingStageBuf(this.stateStageRing, GPU_STATE_BYTES);
       const enc = this.device.createCommandEncoder();
       const pass = enc.beginComputePass();
       pass.setBindGroup(0, this.group0BindGroup);
@@ -3855,11 +4478,11 @@ export class WebGpuUnifiedRuntimeInstance implements BrowserAquariusEngineInstan
       pass.setPipeline(this.pipelines.writeBytes);
       pass.dispatchWorkgroups(1, 1, 1);
       pass.end();
-      enc.copyBufferToBuffer(this.stateBuf, 0, this.stateStageBuf, 0, GPU_STATE_BYTES);
+      enc.copyBufferToBuffer(this.stateBuf, 0, stateStageBuf, 0, GPU_STATE_BYTES);
       this.device.queue.submit([enc.finish()]);
       this.gpuDispatches += 1;
 
-      const st = await this.readStagingU32(this.stateStageBuf, GPU_STATE_BYTES);
+      const st = await this.readStagingU32(stateStageBuf, GPU_STATE_BYTES);
       this.cachedStateU32 = st;
 
       if (st[ST_STATUS_CODE] === RV32_STATUS_POOL_EXHAUSTED) {
@@ -3934,6 +4557,7 @@ export class WebGpuUnifiedRuntimeInstance implements BrowserAquariusEngineInstan
 
   private async _snapshotUnlocked(): Promise<Rv32ArchState> {
     this.ensureLive();
+    const snapStageBuf = this.acquireRingStageBuf(this.snapStageRing, SNAPSHOT_OUT_U32_LEN * 4);
     const enc = this.device.createCommandEncoder();
     const pass = enc.beginComputePass();
     pass.setBindGroup(0, this.group0BindGroup);
@@ -3941,11 +4565,11 @@ export class WebGpuUnifiedRuntimeInstance implements BrowserAquariusEngineInstan
     pass.setPipeline(this.pipelines.exportSnapshot);
     pass.dispatchWorkgroups(1, 1, 1);
     pass.end();
-    enc.copyBufferToBuffer(this.snapTransferBuf, 0, this.snapStageBuf, 0, SNAPSHOT_OUT_U32_LEN * 4);
+    enc.copyBufferToBuffer(this.snapTransferBuf, 0, snapStageBuf, 0, SNAPSHOT_OUT_U32_LEN * 4);
     this.device.queue.submit([enc.finish()]);
     this.gpuDispatches += 1;
 
-    const outU32 = await this.readStagingU32(this.snapStageBuf, SNAPSHOT_OUT_U32_LEN * 4);
+    const outU32 = await this.readStagingU32(snapStageBuf, SNAPSHOT_OUT_U32_LEN * 4);
     return parseSnapshotFromU32(outU32).arch;
   }
 
@@ -3975,13 +4599,14 @@ export class WebGpuUnifiedRuntimeInstance implements BrowserAquariusEngineInstan
     pass.dispatchWorkgroups(Math.ceil(this.ramWords / 256), 1, 1);
     pass.end();
 
-    enc.copyBufferToBuffer(this.snapTransferBuf, 0, this.snapStageBuf, 0, SNAPSHOT_OUT_U32_LEN * 4);
+    const snapStageBuf = this.acquireRingStageBuf(this.snapStageRing, SNAPSHOT_OUT_U32_LEN * 4);
+    enc.copyBufferToBuffer(this.snapTransferBuf, 0, snapStageBuf, 0, SNAPSHOT_OUT_U32_LEN * 4);
     enc.copyBufferToBuffer(ramXferBuf, 0, ramStageBuf, 0, ramByteLen);
     this.device.queue.submit([enc.finish()]);
     this.gpuDispatches += 2;
 
     const [snapU32, ramWordsU32] = await Promise.all([
-      this.readStagingU32(this.snapStageBuf, SNAPSHOT_OUT_U32_LEN * 4),
+      this.readStagingU32(snapStageBuf, SNAPSHOT_OUT_U32_LEN * 4),
       this.readStagingU32(ramStageBuf, ramByteLen),
     ]);
 
@@ -4014,6 +4639,12 @@ export class WebGpuUnifiedRuntimeInstance implements BrowserAquariusEngineInstan
 
   private async _exportAuthoritativeCoreParticlesUnlocked(): Promise<AuthoritativeCoreParticleExport> {
     this.ensureLive();
+    const snapStageBuf = this.acquireRingStageBuf(this.snapStageRing, SNAPSHOT_OUT_U32_LEN * 4);
+    const coreCoordsStageBuf = this.acquireRingStageBuf(
+      this.coreCoordsStageRing,
+      RV32_LATCH_WORDS * this.wordBytes
+    );
+    const stateStageBuf = this.acquireRingStageBuf(this.stateStageRing, GPU_STATE_BYTES);
     const enc = this.device.createCommandEncoder();
     const pass = enc.beginComputePass();
     pass.setBindGroup(0, this.group0BindGroup);
@@ -4021,16 +4652,16 @@ export class WebGpuUnifiedRuntimeInstance implements BrowserAquariusEngineInstan
     pass.setPipeline(this.pipelines.exportSnapshot);
     pass.dispatchWorkgroups(1, 1, 1);
     pass.end();
-    enc.copyBufferToBuffer(this.snapTransferBuf, 0, this.snapStageBuf, 0, SNAPSHOT_OUT_U32_LEN * 4);
-    enc.copyBufferToBuffer(this.coreCoordsBuf, 0, this.coreCoordsStageBuf, 0, RV32_LATCH_WORDS * this.wordBytes);
-    enc.copyBufferToBuffer(this.stateBuf, 0, this.stateStageBuf, 0, GPU_STATE_BYTES);
+    enc.copyBufferToBuffer(this.snapTransferBuf, 0, snapStageBuf, 0, SNAPSHOT_OUT_U32_LEN * 4);
+    enc.copyBufferToBuffer(this.coreCoordsBuf, 0, coreCoordsStageBuf, 0, RV32_LATCH_WORDS * this.wordBytes);
+    enc.copyBufferToBuffer(this.stateBuf, 0, stateStageBuf, 0, GPU_STATE_BYTES);
     this.device.queue.submit([enc.finish()]);
     this.gpuDispatches += 1;
 
     const [snapU32, rawCoordsU32, stU32] = await Promise.all([
-      this.readStagingU32(this.snapStageBuf, SNAPSHOT_OUT_U32_LEN * 4),
-      this.readStagingU32(this.coreCoordsStageBuf, RV32_LATCH_WORDS * this.wordBytes),
-      this.readStagingU32(this.stateStageBuf, GPU_STATE_BYTES),
+      this.readStagingU32(snapStageBuf, SNAPSHOT_OUT_U32_LEN * 4),
+      this.readStagingU32(coreCoordsStageBuf, RV32_LATCH_WORDS * this.wordBytes),
+      this.readStagingU32(stateStageBuf, GPU_STATE_BYTES),
     ]);
     this.cachedStateU32 = stU32;
     const { arch, coreWords32 } = parseSnapshotFromU32(snapU32);
@@ -4117,6 +4748,7 @@ export class WebGpuUnifiedRuntimeInstance implements BrowserAquariusEngineInstan
       this.stateBuf.size +
       this.snapTransferBuf.size +
       (this.warmTransferBuf ? this.warmTransferBuf.size : 0) +
+      (this.warmPageListBuf ? this.warmPageListBuf.size : 0) +
       (this.warmRamExportBuf ? this.warmRamExportBuf.size : 0);
 
     const activeRamGpuBytes = allocatedWords * this.wordBytes;
@@ -4124,12 +4756,12 @@ export class WebGpuUnifiedRuntimeInstance implements BrowserAquariusEngineInstan
     const allocatedGpuPoolBytes = fixedNonTableGpuBytes + this.ramPoolBuf.size;
 
     const measuredResidentHostBytes =
-      this.stateStageBuf.size +
-      this.uartTxStageBuf.size +
-      this.snapStageBuf.size +
-      this.coreCoordsStageBuf.size +
-      (this.warmTransferStageRing ? this.warmTransferStageRing.residentBytes : 0) +
-      (this.warmRamExportStageBuf ? this.warmRamExportStageBuf.size : 0) +
+      this.stateStageRing.residentBytes +
+      this.uartTxStageRing.residentBytes +
+      this.snapStageRing.residentBytes +
+      this.coreCoordsStageRing.residentBytes +
+      this.warmTransferStageRing.residentBytes +
+      (this.warmRamExportStageRing ? this.warmRamExportStageRing.residentBytes : 0) +
       this.cachedStateU32.byteLength;
 
     const margin: RuntimeErrorMargin =
@@ -4310,14 +4942,16 @@ export class WebGpuUnifiedRuntimeInstance implements BrowserAquariusEngineInstan
       uartIoBufBytes: this.uartIoBuf.size,
       stateBufBytes: this.stateBuf.size,
       snapTransferBufBytes: this.snapTransferBuf.size,
-      warmTransferBufBytes: this.warmTransferBuf ? this.warmTransferBuf.size : 0,
+      warmTransferBufBytes:
+        (this.warmTransferBuf ? this.warmTransferBuf.size : 0) +
+        (this.warmPageListBuf ? this.warmPageListBuf.size : 0),
       warmRamExportBufBytes: this.warmRamExportBuf ? this.warmRamExportBuf.size : 0,
-      stateStageBufBytes: this.stateStageBuf.size,
-      uartTxStageBufBytes: this.uartTxStageBuf.size,
-      snapStageBufBytes: this.snapStageBuf.size,
-      coreCoordsStageBufBytes: this.coreCoordsStageBuf.size,
-      warmTransferStageBufBytes: this.warmTransferStageRing ? this.warmTransferStageRing.residentBytes : 0,
-      warmRamExportStageBufBytes: this.warmRamExportStageBuf ? this.warmRamExportStageBuf.size : 0,
+      stateStageBufBytes: this.stateStageRing.residentBytes,
+      uartTxStageBufBytes: this.uartTxStageRing.residentBytes,
+      snapStageBufBytes: this.snapStageRing.residentBytes,
+      coreCoordsStageBufBytes: this.coreCoordsStageRing.residentBytes,
+      warmTransferStageBufBytes: this.warmTransferStageRing.residentBytes,
+      warmRamExportStageBufBytes: this.warmRamExportStageRing ? this.warmRamExportStageRing.residentBytes : 0,
       cachedStateHostBytes: this.cachedStateU32.byteLength,
       sharedIrTablesBufBytes: this.irTablesBuf.size,
       sharedGeomTablesBufBytes: this.geomTablesBuf.size,
@@ -4926,20 +5560,21 @@ export class WebGpuUnifiedRuntimeInstance implements BrowserAquariusEngineInstan
     this.ramPoolBuf.destroy();
     this.uartIoBuf.destroy();
     this.stateBuf.destroy();
-    this.stateStageBuf.destroy();
-    this.uartTxStageBuf.destroy();
+    this.stateStageRing.dispose();
+    this.uartTxStageRing.dispose();
     this.snapTransferBuf.destroy();
-    this.snapStageBuf.destroy();
-    this.coreCoordsStageBuf.destroy();
+    this.snapStageRing.dispose();
+    this.coreCoordsStageRing.dispose();
     this.warmTransferBuf?.destroy();
-    this.warmTransferStageRing?.dispose();
+    this.warmPageListBuf?.destroy();
+    this.warmTransferStageRing.dispose();
     this.warmRamExportBuf?.destroy();
-    this.warmRamExportStageBuf?.destroy();
+    this.warmRamExportStageRing?.dispose();
     this.stackedCapacityExecutor?.dispose();
     this.warmTransferBuf = null;
-    this.warmTransferStageRing = null;
+    this.warmPageListBuf = null;
     this.warmRamExportBuf = null;
-    this.warmRamExportStageBuf = null;
+    this.warmRamExportStageRing = null;
     this.stackedCapacityExecutor = null;
   }
 

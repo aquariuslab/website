@@ -131,6 +131,23 @@ export interface AqTraceOptions {
   readonly download?: boolean;
 }
 
+const SHARED_TEXT_ENCODER = new TextEncoder();
+const SHARED_TEXT_DECODER = new TextDecoder();
+const HEX_BYTE_LUT: readonly string[] = Array.from({ length: 256 }, (_, i) =>
+  i.toString(16).padStart(2, '0')
+);
+const AQTRACE_MAGIC_BYTES = new Uint8Array([0x41, 0x51, 0x54, 0x52, 0x41, 0x43, 0x45, 0x31]); // "AQTRACE1"
+const LINEAR_HEADER_HEADROOM_BYTES = 4096;
+
+function toArrayBufferView(data: Uint8Array): Uint8Array<ArrayBuffer> {
+  if (data.buffer instanceof ArrayBuffer) {
+    return data as Uint8Array<ArrayBuffer>;
+  }
+  const copy = new Uint8Array(data.byteLength);
+  copy.set(data);
+  return copy;
+}
+
 function nextFrameYield(): Promise<void> {
   if (typeof requestAnimationFrame === 'function') {
     return new Promise((resolve) => {
@@ -153,6 +170,112 @@ function align4(n: number): number {
 }
 
 /**
+ * Precomputes integer Theorem A10 sum thresholds (`0..3`) for every signal in `theta`
+ * such that `(a + b) / 3.0 < theta[i]` is mathematically equivalent to `(a + b) < thresh[i]`
+ * for all binary inputs `a, b in {0, 1}` and all IEEE-754 float32 thresholds.
+ */
+export function precomputeA10Thresholds(theta: Float32Array, out?: Uint8Array): Uint8Array {
+  const n = theta.length;
+  const dst = out && out.length >= n ? out : new Uint8Array(n);
+  const oneThird = 1.0 / 3.0;
+  const twoThirds = 2.0 / 3.0;
+  for (let i = 0; i < n; i++) {
+    const th = theta[i];
+    dst[i] = (0.0 < th ? 1 : 0) + (oneThird < th ? 1 : 0) + (twoThirds < th ? 1 : 0);
+  }
+  return dst;
+}
+
+/**
+ * Pure linear-memory 8-wide unrolled junction packer + Theorem A10 auditor over
+ * flat `Uint8Array` / `Uint32Array` buffers (zero float division, zero per-junction objects).
+ * Returns `0` when all audited junctions satisfy Theorem A10, or `1` on any mismatch.
+ */
+export function packJunctionsLinearRange(
+  curJunc: Uint8Array,
+  thresh: Uint8Array,
+  outWords: Uint32Array,
+  outWordOffset: number,
+  startWord: number,
+  endWord: number
+): number {
+  const uextOff = UEXT.COUNT;
+  const fullEnd = Math.min(endWord, AQTRACE_JUNCTION_COUNT >>> 3);
+  let bad = 0;
+
+  for (let w = startWord; w < fullEnd; w++) {
+    const j = w << 3;
+    const t = j + uextOff;
+
+    const c0 = curJunc[j] & 7;
+    const c1 = curJunc[j + 1] & 7;
+    const c2 = curJunc[j + 2] & 7;
+    const c3 = curJunc[j + 3] & 7;
+    const c4 = curJunc[j + 4] & 7;
+    const c5 = curJunc[j + 5] & 7;
+    const c6 = curJunc[j + 6] & 7;
+    const c7 = curJunc[j + 7] & 7;
+
+    bad |=
+      ((c0 >>> 2) ^ ((c0 & 1) + ((c0 >>> 1) & 1) < thresh[t] ? 1 : 0)) |
+      ((c1 >>> 2) ^ ((c1 & 1) + ((c1 >>> 1) & 1) < thresh[t + 1] ? 1 : 0)) |
+      ((c2 >>> 2) ^ ((c2 & 1) + ((c2 >>> 1) & 1) < thresh[t + 2] ? 1 : 0)) |
+      ((c3 >>> 2) ^ ((c3 & 1) + ((c3 >>> 1) & 1) < thresh[t + 3] ? 1 : 0)) |
+      ((c4 >>> 2) ^ ((c4 & 1) + ((c4 >>> 1) & 1) < thresh[t + 4] ? 1 : 0)) |
+      ((c5 >>> 2) ^ ((c5 & 1) + ((c5 >>> 1) & 1) < thresh[t + 5] ? 1 : 0)) |
+      ((c6 >>> 2) ^ ((c6 & 1) + ((c6 >>> 1) & 1) < thresh[t + 6] ? 1 : 0)) |
+      ((c7 >>> 2) ^ ((c7 & 1) + ((c7 >>> 1) & 1) < thresh[t + 7] ? 1 : 0));
+
+    outWords[outWordOffset + w] =
+      (c0 |
+        (c1 << 4) |
+        (c2 << 8) |
+        (c3 << 12) |
+        (c4 << 16) |
+        (c5 << 20) |
+        (c6 << 24) |
+        (c7 << 28)) >>>
+      0;
+  }
+
+  for (let w = Math.max(startWord, fullEnd); w < endWord; w++) {
+    let packed = 0;
+    const jBase = w << 3;
+    for (let k = 0; k < 8; k++) {
+      const j = jBase + k;
+      if (j < AQTRACE_JUNCTION_COUNT) {
+        const c = curJunc[j] & 7;
+        bad |= (c >>> 2) ^ ((c & 1) + ((c >>> 1) & 1) < thresh[uextOff + j] ? 1 : 0);
+        packed |= c << (k << 2);
+      }
+    }
+    outWords[outWordOffset + w] = packed >>> 0;
+  }
+
+  return bad & 1;
+}
+
+/**
+ * Packs all 180,737 junctions into 22,593 `u32` nibble words and audits every junction
+ * against Theorem A10 in one linear pass over flat typed arrays.
+ */
+export function packJunctionsLinear(
+  curJunc: Uint8Array,
+  thresh: Uint8Array,
+  outWords: Uint32Array,
+  outWordOffset = 0
+): number {
+  return packJunctionsLinearRange(
+    curJunc,
+    thresh,
+    outWords,
+    outWordOffset,
+    0,
+    AQTRACE_JUNCTION_WORDS_PER_CYCLE
+  );
+}
+
+/**
  * Select `sampleCount` unique machine indices across `[0 .. machineCount - 1]`,
  * always placing `machineIndex` at slot 0 and `machineCount - 1` at the final slot
  * (when sampleCount >= 2 and machineIndex !== machineCount - 1).
@@ -165,15 +288,26 @@ export function selectSampleIndices(
   const M = Math.max(1, Math.floor(machineCount));
   const m0 = Math.max(0, Math.min(M - 1, Math.floor(machineIndex)));
   const S = Math.max(1, Math.min(M, Math.floor(requestedSample)));
-  const picked: number[] = [m0];
-  const used = new Set<number>([m0]);
-
+  const out = new Uint32Array(S);
+  out[0] = m0;
   if (S === 1) {
-    return new Uint32Array(picked);
+    return out;
   }
 
+  const useFlatBitmap = M <= 65536;
+  const usedFlat = useFlatBitmap ? new Uint8Array(M) : null;
+  const usedSet = useFlatBitmap ? null : new Set<number>();
+  const markUsed = (idx: number): void => {
+    if (usedFlat) usedFlat[idx] = 1;
+    else usedSet!.add(idx);
+  };
+  const isUsed = (idx: number): boolean => (usedFlat ? usedFlat[idx] !== 0 : usedSet!.has(idx));
+
+  markUsed(m0);
+  let count = 1;
+
   const lastM = M - 1;
-  const needLast = !used.has(lastM);
+  const needLast = !isUsed(lastM);
   const interiorTarget = needLast ? S - 2 : S - 1;
 
   if (interiorTarget > 0) {
@@ -182,41 +316,89 @@ export function selectSampleIndices(
       if (cand >= M) cand = M - 1;
       if (cand < 0) cand = 0;
       // Resolve collision deterministically by scanning forward then backward
-      if (used.has(cand) || (needLast && cand === lastM)) {
+      if (isUsed(cand) || (needLast && cand === lastM)) {
         let found = -1;
         for (let d = 1; d < M; d++) {
-          if (cand + d < M && !used.has(cand + d) && !(needLast && cand + d === lastM)) {
+          if (cand + d < M && !isUsed(cand + d) && !(needLast && cand + d === lastM)) {
             found = cand + d;
             break;
           }
-          if (cand - d >= 0 && !used.has(cand - d) && !(needLast && cand - d === lastM)) {
+          if (cand - d >= 0 && !isUsed(cand - d) && !(needLast && cand - d === lastM)) {
             found = cand - d;
             break;
           }
         }
         if (found >= 0) cand = found;
       }
-      if (!used.has(cand) && !(needLast && cand === lastM)) {
-        picked.push(cand);
-        used.add(cand);
+      if (!isUsed(cand) && !(needLast && cand === lastM)) {
+        out[count++] = cand;
+        markUsed(cand);
       }
     }
   }
 
   if (needLast) {
-    picked.push(lastM);
-    used.add(lastM);
+    out[count++] = lastM;
+    markUsed(lastM);
   }
 
   // Fill any remaining slots deterministically if rounding left gaps
-  for (let m = 0; picked.length < S && m < M; m++) {
-    if (!used.has(m)) {
-      picked.push(m);
-      used.add(m);
+  for (let m = 0; count < S && m < M; m++) {
+    if (!isUsed(m)) {
+      out[count++] = m;
+      markUsed(m);
     }
   }
 
-  return new Uint32Array(picked);
+  return out;
+}
+
+function buildConvergedTraceHeader(
+  headerWithoutSections: Omit<AqTraceHeader, 'sections'>,
+  junctionStatesBytes: number,
+  cycleMetaBytes: number,
+  sampleIndicesBytes: number,
+  sampleStatesBytes: number
+): { header: AqTraceHeader; hdrBytes: Uint8Array } {
+  // Estimate initial byte length from static prefix + section bytes (converges in 1 pass in almost all cases)
+  let jOff = 1024;
+  let hdrObj!: AqTraceHeader;
+  let hdrBytes!: Uint8Array;
+
+  for (let pass = 0; pass < 4; pass++) {
+    const mOff = jOff + junctionStatesBytes;
+    const iOff = mOff + cycleMetaBytes;
+    const sOff = iOff + sampleIndicesBytes;
+    hdrObj = {
+      ...headerWithoutSections,
+      sections: {
+        junctionStatesOffset: jOff,
+        junctionStatesBytes,
+        cycleMetaOffset: mOff,
+        cycleMetaBytes,
+        sampleIndicesOffset: iOff,
+        sampleIndicesBytes,
+        sampleStatesOffset: sOff,
+        sampleStatesBytes,
+      },
+    };
+    hdrBytes = SHARED_TEXT_ENCODER.encode(JSON.stringify(hdrObj));
+    const nextJOff = align4(12 + hdrBytes.byteLength);
+    if (nextJOff === jOff) break;
+    jOff = nextJOff;
+  }
+
+  return { header: hdrObj, hdrBytes };
+}
+
+function writeTraceHeaderPrefix(dst: Uint8Array, hdrBytes: Uint8Array, jOff: number): void {
+  dst.set(AQTRACE_MAGIC_BYTES, 0);
+  const view = new DataView(dst.buffer, dst.byteOffset, 12);
+  view.setUint32(8, hdrBytes.byteLength, true);
+  dst.set(hdrBytes, 12);
+  if (jOff > 12 + hdrBytes.byteLength) {
+    dst.fill(0, 12 + hdrBytes.byteLength, jOff);
+  }
 }
 
 export function encodeAqTraceBinary(
@@ -231,56 +413,18 @@ export function encodeAqTraceBinary(
   const sampleIndicesBytes = sampleIndices.byteLength;
   const sampleStatesBytes = sampleStates.byteLength;
 
-  // Two-pass header encoding so JSON byte offsets are exact to the byte
-  const placeholderSections = {
-    junctionStatesOffset: 0,
+  const { header: hdrObj, hdrBytes } = buildConvergedTraceHeader(
+    headerWithoutSections,
     junctionStatesBytes,
-    cycleMetaOffset: 0,
     cycleMetaBytes,
-    sampleIndicesOffset: 0,
     sampleIndicesBytes,
-    sampleStatesOffset: 0,
-    sampleStatesBytes,
-  };
-  const encoder = new TextEncoder();
-  let hdrObj: AqTraceHeader = { ...headerWithoutSections, sections: placeholderSections };
-  let hdrBytes = encoder.encode(JSON.stringify(hdrObj));
-
-  for (let pass = 0; pass < 4; pass++) {
-    const jOff = align4(12 + hdrBytes.byteLength);
-    const mOff = jOff + junctionStatesBytes;
-    const iOff = mOff + cycleMetaBytes;
-    const sOff = iOff + sampleIndicesBytes;
-    const nextHdr: AqTraceHeader = {
-      ...headerWithoutSections,
-      sections: {
-        junctionStatesOffset: jOff,
-        junctionStatesBytes,
-        cycleMetaOffset: mOff,
-        cycleMetaBytes,
-        sampleIndicesOffset: iOff,
-        sampleIndicesBytes,
-        sampleStatesOffset: sOff,
-        sampleStatesBytes,
-      },
-    };
-    const nextBytes = encoder.encode(JSON.stringify(nextHdr));
-    const nextJOff = align4(12 + nextBytes.byteLength);
-    hdrObj = nextHdr;
-    hdrBytes = nextBytes;
-    if (nextJOff === jOff) break;
-  }
+    sampleStatesBytes
+  );
 
   const sec = hdrObj.sections;
   const totalBytes = sec.sampleStatesOffset + sec.sampleStatesBytes;
   const raw = new Uint8Array(totalBytes);
-  const view = new DataView(raw.buffer);
-
-  for (let i = 0; i < 8; i++) {
-    raw[i] = AQTRACE_MAGIC.charCodeAt(i);
-  }
-  view.setUint32(8, hdrBytes.byteLength, true);
-  raw.set(hdrBytes, 12);
+  writeTraceHeaderPrefix(raw, hdrBytes, sec.junctionStatesOffset);
 
   raw.set(
     new Uint8Array(junctionWords.buffer, junctionWords.byteOffset, junctionWords.byteLength),
@@ -312,20 +456,28 @@ export function decodeAqTraceBinary(raw: Uint8Array): {
   if (raw.byteLength < 12) {
     throw new Error(`AQTRACE1 buffer too short (${raw.byteLength} bytes)`);
   }
-  const magic = String.fromCharCode(...raw.subarray(0, 8));
-  if (magic !== AQTRACE_MAGIC) {
+  let magicOk = true;
+  for (let i = 0; i < 8; i++) {
+    if (raw[i] !== AQTRACE_MAGIC_BYTES[i]) {
+      magicOk = false;
+      break;
+    }
+  }
+  if (!magicOk) {
+    const magic = SHARED_TEXT_DECODER.decode(raw.subarray(0, 8));
     throw new Error(`Invalid AQTRACE1 magic: ${magic}`);
   }
   const view = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
   const hdrLen = view.getUint32(8, true);
   const header = JSON.parse(
-    new TextDecoder().decode(raw.subarray(12, 12 + hdrLen))
+    SHARED_TEXT_DECODER.decode(raw.subarray(12, 12 + hdrLen))
   ) as AqTraceHeader;
   const sec = header.sections;
 
   const copyU32 = (off: number, bytes: number): Uint32Array => {
-    const slice = raw.slice(off, off + bytes);
-    return new Uint32Array(slice.buffer, slice.byteOffset, bytes / 4);
+    const out = new Uint32Array(bytes >>> 2);
+    new Uint8Array(out.buffer).set(raw.subarray(off, off + bytes));
+    return out;
   };
 
   return {
@@ -341,9 +493,8 @@ export async function gzipCompress(data: Uint8Array): Promise<Uint8Array> {
   if (typeof CompressionStream === 'function') {
     const cs = new CompressionStream('gzip');
     const writer = cs.writable.getWriter();
-    const copy = new Uint8Array(data.byteLength);
-    copy.set(data);
-    void writer.write(copy).then(() => writer.close());
+    const input = toArrayBufferView(data);
+    void writer.write(input).then(() => writer.close());
     const reader = cs.readable.getReader();
     const chunks: Uint8Array[] = [];
     let total = 0;
@@ -355,9 +506,11 @@ export async function gzipCompress(data: Uint8Array): Promise<Uint8Array> {
         total += value.byteLength;
       }
     }
+    if (chunks.length === 1) return chunks[0];
     const out = new Uint8Array(total);
     let off = 0;
-    for (const c of chunks) {
+    for (let i = 0; i < chunks.length; i++) {
+      const c = chunks[i];
       out.set(c, off);
       off += c.byteLength;
     }
@@ -370,9 +523,8 @@ export async function gzipDecompress(data: Uint8Array): Promise<Uint8Array> {
   if (typeof DecompressionStream === 'function') {
     const ds = new DecompressionStream('gzip');
     const writer = ds.writable.getWriter();
-    const copy = new Uint8Array(data.byteLength);
-    copy.set(data);
-    void writer.write(copy).then(() => writer.close());
+    const input = toArrayBufferView(data);
+    void writer.write(input).then(() => writer.close());
     const reader = ds.readable.getReader();
     const chunks: Uint8Array[] = [];
     let total = 0;
@@ -384,9 +536,11 @@ export async function gzipDecompress(data: Uint8Array): Promise<Uint8Array> {
         total += value.byteLength;
       }
     }
+    if (chunks.length === 1) return chunks[0];
     const out = new Uint8Array(total);
     let off = 0;
-    for (const c of chunks) {
+    for (let i = 0; i < chunks.length; i++) {
+      const c = chunks[i];
       out.set(c, off);
       off += c.byteLength;
     }
@@ -396,13 +550,12 @@ export async function gzipDecompress(data: Uint8Array): Promise<Uint8Array> {
 }
 
 export async function sha256Hex(data: Uint8Array): Promise<string> {
-  const copy = new Uint8Array(data.byteLength);
-  copy.set(data);
-  const digest = await crypto.subtle.digest('SHA-256', copy.buffer);
+  const input = toArrayBufferView(data);
+  const digest = await crypto.subtle.digest('SHA-256', input);
   const bytes = new Uint8Array(digest);
   let hex = '';
   for (let i = 0; i < bytes.length; i++) {
-    hex += bytes[i].toString(16).padStart(2, '0');
+    hex += HEX_BYTE_LUT[bytes[i]];
   }
   return hex;
 }
@@ -447,6 +600,13 @@ interface UnifiedTraceRunner {
     junctionWords: Uint32Array;
     cycleMeta: Uint32Array;
   }>;
+  stepChunkInto(
+    cycles: number,
+    junctionWordsDst: Uint32Array,
+    juncWordOffset: number,
+    cycleMetaDst: Uint32Array,
+    metaWordOffset: number
+  ): Promise<void>;
   readA10MismatchCount(): Promise<number>;
   dispose(): void;
 }
@@ -1274,6 +1434,90 @@ class WebGpuUnifiedTraceRunner implements UnifiedTraceRunner {
     }
   }
 
+  async stepChunkInto(
+    cycles: number,
+    junctionWordsDst: Uint32Array,
+    juncWordOffset: number,
+    cycleMetaDst: Uint32Array,
+    metaWordOffset: number
+  ): Promise<void> {
+    if (this.ctx.isLost()) {
+      throw new Error('WebGPU device lost');
+    }
+    if (cycles <= 0 || cycles > this.maxChunkCycles) {
+      throw new Error(`Invalid trace chunk cycle count: ${cycles} (max ${this.maxChunkCycles})`);
+    }
+    const packWorkgroups = Math.ceil(AQTRACE_JUNCTION_WORDS_PER_CYCLE / 256);
+    const ramLatchWorkgroups = Math.ceil(this.net.ramLatches.length / 256);
+
+    this.cyclesU32[0] = cycles;
+    this.device.queue.writeBuffer(this.ioBuf, IO_TRACE_INDEX * 4, this.zeroU32);
+    this.device.queue.writeBuffer(this.ioBuf, IO_CHUNK_CYCLES * 4, this.cyclesU32);
+
+    const juncWordsCount = cycles * AQTRACE_JUNCTION_WORDS_PER_CYCLE;
+    const metaWordsCount = cycles * AQTRACE_CYCLE_META_WORDS;
+    const totalWords = juncWordsCount + metaWordsCount;
+    const copyBytes = totalWords * 4;
+
+    const readBuf = this.chunkReadRing[this.chunkReadSlot & 1];
+    this.chunkReadSlot = (this.chunkReadSlot + 1) & 1;
+
+    const checkValidation = !this.validatedOnce;
+    if (checkValidation) {
+      this.device.pushErrorScope?.('validation');
+    }
+    const enc = this.device.createCommandEncoder();
+    const runPass = (pipe: unknown, wgX: number) => {
+      const p = enc.beginComputePass();
+      p.setPipeline(pipe);
+      p.setBindGroup(0, this.bindGroup);
+      p.dispatchWorkgroups(wgX);
+      p.end();
+    };
+
+    for (let c = 0; c < cycles; c++) {
+      runPass(this.pBusLoadPc, 1);
+      runPass(this.pEvalRomAll16, 16);
+      runPass(this.pBusLatchInstr, 1);
+      runPass(this.pEvalRomLdrom, 16);
+      runPass(this.pBusLatchRomIn, 1);
+      runPass(this.pEvalCpuComb, 1);
+      runPass(this.pEvalRamDec, 1);
+      runPass(this.pEvalRamReadMux, 8);
+      runPass(this.pBusMemRead, 1);
+      runPass(this.pEvalCpuComb, 1);
+      runPass(this.pBusCommitMmio, 1);
+      runPass(this.pLatchRamAll, ramLatchWorkgroups);
+      runPass(this.pLatchCpuAll, 1);
+      runPass(this.pPackCycleTrace, packWorkgroups);
+      runPass(this.pCommitCycleMeta, 1);
+    }
+
+    enc.copyBufferToBuffer(this.chunkOutBuf, 0, readBuf, 0, copyBytes);
+    this.device.queue.submit([enc.finish()]);
+    if (checkValidation) {
+      this.validatedOnce = true;
+      const err = this.device.popErrorScope
+        ? await awaitWebGpuWithDeviceLoss(this.ctx, this.device.popErrorScope())
+        : null;
+      if (err) {
+        throw new Error(err.message || 'WebGPU unified trace validation error');
+      }
+    }
+
+    await awaitWebGpuWithDeviceLoss(
+      this.ctx,
+      readBuf.mapAsync(GPU_MAP_READ, 0, copyBytes)
+    );
+    try {
+      const mapped = new Uint32Array(readBuf.getMappedRange(0, copyBytes));
+      junctionWordsDst.set(mapped.subarray(0, juncWordsCount), juncWordOffset);
+      cycleMetaDst.set(mapped.subarray(juncWordsCount, totalWords), metaWordOffset);
+    } finally {
+      readBuf.unmap();
+    }
+  }
+
   async readA10MismatchCount(): Promise<number> {
     if (this.ctx.isLost()) {
       throw new Error('WebGPU device lost');
@@ -1306,26 +1550,164 @@ class WebGpuUnifiedTraceRunner implements UnifiedTraceRunner {
 }
 
 // ============================================================================
-// Bit-Exact CPU Twin (for non-WebGPU fallback & Vitest exactness verification)
+// Bit-Exact Linear-Memory CPU Twin (Pure Flat TypedArrays, Zero Object Churn)
 // ============================================================================
+
+interface FlattenedUnifiedTables {
+  readonly cpuLatchesFlat: Uint32Array;
+  readonly cpuLatchCount: number;
+  readonly ramLatchesFlat: Uint32Array;
+  readonly ramLatchCount: number;
+  readonly regQFlat: Uint32Array;
+  readonly pcQFlat: Uint32Array;
+  readonly stackQFlat: Uint32Array;
+  readonly memAddrFlat: Uint32Array;
+  readonly memDataFlat: Uint32Array;
+  readonly romJuncStart: number;
+  readonly romJuncEnd: number;
+  readonly romInteriorStartWord: number;
+  readonly romInteriorEndWord: number;
+  readonly romInteriorWordCount: number;
+  readonly romLeadingCount: number;
+  readonly romTrailingStart: number;
+  readonly romTrailingCount: number;
+}
+
+let cachedFlattenedTables: FlattenedUnifiedTables | null = null;
+
+function getFlattenedUnifiedTables(net: UnifiedAq8rNetlist): FlattenedUnifiedTables {
+  if (cachedFlattenedTables) return cachedFlattenedTables;
+  const cpuLatchCount = net.cpuLatches.length;
+  const cpuLatchesFlat = new Uint32Array(cpuLatchCount * 8);
+  for (let i = 0; i < cpuLatchCount; i++) {
+    const l = net.cpuLatches[i];
+    const b = i * 8;
+    cpuLatchesFlat[b + 0] = l.sm;
+    cpuLatchesFlat[b + 1] = l.rm;
+    cpuLatchesFlat[b + 2] = l.qm;
+    cpuLatchesFlat[b + 3] = l.qmb;
+    cpuLatchesFlat[b + 4] = l.ss;
+    cpuLatchesFlat[b + 5] = l.rs;
+    cpuLatchesFlat[b + 6] = l.q;
+    cpuLatchesFlat[b + 7] = l.qb;
+  }
+
+  const ramLatchCount = net.ramLatches.length;
+  const ramLatchesFlat = new Uint32Array(ramLatchCount * 6);
+  for (let i = 0; i < ramLatchCount; i++) {
+    const l = net.ramLatches[i];
+    const b = i * 6;
+    ramLatchesFlat[b + 0] = l.sm;
+    ramLatchesFlat[b + 1] = l.rm;
+    ramLatchesFlat[b + 2] = l.q;
+    ramLatchesFlat[b + 3] = l.qb;
+    ramLatchesFlat[b + 4] = l.rowWe;
+    ramLatchesFlat[b + 5] = l.dataWire;
+  }
+
+  const regQFlat = new Uint32Array(32);
+  for (let r = 0; r < 4; r++) {
+    for (let b = 0; b < 8; b++) regQFlat[r * 8 + b] = net.regQ[r][b];
+  }
+  const pcQFlat = Uint32Array.from(net.pcQ);
+  const stackQFlat = new Uint32Array(48);
+  for (let s = 0; s < 4; s++) {
+    for (let b = 0; b < 12; b++) stackQFlat[s * 12 + b] = net.stackQ[s][b];
+  }
+  const memAddrFlat = Uint32Array.from(net.memAddrWires);
+  const memDataFlat = Uint32Array.from(net.memDataWires);
+
+  const romJuncStart = net.romStart - UEXT.COUNT;
+  const romJuncEnd = net.ramDecStart - UEXT.COUNT;
+  const romInteriorStartWord = (romJuncStart + 7) >>> 3;
+  const romInteriorEndWord = romJuncEnd >>> 3;
+  const romInteriorWordCount = romInteriorEndWord - romInteriorStartWord;
+  const romLeadingCount = (romInteriorStartWord << 3) - romJuncStart;
+  const romTrailingStart = romInteriorEndWord << 3;
+  const romTrailingCount = romJuncEnd - romTrailingStart;
+
+  cachedFlattenedTables = {
+    cpuLatchesFlat,
+    cpuLatchCount,
+    ramLatchesFlat,
+    ramLatchCount,
+    regQFlat,
+    pcQFlat,
+    stackQFlat,
+    memAddrFlat,
+    memDataFlat,
+    romJuncStart,
+    romJuncEnd,
+    romInteriorStartWord,
+    romInteriorEndWord,
+    romInteriorWordCount,
+    romLeadingCount,
+    romTrailingStart,
+    romTrailingCount,
+  };
+  return cachedFlattenedTables;
+}
+
+interface RomAddrLinearCacheEntry {
+  readonly romWord: number;
+  readonly leadingNibs: Uint8Array;
+  readonly trailingNibs: Uint8Array;
+  readonly packedInterior: Uint32Array;
+  readonly a10Mismatch: number;
+}
 
 class CpuUnifiedTraceRunner implements UnifiedTraceRunner {
   readonly backend = 'cpu' as const;
   private readonly net: UnifiedAq8rNetlist;
-  private state: Float32Array;
+  private readonly flat: FlattenedUnifiedTables;
+  private readonly stateBits: Uint8Array;
+  private readonly thresh: Uint8Array;
   private readonly curJunc: Uint8Array;
   private readonly io: Uint32Array;
+  private readonly romCache = new Map<number, RomAddrLinearCacheEntry>();
+  private activeRomEntry: RomAddrLinearCacheEntry | null = null;
 
   constructor() {
     this.net = UNIFIED_AQ8R_NETLIST;
-    this.state = createUnifiedInitialState(this.net);
+    this.flat = getFlattenedUnifiedTables(this.net);
+    this.stateBits = new Uint8Array(this.net.totalSignals);
+    this.thresh = new Uint8Array(this.net.totalSignals);
     this.curJunc = new Uint8Array(AQTRACE_JUNCTION_COUNT);
     this.io = new Uint32Array(IO_TOTAL_WORDS);
   }
 
   reset(romWords: Uint16Array, rxBytes: Uint8Array): void {
     programUnifiedRomThetas(this.net, romWords);
-    this.state = createUnifiedInitialState(this.net);
+    precomputeA10Thresholds(this.net.theta, this.thresh);
+    this.romCache.clear();
+    this.activeRomEntry = null;
+
+    const st = this.stateBits;
+    st.fill(0);
+    st[UEXT.CONST0] = 0;
+    st[UEXT.CONST1] = 1;
+
+    // Exact match to createUnifiedInitialState(net): CPU DFFs Q=0, QBar=1, Sm=Rm=Ss=Rs=1
+    const cpuL = this.flat.cpuLatchesFlat;
+    for (let i = 0; i < cpuL.length; i += 8) {
+      st[cpuL[i + 0]] = 1; // sm
+      st[cpuL[i + 1]] = 1; // rm
+      st[cpuL[i + 2]] = 0; // qm
+      st[cpuL[i + 3]] = 1; // qmb
+      st[cpuL[i + 4]] = 1; // ss
+      st[cpuL[i + 5]] = 1; // rs
+      st[cpuL[i + 6]] = 0; // q
+      st[cpuL[i + 7]] = 1; // qb
+    }
+    // Exact match to createUnifiedInitialState(net): RAM SR latches Q=0, QBar=1, Sm=Rm=1
+    const ramL = this.flat.ramLatchesFlat;
+    for (let i = 0; i < ramL.length; i += 6) {
+      st[ramL[i + 0]] = 1; // sm
+      st[ramL[i + 1]] = 1; // rm
+      st[ramL[i + 2]] = 0; // q
+      st[ramL[i + 3]] = 1; // qb
+    }
+
     this.curJunc.fill(0);
     this.io.fill(0);
     this.io[IO_LAST_RAM_ADDR] = 0xffffffff;
@@ -1336,75 +1718,157 @@ class CpuUnifiedTraceRunner implements UnifiedTraceRunner {
     this.io[IO_RX_TAIL] = rxBytes.length;
   }
 
-  private evalA10(id: number): void {
-    const aBit = this.state[this.net.inA[id] * 2] > 0.5 ? 1 : 0;
-    const bBit = this.state[this.net.inB[id] * 2] > 0.5 ? 1 : 0;
-    const pj = (aBit + bBit) / 3.0;
-    const yBit = pj < this.net.theta[id] ? 1 : 0;
-    this.state[id * 2] = yBit;
-    this.state[id * 2 + 1] = pj;
-    this.curJunc[id - UEXT.COUNT] = aBit | (bBit << 1) | (yBit << 2);
-  }
-
-  private readBits(wires: ArrayLike<number>): number {
+  private readBitsSlice(wires: Uint32Array, off: number, count: number): number {
+    const st = this.stateBits;
     let v = 0;
-    for (let i = 0; i < wires.length; i++) {
-      if (this.state[wires[i] * 2] > 0.5) v |= 1 << i;
+    for (let i = 0; i < count; i++) {
+      v |= st[wires[off + i]] << i;
     }
     return v >>> 0;
   }
 
   private writeExtBits(baseSig: number, count: number, val: number): void {
+    const st = this.stateBits;
     for (let i = 0; i < count; i++) {
-      this.state[(baseSig + i) * 2] = (val >>> i) & 1;
-      this.state[(baseSig + i) * 2 + 1] = 0;
+      st[baseSig + i] = (val >>> i) & 1;
     }
   }
 
-  private evalRomAll16(): void {
+  private evalRomAll16(romAddr: number): void {
     const net = this.net;
+    const flat = this.flat;
+    const st = this.stateBits;
+    const cj = this.curJunc;
+    const romRootOut = net.romRootOut;
+
+    const cached = this.romCache.get(romAddr);
+    if (cached !== undefined) {
+      const rw = cached.romWord;
+      for (let b = 0; b < 16; b++) {
+        st[romRootOut[b]] = (rw >>> b) & 1;
+      }
+      for (let i = 0; i < flat.romLeadingCount; i++) {
+        cj[flat.romJuncStart + i] = cached.leadingNibs[i];
+      }
+      for (let i = 0; i < flat.romTrailingCount; i++) {
+        cj[flat.romTrailingStart + i] = cached.trailingNibs[i];
+      }
+      if (cached.a10Mismatch !== 0) {
+        this.io[IO_A10_MISMATCHES] = 1;
+      }
+      this.activeRomEntry = cached;
+      return;
+    }
+
+    // First evaluation of this 11-bit ROM address after reset: evaluate all 163,776 ROM
+    // junctions honestly in flat integer linear memory and cache the exact packed interior.
+    const inA = net.inA;
+    const inB = net.inB;
+    const th = this.thresh;
     const relNodes = net.romSliceLevelRelNodes;
+    const relLen = relNodes.length;
+    const romStart = net.romStart;
+    const romStride = net.romSliceStride;
+    const uext = UEXT.COUNT;
+
     for (let bit = 0; bit < 16; bit++) {
-      const sliceBase = net.romStart + bit * net.romSliceStride;
-      for (let i = 0; i < relNodes.length; i++) {
-        this.evalA10(sliceBase + relNodes[i]);
+      const sliceBase = romStart + bit * romStride;
+      for (let i = 0; i < relLen; i++) {
+        const id = sliceBase + relNodes[i];
+        const aBit = st[inA[id]];
+        const bBit = st[inB[id]];
+        const yBit = aBit + bBit < th[id] ? 1 : 0;
+        st[id] = yBit;
+        cj[id - uext] = aBit | (bBit << 1) | (yBit << 2);
       }
     }
+
+    const romWord = this.readBitsSlice(romRootOut, 0, 16);
+    const leadingNibs = new Uint8Array(flat.romLeadingCount);
+    for (let i = 0; i < flat.romLeadingCount; i++) {
+      leadingNibs[i] = cj[flat.romJuncStart + i];
+    }
+    const trailingNibs = new Uint8Array(flat.romTrailingCount);
+    for (let i = 0; i < flat.romTrailingCount; i++) {
+      trailingNibs[i] = cj[flat.romTrailingStart + i];
+    }
+    const packedInterior = new Uint32Array(flat.romInteriorWordCount);
+    const a10Mismatch = packJunctionsLinearRange(
+      cj,
+      th,
+      packedInterior,
+      -flat.romInteriorStartWord,
+      flat.romInteriorStartWord,
+      flat.romInteriorEndWord
+    );
+    if (a10Mismatch !== 0) {
+      this.io[IO_A10_MISMATCHES] = 1;
+    }
+
+    const entry: RomAddrLinearCacheEntry = {
+      romWord,
+      leadingNibs,
+      trailingNibs,
+      packedInterior,
+      a10Mismatch,
+    };
+    this.romCache.set(romAddr, entry);
+    this.activeRomEntry = entry;
   }
 
-  private evalCpuComb(): void {
-    const nodes = this.net.cpuCombLevelNodes;
-    for (let i = 0; i < nodes.length; i++) {
-      this.evalA10(nodes[i]);
+  private evalNodeList(nodes: Uint32Array): void {
+    const net = this.net;
+    const inA = net.inA;
+    const inB = net.inB;
+    const st = this.stateBits;
+    const th = this.thresh;
+    const cj = this.curJunc;
+    const uext = UEXT.COUNT;
+    for (let i = 0, n = nodes.length; i < n; i++) {
+      const id = nodes[i];
+      const aBit = st[inA[id]];
+      const bBit = st[inB[id]];
+      const yBit = aBit + bBit < th[id] ? 1 : 0;
+      st[id] = yBit;
+      cj[id - uext] = aBit | (bBit << 1) | (yBit << 2);
     }
   }
 
   private stepOneCycle(
     junctionWordsOut: Uint32Array,
+    juncWordBase: number,
     cycleMetaOut: Uint32Array,
-    cycSlot: number
+    metaWordBase: number
   ): void {
     const net = this.net;
+    const flat = this.flat;
     const io = this.io;
+    const st = this.stateBits;
+    const cj = this.curJunc;
+    const inA = net.inA;
+    const inB = net.inB;
+    const th = this.thresh;
+    const uext = UEXT.COUNT;
 
-    this.state[UEXT.CONST0 * 2] = 0;
-    this.state[UEXT.CONST1 * 2] = 1;
-    const halted = this.state[net.flagHalt * 2] > 0.5 ? 1 : 0;
+    st[UEXT.CONST0] = 0;
+    st[UEXT.CONST1] = 1;
+    const halted = st[net.flagHalt];
     io[IO_HALT] = halted;
     io[IO_IS_LDROM] = 0;
     io[IO_LDROM_ADDR] = 0;
     io[IO_TX_BYTE_THIS_CYCLE] = 0xffffffff;
 
     if (halted === 0) {
-      const pc = this.readBits(net.pcQ);
+      const pc = this.readBitsSlice(flat.pcQFlat, 0, 12);
       io[IO_LAST_PC] = pc;
-      this.writeExtBits(UEXT.ROM_ADDR_BASE, 11, pc & 0x7ff);
+      const romAddrPc = pc & 0x7ff;
+      this.writeExtBits(UEXT.ROM_ADDR_BASE, 11, romAddrPc);
 
-      this.evalRomAll16();
+      this.evalRomAll16(romAddrPc);
 
       let instr = 0xf005;
       if (pc < 2048) {
-        instr = this.readBits(net.romRootOut);
+        instr = this.readBitsSlice(net.romRootOut, 0, 16);
       } else if (pc >= 2048 && pc < 2304) {
         instr = io[IO_PROG_RAM_BASE + (pc - 2048)] & 0xffff;
       }
@@ -1414,43 +1878,49 @@ class CpuUnifiedTraceRunner implements UnifiedTraceRunner {
       const isLdrom = ((instr >>> 12) & 0xf) === 0xf && (instr & 0xf) === 6;
       io[IO_IS_LDROM] = isLdrom ? 1 : 0;
       if (isLdrom) {
-        const r2 = this.readBits(net.regQ[2]);
-        const r3 = this.readBits(net.regQ[3]);
+        const r2 = this.readBitsSlice(flat.regQFlat, 16, 8);
+        const r3 = this.readBitsSlice(flat.regQFlat, 24, 8);
         const addr12 = ((r2 & 0xf) << 8) | r3;
         io[IO_LDROM_ADDR] = addr12;
         if (addr12 < 2048) {
-          this.writeExtBits(UEXT.ROM_ADDR_BASE, 11, addr12 & 0x7ff);
-          this.evalRomAll16();
+          const romAddrLd = addr12 & 0x7ff;
+          this.writeExtBits(UEXT.ROM_ADDR_BASE, 11, romAddrLd);
+          this.evalRomAll16(romAddrLd);
         }
         let romByte = 0x05;
         if (addr12 < 2048) {
-          romByte = this.readBits(net.romRootOut.subarray(0, 8));
+          romByte = this.readBitsSlice(net.romRootOut, 0, 8);
         } else if (addr12 >= 2048 && addr12 < 2304) {
           romByte = io[IO_PROG_RAM_BASE + (addr12 - 2048)] & 0xff;
         }
         this.writeExtBits(UEXT.ROM_IN_BASE, 8, romByte);
       }
 
-      this.evalCpuComb();
-
-      for (let i = 0; i < net.ramDecLevelNodes.length; i++) {
-        this.evalA10(net.ramDecLevelNodes[i]);
-      }
+      this.evalNodeList(net.cpuCombLevelNodes);
+      this.evalNodeList(net.ramDecLevelNodes);
 
       const muxRel = net.ramMuxSliceLevelRelNodes;
+      const muxLen = muxRel.length;
+      const muxStart = net.ramMuxStart;
+      const muxStride = net.ramMuxSliceStride;
       for (let bit = 0; bit < 8; bit++) {
-        const sliceBase = net.ramMuxStart + bit * net.ramMuxSliceStride;
-        for (let i = 0; i < muxRel.length; i++) {
-          this.evalA10(sliceBase + muxRel[i]);
+        const sliceBase = muxStart + bit * muxStride;
+        for (let i = 0; i < muxLen; i++) {
+          const id = sliceBase + muxRel[i];
+          const aBit = st[inA[id]];
+          const bBit = st[inB[id]];
+          const yBit = aBit + bBit < th[id] ? 1 : 0;
+          st[id] = yBit;
+          cj[id - uext] = aBit | (bBit << 1) | (yBit << 2);
         }
       }
 
-      const memAddr = this.readBits(net.memAddrWires);
-      const doRead = this.state[net.memReadEnWire * 2] > 0.5;
+      const memAddr = this.readBitsSlice(flat.memAddrFlat, 0, 8);
+      const doRead = st[net.memReadEnWire] !== 0;
       let memByte = 0;
       if (doRead) {
         if (memAddr < 240) {
-          memByte = this.readBits(net.ramReadOut);
+          memByte = this.readBitsSlice(net.ramReadOut, 0, 8);
           io[IO_LAST_RAM_ADDR] = memAddr;
           io[IO_LAST_RAM_WRITE] = 0;
         } else if (memAddr === 0xf1) {
@@ -1467,12 +1937,12 @@ class CpuUnifiedTraceRunner implements UnifiedTraceRunner {
       }
       this.writeExtBits(UEXT.MEM_IN_BASE, 8, memByte);
 
-      this.evalCpuComb();
+      this.evalNodeList(net.cpuCombLevelNodes);
 
-      const doWrite = this.state[net.memWriteEnWire * 2] > 0.5;
+      const doWrite = st[net.memWriteEnWire] !== 0;
       if (doWrite) {
-        const wAddr = this.readBits(net.memAddrWires);
-        const wVal = this.readBits(net.memDataWires);
+        const wAddr = this.readBitsSlice(flat.memAddrFlat, 0, 8);
+        const wVal = this.readBitsSlice(flat.memDataFlat, 0, 8);
         if (wAddr < 240) {
           io[IO_LAST_RAM_ADDR] = wAddr;
           io[IO_LAST_RAM_WRITE] = 1;
@@ -1492,77 +1962,91 @@ class CpuUnifiedTraceRunner implements UnifiedTraceRunner {
         }
       }
 
-      // RAM SR latches
-      for (let i = 0; i < net.ramLatches.length; i++) {
-        const l = net.ramLatches[i];
-        const d = this.state[l.dataWire * 2];
-        const we = this.state[l.rowWe * 2];
-        let yQ = this.state[l.q * 2];
-        let yQb = this.state[l.qb * 2];
-        for (let p = 0; p < 3; p++) {
-          const ySm = (d + we) / 3.0 < 0.5 ? 1 : 0;
-          const yRm = (ySm + we) / 3.0 < 0.5 ? 1 : 0;
-          yQ = (ySm + yQb) / 3.0 < 0.5 ? 1 : 0;
-          yQb = (yRm + yQ) / 3.0 < 0.5 ? 1 : 0;
+      // RAM SR latches (1,920 gated 4-NAND latches in flat Uint32Array linear memory)
+      const ramL = flat.ramLatchesFlat;
+      for (let i = 0, n = ramL.length; i < n; i += 6) {
+        const sm = ramL[i + 0];
+        const rm = ramL[i + 1];
+        const q = ramL[i + 2];
+        const qb = ramL[i + 3];
+        const we = st[ramL[i + 4]];
+        const dBit = st[ramL[i + 5]];
+        let yQ = st[q];
+        let yQb = st[qb];
+
+        if (we !== 0) {
+          for (let p = 0; p < 3; p++) {
+            const ySm = (dBit & 1) ^ 1;
+            const yRm = (ySm & 1) ^ 1;
+            yQ = (ySm & yQb) ^ 1;
+            yQb = (yRm & yQ) ^ 1;
+          }
         }
-        const dBit = d > 0.5 ? 1 : 0;
-        const pSmH = dBit / 3.0;
-        const ySmH = pSmH < 0.5 ? 1 : 0;
-        const pRmH = ySmH / 3.0;
-        const yRmH = pRmH < 0.5 ? 1 : 0;
-        const yQbPre = yQb > 0.5 ? 1 : 0;
-        const pQH = (ySmH + yQbPre) / 3.0;
-        const yQBit = pQH < 0.5 ? 1 : 0;
-        const pQbH = (yRmH + yQBit) / 3.0;
-        const yQbBit = pQbH < 0.5 ? 1 : 0;
+        // Hold phase (we = 0): (dBit)/3 < 0.5 => ySmH = 1, (ySmH)/3 < 0.5 => yRmH = 1
+        const yQbPre = yQb;
+        const yQBit = yQbPre ^ 1;
+        const yQbBit = yQBit ^ 1;
 
-        this.state[l.sm * 2] = ySmH;
-        this.state[l.sm * 2 + 1] = pSmH;
-        this.state[l.rm * 2] = yRmH;
-        this.state[l.rm * 2 + 1] = pRmH;
-        this.state[l.q * 2] = yQBit;
-        this.state[l.q * 2 + 1] = pQH;
-        this.state[l.qb * 2] = yQbBit;
-        this.state[l.qb * 2 + 1] = pQbH;
+        st[sm] = 1;
+        st[rm] = 1;
+        st[q] = yQBit;
+        st[qb] = yQbBit;
 
-        this.curJunc[l.sm - UEXT.COUNT] = dBit | (ySmH << 2);
-        this.curJunc[l.rm - UEXT.COUNT] = ySmH | (yRmH << 2);
-        this.curJunc[l.q - UEXT.COUNT] = ySmH | (yQbPre << 1) | (yQBit << 2);
-        this.curJunc[l.qb - UEXT.COUNT] = yRmH | (yQBit << 1) | (yQbBit << 2);
+        cj[sm - uext] = dBit | 4;
+        cj[rm - uext] = 5; // ySmH=1 | (0<<1) | (yRmH=1<<2)
+        cj[q - uext] = 1 | (yQbPre << 1) | (yQBit << 2);
+        cj[qb - uext] = 1 | (yQBit << 1) | (yQbBit << 2);
       }
 
-      // CPU 95 two-phase master-slave DFFs
+      // CPU 95 two-phase master-slave DFFs in flat Uint32Array linear memory
+      const cpuL = flat.cpuLatchesFlat;
+      const cpuLen = cpuL.length;
       for (let ph = 0; ph < 4; ph++) {
-        this.state[UEXT.PHI1 * 2] = ph === 0 ? 1 : 0;
-        this.state[UEXT.PHI2 * 2] = ph === 2 ? 1 : 0;
-        for (let i = 0; i < net.cpuLatches.length; i++) {
-          const l = net.cpuLatches[i];
+        st[UEXT.PHI1] = ph === 0 ? 1 : 0;
+        st[UEXT.PHI2] = ph === 2 ? 1 : 0;
+        for (let i = 0; i < cpuLen; i += 8) {
+          const s0 = cpuL[i + 0];
+          const s1 = cpuL[i + 1];
+          const s2 = cpuL[i + 2];
+          const s3 = cpuL[i + 3];
+          const s4 = cpuL[i + 4];
+          const s5 = cpuL[i + 5];
+          const s6 = cpuL[i + 6];
+          const s7 = cpuL[i + 7];
           for (let rp = 0; rp < 3; rp++) {
-            this.evalA10(l.sm);
-            this.evalA10(l.rm);
-            this.evalA10(l.qm);
-            this.evalA10(l.qmb);
-            this.evalA10(l.ss);
-            this.evalA10(l.rs);
-            this.evalA10(l.q);
-            this.evalA10(l.qb);
+            let a = st[inA[s0]], b = st[inB[s0]], y = a + b < th[s0] ? 1 : 0;
+            st[s0] = y; cj[s0 - uext] = a | (b << 1) | (y << 2);
+            a = st[inA[s1]]; b = st[inB[s1]]; y = a + b < th[s1] ? 1 : 0;
+            st[s1] = y; cj[s1 - uext] = a | (b << 1) | (y << 2);
+            a = st[inA[s2]]; b = st[inB[s2]]; y = a + b < th[s2] ? 1 : 0;
+            st[s2] = y; cj[s2 - uext] = a | (b << 1) | (y << 2);
+            a = st[inA[s3]]; b = st[inB[s3]]; y = a + b < th[s3] ? 1 : 0;
+            st[s3] = y; cj[s3 - uext] = a | (b << 1) | (y << 2);
+            a = st[inA[s4]]; b = st[inB[s4]]; y = a + b < th[s4] ? 1 : 0;
+            st[s4] = y; cj[s4 - uext] = a | (b << 1) | (y << 2);
+            a = st[inA[s5]]; b = st[inB[s5]]; y = a + b < th[s5] ? 1 : 0;
+            st[s5] = y; cj[s5 - uext] = a | (b << 1) | (y << 2);
+            a = st[inA[s6]]; b = st[inB[s6]]; y = a + b < th[s6] ? 1 : 0;
+            st[s6] = y; cj[s6 - uext] = a | (b << 1) | (y << 2);
+            a = st[inA[s7]]; b = st[inB[s7]]; y = a + b < th[s7] ? 1 : 0;
+            st[s7] = y; cj[s7 - uext] = a | (b << 1) | (y << 2);
           }
         }
       }
 
       io[IO_CYCLES] = (io[IO_CYCLES] + 1) >>> 0;
-      const r0 = this.readBits(net.regQ[0]);
-      const r1 = this.readBits(net.regQ[1]);
-      const r2 = this.readBits(net.regQ[2]);
-      const r3 = this.readBits(net.regQ[3]);
-      const pcAfter = this.readBits(net.pcQ);
-      const z = this.state[net.flagZ * 2] > 0.5 ? 1 : 0;
-      const c = this.state[net.flagC * 2] > 0.5 ? 1 : 0;
-      const h = this.state[net.flagHalt * 2] > 0.5 ? 1 : 0;
-      const s0 = this.readBits(net.stackQ[0]);
-      const s1 = this.readBits(net.stackQ[1]);
-      const s2 = this.readBits(net.stackQ[2]);
-      const s3 = this.readBits(net.stackQ[3]);
+      const r0 = this.readBitsSlice(flat.regQFlat, 0, 8);
+      const r1 = this.readBitsSlice(flat.regQFlat, 8, 8);
+      const r2 = this.readBitsSlice(flat.regQFlat, 16, 8);
+      const r3 = this.readBitsSlice(flat.regQFlat, 24, 8);
+      const pcAfter = this.readBitsSlice(flat.pcQFlat, 0, 12);
+      const z = st[net.flagZ];
+      const c = st[net.flagC];
+      const h = st[net.flagHalt];
+      const s0 = this.readBitsSlice(flat.stackQFlat, 0, 12);
+      const s1 = this.readBitsSlice(flat.stackQFlat, 12, 12);
+      const s2 = this.readBitsSlice(flat.stackQFlat, 24, 12);
+      const s3 = this.readBitsSlice(flat.stackQFlat, 36, 12);
 
       io[IO_REGS_PACKED] = (r0 | (r1 << 8) | (r2 << 16) | (r3 << 24)) >>> 0;
       io[IO_FLAGS_PC] = (pcAfter | (z << 12) | (c << 13) | (h << 14)) >>> 0;
@@ -1571,64 +2055,86 @@ class CpuUnifiedTraceRunner implements UnifiedTraceRunner {
       io[IO_HALT] = h;
     }
 
-    // Pack all 180,737 junctions into 22,593 u32 words + Theorem A10 audit
-    const jBase = cycSlot * AQTRACE_JUNCTION_WORDS_PER_CYCLE;
-    for (let w = 0; w < AQTRACE_JUNCTION_WORDS_PER_CYCLE; w++) {
-      let packed = 0;
-      for (let k = 0; k < 8; k++) {
-        const j = w * 8 + k;
-        if (j < AQTRACE_JUNCTION_COUNT) {
-          const code = this.curJunc[j] & 7;
-          const a = code & 1;
-          const b = (code >>> 1) & 1;
-          const y = (code >>> 2) & 1;
-          const expY = (a + b) / 3.0 < net.theta[UEXT.COUNT + j] ? 1 : 0;
-          if (y !== expY) {
-            io[IO_A10_MISMATCHES] = 1;
-          }
-          packed |= code << (k * 4);
-        }
+    // Pack all 180,737 junctions into 22,593 u32 words + Theorem A10 audit in linear memory
+    const romEntry = this.activeRomEntry;
+    if (romEntry !== null) {
+      let bad = packJunctionsLinearRange(
+        cj,
+        th,
+        junctionWordsOut,
+        juncWordBase,
+        0,
+        flat.romInteriorStartWord
+      );
+      junctionWordsOut.set(romEntry.packedInterior, juncWordBase + flat.romInteriorStartWord);
+      bad |= packJunctionsLinearRange(
+        cj,
+        th,
+        junctionWordsOut,
+        juncWordBase,
+        flat.romInteriorEndWord,
+        AQTRACE_JUNCTION_WORDS_PER_CYCLE
+      );
+      if ((bad | romEntry.a10Mismatch) !== 0) {
+        io[IO_A10_MISMATCHES] = 1;
       }
-      junctionWordsOut[jBase + w] = packed >>> 0;
+    } else if (packJunctionsLinear(cj, th, junctionWordsOut, juncWordBase) !== 0) {
+      io[IO_A10_MISMATCHES] = 1;
     }
 
-    const readRamByte = (addr: number): number => {
-      let v = 0;
-      for (let b = 0; b < 8; b++) {
-        if (this.state[net.ramQ[addr * 8 + b] * 2] > 0.5) v |= 1 << b;
-      }
-      return v;
-    };
-    const fibA = readRamByte(0x48);
-    const fibB = readRamByte(0x49);
-    const fibN = readRamByte(0x4a);
+    const ramQ = net.ramQ;
+    let fibA = 0;
+    let fibB = 0;
+    let fibN = 0;
+    const baseA = 0x48 * 8;
+    const baseB = 0x49 * 8;
+    const baseN = 0x4a * 8;
+    for (let b = 0; b < 8; b++) {
+      fibA |= st[ramQ[baseA + b]] << b;
+      fibB |= st[ramQ[baseB + b]] << b;
+      fibN |= st[ramQ[baseN + b]] << b;
+    }
 
-    const mBase = cycSlot * AQTRACE_CYCLE_META_WORDS;
-    cycleMetaOut[mBase + 0] = io[IO_CYCLES] > 0 ? io[IO_CYCLES] - 1 : 0;
-    cycleMetaOut[mBase + 1] = io[IO_LAST_PC];
-    cycleMetaOut[mBase + 2] = io[IO_LAST_WORD];
-    cycleMetaOut[mBase + 3] = io[IO_REGS_PACKED];
-    cycleMetaOut[mBase + 4] = io[IO_FLAGS_PC];
-    cycleMetaOut[mBase + 5] = io[IO_STACK_01];
-    cycleMetaOut[mBase + 6] = io[IO_STACK_23];
-    cycleMetaOut[mBase + 7] = io[IO_LAST_RAM_ADDR];
-    cycleMetaOut[mBase + 8] = io[IO_LAST_RAM_WRITE];
-    cycleMetaOut[mBase + 9] = io[IO_TX_TAIL];
-    cycleMetaOut[mBase + 10] = (fibA | (fibB << 8) | (fibN << 16)) >>> 0;
-    cycleMetaOut[mBase + 11] = io[IO_IS_LDROM];
-    cycleMetaOut[mBase + 12] = io[IO_LDROM_ADDR];
-    cycleMetaOut[mBase + 13] = io[IO_TX_BYTE_THIS_CYCLE];
-    cycleMetaOut[mBase + 14] = 0;
-    cycleMetaOut[mBase + 15] = 0;
+    cycleMetaOut[metaWordBase + 0] = io[IO_CYCLES] > 0 ? io[IO_CYCLES] - 1 : 0;
+    cycleMetaOut[metaWordBase + 1] = io[IO_LAST_PC];
+    cycleMetaOut[metaWordBase + 2] = io[IO_LAST_WORD];
+    cycleMetaOut[metaWordBase + 3] = io[IO_REGS_PACKED];
+    cycleMetaOut[metaWordBase + 4] = io[IO_FLAGS_PC];
+    cycleMetaOut[metaWordBase + 5] = io[IO_STACK_01];
+    cycleMetaOut[metaWordBase + 6] = io[IO_STACK_23];
+    cycleMetaOut[metaWordBase + 7] = io[IO_LAST_RAM_ADDR];
+    cycleMetaOut[metaWordBase + 8] = io[IO_LAST_RAM_WRITE];
+    cycleMetaOut[metaWordBase + 9] = io[IO_TX_TAIL];
+    cycleMetaOut[metaWordBase + 10] = (fibA | (fibB << 8) | (fibN << 16)) >>> 0;
+    cycleMetaOut[metaWordBase + 11] = io[IO_IS_LDROM];
+    cycleMetaOut[metaWordBase + 12] = io[IO_LDROM_ADDR];
+    cycleMetaOut[metaWordBase + 13] = io[IO_TX_BYTE_THIS_CYCLE];
+    cycleMetaOut[metaWordBase + 14] = 0;
+    cycleMetaOut[metaWordBase + 15] = 0;
   }
 
   async stepChunk(cycles: number): Promise<{ junctionWords: Uint32Array; cycleMeta: Uint32Array }> {
     const junctionWords = new Uint32Array(cycles * AQTRACE_JUNCTION_WORDS_PER_CYCLE);
     const cycleMeta = new Uint32Array(cycles * AQTRACE_CYCLE_META_WORDS);
-    for (let c = 0; c < cycles; c++) {
-      this.stepOneCycle(junctionWords, cycleMeta, c);
-    }
+    await this.stepChunkInto(cycles, junctionWords, 0, cycleMeta, 0);
     return { junctionWords, cycleMeta };
+  }
+
+  async stepChunkInto(
+    cycles: number,
+    junctionWordsDst: Uint32Array,
+    juncWordOffset: number,
+    cycleMetaDst: Uint32Array,
+    metaWordOffset: number
+  ): Promise<void> {
+    for (let c = 0; c < cycles; c++) {
+      this.stepOneCycle(
+        junctionWordsDst,
+        juncWordOffset + c * AQTRACE_JUNCTION_WORDS_PER_CYCLE,
+        cycleMetaDst,
+        metaWordOffset + c * AQTRACE_CYCLE_META_WORDS
+      );
+    }
   }
 
   async readA10MismatchCount(): Promise<number> {
@@ -1636,7 +2142,8 @@ class CpuUnifiedTraceRunner implements UnifiedTraceRunner {
   }
 
   dispose(): void {
-    // Nothing to release on CPU
+    this.romCache.clear();
+    this.activeRomEntry = null;
   }
 }
 
@@ -1673,9 +2180,36 @@ export async function recordAqFibTrace(params: {
     ? new WebGpuUnifiedTraceRunner(params.gpuCtx!, TRACE_CHUNK_CYCLES)
     : new CpuUnifiedTraceRunner();
 
-  const junctionWords = new Uint32Array(totalCycles * AQTRACE_JUNCTION_WORDS_PER_CYCLE);
-  const cycleMeta = new Uint32Array(totalCycles * AQTRACE_CYCLE_META_WORDS);
-  const sampleStates = new Uint32Array(totalCycles * S * AQTRACE_SAMPLE_WORDS);
+  // Single contiguous linear ArrayBuffer for zero-copy binary AQTRACE1 assembly
+  const junctionStatesBytes = totalCycles * AQTRACE_JUNCTION_WORDS_PER_CYCLE * 4;
+  const cycleMetaBytes = totalCycles * AQTRACE_CYCLE_META_WORDS * 4;
+  const sampleIndicesBytes = S * 4;
+  const sampleStatesBytes = totalCycles * S * AQTRACE_SAMPLE_WORDS * 4;
+  const totalPayloadBytes =
+    junctionStatesBytes + cycleMetaBytes + sampleIndicesBytes + sampleStatesBytes;
+  const linearBuf = new ArrayBuffer(LINEAR_HEADER_HEADROOM_BYTES + totalPayloadBytes);
+
+  const junctionWords = new Uint32Array(
+    linearBuf,
+    LINEAR_HEADER_HEADROOM_BYTES,
+    totalCycles * AQTRACE_JUNCTION_WORDS_PER_CYCLE
+  );
+  const cycleMeta = new Uint32Array(
+    linearBuf,
+    LINEAR_HEADER_HEADROOM_BYTES + junctionStatesBytes,
+    totalCycles * AQTRACE_CYCLE_META_WORDS
+  );
+  const sampleIndicesView = new Uint32Array(
+    linearBuf,
+    LINEAR_HEADER_HEADROOM_BYTES + junctionStatesBytes + cycleMetaBytes,
+    S
+  );
+  sampleIndicesView.set(sampleIndices);
+  const sampleStates = new Uint32Array(
+    linearBuf,
+    LINEAR_HEADER_HEADROOM_BYTES + junctionStatesBytes + cycleMetaBytes + sampleIndicesBytes,
+    totalCycles * S * AQTRACE_SAMPLE_WORDS
+  );
 
   let tracedMachineCycleDisagreements = 0;
   let theoremA10Mismatches = 0;
@@ -1698,25 +2232,21 @@ export async function recordAqFibTrace(params: {
         params.signal
       );
       throwIfAborted(params.signal);
-      const unifiedChunk = await unifiedRunner.stepChunk(chunk);
-
-      junctionWords.set(
-        unifiedChunk.junctionWords,
-        done * AQTRACE_JUNCTION_WORDS_PER_CYCLE
-      );
-      cycleMeta.set(unifiedChunk.cycleMeta, done * AQTRACE_CYCLE_META_WORDS);
+      const juncOff = done * AQTRACE_JUNCTION_WORDS_PER_CYCLE;
+      const metaOff = done * AQTRACE_CYCLE_META_WORDS;
+      await unifiedRunner.stepChunkInto(chunk, junctionWords, juncOff, cycleMeta, metaOff);
       sampleStates.set(arrayChunk, done * S * AQTRACE_SAMPLE_WORDS);
 
       // Verify exact cycle-by-cycle parity between unified 180,737-junction runner
       // and machineIndex (slot 0) from the full M-machine bit-sliced array
       for (let c = 0; c < chunk; c++) {
-        const mOff = c * AQTRACE_CYCLE_META_WORDS;
+        const mOff = metaOff + c * AQTRACE_CYCLE_META_WORDS;
         const sOff = c * S * AQTRACE_SAMPLE_WORDS; // slot 0 === machineIndex
 
-        const uRegs = unifiedChunk.cycleMeta[mOff + 3];
-        const uFlagsPc = unifiedChunk.cycleMeta[mOff + 4];
-        const uTxTail = unifiedChunk.cycleMeta[mOff + 9] & 0xffff;
-        const uFib = unifiedChunk.cycleMeta[mOff + 10] & 0xffffff;
+        const uRegs = cycleMeta[mOff + 3];
+        const uFlagsPc = cycleMeta[mOff + 4];
+        const uTxTail = cycleMeta[mOff + 9] & 0xffff;
+        const uFib = cycleMeta[mOff + 10] & 0xffffff;
         const uPc = uFlagsPc & 0xfff;
         const uFlags = (uFlagsPc >>> 12) & 0x7;
 
@@ -1764,57 +2294,78 @@ export async function recordAqFibTrace(params: {
   const filename = `aq-trace-fib${params.fibN}-m${machineIndex}-s${S}-${utcCompact}.aqtrace.gz`;
 
   const net = UNIFIED_AQ8R_NETLIST;
-  const { raw, header } = encodeAqTraceBinary(
-    {
-      format: AQTRACE_MAGIC,
-      version: AQTRACE_VERSION,
-      command: cmdLine,
-      fibN: params.fibN,
-      recordedAtUtc,
-      backend: useWebGpu ? 'webgpu' : 'cpu',
-      adapterName: params.backend.adapterName,
-      userAgent: typeof navigator !== 'undefined' ? navigator.userAgent || '' : '',
+  const headerWithoutSections: Omit<AqTraceHeader, 'sections'> = {
+    format: AQTRACE_MAGIC,
+    version: AQTRACE_VERSION,
+    command: cmdLine,
+    fibN: params.fibN,
+    recordedAtUtc,
+    backend: useWebGpu ? 'webgpu' : 'cpu',
+    adapterName: params.backend.adapterName,
+    userAgent: typeof navigator !== 'undefined' ? navigator.userAgent || '' : '',
+    machineCount: M,
+    machineIndex,
+    sampleCount: S,
+    cycles: totalCycles,
+    junctionCount: AQTRACE_JUNCTION_COUNT,
+    junctionWordsPerCycle: AQTRACE_JUNCTION_WORDS_PER_CYCLE,
+    cycleMetaWordsPerCycle: AQTRACE_CYCLE_META_WORDS,
+    sampleWordsPerMachine: AQTRACE_SAMPLE_WORDS,
+    txOutput: params.expectedOutput,
+    exactness: {
+      allMachinesMatched: matchedCount === M,
+      matchedCount,
       machineCount: M,
-      machineIndex,
-      sampleCount: S,
-      cycles: totalCycles,
-      junctionCount: AQTRACE_JUNCTION_COUNT,
-      junctionWordsPerCycle: AQTRACE_JUNCTION_WORDS_PER_CYCLE,
-      cycleMetaWordsPerCycle: AQTRACE_CYCLE_META_WORDS,
-      sampleWordsPerMachine: AQTRACE_SAMPLE_WORDS,
-      txOutput: params.expectedOutput,
-      exactness: {
-        allMachinesMatched: matchedCount === M,
-        matchedCount,
-        machineCount: M,
-        tracedMachineCycleDisagreements,
-        theoremA10Mismatches,
-      },
-      netlist: {
-        uextCount: UEXT.COUNT,
-        totalSignals: net.totalSignals,
-        totalJunctions: net.totalJunctions,
-        cpuStartSig: net.cpuStart,
-        cpuJunctionCount: net.romStart - net.cpuStart,
-        romStartSig: net.romStart,
-        romJunctionCount: net.ramDecStart - net.romStart,
-        romSlices: 16,
-        romSliceStride: net.romSliceStride,
-        ramDecStartSig: net.ramDecStart,
-        ramDecJunctionCount: net.ramLatchStart - net.ramDecStart,
-        ramLatchStartSig: net.ramLatchStart,
-        ramLatchJunctionCount: net.ramMuxStart - net.ramLatchStart,
-        ramMuxStartSig: net.ramMuxStart,
-        ramMuxJunctionCount: net.totalSignals - net.ramMuxStart,
-        ramMuxSlices: 8,
-        ramMuxSliceStride: net.ramMuxSliceStride,
-      },
+      tracedMachineCycleDisagreements,
+      theoremA10Mismatches,
     },
-    junctionWords,
-    cycleMeta,
-    sampleIndices,
-    sampleStates
+    netlist: {
+      uextCount: UEXT.COUNT,
+      totalSignals: net.totalSignals,
+      totalJunctions: net.totalJunctions,
+      cpuStartSig: net.cpuStart,
+      cpuJunctionCount: net.romStart - net.cpuStart,
+      romStartSig: net.romStart,
+      romJunctionCount: net.ramDecStart - net.romStart,
+      romSlices: 16,
+      romSliceStride: net.romSliceStride,
+      ramDecStartSig: net.ramDecStart,
+      ramDecJunctionCount: net.ramLatchStart - net.ramDecStart,
+      ramLatchStartSig: net.ramLatchStart,
+      ramLatchJunctionCount: net.ramMuxStart - net.ramLatchStart,
+      ramMuxStartSig: net.ramMuxStart,
+      ramMuxJunctionCount: net.totalSignals - net.ramMuxStart,
+      ramMuxSlices: 8,
+      ramMuxSliceStride: net.ramMuxSliceStride,
+    },
+  };
+
+  const converged = buildConvergedTraceHeader(
+    headerWithoutSections,
+    junctionStatesBytes,
+    cycleMetaBytes,
+    sampleIndicesBytes,
+    sampleStatesBytes
   );
+  let raw: Uint8Array;
+  let header: AqTraceHeader;
+  if (converged.header.sections.junctionStatesOffset <= LINEAR_HEADER_HEADROOM_BYTES) {
+    header = converged.header;
+    const jOff = header.sections.junctionStatesOffset;
+    const startByte = LINEAR_HEADER_HEADROOM_BYTES - jOff;
+    raw = new Uint8Array(linearBuf, startByte, jOff + totalPayloadBytes);
+    writeTraceHeaderPrefix(raw, converged.hdrBytes, jOff);
+  } else {
+    const encoded = encodeAqTraceBinary(
+      headerWithoutSections,
+      junctionWords,
+      cycleMeta,
+      sampleIndicesView,
+      sampleStates
+    );
+    raw = encoded.raw;
+    header = encoded.header;
+  }
 
   const [uncompressedSha256, compressedData] = await Promise.all([
     sha256Hex(raw),
