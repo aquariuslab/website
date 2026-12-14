@@ -15,6 +15,7 @@
 import type { CrystalHabit } from './crystalMorphology';
 import type { MonadPathway, RenderTopology } from './monadPathways';
 import type { SoftspaceIrBundle } from './softspaceTranscompiler';
+import type { SsplMacroSplatFixture } from './webgpuOpticsCavity';
 import {
   BASELINE_POLICY64,
   RateMeter,
@@ -90,6 +91,8 @@ export class SoftspaceUniversalWorld {
   crystalHabit: CrystalHabit | null = null;
   crystalField96: Float32Array | null = null;
   crystalFieldTitle = '';
+  macroSplat: SsplMacroSplatFixture | null = null;
+  macroSplatTitle = '';
   activePathwayName = '';
   qualityTier: 'kb-lite' | 'balanced' | 'photoreal' | '4k' = 'photoreal';
   opticalQuality: 'kb' | 'hd' | '4k' = 'hd';
@@ -396,8 +399,20 @@ export class SoftspaceUniversalWorld {
   }
 
   applyCrystalField(program96: Float32Array, title: string): void {
+    this.macroSplat = null;
+    this.macroSplatTitle = '';
     this.crystalField96 = new Float32Array(program96);
     this.crystalFieldTitle = title;
+    this.fieldKind = 'manifold';
+    this.shellVisible = false;
+    this.wake(1.2);
+  }
+
+  applyMacroSplat(fixture: SsplMacroSplatFixture, title: string): void {
+    this.crystalField96 = null;
+    this.crystalFieldTitle = '';
+    this.macroSplat = fixture;
+    this.macroSplatTitle = title;
     this.fieldKind = 'manifold';
     this.shellVisible = false;
     this.wake(1.2);
@@ -406,6 +421,8 @@ export class SoftspaceUniversalWorld {
   clearCrystalField(): void {
     this.crystalField96 = null;
     this.crystalFieldTitle = '';
+    this.macroSplat = null;
+    this.macroSplatTitle = '';
   }
 
   applyCrystalHabit(habit: CrystalHabit): void {
@@ -1350,10 +1367,13 @@ export class SoftspaceUniversalWorld {
     const splatRadius = isFluid ? 0.088 : this.law === 'wave' || this.law === 'membrane' ? 0.105 : 0.082;
     const emissiveBoost = this.law === 'orbital' || this.law === 'dipole' || this.law === 'ballistic' ? 0.38 : 0.0;
 
-    // Primary Pure-Softspace C11 WASM-SIMD128 Parallel Boundary Raytracer (zero GPU offload)
+    // Primary Pure-Softspace C11 WASM-SIMD128 / WebGPU Parallel Optical Cavity (Modes 0..3)
     const renderedByWasm = this.wasmOptics.renderOrBlit(ctx, {
-      mode: isStill ? 0 : (this.crystalField96 ? 2 : 1),
+      mode: isStill ? 0 : (this.macroSplat ? 3 : this.crystalField96 ? 2 : 1),
       crystalField96: this.crystalField96,
+      splatEntities: this.macroSplat?.entities ?? null,
+      splatBytes: this.macroSplat?.ssplBytes ?? null,
+      splatCount: this.macroSplat?.count ?? 0,
       width,
       height,
       time: isStill ? timePhase : this.simTime,

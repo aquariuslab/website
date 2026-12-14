@@ -19,6 +19,10 @@ import {
   type GlyphMorph,
   type TextStyleConfig,
 } from './plato/glyphs';
+import {
+  isMacroMorphologyQuery,
+  synthesizeMacroMorphologySspl,
+} from './plato/webgpuOpticsCavity';
 import { CoalescingControlQueue } from './plato/softspaceSubstrate';
 import {
   composePathways,
@@ -958,6 +962,13 @@ export function IndefiniteSpace() {
       const undivided = crystalRes.manufacturable !== null;
       const fieldFacet = crystalRes.field && (undivided || crystalRes.projection === 'field') ? crystalRes.field : null;
       const programFacet = crystalRes.program && (undivided || crystalRes.projection === 'program') ? crystalRes.program : null;
+      if (!programFacet && !undivided && isMacroMorphologyQuery(clean, crystalRes.matchedOperators)) {
+        const macroPlate = synthesizeMacroMorphologySspl(clean);
+        world.applyMacroSplat(macroPlate, macroPlate.title);
+        emitRipple(0.5, 0.5, 1.24, 'inscribe');
+        pushGeometricReply(`${macroPlate.lawLine} (${macroPlate.count} anisotropic surfels)`);
+        return;
+      }
       if (fieldFacet) world.applyCrystalField(fieldFacet.program96, fieldFacet.title);
       if (undivided && !programFacet) pushGeometricReply(crystalRes.replyText);
       if (programFacet) {

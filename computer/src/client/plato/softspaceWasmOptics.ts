@@ -253,7 +253,7 @@ const MEDIUM_IRIDESCENCE: Record<string, number> = {
 };
 
 export interface WasmOpticsFrameInput {
-  mode: 0 | 1 | 2; // 0 = stillness lens, 1 = 3D vessel/matter, 2 = universal crystal field bytecode
+  mode: 0 | 1 | 2 | 3; // 0 = stillness lens, 1 = 3D vessel/matter, 2 = universal crystal field, 3 = Mode 3 EWA macro surfels (SSPL)
   width: number;
   height: number;
   time: number;
@@ -292,6 +292,9 @@ export interface WasmOpticsFrameInput {
   phases: Float64Array;
   acoustic: Float64Array;
   crystalField96?: Float32Array | null;
+  splatEntities?: Float32Array | null;
+  splatBytes?: Uint8Array | null;
+  splatCount?: number;
   qualityTier: 'kb-lite' | 'balanced' | 'photoreal' | '4k';
   isSettled: boolean;
 }
@@ -529,6 +532,7 @@ export class SoftspaceWasmOpticsPool {
   private sceneGen = 0;
   private lastDispatchedW = 0;
   private lastDispatchedH = 0;
+  private lastSplatBytes: Uint8Array | null = null;
 
   // Reusable flat typed arrays (zero per-frame heap churn)
   private readonly uniforms = new Float32Array(OPTICS_UNIFORM.COUNT_SLOTS);
@@ -896,6 +900,8 @@ export class SoftspaceWasmOpticsPool {
         this.lattice.set(input.latField, 0);
         this.lattice.set(input.latMom, 1024);
       }
+    } else if (input.mode === 3) {
+      u[7] = input.splatCount ?? (input.splatEntities ? Math.floor(input.splatEntities.length / 16) : 0);
     } else if (input.mode === 2 && input.crystalField96) {
       this.harmonics.set(input.crystalField96.subarray(0, 96));
     } else {
@@ -908,7 +914,7 @@ export class SoftspaceWasmOpticsPool {
 
     return {
       uniforms: u,
-      activeEntities: input.mode === 1 ? eSlice : null,
+      activeEntities: input.mode === 1 ? eSlice : input.mode === 3 ? (input.splatEntities ?? null) : null,
       activeLattice: input.mode === 1 && input.law === 'wave' ? this.lattice : null,
       activeHarmonics: input.mode === 0 || input.mode === 2 ? this.harmonics : null,
     };
@@ -1048,11 +1054,18 @@ export class SoftspaceWasmOpticsPool {
       activeHarmonics
     );
 
+    const splatChanged = input.mode === 3 && Boolean(input.splatBytes) && input.splatBytes !== this.lastSplatBytes;
+    const sendSplatBytes = splatChanged ? input.splatBytes! : null;
+    if (splatChanged) {
+      this.lastSplatBytes = input.splatBytes ?? null;
+    }
+
     // If stage 1 -> 2 resolves to identical dimensions and identical scene inputs, the
     // already-presented plate is bit-exact: skip N* structured-clones and N* prepares.
     if (
       stage === 2 &&
       !delta.sceneContentChanged &&
+      !splatChanged &&
       rw === this.lastDispatchedW &&
       rh === this.lastDispatchedH &&
       this.hasCompletedFrame
@@ -1062,12 +1075,12 @@ export class SoftspaceWasmOpticsPool {
       return;
     }
 
-    if (delta.sceneContentChanged) {
+    if (delta.sceneContentChanged || splatChanged) {
       this.sceneGen++;
       this.lastFingerprint = delta.fingerprint;
     }
     const skipPrepare =
-      !delta.sceneContentChanged && rw === this.lastDispatchedW && rh === this.lastDispatchedH;
+      !delta.sceneContentChanged && !splatChanged && rw === this.lastDispatchedW && rh === this.lastDispatchedH;
     this.lastDispatchedW = rw;
     this.lastDispatchedH = rh;
 
@@ -1091,7 +1104,7 @@ export class SoftspaceWasmOpticsPool {
     this.lastDispatchMs = performance.now();
 
     const dirtyMask = delta.dirtyMask;
-    const sendEntities = (dirtyMask & OPTICS_DIRTY.ENTITIES) !== 0 ? activeEntities : null;
+    const sendEntities = input.mode === 1 && (dirtyMask & OPTICS_DIRTY.ENTITIES) !== 0 ? activeEntities : null;
     const sendLattice = (dirtyMask & OPTICS_DIRTY.LATTICE) !== 0 ? activeLattice : null;
     const sendHarmonics = (dirtyMask & OPTICS_DIRTY.HARMONICS) !== 0 ? activeHarmonics : null;
 
@@ -1107,10 +1120,11 @@ export class SoftspaceWasmOpticsPool {
         dirtyMask,
         skipPrepare,
         sharedRgba,
-        uniforms: (dirtyMask & OPTICS_DIRTY.UNIFORMS) !== 0 ? u : null,
+        uniforms: (dirtyMask & OPTICS_DIRTY.UNIFORMS) !== 0 || splatChanged ? u : null,
         entities: sendEntities,
         lattice: sendLattice,
         harmonics: sendHarmonics,
+        ...(sendSplatBytes ? { splatBytes: sendSplatBytes } : {}),
         ...(recycleBuffer ? { recycleBuffer } : {}),
       };
       if (recycleBuffer) {

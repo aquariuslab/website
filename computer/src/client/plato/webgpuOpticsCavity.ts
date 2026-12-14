@@ -1025,6 +1025,78 @@ export function buildPhyllotaxisSsplFixture(opts: PhyllotaxisSplatOptions = {}):
   return { count: decoded.count, ssplBytes, entities: decoded.entities };
 }
 
+const MACRO_MORPHOLOGY_RE =
+  /\b(daisy|daisies|sunflower|lotus|flower|floral|blossom|petal|petals|phyllotaxis|fibonacci\s+spiral|pine\s*cone|pinecone|succulent|rosette|botanical|anemone|coral|fern|seed\s*head|poppy\s*seed|macro\s*(?:splat|surfel|morphology)|anisotropic\s+surfel|ewa\s+splat|gaussian\s+splat)\b/i;
+
+const MACRO_MORPHOLOGY_OPS = new Set([
+  'op_c91_phyllotaxis_macro_morphology',
+  'op_c91_anisotropic_gaussian_ewa_optics',
+  'c91-phyllotaxis-macro-morphology',
+  'c91-anisotropic-gaussian-ewa-optics',
+]);
+
+/**
+ * Returns true when an open utterance calls for living botanical / organic anisotropic surfel
+ * synthesis (Cycle 91 Mode 3 constructible morphology instead of static asset playback).
+ */
+export function isMacroMorphologyQuery(prompt: string, matchedOperators: readonly string[] = []): boolean {
+  if (MACRO_MORPHOLOGY_RE.test(prompt)) return true;
+  if (matchedOperators.length > 0 && MACRO_MORPHOLOGY_OPS.has(matchedOperators[0])) return true;
+  return false;
+}
+
+export interface MacroMorphologySynthesis extends SsplMacroSplatFixture {
+  readonly title: string;
+  readonly lawLine: string;
+  readonly dome: number;
+  readonly flat: number;
+  readonly elong: number;
+}
+
+/**
+ * Synthesizes a deterministic Cycle 91 Mode 3 anisotropic Gaussian surfel plate directly from
+ * an open botanical/organic utterance. All geometry derives from golden-angle Vogel phyllotaxis
+ * (`c91-phyllotaxis-macro-morphology`) and empirically calibrated macro-splat covariance moments
+ * (`c91-anisotropic-gaussian-ewa-optics`), emitting both the binary `SSPL` Hilbert-48 plate (for
+ * `softspace_optics.wasm`) and the 16-float/splat GPU VRAM slab (for `WebGpuOpticsCavity`).
+ */
+export function synthesizeMacroMorphologySspl(prompt: string): MacroMorphologySynthesis {
+  const clean = prompt.trim();
+  let h = 0x811c9dc5 >>> 0;
+  for (let i = 0; i < clean.length; i++) {
+    h ^= clean.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  const u0 = ((h >>> 0) & 0xff) / 255;
+  const u1 = ((h >>> 8) & 0xff) / 255;
+  const u2 = ((h >>> 16) & 0xff) / 255;
+
+  const isCone = /\b(pine\s*cone|pinecone|succulent|rosette|artichoke)\b/i.test(clean);
+  const isFlatPetal = /\b(daisy|daisies|sunflower|lotus|petal|flower|blossom)\b/i.test(clean);
+
+  const count = isCone ? 377 : isFlatPetal ? 233 : Math.round(144 + u0 * 144);
+  const dome = isCone ? 0.68 : isFlatPetal ? 0.28 + u1 * 0.16 : 0.34 + u1 * 0.26;
+  const flat = isFlatPetal ? 3.8 + u2 * 1.4 : 3.0 + u2 * 1.6;
+  const elong = isFlatPetal ? 9.5 + u0 * 5.0 : 7.5 + u0 * 4.5;
+
+  const fixture = buildPhyllotaxisSsplFixture({
+    count,
+    radius: 1.0,
+    dome,
+    divAngle: PMM_GOLDEN_ANGLE,
+    flat,
+    elong,
+  });
+  return {
+    ...fixture,
+    title: clean.length > 0 ? clean.slice(0, 48) : 'Golden-Angle Phyllotaxis',
+    lawLine: 'Golden angle packs living forms evenly.',
+    dome,
+    flat,
+    elong,
+  };
+}
+
 // ============================================================================
 // Bare-Metal GPU-softspace WGSL Optical Compute & Present Shaders (INV-003)
 // ============================================================================

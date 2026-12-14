@@ -31,6 +31,7 @@ import {
   hilbertGridOrder,
   hilbertToXy,
   isLoopbackOrigin,
+  isMacroMorphologyQuery,
   isValidOpticsMode,
   isWebGpuOpticsAvailable,
   opticsSiphash24_128,
@@ -39,6 +40,7 @@ import {
   projectEntitiesToDirtyRects,
   sealOpticsHwm1Frame,
   selectNativeDenserenderRoute,
+  synthesizeMacroMorphologySspl,
   verifyOpticsHwm1Frame,
   xyToHilbert,
   type NativeDenserenderFetch,
@@ -1245,5 +1247,98 @@ describe('GPU-softspace WebGPU WGSL optical compute cavity (INV-003)', () => {
     expect(wasmOnlyPool.activeBackend).toBe('uninitialized');
     expect(wasmOnlyPool.isReady).toBe(false);
     wasmOnlyPool.dispose();
+  });
+
+  it('synthesizes living botanical Mode 3 SSPL plates from open utterances and renders them live in both softspace_optics.wasm and WebGpuOpticsCavity', async () => {
+    expect(isMacroMorphologyQuery('blooming common daisy petals')).toBe(true);
+    expect(isMacroMorphologyQuery('pinecone fibonacci spiral rosette')).toBe(true);
+    expect(isMacroMorphologyQuery('show organic form', ['op_c91_phyllotaxis_macro_morphology'])).toBe(true);
+    expect(isMacroMorphologyQuery('write a c11 red black tree')).toBe(false);
+    expect(isMacroMorphologyQuery('titanium flexure cutaway')).toBe(false);
+
+    const daisy = synthesizeMacroMorphologySspl('blooming common daisy petals');
+    const daisyRepeat = synthesizeMacroMorphologySspl('blooming common daisy petals');
+    const cone = synthesizeMacroMorphologySspl('pinecone fibonacci rosette');
+    expect(daisy.count).toBe(233);
+    expect(cone.count).toBe(377);
+    expect(daisy.ssplBytes).toEqual(daisyRepeat.ssplBytes);
+    expect(daisy.entities.length).toBe(233 * OPTICS_SPLAT_STRIDE_FLOATS);
+    expect(daisy.lawLine).toBe('Golden angle packs living forms evenly.');
+
+    // Execute synthesized SSPL directly inside the live freestanding softspace_optics.wasm (Mode 3)
+    const wasmBytes = fs.readFileSync(LIVE_OPTICS_WASM_PATH);
+    const { instance } = await WebAssembly.instantiate(wasmBytes, {});
+    const ex = instance.exports as unknown as {
+      memory: WebAssembly.Memory;
+      ss_opt_uniforms_ptr: () => number;
+      ss_opt_splat_ptr: (cap: number) => number;
+      ss_opt_load_splat: (len: number) => number;
+      ss_opt_rgba_ptr: (cap: number) => number;
+      ss_opt_prepare_scene: () => void;
+      ss_opt_render_rows: (y0: number, y1: number, dst: number) => number;
+    };
+
+    const spPtr = ex.ss_opt_splat_ptr(daisy.ssplBytes.byteLength);
+    expect(spPtr).toBeGreaterThan(0);
+    new Uint8Array(ex.memory.buffer, spPtr, daisy.ssplBytes.byteLength).set(daisy.ssplBytes);
+    expect(ex.ss_opt_load_splat(daisy.ssplBytes.byteLength)).toBe(233);
+
+    const W = 256;
+    const H = 256;
+    const uView = new Float32Array(ex.memory.buffer, ex.ss_opt_uniforms_ptr(), OPTICS_CAVITY_UNIFORM_SLOTS);
+    uView.fill(0);
+    uView[OPTICS_UNIFORM.MODE] = 3;
+    uView[OPTICS_UNIFORM.WIDTH] = W;
+    uView[OPTICS_UNIFORM.HEIGHT] = H;
+    uView[OPTICS_UNIFORM.YAW] = 0.55;
+    uView[OPTICS_UNIFORM.PITCH] = 0.42;
+    uView[OPTICS_UNIFORM.ZOOM] = 1.0;
+    ex.ss_opt_prepare_scene();
+    const rgbaPtr = ex.ss_opt_rgba_ptr(W * H * 4);
+    const lit = ex.ss_opt_render_rows(0, H, rgbaPtr);
+    const out32 = new Uint32Array(ex.memory.buffer, rgbaPtr, W * H);
+    expect(lit).toBeGreaterThan(1500);
+    expect(out32[0]).toBe(0xff000000);
+    expect(out32[W - 1]).toBe(0xff000000);
+
+    // Also route Mode 3 through SoftspaceWasmOpticsPool -> WebGpuOpticsCavity with 0 steady-state allocs
+    const harness = createMockWebGpuHarness();
+    const gpuPool = new SoftspaceWasmOpticsPool({
+      preferWebGpu: true,
+      webgpuDevice: harness.device,
+      webgpuCanvasContext: harness.canvasContext,
+      maxGpuWidth: 1920,
+      maxGpuHeight: 1080,
+      disableWasmWorkers: true,
+    });
+    expect(gpuPool.activeBackend).toBe('webgpu-cavity');
+    const mock2dCtx = {
+      save: () => {},
+      restore: () => {},
+      drawImage: () => {},
+      imageSmoothingEnabled: true,
+      imageSmoothingQuality: 'high',
+    } as unknown as CanvasRenderingContext2D;
+
+    const baseMode3 = makeSampleFrameInput({
+      mode: 3,
+      width: 640,
+      height: 360,
+      time: 0.4,
+      splatEntities: daisy.entities,
+      splatBytes: daisy.ssplBytes,
+      splatCount: daisy.count,
+      isSettled: false,
+    });
+    expect(gpuPool.renderOrBlit(mock2dCtx, baseMode3)).toBe(true);
+    const allocsAfterFirst = harness.buffers.length;
+    for (let i = 1; i <= 3; i++) {
+      expect(
+        gpuPool.renderOrBlit(mock2dCtx, { ...baseMode3, time: 0.4 + i * 0.1, yaw: 0.55 + i * 0.15 })
+      ).toBe(true);
+    }
+    expect(harness.buffers.length).toBe(allocsAfterFirst);
+    expect(gpuPool.webgpuCavity!.getMetrics().steadyStateBufferAllocations).toBe(0);
+    gpuPool.dispose();
   });
 });
