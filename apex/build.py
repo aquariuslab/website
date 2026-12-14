@@ -17,6 +17,8 @@ if not research_src.is_file():
 research = json.loads(research_src.read_text(encoding="utf-8"))
 shared_css = (BASE / "shared_aquarius.css").read_text(encoding="utf-8")
 paper_css = (BASE / "paper.css").read_text(encoding="utf-8")
+aq_plate_css_path = BASE / "aq-plate.css"
+aq_plate_css = aq_plate_css_path.read_text(encoding="utf-8") if aq_plate_css_path.is_file() else ""
 paper_html = (BASE / "paper_fragment.html").read_text(encoding="utf-8")
 
 ALLOWED_STATUSES = {"proved", "measured", "simulated", "submitted"}
@@ -460,24 +462,24 @@ index_html = f"""<!doctype html>
 {shared_css}
 {APEX_CSS}
 {paper_css}
+{aq_plate_css}
 </style>
 </head>
 <body>
 <a class="aq-skip" href="#paper">skip to paper</a>
 <a class="aq-skip" href="#pdf">skip to PDF and DOI</a>
-<div class="top">
+<div class="top" data-plate="0">
 {render_bar(current_id="home", overlay=True)}
 <canvas id="aq-hero-canvas" class="aq-hero-canvas" aria-label="live webgpu optical vessel"></canvas>
 <img id="aq-hero-poster" class="pole" src="/plates/hero-poster.jpg" width="680" height="680" alt="aquarius, looking down the symmetry axis at the core ring" decoding="async" fetchpriority="high">
 <svg id="aq-hero-ring" class="aq-hero-ring" viewBox="-118 -118 236 236" aria-hidden="true"></svg>
-<div class="aq-hero-mark" aria-hidden="true">aquarius♒︎lab</div>
 <div class="aq-hero-overlay">
   <div class="aq-hero-copy">
     <h1 class="aq-hero-title">Exact reading and writing in a closed circulation</h1>
-    <p class="aq-hero-thesis">paper 2.2.0 · 290 lean 4.35.0 declarations · theorems A0–A26</p>
+    <p class="aq-hero-thesis">290 lean 4.35.0 declarations · theorems A0–A26</p>
     <div class="aq-hero-actions">
       <a class="aq-hero-btn aq-hero-btn--primary" href="https://computer.aquariuslab.org/">launch computer →</a>
-      <a class="aq-hero-btn" href="#paper">read paper 2.2.0</a>
+      <a class="aq-hero-link" href="#paper">read paper 2.2.0</a>
     </div>
   </div>
   <div class="aq-hero-rail">
@@ -488,8 +490,8 @@ index_html = f"""<!doctype html>
       <button type="button" class="aq-plate-chip" data-optical-plate="3" aria-pressed="false">04 ring</button>
     </div>
     <div class="aq-tel-stack" aria-live="polite">
-      <span class="aq-tel-row"><span class="aq-led"></span><span id="aq-tel-fps" class="aq-tel-val">60 fps</span> · <span id="aq-tel-frame">16.6 ms</span></span>
-      <span class="aq-tel-row"><span class="aq-led aq-led--amber"></span><span id="aq-tel-parts" class="aq-tel-val">32,000</span> trails · <span id="aq-tel-tier">webgpu · t0</span></span>
+      <span class="aq-tel-row"><span id="aq-tel-fps" class="aq-tel-val">60 fps</span> · <span id="aq-tel-frame">16.6 ms</span></span>
+      <span class="aq-tel-row"><span id="aq-tel-parts" class="aq-tel-val">32,000</span> trails · <span id="aq-tel-tier">webgpu · t0</span></span>
     </div>
   </div>
 </div>
@@ -515,69 +517,20 @@ index_html = f"""<!doctype html>
       <span class="aq-story-idx">plate 04 / computer</span>
       <h2>browser &amp; local desktop</h2>
       <p>offline-first pwa at computer.aquariuslab.org and native desktop app for macos, linux, and windows.</p>
-      <code>curl -fsSL https://aquariuslab.org/install.sh | sh</code>
+      <code class="aq-story-code">curl -fsSL https://aquariuslab.org/install.sh | sh</code>
     </article>
-  </div>
-</section>
-<section class="apex-band" aria-label="Technical orientation">
-  <div class="apex-grid">
-    <div class="pillar">
-      <h2>Physical Sapphire Core</h2>
-      <span class="metric">6.7 × 10⁶×</span>
-      <p>Simulated monocrystalline sapphire core (Frame-0 Prototype 1.5.0) over measured Tesla T4 packed NAND: one litre of 3&nbsp;µm cells at 1.16–1.17 × 10¹⁹ exact controlled swaps/J.</p>
-      <div class="pillar-links"><a href="/research">Research</a></div>
-    </div>
-    <div class="pillar">
-      <h2>Curved Silicon NVML</h2>
-      <span class="metric">1.135 × 10¹⁶ A10-j/J</span>
-      <p>Measured live on dual Tesla T4 (5.881 × 10¹⁵ gross, 1.278 × 10¹⁵ net LUT-6/J, 0 mismatches): 405× Theorem A0 contraction plus LUT-3 at 1.11×–1.14× native speed.</p>
-      <div class="pillar-links"><a href="https://bench.aquariuslab.org">Bench</a></div>
-    </div>
-    <div class="pillar">
-      <h2>Particle Capacitor &amp; v1.4.0</h2>
-      <span class="metric">57.585 b/p · 10¹⁵ CRT</span>
-      <p>216.2 quadrillion states/particle, Kernel Library v1 (@aquarius.kernel) 4/4 on M1 Metal, and 57.7&nbsp;s live WebGPU Linux 6.5.12 boot behind the httpc airgap.</p>
-      <div class="pillar-links"><a href="https://computer.aquariuslab.org">Computer</a> <span class="pdf-sep" aria-hidden="true">·</span> <a href="https://visualizer.aquariuslab.org">Visualizer</a></div>
-    </div>
-    <div class="pillar">
-      <h2>Formal Spine &amp; Plato v2.0.0</h2>
-      <span class="metric">290 proofs · 0 sorry</span>
-      <p>Paper 2.2.0: 290 Lean 4.35.0 declarations across 22 modules (Theorems A0–A26), proved with standard axioms alone, paired with IETF draft-lmtlssss-softspace-03 and Plato v2.0.0 (DOI 10.5281/zenodo.25165509).</p>
-      <div class="pillar-links"><a href="/blog/plato-from-inference-to-innerface">Plato v2.0.0</a> <span class="pdf-sep" aria-hidden="true">·</span> <a href="https://colony.technology/">colony.technology</a> <span class="pdf-sep" aria-hidden="true">·</span> <a href="https://github.com/aquariuslab">aquariuslab</a> <span class="pdf-sep" aria-hidden="true">·</span> <a href="https://github.com/colonytech">colonytech</a></div>
-    </div>
   </div>
 </section>
 <main id="paper" class="paper" tabindex="-1">
 {paper_html.replace(f'<p class="aq-paper-kicker">{SITE_NAME}</p>', f'<p class="aq-paper-kicker">{render_brand_mark()}</p>')}
 </main>
-<footer id="pdf" class="pdf">
-<a href="/aquarius.pdf?v=220">aquarius.pdf</a>
-<span class="pdf-sep" aria-hidden="true">·</span>
-<a href="/plato.pdf">plato.pdf (v2.0.0)</a>
-<span class="pdf-sep" aria-hidden="true">·</span>
-<a href="https://doi.org/10.5281/zenodo.24958314">paper 2.2.0 · doi 10.5281/zenodo.24958314</a>
-<span class="pdf-sep" aria-hidden="true">·</span>
-<a href="https://doi.org/10.5281/zenodo.25165509">plato 2.0.0 · doi 10.5281/zenodo.25165509</a>
-<span class="pdf-sep" aria-hidden="true">·</span>
-<a href="https://colony.technology/">colony.technology</a>
-<span class="pdf-sep" aria-hidden="true">·</span>
-<a href="https://github.com/aquariuslab">github/aquariuslab</a>
-<span class="pdf-sep" aria-hidden="true">·</span>
-<a href="https://github.com/colonytech">github/colonytech</a>
-<span class="pdf-sep" aria-hidden="true">·</span>
-<a href="https://github.com/colonytech/plato">colonytech/plato</a>
-<span class="pdf-sep" aria-hidden="true">·</span>
-<a href="mailto:lmtlssss@colony.technology">lmtlssss@colony.technology</a>
-<span class="pdf-sep" aria-hidden="true">·</span>
-<a href="/install.sh">curl -fsSL https://aquariuslab.org/install.sh | sh</a>
-<span class="pdf-sep" aria-hidden="true">·</span>
-<a href="/donate">donate</a>
-<span class="pdf-sep" aria-hidden="true">·</span>
-<a href="/terms">terms</a>
-<span class="pdf-sep" aria-hidden="true">·</span>
-<a href="/privacy">privacy</a>
+<footer id="pdf" class="pdf aq-colophon">
+  <div class="aq-colophon-col"><a href="/aquarius.pdf?v=220">aquarius.pdf</a><a href="/plato.pdf">plato.pdf (v2.0.0)</a><a href="https://doi.org/10.5281/zenodo.24958314">paper 2.2.0 · doi 10.5281/zenodo.24958314</a><a href="https://doi.org/10.5281/zenodo.25165509">plato 2.0.0 · doi 10.5281/zenodo.25165509</a></div>
+  <div class="aq-colophon-col"><a href="https://colony.technology/">colony.technology</a><a href="https://github.com/aquariuslab">github/aquariuslab</a><a href="https://github.com/colonytech">github/colonytech</a><a href="https://github.com/colonytech/plato">colonytech/plato</a></div>
+  <div class="aq-colophon-col"><a href="mailto:lmtlssss@colony.technology">lmtlssss@colony.technology</a><a href="/install.sh">curl -fsSL https://aquariuslab.org/install.sh | sh</a></div>
+  <div class="aq-colophon-col"><a href="/donate">donate</a><a href="/terms">terms</a><a href="/privacy">privacy</a></div>
 </footer>
-<script type="module" src="/apex-optical-hero.mjs?v=20261208"></script>
+<script type="module" src="/apex-optical-hero.mjs?v=20261214"></script>
 </body>
 </html>
 """
@@ -611,6 +564,7 @@ not_found_html = f"""<!doctype html>
 <meta name="twitter:image:alt" content="{NF_ALT}">
 <style>
 {shared_css}
+{aq_plate_css}
 </style>
 </head>
 <body class="aq-flex-shell">
@@ -888,6 +842,7 @@ research_html = f"""<!doctype html>
 <style>
 {shared_css}
 {RESEARCH_CSS}
+{aq_plate_css}
 </style>
 </head>
 <body class="aq-flex-shell">
@@ -895,7 +850,6 @@ research_html = f"""<!doctype html>
 {render_bar(current_id="research", overlay=False)}
 <main id="main" class="aq-sheet" tabindex="-1">
   <header>
-    <p class="aq-kicker">{html.escape(research_page["kicker"]).replace(SITE_NAME, render_brand_mark())}</p>
     <h1 class="aq-title">{html.escape(research_page["title"])}</h1>
     <p class="aq-lede">{html.escape(research_page["lede"])}</p>
   </header>
@@ -975,24 +929,49 @@ DOC_CSS = """
 
 
 def render_inline_md(line: str) -> str:
-    parts = re.split(r"(`[^`]+`|\[[^\]]+\]\([^)]+\))", line)
-    out: list[str] = []
-    for part in parts:
-        if not part:
-            continue
-        if part.startswith("`") and part.endswith("`"):
-            out.append(f"<code>{html.escape(part[1:-1])}</code>")
-        elif part.startswith("[") and "](" in part and part.endswith(")"):
-            m = re.match(r"^\[([^\]]+)\]\(([^)]+)\)$", part)
-            if m:
-                out.append(
-                    f'<a href="{html.escape(m.group(2), quote=True)}">{html.escape(m.group(1))}</a>'
-                )
-            else:
-                out.append(html.escape(part))
-        else:
-            out.append(html.escape(part))
-    return "".join(out)
+    tokens: list[tuple[str, str]] = []
+
+    def stash(html_frag: str) -> str:
+        key = f"\x00T{len(tokens)}\x00"
+        tokens.append((key, html_frag))
+        return key
+
+    def apply_emph(escaped: str) -> str:
+        escaped = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", escaped)
+        escaped = re.sub(r"(?<!\*)\*([^*]+?)\*(?!\*)", r"<em>\1</em>", escaped)
+        return escaped
+
+    # 1. Protect inline code spans `...`
+    s = re.sub(r"`([^`]+)`", lambda m: stash(f"<code>{html.escape(m.group(1))}</code>"), line)
+    # 2. Protect inline LaTeX math $...$ so asterisks inside math stay untouched
+    s = re.sub(r"\$([^$\n]+)\$", lambda m: stash(html.escape(m.group(0))), s)
+    # 3. Protect explicit markdown links [label](href) (allowing code/emphasis inside label)
+    def repl_link(m: re.Match) -> str:
+        lbl = apply_emph(html.escape(m.group(1)))
+        href = html.escape(m.group(2), quote=True)
+        return stash(f'<a href="{href}">{lbl}</a>')
+
+    s = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", repl_link, s)
+    # 4. Linkify bare URLs outside code/links
+    def repl_bare_url(m: re.Match) -> str:
+        raw_url = m.group(0)
+        trail = ""
+        while raw_url and raw_url[-1] in ".,;:":
+            trail = raw_url[-1] + trail
+            raw_url = raw_url[:-1]
+        if raw_url.endswith(")") and raw_url.count("(") < raw_url.count(")"):
+            trail = ")" + trail
+            raw_url = raw_url[:-1]
+        href = html.escape(raw_url, quote=True)
+        return stash(f'<a href="{href}">{html.escape(raw_url)}</a>') + trail
+
+    s = re.sub(r"https?://[^\s<>\"\'\]]+", repl_bare_url, s)
+    # 5. Escape remaining text and apply **bold** and *italic*
+    s = apply_emph(html.escape(s))
+    # 6. Restore stashed tokens in reverse so nested code inside link labels resolves too
+    for key, frag in reversed(tokens):
+        s = s.replace(key, frag)
+    return s
 
 
 def render_doc_markdown(md_text: str) -> str:
@@ -1109,13 +1088,13 @@ def render_doc_page(page_key: str, md_filename: str) -> str:
 <style>
 {shared_css}
 {DOC_CSS}
+{aq_plate_css}
 </style>
 </head>
 <body class="aq-flex-shell">
 <a class="aq-skip" href="#main">skip to content</a>
 {render_bar(current_id=None, overlay=False)}
 <main id="main" class="aq-sheet aq-sheet--narrow aq-doc" tabindex="-1">
-  <p class="aq-kicker">{render_brand_mark()}</p>
 {body_html}
   <footer class="aq-footer">
     <span>{render_brand_mark()}</span>
@@ -1469,13 +1448,13 @@ def render_blog_shell(page_key: str, inner_html: str) -> str:
 {shared_css}
 {DOC_CSS}
 {BLOG_EXTRA_CSS}
+{aq_plate_css}
 </style>
 </head>
 <body class="aq-flex-shell">
 <a class="aq-skip" href="#main">skip to content</a>
 {render_bar(current_id="blog", overlay=False)}
 <main id="main" class="aq-sheet aq-doc aq-blog-article" tabindex="-1">
-  <p class="aq-kicker">{render_brand_mark()} / blog</p>
 {inner_html}
   <footer class="aq-footer">
     <span>{render_brand_mark()}</span>
@@ -1508,15 +1487,12 @@ def render_blog_pages(out_dir: Path) -> None:
     concept_doi_href = "https://doi.org/10.5281/zenodo.25165508"
     plato_repo_href = "https://github.com/colonytech/plato"
     article_body = (
-        '<div class="aq-blog-meta">'
-        '<span>13 december 2026</span>'
-        '<span>version 2.0.0 · 10,538 words</span>'
-        '<a href="/plato.pdf">download 23-page vector latex pdf</a>'
-        f'<a href="{doi_href}">doi 10.5281/zenodo.25165509</a>'
-        f'<a href="{concept_doi_href}">concept doi 10.5281/zenodo.25165508</a>'
-        f'<a href="{plato_repo_href}">colonytech/plato</a>'
-        f'<a href="{comp_href}">open plato live</a>'
-        '</div>\n'
+        '<header class="aq-article-head">\n'
+        '  <h1>Plato: From Inference to Innerface</h1>\n'
+        '  <p class="aq-article-sub">Reversible Matter, Undivided Analytic Fields, Commuting Monads, and the Equatorial Horizon of Sophia</p>\n'
+        '  <p class="aq-article-meta">13 december 2026 · version 2.0.0 · 10,538 words · 🜘lmtlssss🜐</p>\n'
+        f'  <p class="aq-article-links"><a href="/plato.pdf">plato.pdf (23 pp.)</a><a href="{doi_href}">doi 10.5281/zenodo.25165509</a><a href="{concept_doi_href}">concept doi 10.5281/zenodo.25165508</a><a href="{plato_repo_href}">colonytech/plato</a><a href="{comp_href}">open plato live</a></p>\n'
+        '</header>\n'
         + render_blog_markdown(article_md)
     )
     article_html = render_blog_shell("plato", article_body)
@@ -1524,20 +1500,16 @@ def render_blog_pages(out_dir: Path) -> None:
     article_dir.mkdir(parents=True, exist_ok=True)
     (article_dir / "index.html").write_text(article_html, encoding="utf-8")
 
-    index_inner = f"""<h1>blog</h1>
-<p>technical monographs and engineering essays from aquarius♒︎lab and <a href="https://colony.technology/">colony.technology</a>.</p>
-<article class="aq-blog-card">
-  <div class="aq-blog-meta"><span>13 december 2026</span><span>version 2.0.0 · 10,538 words · 23-page vector pdf · doi 10.5281/zenodo.25165509</span></div>
-  <h2><a href="/blog/plato-from-inference-to-innerface">Plato: From Inference to Innerface (Version 2.0.0)</a></h2>
-  <p>Reversible matter, pure-softspace C11/WASM-SIMD128 analytical optics (112,847 B, 0 imports, 0 WebGL or GPU offload, 26-point strength-7 octahedral cubature), undivided single-utterance CAD/code/optics synthesis emitting watertight ASCII STL and ISO 10303-21 STEP shells verified across 7/7 part families in Blender 5.2.3 LTS, Cycle 80 Sovereign Monad Crystals (350 operators, 296/306 live-executed silicon kernels, 99.99% tetrahedral Hilbert balance, 53.57 ms cold Pass-H unpack), M15 W(3,2) carrier, commuting U(32) monads inside the Cup, and Sophia's 160-byte post-quantum HWM1-ORACLE tick boundary.</p>
-  <div class="aq-blog-links">
-    <a href="/blog/plato-from-inference-to-innerface">read full monograph →</a>
-    <a href="/plato.pdf">download vector latex pdf (23 pp.) →</a>
-    <a href="{doi_href}">zenodo doi 10.5281/zenodo.25165509 →</a>
-    <a href="{plato_repo_href}">colonytech/plato →</a>
-    <a href="{comp_href}">open plato live →</a>
-  </div>
-</article>
+    index_inner = """<h1>blog</h1>
+<p class="aq-blog-lede">technical monographs and engineering essays from aquarius♒︎lab and <a href="https://colony.technology/">colony.technology</a>.</p>
+<ol class="aq-blog-list">
+  <li class="aq-blog-entry">
+    <p class="aq-blog-entry-meta">13 december 2026 · version 2.0.0 · 10,538 words · doi 10.5281/zenodo.25165509</p>
+    <h2 class="aq-blog-entry-title"><a href="/blog/plato-from-inference-to-innerface">Plato: From Inference to Innerface</a></h2>
+    <p class="aq-blog-entry-summary">Reversible matter, pure-softspace C11/WASM-SIMD128 analytical optics (112,847 B, 0 imports, 0 WebGL or GPU offload, 26-point strength-7 octahedral cubature), undivided single-utterance CAD/code/optics synthesis emitting watertight ASCII STL and ISO 10303-21 STEP shells verified across 7/7 part families in Blender 5.2.3 LTS, Cycle 80 Sovereign Monad Crystals (350 operators, 296/306 live-executed silicon kernels, 99.99% tetrahedral Hilbert balance, 53.57 ms cold Pass-H unpack), M15 W(3,2) carrier, commuting U(32) monads inside the Cup, and Sophia's 160-byte post-quantum HWM1-ORACLE tick boundary.</p>
+    <p class="aq-blog-entry-links"><a href="/blog/plato-from-inference-to-innerface">read →</a><a href="/plato.pdf">plato.pdf</a></p>
+  </li>
+</ol>
 """
     blog_index_html = render_blog_shell("blog", index_inner)
     (out_dir / "blog" / "index.html").write_text(blog_index_html, encoding="utf-8")
@@ -1545,6 +1517,7 @@ def render_blog_pages(out_dir: Path) -> None:
 privacy_html = render_doc_page("privacy", "privacy.md")
 terms_html = render_doc_page("terms", "terms.md")
 
+(W / "aq-plate.css").write_text(aq_plate_css, encoding="utf-8")
 (W / "index.html").write_text(index_html, encoding="utf-8")
 (W / "research.html").write_text(research_html, encoding="utf-8")
 (W / "privacy.html").write_text(privacy_html, encoding="utf-8")

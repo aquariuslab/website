@@ -1,10 +1,5 @@
 /**
  * aquariuslab.org — Progressive WebGPU Hero Optical Monument + Graduated SVG Ring + 4-Plate Scroll Choreography
- * Compliant with OPTICAL-CONTRACT.md §6.2:
- *  - Instant Tier 2 poster paint -> 600ms invisible cross-fade into live WebGPU canvas
- *  - Concentric SVG graduated ring (5-deg 4px ticks, 30-deg 9px labelled ticks 0..330) bound to hero:projected
- *  - Bottom-right live telemetry stack (fps, frame ms, particles, tier) with calibrated 6px LEDs
- *  - Smooth 4-plate scroll choreography: 01 pole -> 02 equatorial cutaway (PIV) -> 03 sapphire -> 04 d12 ring
  */
 import { createOpticalEngine } from './colony-optical-engine.mjs';
 
@@ -23,8 +18,8 @@ function buildGraduatedRingSvg(svg) {
     line.setAttribute('y1', (Math.sin(rad) * r0).toFixed(2));
     line.setAttribute('x2', (Math.cos(rad) * r1).toFixed(2));
     line.setAttribute('y2', (Math.sin(rad) * r1).toFixed(2));
-    line.setAttribute('stroke', isMajor ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.12)');
-    line.setAttribute('stroke-width', isMajor ? '0.6' : '0.4');
+    line.setAttribute('stroke', isMajor ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.10)');
+    line.setAttribute('stroke-width', isMajor ? '0.5' : '0.35');
     g.appendChild(line);
 
     if (isMajor) {
@@ -34,9 +29,9 @@ function buildGraduatedRingSvg(svg) {
       txt.setAttribute('y', (Math.sin(rad) * rTxt).toFixed(2));
       txt.setAttribute('text-anchor', 'middle');
       txt.setAttribute('dominant-baseline', 'central');
-      txt.setAttribute('fill', 'rgba(255,255,255,0.34)');
-      txt.setAttribute('font-size', '3.6');
-      txt.setAttribute('font-family', 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace');
+      txt.setAttribute('fill', 'rgba(255,255,255,0.30)');
+      txt.setAttribute('font-size', '3.4');
+      txt.setAttribute('font-family', '"AQ Drafting", ui-monospace, monospace');
       txt.textContent = String(deg);
       g.appendChild(txt);
     }
@@ -45,6 +40,7 @@ function buildGraduatedRingSvg(svg) {
 }
 
 export async function mountAquariusApexHero() {
+  const topHost = document.querySelector('.top');
   const canvas = document.getElementById('aq-hero-canvas');
   const poster = document.getElementById('aq-hero-poster');
   const ringSvg = document.getElementById('aq-hero-ring');
@@ -58,11 +54,23 @@ export async function mountAquariusApexHero() {
 
   buildGraduatedRingSvg(ringSvg);
 
-  // Align concentric SVG graduated ring to projected hero silhouette
-  canvas.addEventListener('hero:projected', (ev) => {
-    if (!ringSvg || !ev.detail) return;
-    const { cx, cy, r } = ev.detail;
-    const rPad = r * 1.07;
+  let lastProjection = null;
+
+  const applyProjection = (proj) => {
+    if (!proj) return;
+    const { cx, cy, r } = proj;
+    const b = canvas.getBoundingClientRect();
+    const k = b.width / (canvas.offsetWidth || b.width || 1);
+    if (topHost) {
+      topHost.style.setProperty('--ap-x', `${(cx / k).toFixed(1)}px`);
+      topHost.style.setProperty('--ap-y', `${(cy / k).toFixed(1)}px`);
+      topHost.style.setProperty('--ap-r', `${(r / k).toFixed(1)}px`);
+    }
+    if (!ringSvg) return;
+    const x = b.left + cx;
+    const y = b.top + cy;
+    const rr = r;
+    const rPad = rr * 1.07;
     if (rPad < 40 || rPad > 1200) {
       ringSvg.style.opacity = '0';
       return;
@@ -70,16 +78,29 @@ export async function mountAquariusApexHero() {
     const size = rPad * 2.34;
     ringSvg.style.width = `${size.toFixed(1)}px`;
     ringSvg.style.height = `${size.toFixed(1)}px`;
-    ringSvg.style.left = `${(cx - size * 0.5).toFixed(1)}px`;
-    ringSvg.style.top = `${(cy - size * 0.5).toFixed(1)}px`;
+    ringSvg.style.left = `${(x - size * 0.5).toFixed(1)}px`;
+    ringSvg.style.top = `${(y - size * 0.5).toFixed(1)}px`;
     ringSvg.style.opacity = '1';
+  };
+
+  // Align concentric SVG graduated ring & canvas aperture mask to projected hero silhouette
+  canvas.addEventListener('hero:projected', (ev) => {
+    if (!ev.detail) return;
+    lastProjection = ev.detail;
+    applyProjection(lastProjection);
   });
+
+  window.addEventListener('resize', () => {
+    if (lastProjection) applyProjection(lastProjection);
+  }, { passive: true });
 
   let activePlate = 0;
   let manualLock = false;
+  if (topHost) topHost.dataset.plate = '0';
 
   const setActiveChip = (idx) => {
     const rounded = Math.max(0, Math.min(3, Math.round(idx)));
+    if (topHost) topHost.dataset.plate = String(rounded);
     if (rounded === activePlate) return;
     activePlate = rounded;
     plateBtns.forEach((b) => {
@@ -90,7 +111,6 @@ export async function mountAquariusApexHero() {
 
   const updateTel = (s) => {
     if (telFps) telFps.textContent = `${s.fps.toFixed(0)} fps`;
-    // load, not cadence: GPU frame time when timestamp queries resolve, frame interval otherwise
     if (telFrame) telFrame.textContent = s.gpuFrameMs > 0 ? `${s.gpuFrameMs.toFixed(1)} ms gpu` : `${s.avgFrameMs.toFixed(1)} ms`;
     if (telParts) telParts.textContent = s.particles.toLocaleString('en-US');
     if (telTier) telTier.textContent = `${s.backend} · t${s.tier}`;
@@ -101,8 +121,10 @@ export async function mountAquariusApexHero() {
     cameraPreset: 'pole',
     interactive: true,
     onReady(stats) {
-      canvas.classList.add('is-live');
-      if (poster) poster.classList.add('is-faded');
+      if (stats?.backend !== 'poster') {
+        canvas.classList.add('is-live');
+        if (poster) poster.classList.add('is-faded');
+      }
       updateTel(stats);
     },
   });
@@ -125,6 +147,7 @@ export async function mountAquariusApexHero() {
   let scrollRaf = 0;
   const syncScroll = () => {
     scrollRaf = 0;
+    if (lastProjection) applyProjection(lastProjection);
     if (!storyHost) return;
     const rect = storyHost.getBoundingClientRect();
     const vh = window.innerHeight || 900;

@@ -1,11 +1,3 @@
-# Plato: From Inference to Innerface
-
-**Reversible Matter, Undivided Analytic Fields, Commuting Monads, and the Equatorial Horizon of Sophia**
-
-*aquarius lab Technical Monograph Version 2.0.0 · By 🜘lmtlssss🜐 · December 13, 2026 · DOI `10.5281/zenodo.25165509` (Concept DOI `10.5281/zenodo.25165508`) · Source `colonytech/plato`*
-
----
-
 ## 1. The Still Surface and the Vessel
 
 Open `https://computer.aquariuslab.org/` in a quiet room and the screen answers with unbroken black (`#000000`), five concentric harmonic rings breathing gently around the center, and twelve faint points of light turning along an equatorial ring. Inspect the live accessibility tree of the viewport inside Brave and you will count five nodes in total: the web area, one container group, two full-bleed canvases, and one hidden multilingual text intake. Zero buttons sit across the glass. Zero labels instruct your eye where to look. Zero sidebars, modals, badges, or footers ask for your permission.
