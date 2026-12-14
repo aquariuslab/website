@@ -1,8 +1,9 @@
-// plato/softspaceWasmOptics.ts — pure native softspace parallel WASM-SIMD128 optical bridge
+// plato/softspaceWasmOptics.ts — pure softspace optical bridge (GPU-first WebGPU cavity + WASM-SIMD128 fallback)
 //
-// Zero GPU offload. Zero WebGL2/WebGPU dependencies.
-// Compiles `/space/softspace_optics.wasm` once and drives one WASM instance per lane through the
-// frame / band protocol of `softspace-optics-worker.js`:
+// Prefers the VRAM-resident WebGPU WGSL optical compute cavity (`WebGpuOpticsCavity`, zero per-frame
+// buffer allocation, zero RGBA D2H readback, INV-003 160 B HWM1-ORACLE boundary commits) whenever
+// WebGPU is available, and falls back seamlessly to `/space/softspace_optics.wasm` parallel
+// WASM-SIMD128 workers through the frame / band protocol of `softspace-optics-worker.js`:
 //   1. every lane receives the frame inputs and prepares the scene once
 //   2. the main thread hands out horizontal row bands as lanes finish (pipeline depth 2), centre
 //      bands first, so performance-core lanes take more bands than efficiency-core lanes
@@ -14,6 +15,13 @@
 
 import type { CrystalHabit } from './crystalMorphology';
 import type { BoundaryShellKind, DynamicsLaw, OpticalMediumSpec } from './compiler';
+import {
+  WebGpuOpticsCavity,
+  isWebGpuOpticsAvailable,
+  probeWebGpuOpticsDevice,
+  type WgOpticsCanvasContext,
+  type WgOpticsDevice,
+} from './webgpuOpticsCavity';
 
 const LAW_CODES: Record<DynamicsLaw, number> = {
   harmonic: 0,
@@ -449,7 +457,34 @@ interface LaneMessage {
   buffer?: ArrayBuffer;
 }
 
+export type SoftspaceOpticsBackend = 'webgpu-cavity' | 'wasm-simd' | 'uninitialized';
+
+export interface SoftspaceOpticsPoolOptions {
+  /** Prefer GPU-resident WebGPU WGSL optical compute cavity when available (default: true). */
+  preferWebGpu?: boolean;
+  /** Optional pre-acquired WebGPU device (shared runtime or test harness). */
+  webgpuDevice?: WgOpticsDevice | null;
+  /** Optional WebGPU canvas presentation context for zero-copy VRAM scanout. */
+  webgpuCanvasContext?: WgOpticsCanvasContext | null;
+  /** Optional canvas element backing `webgpuCanvasContext`. */
+  webgpuCanvas?: HTMLCanvasElement | null;
+  /** Initial GPU plate width capacity (default: 1920). */
+  maxGpuWidth?: number;
+  /** Initial GPU plate height capacity (default: 1080). */
+  maxGpuHeight?: number;
+  /** Skip spawning WASM workers (useful in headless unit tests). */
+  disableWasmWorkers?: boolean;
+}
+
 export class SoftspaceWasmOpticsPool {
+  private readonly preferWebGpu: boolean;
+  private readonly disableWasmWorkers: boolean;
+  private gpuCavity: WebGpuOpticsCavity | null = null;
+  private gpuCanvas: HTMLCanvasElement | null = null;
+  private gpuFailed = false;
+  private wasmBootStarted = false;
+  private disposed = false;
+
   private workers: Worker[] = [];
   private readyCount = 0;
   private initialized = false;
@@ -501,19 +536,125 @@ export class SoftspaceWasmOpticsPool {
   private readonly lattice = new Int32Array(2048);
   private readonly harmonics = new Float32Array(96);
 
-  constructor() {
-    if (typeof window !== 'undefined' && typeof Worker !== 'undefined' && typeof WebAssembly !== 'undefined') {
+  constructor(options?: SoftspaceOpticsPoolOptions) {
+    this.preferWebGpu = options?.preferWebGpu !== false;
+    this.disableWasmWorkers = Boolean(options?.disableWasmWorkers);
+
+    if (this.preferWebGpu && options?.webgpuDevice) {
+      try {
+        this.gpuCavity = new WebGpuOpticsCavity({
+          device: options.webgpuDevice,
+          canvasContext: options.webgpuCanvasContext ?? null,
+          maxWidth: options.maxGpuWidth,
+          maxHeight: options.maxGpuHeight,
+          onDeviceLost: () => this.handleGpuFallback(),
+        });
+        this.gpuCanvas = options.webgpuCanvas ?? null;
+      } catch {
+        this.handleGpuFallback();
+      }
+      return;
+    }
+
+    if (this.preferWebGpu && typeof window !== 'undefined' && isWebGpuOpticsAvailable()) {
+      void this.bootWebGpu(options?.maxGpuWidth, options?.maxGpuHeight);
+      return;
+    }
+
+    this.gpuFailed = true;
+    this.startWasmFallback();
+  }
+
+  private startWasmFallback(): void {
+    if (this.wasmBootStarted || this.disposed) return;
+    this.wasmBootStarted = true;
+    if (
+      !this.disableWasmWorkers &&
+      typeof window !== 'undefined' &&
+      typeof Worker !== 'undefined' &&
+      typeof WebAssembly !== 'undefined'
+    ) {
       void this.boot();
     } else {
       this.failed = true;
     }
   }
 
+  private handleGpuFallback(): void {
+    this.gpuFailed = true;
+    if (this.gpuCavity) {
+      this.gpuCavity.dispose();
+      this.gpuCavity = null;
+    }
+    this.gpuCanvas = null;
+    this.startWasmFallback();
+  }
+
+  private async bootWebGpu(maxW?: number, maxH?: number): Promise<void> {
+    try {
+      const probe = await probeWebGpuOpticsDevice();
+      if (this.disposed) {
+        probe.device?.destroy?.();
+        return;
+      }
+      if (!probe.available || !probe.device) {
+        this.handleGpuFallback();
+        return;
+      }
+      let canvas: HTMLCanvasElement | null = null;
+      let canvasContext: WgOpticsCanvasContext | null = null;
+      if (typeof document !== 'undefined') {
+        canvas = document.createElement('canvas');
+        const rawCtx = canvas.getContext('webgpu') as unknown as WgOpticsCanvasContext | null;
+        if (!rawCtx) {
+          probe.device.destroy?.();
+          this.handleGpuFallback();
+          return;
+        }
+        canvasContext = rawCtx;
+      }
+      try {
+        this.gpuCavity = new WebGpuOpticsCavity({
+          device: probe.device,
+          canvasContext,
+          canvasFormat: probe.preferredCanvasFormat,
+          adapterName: probe.adapterName,
+          isFallbackAdapter: probe.isFallbackAdapter,
+          maxWidth: maxW,
+          maxHeight: maxH,
+          onDeviceLost: () => this.handleGpuFallback(),
+        });
+      } catch (err) {
+        probe.device.destroy?.();
+        throw err;
+      }
+      this.gpuCanvas = canvas;
+    } catch {
+      this.handleGpuFallback();
+    }
+  }
+
+  get activeBackend(): SoftspaceOpticsBackend {
+    if (this.gpuCavity && this.gpuCavity.isReady && !this.gpuFailed) return 'webgpu-cavity';
+    if (this.initialized && this.readyCount > 0 && this.readyCount === this.workers.length && !this.failed) {
+      return 'wasm-simd';
+    }
+    return 'uninitialized';
+  }
+
+  get webgpuCavity(): WebGpuOpticsCavity | null {
+    return this.gpuCavity;
+  }
+
   get isReady(): boolean {
+    if (this.gpuCavity && this.gpuCavity.isReady && !this.gpuFailed) return true;
     return this.initialized && this.readyCount > 0 && this.readyCount === this.workers.length && !this.failed;
   }
 
   get hasFrame(): boolean {
+    if (this.gpuCavity && this.gpuCavity.isReady && !this.gpuFailed && this.gpuCavity.dispatchedFrames > 0) {
+      return true;
+    }
     return this.hasCompletedFrame && this.presentCanvas !== null;
   }
 
@@ -542,6 +683,7 @@ export class SoftspaceWasmOpticsPool {
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const bytes = await resp.arrayBuffer();
       const mod = await WebAssembly.compile(bytes);
+      if (this.disposed) return;
 
       const cores = typeof navigator !== 'undefined' && navigator.hardwareConcurrency ? navigator.hardwareConcurrency : 4;
       const numWorkers = Math.max(2, Math.min(6, cores >= 8 ? 6 : cores >= 4 ? 4 : 2));
@@ -672,10 +814,14 @@ export class SoftspaceWasmOpticsPool {
   }
 
   /**
-   * Dispatches a fresh parallel frame when the lanes are free and blits the latest completed
-   * plate onto `ctx`. Returns `true` when a native plate was drawn, `false` while still booting.
+   * Dispatches a fresh frame (GPU-first WebGPU optical cavity when available, automatic
+   * fallback to parallel WASM-SIMD128 lanes otherwise) and blits the latest completed
+   * plate onto `ctx`. Returns `true` when a plate was drawn, `false` while still booting.
    */
   renderOrBlit(ctx: CanvasRenderingContext2D, input: WasmOpticsFrameInput): boolean {
+    if (this.gpuCavity && this.gpuCavity.isReady && !this.gpuFailed) {
+      return this.renderOrBlitWebGpu(ctx, input);
+    }
     if (!this.isReady) return false;
 
     // Camera / scene pose (settle detection) and the 12 Hz animation tick while settled
@@ -721,21 +867,16 @@ export class SoftspaceWasmOpticsPool {
     return false;
   }
 
-  private dispatchFrame(input: WasmOpticsFrameInput, stage: 0 | 1 | 2): void {
-    const nWorkers = this.workers.length;
-    if (nWorkers === 0) return;
-
-    const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
-    const { rw, rh } = chooseOpticsResolution(
-      input.width,
-      input.height,
-      input.qualityTier,
-      stage,
-      this.avgFrameMs,
-      dpr,
-      this.msPerMegapixel
-    );
-
+  private packFrameInputs(
+    rw: number,
+    rh: number,
+    input: WasmOpticsFrameInput
+  ): {
+    uniforms: Float32Array;
+    activeEntities: Float32Array | null;
+    activeLattice: Int32Array | null;
+    activeHarmonics: Float32Array | null;
+  } {
     const u = this.uniforms;
     packOpticsUniforms(u, rw, rh, input);
 
@@ -765,9 +906,140 @@ export class SoftspaceWasmOpticsPool {
       }
     }
 
-    const activeEntities = input.mode === 1 ? eSlice : null;
-    const activeLattice = input.mode === 1 && input.law === 'wave' ? this.lattice : null;
-    const activeHarmonics = input.mode === 0 || input.mode === 2 ? this.harmonics : null;
+    return {
+      uniforms: u,
+      activeEntities: input.mode === 1 ? eSlice : null,
+      activeLattice: input.mode === 1 && input.law === 'wave' ? this.lattice : null,
+      activeHarmonics: input.mode === 0 || input.mode === 2 ? this.harmonics : null,
+    };
+  }
+
+  private renderOrBlitWebGpu(ctx: CanvasRenderingContext2D, input: WasmOpticsFrameInput): boolean {
+    const cavity = this.gpuCavity;
+    if (!cavity || !cavity.isReady) return false;
+
+    const poseKey = `${input.mode}|${input.law}|${input.yaw.toFixed(3)}|${input.pitch.toFixed(3)}|${input.zoom.toFixed(3)}|${input.shellAngle.toFixed(3)}|${input.width}x${input.height}`;
+    const tickKey = `${poseKey}|${Math.floor(input.time * 12)}`;
+    const poseChanged = poseKey !== this.lastPoseKey;
+    if (poseChanged) {
+      this.lastPoseKey = poseKey;
+      this.settledStage = 0;
+    }
+    if (tickKey !== this.lastTickKey) {
+      this.lastTickKey = tickKey;
+      this.tickRendered = false;
+    }
+
+    const settled = input.isSettled && !poseChanged;
+    let shouldDispatch = false;
+    let stage: 0 | 1 | 2 = this.settledStage;
+    if (!settled) {
+      this.settledStage = 0;
+      stage = 0;
+      shouldDispatch = true;
+    } else if (!this.tickRendered || this.settledStage < 2) {
+      stage = this.settledStage === 0 ? 1 : 2;
+      this.settledStage = stage;
+      this.tickRendered = true;
+      shouldDispatch = true;
+    }
+
+    if (shouldDispatch) {
+      const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
+      const { rw, rh } = chooseOpticsResolution(
+        input.width,
+        input.height,
+        input.qualityTier,
+        stage,
+        this.avgFrameMs,
+        dpr,
+        this.msPerMegapixel
+      );
+      const { uniforms, activeEntities, activeLattice, activeHarmonics } = this.packFrameInputs(rw, rh, input);
+      const delta = computeOpticsSceneDelta(
+        this.lastFingerprint,
+        uniforms,
+        activeEntities,
+        activeLattice,
+        activeHarmonics
+      );
+
+      if (
+        !(
+          stage === 2 &&
+          !delta.sceneContentChanged &&
+          rw === this.lastDispatchedW &&
+          rh === this.lastDispatchedH &&
+          cavity.dispatchedFrames > 0
+        )
+      ) {
+        if (delta.sceneContentChanged) {
+          this.sceneGen++;
+          this.lastFingerprint = delta.fingerprint;
+        }
+        this.lastDispatchedW = rw;
+        this.lastDispatchedH = rh;
+        if (this.gpuCanvas && (this.gpuCanvas.width !== rw || this.gpuCanvas.height !== rh)) {
+          this.gpuCanvas.width = rw;
+          this.gpuCanvas.height = rh;
+        }
+        try {
+          const receipt = cavity.dispatchFrame({
+            width: rw,
+            height: rh,
+            mode: input.mode,
+            stage,
+            sceneGen: this.sceneGen,
+            dirtyMask: delta.dirtyMask,
+            uniforms,
+            entities: activeEntities,
+            lattice: activeLattice,
+            harmonics: activeHarmonics,
+            presentToCanvas: true,
+          });
+          this.frameSeq = receipt.frameTick;
+          this.activeW = rw;
+          this.activeH = rh;
+          this.activeStage = stage;
+          this.slowestPrepareMs = 0;
+          this.avgFrameMs = this.avgFrameMs * 0.8 + receipt.dispatchMs * 0.2;
+        } catch {
+          this.handleGpuFallback();
+          return false;
+        }
+      } else {
+        this.activeStage = 2;
+        this.slowestPrepareMs = 0;
+      }
+    }
+
+    if (this.gpuCanvas && cavity.dispatchedFrames > 0) {
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(this.gpuCanvas, 0, 0, input.width, input.height);
+      ctx.restore();
+      return true;
+    }
+    return cavity.dispatchedFrames > 0;
+  }
+
+  private dispatchFrame(input: WasmOpticsFrameInput, stage: 0 | 1 | 2): void {
+    const nWorkers = this.workers.length;
+    if (nWorkers === 0) return;
+
+    const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
+    const { rw, rh } = chooseOpticsResolution(
+      input.width,
+      input.height,
+      input.qualityTier,
+      stage,
+      this.avgFrameMs,
+      dpr,
+      this.msPerMegapixel
+    );
+
+    const { uniforms: u, activeEntities, activeLattice, activeHarmonics } = this.packFrameInputs(rw, rh, input);
     const delta = computeOpticsSceneDelta(
       this.lastFingerprint,
       u,
@@ -853,6 +1125,12 @@ export class SoftspaceWasmOpticsPool {
   }
 
   dispose(): void {
+    this.disposed = true;
+    if (this.gpuCavity) {
+      this.gpuCavity.dispose();
+      this.gpuCavity = null;
+    }
+    this.gpuCanvas = null;
     for (const w of this.workers) {
       w.terminate();
     }

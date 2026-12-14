@@ -6,6 +6,8 @@ export const HWM1_PULSE_BYTES = 160;
 export const AQUARIUS_TORI = 12;
 export const MAX_REGIONS = 64;
 
+export type D1BinaryValue = Uint8Array | ArrayBuffer | ArrayBufferView | readonly number[] | string;
+
 export const HWM1_FLAG_REV1 = 0x0001;
 export const HWM1_FLAG_MODE1 = 0x0010;
 export const HWM1_FLAG_QPC_VALID = 0x0020;
@@ -92,6 +94,187 @@ function readU16LE(buf: Uint8Array, off: number): number {
 function writeU16LE(buf: Uint8Array, off: number, val: number): void {
   buf[off] = val & 0xff;
   buf[off + 1] = (val >>> 8) & 0xff;
+}
+
+const STRICT_HEX_RE = /^[0-9a-f]+$/i;
+const STRICT_B64U_RE = /^[A-Za-z0-9_-]+={0,2}$/;
+
+/**
+ * Normalizes any Cloudflare D1 `BLOB` or legacy `TEXT` cell (`Uint8Array`, `ArrayBuffer`,
+ * `ArrayBufferView`, D1 `number[]`, compact base64url, or hex string) to a standalone `Uint8Array`.
+ */
+export function normalizeD1Binary(
+  value: D1BinaryValue,
+  textEncoding: 'base64url' | 'hex' = 'base64url'
+): Uint8Array | null {
+  if (value instanceof Uint8Array) {
+    const out = new Uint8Array(value.byteLength);
+    out.set(value);
+    return out;
+  }
+  if (value instanceof ArrayBuffer) {
+    return new Uint8Array(value.slice(0));
+  }
+  if (ArrayBuffer.isView(value)) {
+    const view = new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+    const out = new Uint8Array(view.byteLength);
+    out.set(view);
+    return out;
+  }
+  if (Array.isArray(value)) {
+    const out = new Uint8Array(value.length);
+    for (let i = 0; i < value.length; i++) {
+      const b = value[i];
+      if (typeof b !== 'number' || !Number.isInteger(b) || b < 0 || b > 255) return null;
+      out[i] = b;
+    }
+    return out;
+  }
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+    if (textEncoding === 'hex') {
+      if ((trimmed.length & 1) !== 0 || !STRICT_HEX_RE.test(trimmed)) return null;
+      return fromHex(trimmed);
+    }
+    if (!STRICT_B64U_RE.test(trimmed)) return null;
+    try {
+      return fromBase64Url(trimmed);
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+/**
+ * Encodes an `HWM1-ORACLE` pulse directly to its canonical `160 B` raw binary `BLOB`
+ * (`-25%` vs 214 B base64url, `-50%` vs 320 B hex, `-80%+` vs JSON).
+ */
+export function encodeOraclePulseBlob(
+  pulse: Uint8Array | Pick<Hwm1OraclePulseView, 'b64' | 'hex'>
+): Uint8Array {
+  let raw: Uint8Array | null;
+  if (pulse instanceof Uint8Array) {
+    raw = normalizeD1Binary(pulse);
+  } else if (typeof pulse.b64 === 'string' && pulse.b64.length > 0) {
+    raw = normalizeD1Binary(pulse.b64, 'base64url');
+  } else {
+    raw = normalizeD1Binary(pulse.hex, 'hex');
+  }
+  if (
+    !raw ||
+    raw.byteLength !== HWM1_PULSE_BYTES ||
+    raw[0] !== 0x48 ||
+    raw[1] !== 0x57 ||
+    raw[2] !== 0x4d ||
+    raw[3] !== 0x31
+  ) {
+    throw new RangeError('HWM1-ORACLE pulse BLOB must be 160 bytes with HWM1 magic');
+  }
+  return raw;
+}
+
+/**
+ * Decodes and verifies a persisted `160 B` `HWM1-ORACLE` pulse from a D1 `BLOB`
+ * (`Uint8Array` / `ArrayBuffer` / D1 `number[]`), compact base64url/hex text, or legacy JSON row.
+ * Fails closed (`null`) on length/magic mismatch or SipHash-2-4-128 hop-MAC alteration.
+ */
+export async function decodeOraclePulseBlob(
+  stored: D1BinaryValue,
+  opts?: { verifyHopMac?: boolean; hopKey?: Uint8Array }
+): Promise<Hwm1OraclePulseView | null> {
+  const verifyHopMac = opts?.verifyHopMac ?? true;
+  const hopKey = opts?.hopKey ?? DEFAULT_HOP_KEY;
+
+  let raw: Uint8Array | null = null;
+  if (typeof stored === 'string') {
+    const trimmed = stored.trim();
+    if (!trimmed) return null;
+    if (trimmed.startsWith('{')) {
+      try {
+        const parsed = JSON.parse(trimmed) as Hwm1OraclePulseView;
+        if (!parsed || typeof parsed !== 'object') return null;
+        if (typeof parsed.b64 === 'string') raw = normalizeD1Binary(parsed.b64, 'base64url');
+        else if (typeof parsed.hex === 'string') raw = normalizeD1Binary(parsed.hex, 'hex');
+        if (!raw) return null;
+      } catch {
+        return null;
+      }
+    } else if (trimmed.length === HWM1_PULSE_BYTES * 2 && STRICT_HEX_RE.test(trimmed)) {
+      raw = normalizeD1Binary(trimmed, 'hex');
+    } else {
+      raw = normalizeD1Binary(trimmed, 'base64url');
+    }
+  } else {
+    raw = normalizeD1Binary(stored);
+  }
+
+  if (
+    !raw ||
+    raw.byteLength !== HWM1_PULSE_BYTES ||
+    raw[0] !== 0x48 ||
+    raw[1] !== 0x57 ||
+    raw[2] !== 0x4d ||
+    raw[3] !== 0x31
+  ) {
+    return null;
+  }
+
+  if (verifyHopMac) {
+    const expectHop = siphash24_128(raw.subarray(0, 144), hopKey);
+    if (!eqBytes(expectHop, raw.subarray(144, 160))) {
+      return null;
+    }
+  }
+
+  const flags = readU16LE(raw, 4);
+  const incarnation = readU16LE(raw, 6);
+  const tickAndChain = readU64LE(raw, 8);
+  const tickId = Number(tickAndChain & 0xffffffffffffn);
+  const dkChainId = Number((tickAndChain >> 48n) & 0xffffn);
+  const qpcState = readU64LE(raw, 16);
+  const worldStateRoot = raw.subarray(24, 56);
+  const prevHash = raw.subarray(56, 72);
+  const dirtyMask = readU64LE(raw, 72);
+  const deltaRoot = raw.subarray(80, 112);
+  const disclosedKey = raw.subarray(112, 128);
+  const beaconTag = raw.subarray(128, 144);
+  const hopMac = raw.subarray(144, 160);
+
+  let regionId = 0;
+  if (dirtyMask !== 0n) {
+    let m = dirtyMask;
+    while ((m & 1n) === 0n && regionId < MAX_REGIONS - 1) {
+      m >>= 1n;
+      regionId++;
+    }
+  }
+
+  const pHash = await pulseHash128(raw);
+  const fullSha = toHex(await sha256Bytes(raw));
+
+  return {
+    bytes: HWM1_PULSE_BYTES,
+    b64: toBase64Url(raw),
+    hex: toHex(raw),
+    sha256: fullSha,
+    pulseHash128Hex: toHex(pHash),
+    tickId,
+    dkChainId,
+    incarnation,
+    mode: (flags & HWM1_FLAG_MODE1) !== 0 ? 1 : 0,
+    n3aTrit: (flags >>> HWM1_N3A_SHIFT) & 0x3,
+    regionId,
+    dirtyRegionMaskHex: '0x' + dirtyMask.toString(16).padStart(16, '0'),
+    quantumPcHex: '0x' + qpcState.toString(16).padStart(16, '0'),
+    worldStateRootHex: toHex(worldStateRoot),
+    prevPulseHash128Hex: toHex(prevHash),
+    deltaRootHex: toHex(deltaRoot),
+    disclosedKeyHex: toHex(disclosedKey),
+    beaconTagHex: toHex(beaconTag),
+    fastHopMacHex: toHex(hopMac),
+  };
 }
 
 /**

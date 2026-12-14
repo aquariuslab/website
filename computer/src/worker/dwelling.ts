@@ -3,6 +3,9 @@ import {
   buildWorkerFederationSpine,
   generatePlatoCorrespondence,
   latchWorkerQrng,
+  normalizeD1Binary,
+  siphash24_128,
+  type D1BinaryValue,
 } from './oracle';
 import {
   ReversibleIntegerLattice,
@@ -233,42 +236,155 @@ function hexToBytes(hex: string): Uint8Array {
 }
 
 /**
- * Compact wire persistence for 160 B HWM1-ORACLE and 20 B Da'at frames in D1 TEXT columns:
- * stores raw base64url / hex directly (~214 B / 40 B) instead of verbose JSON wrappers (~330 B / 180 B),
- * while seamlessly decoding both compact rows and legacy JSON rows on read.
+ * Compact wire & binary D1 BLOB persistence for 160 B HWM1-ORACLE and 20 B Da'at frames:
+ * writes raw Uint8Array BLOBs (160 B / 20 B — -25% / -50% vs compact base64url/hex text,
+ * -52% / -89% vs legacy JSON) while seamlessly decoding binary BLOBs, compact text, and legacy JSON.
  */
+export function encodeBinaryHwm1(hwm1: Hwm1Coordinate): Uint8Array {
+  const raw = base64UrlToBytes(hwm1.b64);
+  if (
+    raw.byteLength !== HWM1_BYTES ||
+    raw[0] !== 0x48 ||
+    raw[1] !== 0x57 ||
+    raw[2] !== 0x4d ||
+    raw[3] !== 0x31
+  ) {
+    throw new RangeError('HWM1 coordinate BLOB must be 160 bytes with HWM1 magic');
+  }
+  return raw;
+}
+
+export async function verifyHwm1CoordinateBlob(raw: Uint8Array): Promise<boolean> {
+  if (
+    raw.byteLength !== HWM1_BYTES ||
+    raw[0] !== 0x48 ||
+    raw[1] !== 0x57 ||
+    raw[2] !== 0x4d ||
+    raw[3] !== 0x31
+  ) {
+    return false;
+  }
+  const sealPrefix = textEncoder.encode('HWM1:SEAL:');
+  const tagInput = new Uint8Array(sealPrefix.length + 144);
+  tagInput.set(sealPrefix, 0);
+  tagInput.set(raw.subarray(0, 144), sealPrefix.length);
+  const expectedTag = await sha256Bytes(tagInput);
+  let diff = 0;
+  for (let i = 0; i < 16; i++) diff |= expectedTag[i] ^ raw[144 + i];
+  return diff === 0;
+}
+
 export function encodeCompactHwm1(hwm1: Hwm1Coordinate): string {
   return hwm1.b64;
 }
 
-export async function decodeCompactHwm1(stored: string): Promise<Hwm1Coordinate> {
-  const trimmed = stored.trim();
-  if (trimmed.startsWith('{')) {
-    return JSON.parse(trimmed) as Hwm1Coordinate;
+export async function decodeCompactHwm1(stored: D1BinaryValue): Promise<Hwm1Coordinate> {
+  if (typeof stored === 'string') {
+    const trimmed = stored.trim();
+    if (trimmed.startsWith('{')) {
+      return JSON.parse(trimmed) as Hwm1Coordinate;
+    }
+    const raw =
+      trimmed.length === HWM1_BYTES * 2 && /^[0-9a-f]+$/i.test(trimmed)
+        ? hexToBytes(trimmed)
+        : base64UrlToBytes(trimmed);
+    const sha = bytesToHex(await sha256Bytes(raw));
+    return {
+      bytes: raw.byteLength,
+      b64: bytesToBase64Url(raw),
+      sha256: sha,
+    };
   }
-  const raw = base64UrlToBytes(trimmed);
+  const raw = normalizeD1Binary(stored);
+  if (!raw) throw new RangeError('Invalid binary HWM1 D1 BLOB');
   const sha = bytesToHex(await sha256Bytes(raw));
   return {
     bytes: raw.byteLength,
-    b64: trimmed,
+    b64: bytesToBase64Url(raw),
     sha256: sha,
   };
+}
+
+export async function decodeBinaryHwm1(stored: D1BinaryValue): Promise<Hwm1Coordinate | null> {
+  let raw: Uint8Array | null = null;
+  if (typeof stored === 'string') {
+    const trimmed = stored.trim();
+    if (!trimmed) return null;
+    if (trimmed.startsWith('{')) {
+      try {
+        const parsed = JSON.parse(trimmed) as Hwm1Coordinate;
+        if (!parsed || typeof parsed.b64 !== 'string') return null;
+        raw = normalizeD1Binary(parsed.b64, 'base64url');
+      } catch {
+        return null;
+      }
+    } else if (trimmed.length === HWM1_BYTES * 2 && /^[0-9a-f]+$/i.test(trimmed)) {
+      raw = normalizeD1Binary(trimmed, 'hex');
+    } else {
+      raw = normalizeD1Binary(trimmed, 'base64url');
+    }
+  } else {
+    raw = normalizeD1Binary(stored);
+  }
+  if (!raw || !(await verifyHwm1CoordinateBlob(raw))) return null;
+  const sha = bytesToHex(await sha256Bytes(raw));
+  return { bytes: raw.byteLength, b64: bytesToBase64Url(raw), sha256: sha };
+}
+
+export function encodeBinaryDaat(daat: DaatSeal): Uint8Array {
+  const buf = hexToBytes(daat.hex);
+  if (buf.byteLength !== DAAT_FRAME_BYTES || buf[0] !== 0xda || buf[3] !== DAAT_FRAME_BYTES) {
+    throw new RangeError('Daat-20 BLOB must be 20 bytes with 0xda magic and 20-byte length header');
+  }
+  return buf;
+}
+
+export function verifyDaatFrameBlob(buf: Uint8Array): boolean {
+  if (buf.byteLength !== DAAT_FRAME_BYTES || buf[0] !== 0xda || buf[3] !== DAAT_FRAME_BYTES) {
+    return false;
+  }
+  const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  const tag = buf[1];
+  const sepArity = buf[2];
+  const refId = view.getUint32(4, true);
+  const epoch = view.getUint16(8, true);
+  const relBits = view.getUint16(10, true);
+  const mac32 = view.getUint32(12, true);
+  const contId = view.getUint32(16, true);
+  const expected = imp3Mac32(
+    refId,
+    ((epoch << 16) | (relBits & 0xffff)) >>> 0,
+    (((tag & 0xff) << 8) | (sepArity & 0xff)) >>> 0,
+    contId,
+    MAC_KEY
+  );
+  return (mac32 >>> 0) === (expected >>> 0);
 }
 
 export function encodeCompactDaat(daat: DaatSeal): string {
   return daat.hex;
 }
 
-export function decodeCompactDaat(stored: string): DaatSeal {
-  const trimmed = stored.trim();
-  if (trimmed.startsWith('{')) {
-    return JSON.parse(trimmed) as DaatSeal;
+export function decodeCompactDaat(stored: D1BinaryValue): DaatSeal {
+  let buf: Uint8Array;
+  let hex: string;
+  if (typeof stored === 'string') {
+    const trimmed = stored.trim();
+    if (trimmed.startsWith('{')) {
+      return JSON.parse(trimmed) as DaatSeal;
+    }
+    buf = hexToBytes(trimmed);
+    hex = trimmed;
+  } else {
+    const raw = normalizeD1Binary(stored, 'hex');
+    if (!raw) throw new RangeError('Invalid binary Daat-20 D1 BLOB');
+    buf = raw;
+    hex = bytesToHex(raw);
   }
-  const buf = hexToBytes(trimmed);
   const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
   return {
     bytes: buf.byteLength,
-    hex: trimmed,
+    hex,
     tag: buf[1] ?? 0,
     sepArity: buf[2] ?? 0,
     refId: buf.byteLength >= 8 ? view.getUint32(4, true) : 0,
@@ -277,6 +393,17 @@ export function decodeCompactDaat(stored: string): DaatSeal {
     mac32: buf.byteLength >= 16 ? view.getUint32(12, true) : 0,
     contId: buf.byteLength >= 20 ? view.getUint32(16, true) : 0,
   };
+}
+
+export function decodeBinaryDaat(stored: D1BinaryValue): DaatSeal | null {
+  try {
+    const d = decodeCompactDaat(stored);
+    const raw = hexToBytes(d.hex);
+    if (!verifyDaatFrameBlob(raw)) return null;
+    return d;
+  } catch {
+    return null;
+  }
 }
 
 async function sha256Bytes(data: string | Uint8Array): Promise<Uint8Array> {
@@ -735,8 +862,8 @@ interface DbEntrantRow {
   wheel_sha256: string;
   amplitudes_json: string;
   phases_json: string;
-  hwm1_json: string;
-  daat_json: string;
+  hwm1_json: D1BinaryValue;
+  daat_json: D1BinaryValue;
   resonance_json: string | null;
 }
 
@@ -1280,19 +1407,244 @@ export function parseAbsorbPayload(body: unknown): AbsorbFold | { error: string 
   return fold;
 }
 
-async function absorbStructuralGains(request: Request, env: Env): Promise<Response> {
-  let text: string;
-  try {
-    text = await request.text();
-  } catch {
-    return jsonResponse({ ok: false, error: 'invalid_body' }, 400);
+export interface DwellingAbsorbPayload {
+  schema: typeof ABSORB_SCHEMA;
+  canonical: string;
+  operatorHits: [string, number][];
+  facets: [string, string, number][];
+  controller: { deepen: number; retry: number; split: number; stop: number };
+}
+
+export const ABSORB_BIN_MAGIC = [0x41, 0x42, 0x53, 0x31] as const; // 'ABS1'
+export const ABSORB_BIN_VERSION = 1;
+export const ABSORB_BIN_HEADER_BYTES = 18;
+export const ABSORB_BIN_TAG_BYTES = 4;
+const ABSORB_BIN_TAG_KEY = new TextEncoder().encode('ABS1PLATO2026V01');
+
+export type BinaryAbsorbRejectReason =
+  | 'truncated'
+  | 'magic_mismatch'
+  | 'version_unsupported'
+  | 'flags_nonzero'
+  | 'bounds_exceeded'
+  | 'invalid_projection'
+  | 'trailing_bytes'
+  | 'state_mismatch';
+
+export type BinaryAbsorbDecodeResult =
+  | { ok: true; payload: DwellingAbsorbPayload }
+  | { ok: false; reason: BinaryAbsorbRejectReason };
+
+function isCanonicalProjectionByte(b: number): boolean {
+  return (b >= 0x61 && b <= 0x7a) || (b >= 0x30 && b <= 0x39) || b === 0x5f || b === 0x2d;
+}
+
+/**
+ * Encodes a `plato.dwelling.absorb.v1` payload into the compact zero-JSON `ABS1` binary wire
+ * frame (18 B header + 5 B/opHit + (4 + projLen) B/facet + 4 B SipHash-2-4 tag).
+ */
+export function encodeBinaryDwellingAbsorbPayload(raw: DwellingAbsorbPayload): Uint8Array {
+  if (
+    raw.schema !== ABSORB_SCHEMA ||
+    !/^[0-9a-f]{12}$/i.test(raw.canonical) ||
+    raw.operatorHits.length > ABSORB_LIMITS.operatorHits ||
+    raw.facets.length > ABSORB_LIMITS.facets
+  ) {
+    throw new RangeError('Invalid plato.dwelling.absorb.v1 payload');
   }
-  if (new TextEncoder().encode(text).byteLength > ABSORB_MAX_BODY_BYTES) return jsonResponse({ ok: false, error: 'body_too_large' }, 413);
+  const c = raw.controller;
+  if (
+    !Number.isInteger(c.deepen) || c.deepen < 0 || c.deepen > ABSORB_LIMITS.controller ||
+    !Number.isInteger(c.retry) || c.retry < 0 || c.retry > ABSORB_LIMITS.controller ||
+    !Number.isInteger(c.split) || c.split < 0 || c.split > ABSORB_LIMITS.controller ||
+    !Number.isInteger(c.stop) || c.stop < 0 || c.stop > ABSORB_LIMITS.controller
+  ) {
+    throw new RangeError('Invalid controller counts in ABS1 payload');
+  }
+
+  let totalBytes = ABSORB_BIN_HEADER_BYTES + raw.operatorHits.length * 5 + ABSORB_BIN_TAG_BYTES;
+  for (const [proj, cell, count] of raw.facets) {
+    if (proj.length < 1 || proj.length > 24 || !/^[0-9a-f]{3}$/i.test(cell) || !Number.isInteger(count) || count < 1 || count > ABSORB_LIMITS.count) {
+      throw new RangeError('Invalid facet entry in ABS1 payload');
+    }
+    totalBytes += 1 + proj.length + 2 + 1;
+  }
+
+  const buf = new Uint8Array(totalBytes);
+  const view = new DataView(buf.buffer);
+  buf[0] = ABSORB_BIN_MAGIC[0];
+  buf[1] = ABSORB_BIN_MAGIC[1];
+  buf[2] = ABSORB_BIN_MAGIC[2];
+  buf[3] = ABSORB_BIN_MAGIC[3];
+  buf[4] = ABSORB_BIN_VERSION;
+  buf[5] = 0;
+  buf.set(hexToBytes(raw.canonical.toLowerCase()), 6);
+  buf[12] = c.deepen;
+  buf[13] = c.retry;
+  buf[14] = c.split;
+  buf[15] = c.stop;
+  buf[16] = raw.operatorHits.length;
+  buf[17] = raw.facets.length;
+
+  let off = ABSORB_BIN_HEADER_BYTES;
+  for (const [opHash, count] of raw.operatorHits) {
+    if (!/^[0-9a-f]{8}$/i.test(opHash) || !Number.isInteger(count) || count < 1 || count > ABSORB_LIMITS.count) {
+      throw new RangeError('Invalid operator hit in ABS1 payload');
+    }
+    buf.set(hexToBytes(opHash.toLowerCase()), off);
+    off += 4;
+    buf[off++] = count;
+  }
+  for (const [proj, cell, count] of raw.facets) {
+    buf[off++] = proj.length;
+    for (let i = 0; i < proj.length; i++) {
+      const b = proj.charCodeAt(i) & 0xff;
+      if (!isCanonicalProjectionByte(b)) throw new RangeError('Invalid projection byte in ABS1 payload');
+      buf[off++] = b;
+    }
+    view.setUint16(off, parseInt(cell, 16) & 0x0fff, true);
+    off += 2;
+    buf[off++] = count;
+  }
+
+  const tag = siphash24_128(buf.subarray(0, off), ABSORB_BIN_TAG_KEY);
+  buf.set(tag.subarray(0, ABSORB_BIN_TAG_BYTES), off);
+  return buf;
+}
+
+/**
+ * Strictly decodes and verifies a binary `ABS1` `plato.dwelling.absorb.v1` frame.
+ * Rejects wrong magic/version, non-zero flags, out-of-range counts, non-canonical projections,
+ * truncated or trailing bytes, and any single-bit SipHash seal alteration.
+ */
+export function decodeBinaryDwellingAbsorbDetailed(buf: Uint8Array): BinaryAbsorbDecodeResult {
+  if (buf.byteLength < ABSORB_BIN_HEADER_BYTES + ABSORB_BIN_TAG_BYTES) {
+    return { ok: false, reason: 'truncated' };
+  }
+  if (
+    buf[0] !== ABSORB_BIN_MAGIC[0] ||
+    buf[1] !== ABSORB_BIN_MAGIC[1] ||
+    buf[2] !== ABSORB_BIN_MAGIC[2] ||
+    buf[3] !== ABSORB_BIN_MAGIC[3]
+  ) {
+    return { ok: false, reason: 'magic_mismatch' };
+  }
+  if (buf[4] !== ABSORB_BIN_VERSION) return { ok: false, reason: 'version_unsupported' };
+  if (buf[5] !== 0) return { ok: false, reason: 'flags_nonzero' };
+
+  const canonical = bytesToHex(buf.subarray(6, 12));
+  const deepen = buf[12];
+  const retry = buf[13];
+  const split = buf[14];
+  const stop = buf[15];
+  if (
+    deepen > ABSORB_LIMITS.controller ||
+    retry > ABSORB_LIMITS.controller ||
+    split > ABSORB_LIMITS.controller ||
+    stop > ABSORB_LIMITS.controller
+  ) {
+    return { ok: false, reason: 'bounds_exceeded' };
+  }
+
+  const opCount = buf[16];
+  const facetCount = buf[17];
+  if (opCount > ABSORB_LIMITS.operatorHits || facetCount > ABSORB_LIMITS.facets) {
+    return { ok: false, reason: 'bounds_exceeded' };
+  }
+
+  const payloadLimit = buf.byteLength - ABSORB_BIN_TAG_BYTES;
+  let off = ABSORB_BIN_HEADER_BYTES;
+  if (off + opCount * 5 > payloadLimit) return { ok: false, reason: 'truncated' };
+
+  const operatorHits: [string, number][] = [];
+  for (let i = 0; i < opCount; i++) {
+    const opHash = bytesToHex(buf.subarray(off, off + 4));
+    off += 4;
+    const count = buf[off++];
+    if (count < 1 || count > ABSORB_LIMITS.count) return { ok: false, reason: 'bounds_exceeded' };
+    operatorHits.push([opHash, count]);
+  }
+
+  const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  const facets: [string, string, number][] = [];
+  for (let i = 0; i < facetCount; i++) {
+    if (off >= payloadLimit) return { ok: false, reason: 'truncated' };
+    const projLen = buf[off++];
+    if (projLen < 1 || projLen > 24) return { ok: false, reason: 'invalid_projection' };
+    if (off + projLen + 3 > payloadLimit) return { ok: false, reason: 'truncated' };
+    let proj = '';
+    for (let j = 0; j < projLen; j++) {
+      const ch = buf[off++];
+      if (!isCanonicalProjectionByte(ch)) return { ok: false, reason: 'invalid_projection' };
+      proj += String.fromCharCode(ch);
+    }
+    const cellVal = view.getUint16(off, true);
+    off += 2;
+    if (cellVal > 0x0fff) return { ok: false, reason: 'bounds_exceeded' };
+    const count = buf[off++];
+    if (count < 1 || count > ABSORB_LIMITS.count) return { ok: false, reason: 'bounds_exceeded' };
+    facets.push([proj, cellVal.toString(16).padStart(3, '0'), count]);
+  }
+
+  if (off !== payloadLimit) return { ok: false, reason: 'trailing_bytes' };
+
+  const expectedTag = siphash24_128(buf.subarray(0, off), ABSORB_BIN_TAG_KEY);
+  let diff = 0;
+  for (let i = 0; i < ABSORB_BIN_TAG_BYTES; i++) diff |= expectedTag[i] ^ buf[off + i];
+  if (diff !== 0) return { ok: false, reason: 'state_mismatch' };
+
+  return {
+    ok: true,
+    payload: {
+      schema: ABSORB_SCHEMA,
+      canonical,
+      operatorHits,
+      facets,
+      controller: { deepen, retry, split, stop },
+    },
+  };
+}
+
+export function decodeBinaryDwellingAbsorbPayload(buf: Uint8Array): DwellingAbsorbPayload | null {
+  const res = decodeBinaryDwellingAbsorbDetailed(buf);
+  return res.ok ? res.payload : null;
+}
+
+async function absorbStructuralGains(request: Request, env: Env): Promise<Response> {
+  const contentType = (request.headers.get('content-type') || '').toLowerCase();
+  const isBinary =
+    contentType.includes('application/octet-stream') ||
+    contentType.includes('application/vnd.aquarius.absorb+bin');
   let body: unknown;
-  try {
-    body = JSON.parse(text);
-  } catch {
-    return jsonResponse({ ok: false, error: 'invalid_json' }, 400);
+  let wireBytes: number | undefined;
+
+  if (isBinary) {
+    let binBody: Uint8Array;
+    try {
+      binBody = new Uint8Array(await request.arrayBuffer());
+    } catch {
+      return jsonResponse({ ok: false, error: 'invalid_binary_body', stores: ABSORB_STORES }, 400);
+    }
+    if (binBody.byteLength > ABSORB_MAX_BODY_BYTES) return jsonResponse({ ok: false, error: 'body_too_large' }, 413);
+    const decoded = decodeBinaryDwellingAbsorbDetailed(binBody);
+    if (!decoded.ok) {
+      return jsonResponse({ ok: false, error: 'binary_frame_rejected', reason: decoded.reason, stores: ABSORB_STORES }, 400);
+    }
+    body = decoded.payload;
+    wireBytes = binBody.byteLength;
+  } else {
+    let text: string;
+    try {
+      text = await request.text();
+    } catch {
+      return jsonResponse({ ok: false, error: 'invalid_body' }, 400);
+    }
+    if (new TextEncoder().encode(text).byteLength > ABSORB_MAX_BODY_BYTES) return jsonResponse({ ok: false, error: 'body_too_large' }, 413);
+    try {
+      body = JSON.parse(text);
+    } catch {
+      return jsonResponse({ ok: false, error: 'invalid_json' }, 400);
+    }
   }
   const fold = parseAbsorbPayload(body);
   if ('error' in fold) return jsonResponse({ ok: false, error: fold.error, stores: ABSORB_STORES }, fold.error === 'canonical_not_current' ? 409 : 400);
@@ -1336,6 +1688,7 @@ async function absorbStructuralGains(request: Request, env: Env): Promise<Respon
     absorbed,
     rejected: fold.rejected,
     persisted,
+    ...(wireBytes !== undefined ? { wire: 'abs1', wireBytes } : {}),
     stores: ABSORB_STORES,
   });
 }
@@ -2109,8 +2462,8 @@ export async function handleDwellingRequest(request: Request, env: Env): Promise
             entry.wheelSha256,
             JSON.stringify(entry.amplitudes),
             JSON.stringify(entry.phases),
-            encodeCompactHwm1(entry.hwm1),
-            encodeCompactDaat(entry.daat),
+            encodeBinaryHwm1(entry.hwm1),
+            encodeBinaryDaat(entry.daat),
             entry.resonanceWithTheOne ? JSON.stringify(entry.resonanceWithTheOne) : null
           )
           .run();

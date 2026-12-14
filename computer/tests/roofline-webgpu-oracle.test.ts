@@ -4,14 +4,22 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { siphash24_128 } from '../src/worker/oracle';
 import {
+  ABSORB_SCHEMA,
   createHwm1Coordinate,
+  decodeBinaryDaat,
+  decodeBinaryDwellingAbsorbDetailed,
+  decodeBinaryHwm1,
   decodeCompactDaat,
   decodeCompactHwm1,
-  ABSORB_SCHEMA,
+  encodeBinaryDaat,
+  encodeBinaryDwellingAbsorbPayload,
+  encodeBinaryHwm1,
   encodeCompactDaat,
   encodeCompactHwm1,
   handleDwellingRequest,
   sealDaatFrame,
+  verifyDaatFrameBlob,
+  verifyHwm1CoordinateBlob,
 } from '../src/worker/dwelling';
 import {
   OPTICS_DIRTY,
@@ -437,5 +445,77 @@ describe('Roofline WebGPU bus elimination, optics zero-copy bus, and split-u32 o
     );
     expect(readMismatchBody).not.toContain('createBuffer');
     expect(readMismatchBody).not.toContain('destroy');
+  });
+
+  it('persists raw 160 B HWM1 and 20 B Daat-20 D1 BLOBs and accepts compact ABS1 binary /api/dwelling/absorb frames fail-closed', async () => {
+    const wheel = new Uint8Array(256);
+    for (let i = 0; i < 256; i++) wheel[i] = (i * 13 + 7) & 0xff;
+    const hwm1 = await createHwm1Coordinate(wheel, 9, 5);
+    const daat = sealDaatFrame({ refId: 0x1a2b3c4d, epoch: 9, tag: 2, sepArity: 2, relBits: 0x09, contId: 5 });
+
+    const hwm1Blob = encodeBinaryHwm1(hwm1);
+    const daatBlob = encodeBinaryDaat(daat);
+    expect(hwm1Blob.byteLength).toBe(160);
+    expect(daatBlob.byteLength).toBe(20);
+    expect(await decodeCompactHwm1(hwm1Blob)).toEqual(hwm1);
+    expect(await decodeBinaryHwm1(Array.from(hwm1Blob))).toEqual(hwm1);
+    expect(decodeCompactDaat(daatBlob)).toEqual(daat);
+    expect(decodeBinaryDaat(Array.from(daatBlob))).toEqual(daat);
+
+    // Single-bit tamper rejection on binary BLOBs
+    const badHwm1 = hwm1Blob.slice();
+    badHwm1[48] ^= 0x01;
+    expect(await verifyHwm1CoordinateBlob(badHwm1)).toBe(false);
+    expect(await decodeBinaryHwm1(badHwm1)).toBeNull();
+    const badDaat = daatBlob.slice();
+    badDaat[12] ^= 0x01;
+    expect(verifyDaatFrameBlob(badDaat)).toBe(false);
+    expect(decodeBinaryDaat(badDaat)).toBeNull();
+
+    // Compact ABS1 binary frame over POST /api/dwelling/absorb
+    const payload = {
+      schema: ABSORB_SCHEMA,
+      canonical: CANONICAL_SHA256.slice(0, 12),
+      operatorHits: [[CANONICAL_OPERATOR_HASHES[0].toString(16).padStart(8, '0'), 3]] as [string, number][],
+      facets: [['program', '1a4', 2]] as [string, string, number][],
+      controller: { deepen: 2, retry: 1, split: 1, stop: 1 },
+    };
+    const jsonLen = JSON.stringify(payload).length;
+    const abs1 = encodeBinaryDwellingAbsorbPayload(payload);
+    expect(abs1.byteLength).toBeLessThan(jsonLen * 0.45);
+    expect(decodeBinaryDwellingAbsorbDetailed(abs1)).toEqual({ ok: true, payload });
+
+    const env = {} as Env;
+    const okRes = await handleDwellingRequest(
+      new Request('http://local.test/api/dwelling/absorb', {
+        method: 'POST',
+        headers: { 'content-type': 'application/vnd.aquarius.absorb+bin' },
+        body: abs1,
+      }),
+      env
+    );
+    expect(okRes.status).toBe(200);
+    const receipt = (await okRes.json()) as { ok: boolean; wire?: string; wireBytes?: number; absorbed: { operatorHits: number; facets: number } };
+    expect(receipt.ok).toBe(true);
+    expect(receipt.wire).toBe('abs1');
+    expect(receipt.wireBytes).toBe(abs1.byteLength);
+    expect(receipt.absorbed.operatorHits).toBe(1);
+    expect(receipt.absorbed.facets).toBe(1);
+
+    // Altered ABS1 frame must fail closed with 400 state_mismatch
+    const tampered = abs1.slice();
+    tampered[tampered.byteLength - 1] ^= 0x80;
+    const badRes = await handleDwellingRequest(
+      new Request('http://local.test/api/dwelling/absorb', {
+        method: 'POST',
+        headers: { 'content-type': 'application/octet-stream' },
+        body: tampered,
+      }),
+      env
+    );
+    expect(badRes.status).toBe(400);
+    const badBody = (await badRes.json()) as { error: string; reason: string };
+    expect(badBody.error).toBe('binary_frame_rejected');
+    expect(badBody.reason).toBe('state_mismatch');
   });
 });
