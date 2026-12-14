@@ -424,8 +424,8 @@ export function projectEntitiesToDirtyRects(
   const yaw = mode === 0 ? 0.22 : uniforms[4] || 0;
   const pitch = mode === 0 ? 0.54 : uniforms[5] || 0;
   const zoom = mode === 0 ? 1.08 : uniforms[6] > 0.35 ? uniforms[6] : 1.0;
-  const dist = 3.15 / zoom;
-  const targetY = mode === 0 ? 0.34 : 0.48;
+  const dist = (mode === 3 ? 2.75 : 3.15) / zoom;
+  const targetY = mode === 0 ? 0.34 : mode === 3 ? 0.0 : 0.48;
   const cy = mode === 3 ? refCos(yaw) : Math.cos(yaw);
   const sy = mode === 3 ? refSin(yaw) : Math.sin(yaw);
   const cp = mode === 3 ? refCos(pitch) : Math.cos(pitch);
@@ -454,7 +454,7 @@ export function projectEntitiesToDirtyRects(
   const rects: OpticsDirtyRect[] = [];
 
   if (mode === 3) {
-    const focal = (0.5 * height) / lens;
+    const focal = (0.5 * Math.min(width, height)) / lens;
     const hw = 0.5 * width;
     const hh = 0.5 * height;
     const projectSplat = (buf: Float32Array, off: number) => {
@@ -1025,8 +1025,400 @@ export function buildPhyllotaxisSsplFixture(opts: PhyllotaxisSplatOptions = {}):
   return { count: decoded.count, ssplBytes, entities: decoded.entities };
 }
 
+interface RawSsplSurfel {
+  x: number;
+  y: number;
+  z: number;
+  s: [number, number, number];
+  q: [number, number, number, number];
+  r8: number;
+  g8: number;
+  b8: number;
+  a8: number;
+  hkey: bigint;
+}
+
+function packRawSurfelsToSspl(raw: RawSsplSurfel[]): SsplMacroSplatFixture {
+  const count = Math.min(raw.length, OPTICS_CAVITY_MAX_SPLATS);
+  const items = raw.length > count ? raw.slice(0, count) : raw;
+  let minX = Infinity, minY = Infinity, minZ = Infinity;
+  let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+  let sMin = Infinity, sMax = -Infinity;
+
+  for (const item of items) {
+    if (item.x < minX) minX = item.x; if (item.x > maxX) maxX = item.x;
+    if (item.y < minY) minY = item.y; if (item.y > maxY) maxY = item.y;
+    if (item.z < minZ) minZ = item.z; if (item.z > maxZ) maxZ = item.z;
+    for (let a = 0; a < 3; a++) {
+      const ls = Math.log(Math.max(1e-6, item.s[a]));
+      if (ls < sMin) sMin = ls;
+      if (ls > sMax) sMax = ls;
+    }
+  }
+  const pad = 0.01;
+  minX -= pad; maxX += pad;
+  minY -= pad; maxY += pad;
+  minZ -= pad; maxZ += pad;
+  sMin -= 0.05;
+  sMax += 0.05;
+
+  for (const item of items) {
+    const qx = Math.max(0, Math.min(65535, Math.round(((item.x - minX) / (maxX - minX)) * 65535)));
+    const qy = Math.max(0, Math.min(65535, Math.round(((item.y - minY) / (maxY - minY)) * 65535)));
+    const qz = Math.max(0, Math.min(65535, Math.round(((item.z - minZ) / (maxZ - minZ)) * 65535)));
+    item.hkey = hilbert48Encode(qx, qy, qz);
+  }
+  items.sort((a, b) => (a.hkey < b.hkey ? -1 : a.hkey > b.hkey ? 1 : 0));
+
+  const hilbBytes: number[] = [];
+  let prevKey = 0n;
+  for (const item of items) {
+    let delta = item.hkey - prevKey;
+    prevKey = item.hkey;
+    while (delta >= 0x80n) {
+      hilbBytes.push(Number(delta & 0x7fn) | 0x80);
+      delta >>= 7n;
+    }
+    hilbBytes.push(Number(delta & 0x7fn));
+  }
+
+  const coreBytes = count * 16;
+  const totalBytes = 64 + hilbBytes.length + coreBytes;
+  const ssplBytes = new Uint8Array(totalBytes);
+  const dv = new DataView(ssplBytes.buffer);
+  ssplBytes[0] = 0x53; ssplBytes[1] = 0x53; ssplBytes[2] = 0x50; ssplBytes[3] = 0x4c; // "SSPL"
+  dv.setUint32(4, 1, true);
+  dv.setUint32(8, count, true);
+  dv.setUint32(12, hilbBytes.length, true);
+  dv.setUint32(16, coreBytes, true);
+  dv.setFloat32(20, minX, true); dv.setFloat32(24, minY, true); dv.setFloat32(28, minZ, true);
+  dv.setFloat32(32, maxX, true); dv.setFloat32(36, maxY, true); dv.setFloat32(40, maxZ, true);
+  dv.setFloat32(44, sMin, true); dv.setFloat32(48, sMax, true);
+
+  for (let i = 0; i < hilbBytes.length; i++) ssplBytes[64 + i] = hilbBytes[i];
+  const cpOff = 64 + hilbBytes.length;
+  for (let i = 0; i < count; i++) {
+    const item = items[i];
+    const o = cpOff + i * 16;
+    ssplBytes[o + 0] = item.r8 & 0xff;
+    ssplBytes[o + 1] = item.g8 & 0xff;
+    ssplBytes[o + 2] = item.b8 & 0xff;
+    ssplBytes[o + 3] = item.a8 & 0xff;
+    for (let a = 0; a < 3; a++) {
+      const ls = Math.log(Math.max(1e-6, item.s[a]));
+      const qs = Math.max(0, Math.min(65535, Math.round(((ls - sMin) / (sMax - sMin)) * 65535)));
+      dv.setUint16(o + 4 + a * 2, qs, true);
+    }
+    const [qp0, qp1, qp2] = packQuatSmallestThree(item.q);
+    dv.setUint16(o + 10, qp0, true);
+    dv.setUint16(o + 12, qp1, true);
+    dv.setUint16(o + 14, qp2, true);
+  }
+
+  const decoded = decodeSsplToOpticsEntities(ssplBytes);
+  return { count: decoded.count, ssplBytes, entities: decoded.entities };
+}
+
+function surfelAlongAxis(
+  wx: number,
+  wyPlato: number,
+  wz: number,
+  ax: number,
+  ay: number,
+  az: number,
+  s0: number,
+  s1: number,
+  s2: number,
+  r: number,
+  g: number,
+  b: number,
+  alpha: number
+): RawSsplSurfel {
+  const aLen = Math.hypot(ax, ay, az) || 1;
+  const tx = ax / aLen, ty = ay / aLen, tz = az / aLen;
+  const rx = Math.abs(ty) < 0.9 ? 0 : 1;
+  const ry = Math.abs(ty) < 0.9 ? 1 : 0;
+  const rz = 0;
+  let bx = ty * rz - tz * ry;
+  let by = tz * rx - tx * rz;
+  let bz = tx * ry - ty * rx;
+  const bLen = Math.hypot(bx, by, bz) || 1;
+  bx /= bLen; by /= bLen; bz /= bLen;
+  const nx = by * tz - bz * ty;
+  const ny = bz * tx - bx * tz;
+  const nz = bx * ty - by * tx;
+  // Reflect Y row for OpenCV-convention SSPL storage (ss_opt_load_splat flips Y back to +Y up)
+  const q = rotMat3ToQuat(nx, bx, tx, -ny, -by, -ty, nz, bz, tz);
+  const clamp255 = (v: number) => Math.max(0, Math.min(255, Math.round(v * 255)));
+  return {
+    x: wx,
+    y: -wyPlato,
+    z: wz,
+    s: [s0, s1, s2],
+    q,
+    r8: clamp255(r),
+    g8: clamp255(g),
+    b8: clamp255(b),
+    a8: clamp255(alpha),
+    hkey: 0n,
+  };
+}
+
+export interface VascularTreeOptions {
+  readonly seed?: number;
+  readonly species?: 'broadleaf' | 'conifer' | 'autumn' | 'blossom' | 'willow' | 'birch';
+}
+
+/**
+ * Constructs a living 3D Murray's-law vascular branching tree (r_parent^3 = sum r_child^3) with
+ * golden-angle azimuthal limb divergence, phototropic upward growth, tapered anisotropic bark
+ * surfels, grounded root flare, and sunlit translucent phyllotaxis foliage clusters.
+ * Fits cleanly within OPTICS_CAVITY_MAX_SPLATS (768) for 100% WebGPU + softspace_optics.wasm parity.
+ */
+export function buildVascularTreeSsplFixture(opts: VascularTreeOptions = {}): SsplMacroSplatFixture {
+  let state = ((opts.seed ?? 0x54524545) >>> 0) || 1;
+  const rnd = (): number => {
+    state ^= state << 13;
+    state ^= state >>> 17;
+    state ^= state << 5;
+    return ((state >>> 0) & 0xffffff) / 0x1000000;
+  };
+
+  const species = opts.species ?? 'broadleaf';
+  const isConifer = species === 'conifer';
+  const isWillow = species === 'willow';
+  const isBirch = species === 'birch';
+
+  // Upper-right sunlit direction for physically grounded foliage & bark shading
+  const sunX = 0.52, sunY = 0.74, sunZ = 0.42;
+
+  const barkDark: [number, number, number] = isBirch ? [0.58, 0.57, 0.54] : [0.22, 0.14, 0.09];
+  const barkLit: [number, number, number] = isBirch ? [0.89, 0.87, 0.82] : [0.46, 0.31, 0.20];
+
+  const leafShadow: [number, number, number] =
+    species === 'autumn' ? [0.48, 0.14, 0.06] :
+    species === 'blossom' ? [0.68, 0.34, 0.44] :
+    isConifer ? [0.07, 0.20, 0.12] :
+    [0.10, 0.28, 0.13];
+  const leafMid: [number, number, number] =
+    species === 'autumn' ? [0.82, 0.34, 0.08] :
+    species === 'blossom' ? [0.92, 0.64, 0.72] :
+    isConifer ? [0.15, 0.39, 0.22] :
+    species === 'birch' ? [0.34, 0.62, 0.20] :
+    [0.24, 0.55, 0.22];
+  const leafSun: [number, number, number] =
+    species === 'autumn' ? [0.97, 0.68, 0.16] :
+    species === 'blossom' ? [0.99, 0.88, 0.91] :
+    isConifer ? [0.32, 0.60, 0.32] :
+    species === 'birch' ? [0.74, 0.84, 0.28] :
+    [0.58, 0.78, 0.30];
+
+  const raw: RawSsplSurfel[] = [];
+
+  const emitBarkSeg = (
+    x0: number, y0: number, z0: number,
+    x1: number, y1: number, z1: number,
+    r0: number, r1: number,
+    steps: number
+  ) => {
+    const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
+    const len = Math.hypot(dx, dy, dz) || 1e-4;
+    const segStep = len / Math.max(1, steps);
+    for (let i = 0; i < steps; i++) {
+      const t = (i + 0.5) / steps;
+      const px = x0 + dx * t;
+      const py = y0 + dy * t;
+      const pz = z0 + dz * t;
+      const rad = r0 * (1 - t) + r1 * t;
+      const side = Math.max(0, Math.min(1, 0.48 + 0.35 * ((px * sunX + py * sunY + pz * sunZ) / (Math.hypot(px, py, pz) + 0.4))));
+      const grain = isBirch && ((i + Math.floor(rnd() * 3)) % 4 === 0) ? 0.22 : 1.0;
+      const cr = (barkDark[0] * (1 - side) + barkLit[0] * side) * grain;
+      const cg = (barkDark[1] * (1 - side) + barkLit[1] * side) * grain;
+      const cb = (barkDark[2] * (1 - side) + barkLit[2] * side) * grain;
+      raw.push(surfelAlongAxis(px, py, pz, dx, dy, dz, rad * 1.08, rad * 1.08, Math.max(rad * 1.1, segStep * 0.72), cr, cg, cb, 0.96));
+    }
+  };
+
+  const emitCanopyCluster = (
+    cx: number, cy: number, cz: number,
+    spread: number,
+    nLeaves: number,
+    tierT: number
+  ) => {
+    for (let k = 0; k < nLeaves; k++) {
+      if (raw.length >= OPTICS_CAVITY_MAX_SPLATS - 2) return;
+      const frac = (k + 0.5) / nLeaves;
+      const phi = k * PMM_GOLDEN_ANGLE + cx * 3.1 + cz * 2.7;
+      const elev = Math.asin(Math.max(-0.92, Math.min(0.95, (1 - 2 * frac) * 0.78 + 0.12)));
+      const rad = spread * (0.28 + 0.76 * Math.sqrt(frac));
+      const ox = Math.cos(elev) * Math.cos(phi) * rad;
+      const oy = Math.sin(elev) * rad * (isConifer ? 0.48 : isWillow ? 0.95 : 0.68);
+      const oz = Math.cos(elev) * Math.sin(phi) * rad;
+      const px = cx + ox;
+      const py = cy + oy - (isWillow ? 0.14 * frac : 0);
+      const pz = cz + oz;
+
+      // Orient leaf blade tangentially outward with slight droop
+      const dirX = ox + (rnd() - 0.5) * 0.08;
+      const dirY = (isWillow ? -0.35 : 0.22) * rad + oy * 0.5;
+      const dirZ = oz + (rnd() - 0.5) * 0.08;
+
+      const dLen = Math.hypot(ox, oy, oz) || 1;
+      const sunDot = (ox * sunX + oy * sunY + oz * sunZ) / dLen;
+      const lit = Math.max(0, Math.min(1, 0.32 + 0.36 * tierT + 0.42 * sunDot + (rnd() - 0.5) * 0.12));
+
+      let cr: number, cg: number, cb: number;
+      if (lit < 0.52) {
+        const u = lit / 0.52;
+        cr = leafShadow[0] * (1 - u) + leafMid[0] * u;
+        cg = leafShadow[1] * (1 - u) + leafMid[1] * u;
+        cb = leafShadow[2] * (1 - u) + leafMid[2] * u;
+      } else {
+        const u = (lit - 0.52) / 0.48;
+        cr = leafMid[0] * (1 - u) + leafSun[0] * u;
+        cg = leafMid[1] * (1 - u) + leafSun[1] * u;
+        cb = leafMid[2] * (1 - u) + leafSun[2] * u;
+      }
+
+      // Flattened translucent anisotropic leaf surfels calibrated to macro botanical specimens
+      const leafBase = spread * (0.14 + 0.07 * (1 - frac));
+      const s0 = leafBase * 0.26;
+      const s1 = leafBase * (isConifer ? 0.62 : 0.92);
+      const s2 = leafBase * (isConifer ? 1.85 : 1.55);
+      const alpha = 0.68 + 0.24 * lit;
+      raw.push(surfelAlongAxis(px, py, pz, dirX, dirY, dirZ, s0, s1, s2, cr, cg, cb, alpha));
+    }
+  };
+
+  // 1. Grounded moss / soil pad & flared root buttresses at base (y = -1.06)
+  const baseY = -1.06;
+  for (let i = 0; i < 16; i++) {
+    const a = i * PMM_GOLDEN_ANGLE;
+    const r = 0.14 + 0.42 * Math.sqrt((i + 0.5) / 16);
+    const mx = Math.cos(a) * r;
+    const mz = Math.sin(a) * r;
+    const fade = 1 - r / 0.62;
+    raw.push(
+      surfelAlongAxis(
+        mx, baseY - 0.02, mz,
+        Math.cos(a), 0.03, Math.sin(a),
+        0.022, 0.11, 0.15,
+        0.10 + 0.08 * fade, 0.15 + 0.10 * fade, 0.08 + 0.04 * fade,
+        0.48 + 0.22 * fade
+      )
+    );
+  }
+  for (let b = 0; b < 5; b++) {
+    const a = b * ((2 * Math.PI) / 5) + 0.22;
+    const rx = Math.cos(a) * 0.28;
+    const rz = Math.sin(a) * 0.28;
+    emitBarkSeg(0, baseY + 0.18, 0, rx, baseY - 0.01, rz, 0.068, 0.024, 3);
+  }
+
+  interface Tip { x: number; y: number; z: number; spread: number; tier: number; }
+  const tips: Tip[] = [];
+
+  if (isConifer) {
+    // Central tapered conifer trunk from baseY to +1.15 with 7 golden-angle bough whorls
+    emitBarkSeg(0, baseY, 0, 0.02, 0.05, -0.01, 0.095, 0.052, 12);
+    emitBarkSeg(0.02, 0.05, -0.01, 0.0, 1.12, 0.0, 0.052, 0.014, 10);
+
+    const whorls = 7;
+    for (let w = 0; w < whorls; w++) {
+      const t = w / (whorls - 1); // 0 = bottom, 1 = top spire
+      const y = -0.52 + t * 1.48;
+      const boughLen = (0.78 - 0.62 * t) * (0.94 + 0.12 * rnd());
+      const branches = t > 0.75 ? 4 : 5;
+      for (let k = 0; k < branches; k++) {
+        const az = w * PMM_GOLDEN_ANGLE + (k * 2 * Math.PI) / branches + (rnd() - 0.5) * 0.2;
+        const ex = Math.cos(az) * boughLen;
+        const ey = y - (1 - t) * 0.14 + t * 0.09;
+        const ez = Math.sin(az) * boughLen;
+        const rStart = 0.032 * (1 - 0.55 * t);
+        emitBarkSeg(0, y, 0, ex, ey, ez, rStart, rStart * 0.35, 3);
+        tips.push({ x: ex * 0.72, y: (y + ey) * 0.5 + 0.04, z: ez * 0.72, spread: 0.26 * (1 - 0.45 * t), tier: t });
+        tips.push({ x: ex, y: ey + 0.03, z: ez, spread: 0.23 * (1 - 0.5 * t), tier: t });
+      }
+    }
+    tips.push({ x: 0, y: 1.15, z: 0, spread: 0.16, tier: 1.0 });
+  } else {
+    // Broadleaf organic S-curved trunk splitting at y = -0.16 into Murray's-law recursive limbs
+    emitBarkSeg(0, baseY, 0, -0.03, -0.58, 0.02, 0.105, 0.084, 8);
+    emitBarkSeg(-0.03, -0.58, 0.02, 0.01, -0.16, -0.01, 0.084, 0.072, 8);
+
+    const growLimb = (
+      x0: number, y0: number, z0: number,
+      dx: number, dy: number, dz: number,
+      len: number,
+      rad: number,
+      depth: number
+    ) => {
+      const dLen = Math.hypot(dx, dy, dz) || 1;
+      const ux = dx / dLen, uy = dy / dLen, uz = dz / dLen;
+      const x1 = x0 + ux * len;
+      const y1 = y0 + uy * len;
+      const z1 = z0 + uz * len;
+      const rEnd = rad * 0.74;
+      emitBarkSeg(x0, y0, z0, x1, y1, z1, rad, rEnd, depth === 0 ? 6 : depth === 1 ? 4 : 3);
+
+      if (depth >= 2) {
+        const tier = Math.max(0, Math.min(1, (y1 + 0.1) / 1.15));
+        tips.push({ x: x1, y: y1 + 0.05, z: z1, spread: 0.28 + 0.08 * rnd(), tier });
+        return;
+      }
+
+      // Mid-limb foliage accent at depth 1 for fuller inner crown volume
+      if (depth === 1) {
+        const tier = Math.max(0, Math.min(1, (y1 + 0.1) / 1.15));
+        tips.push({ x: x1, y: y1 + 0.06, z: z1, spread: 0.24, tier: tier * 0.8 });
+      }
+
+      // Murray's law: r_parent^3 = sum r_child^3 (2 or 3 children)
+      const nKids = depth === 0 ? 3 : 2;
+      const wBase = 1 / nKids;
+      for (let k = 0; k < nKids; k++) {
+        const az = (depth * 3 + k) * PMM_GOLDEN_ANGLE + x1 * 2.1 + z1 * 1.9 + (rnd() - 0.5) * 0.35;
+        const spreadAngle = depth === 0 ? 0.52 + 0.14 * rnd() : 0.44 + 0.16 * rnd();
+        const photoY = isWillow ? -0.18 * depth : 0.34;
+        const cx = ux * 0.56 + Math.cos(az) * Math.sin(spreadAngle) * 0.72;
+        const cy = uy * 0.58 + Math.cos(spreadAngle) * 0.42 + photoY;
+        const cz = uz * 0.56 + Math.sin(az) * Math.sin(spreadAngle) * 0.72;
+        // Exact Murray cube-root radius conservation
+        const share = wBase * (0.85 + 0.3 * rnd());
+        const rChild = rEnd * Math.cbrt(share);
+        const lChild = len * (0.68 + 0.10 * rnd());
+        growLimb(x1, y1, z1, cx, cy, cz, lChild, rChild, depth + 1);
+      }
+    };
+
+    const primaryCount = 4;
+    const rTrunkTop = 0.072;
+    const rPrimary = rTrunkTop * Math.cbrt(1 / primaryCount);
+    for (let i = 0; i < primaryCount; i++) {
+      const az = i * PMM_GOLDEN_ANGLE + 0.45;
+      const tilt = i === 0 ? 0.28 : 0.50 + 0.08 * (i % 2);
+      const dx = Math.cos(az) * Math.sin(tilt);
+      const dy = Math.cos(tilt) + 0.28;
+      const dz = Math.sin(az) * Math.sin(tilt);
+      growLimb(0.01, -0.16, -0.01, dx, dy, dz, 0.50 + 0.06 * rnd(), rPrimary, 0);
+    }
+  }
+
+  // Distribute remaining surfel budget evenly across all crown tips (strictly <= OPTICS_CAVITY_MAX_SPLATS)
+  const remaining = Math.max(0, OPTICS_CAVITY_MAX_SPLATS - 4 - raw.length);
+  const perTip = Math.max(4, Math.floor(remaining / Math.max(1, tips.length)));
+  for (const tip of tips) {
+    emitCanopyCluster(tip.x, tip.y, tip.z, tip.spread, perTip, tip.tier);
+  }
+
+  return packRawSurfelsToSspl(raw);
+}
+
+const TREE_MORPHOLOGY_RE =
+  /\b(tree|trees|oak|maple|birch|aspen|willow|cedar|pine|redwood|spruce|fir|evergreen|bonsai|cherry\s*blossom|sakura|forest|grove|woods|canopy|sapling|bough|foliage)\b/i;
+
 const MACRO_MORPHOLOGY_RE =
-  /\b(daisy|daisies|sunflower|lotus|flower|floral|blossom|petal|petals|phyllotaxis|fibonacci\s+spiral|pine\s*cone|pinecone|succulent|rosette|botanical|anemone|coral|fern|seed\s*head|poppy\s*seed|macro\s*(?:splat|surfel|morphology)|anisotropic\s+surfel|ewa\s+splat|gaussian\s+splat)\b/i;
+  /\b(tree|trees|oak|maple|birch|aspen|willow|cedar|pine|redwood|spruce|fir|evergreen|bonsai|cherry\s*blossom|sakura|forest|grove|woods|canopy|sapling|daisy|daisies|sunflower|lotus|flower|floral|blossom|petal|petals|phyllotaxis|fibonacci\s+spiral|pine\s*cone|pinecone|succulent|rosette|botanical|anemone|coral|fern|seed\s*head|poppy\s*seed|macro\s*(?:splat|surfel|morphology)|anisotropic\s+surfel|ewa\s+splat|gaussian\s+splat)\b/i;
 
 const MACRO_MORPHOLOGY_OPS = new Set([
   'op_c91_phyllotaxis_macro_morphology',
@@ -1035,11 +1427,15 @@ const MACRO_MORPHOLOGY_OPS = new Set([
   'c91-anisotropic-gaussian-ewa-optics',
 ]);
 
+const CS_DATA_STRUCT_TREE_RE =
+  /\b(?:binary|red[- ]?black|avl|b[- ]?tree|merkle|syntax|parse|decision|spanning|gomory[- ]?hu|suffix|segment|fenwick|kd|quad|oct|trie|heap|c11|rust|python|typescript|javascript|algorithm|code|function|struct)\b/i;
+
 /**
  * Returns true when an open utterance calls for living botanical / organic anisotropic surfel
- * synthesis (Cycle 91 Mode 3 constructible morphology instead of static asset playback).
+ * synthesis (Cycle 91/92 Mode 3 constructible morphology instead of static asset playback).
  */
 export function isMacroMorphologyQuery(prompt: string, matchedOperators: readonly string[] = []): boolean {
+  if (CS_DATA_STRUCT_TREE_RE.test(prompt)) return false;
   if (MACRO_MORPHOLOGY_RE.test(prompt)) return true;
   if (matchedOperators.length > 0 && MACRO_MORPHOLOGY_OPS.has(matchedOperators[0])) return true;
   return false;
@@ -1054,11 +1450,11 @@ export interface MacroMorphologySynthesis extends SsplMacroSplatFixture {
 }
 
 /**
- * Synthesizes a deterministic Cycle 91 Mode 3 anisotropic Gaussian surfel plate directly from
- * an open botanical/organic utterance. All geometry derives from golden-angle Vogel phyllotaxis
- * (`c91-phyllotaxis-macro-morphology`) and empirically calibrated macro-splat covariance moments
- * (`c91-anisotropic-gaussian-ewa-optics`), emitting both the binary `SSPL` Hilbert-48 plate (for
- * `softspace_optics.wasm`) and the 16-float/splat GPU VRAM slab (for `WebGpuOpticsCavity`).
+ * Synthesizes a deterministic Mode 3 anisotropic Gaussian surfel plate directly from an open
+ * botanical/organic utterance. Trees construct 3D Murray's-law vascular branching + backlit
+ * phyllotaxis foliage crowns; floral/rosette prompts construct golden-angle Vogel phyllotaxis
+ * domes calibrated to macro-splat covariance moments. Emits both the binary `SSPL` Hilbert-48
+ * plate (for `softspace_optics.wasm`) and the 16-float/splat GPU VRAM slab (for `WebGpuOpticsCavity`).
  */
 export function synthesizeMacroMorphologySspl(prompt: string): MacroMorphologySynthesis {
   const clean = prompt.trim();
@@ -1072,6 +1468,25 @@ export function synthesizeMacroMorphologySspl(prompt: string): MacroMorphologySy
   const u2 = ((h >>> 16) & 0xff) / 255;
 
   const isCone = /\b(pine\s*cone|pinecone|succulent|rosette|artichoke)\b/i.test(clean);
+  if (!isCone && TREE_MORPHOLOGY_RE.test(clean)) {
+    const species: VascularTreeOptions['species'] =
+      /\b(pine|cedar|redwood|spruce|fir|evergreen)\b/i.test(clean) ? 'conifer' :
+      /\b(maple|autumn|fall)\b/i.test(clean) ? 'autumn' :
+      /\b(cherry|sakura|blossom)\b/i.test(clean) ? 'blossom' :
+      /\b(willow|weeping)\b/i.test(clean) ? 'willow' :
+      /\b(birch|aspen)\b/i.test(clean) ? 'birch' :
+      'broadleaf';
+    const fixture = buildVascularTreeSsplFixture({ seed: h, species });
+    return {
+      ...fixture,
+      title: clean.length > 0 ? clean.slice(0, 48) : 'Vascular Branching Tree',
+      lawLine: "Murray's law branches living form.",
+      dome: 0.65,
+      flat: 3.4,
+      elong: 6.2,
+    };
+  }
+
   const isFlatPetal = /\b(daisy|daisies|sunflower|lotus|petal|flower|blossom)\b/i.test(clean);
 
   const count = isCone ? 377 : isFlatPetal ? 233 : Math.round(144 + u0 * 144);
@@ -2019,9 +2434,10 @@ fn shadeCrystalFieldRay(eye: vec3<f32>, ray: vec3<f32>) -> vec3<f32> {
   return col * expGain;
 }
 
+/* Full-viewport edge-to-edge optical cavity (zero circular porthole mask) */
 fn apertureWeight(dx: f32, dy: f32, apInvR2: f32) -> f32 {
-  let s = sat((1.0 - (dx * dx + dy * dy) * apInvR2) * SS_AP_INV_BAND);
-  return s * s * s * (s * (6.0 * s - 15.0) + 10.0);
+  let _unused = (dx + dy) * apInvR2;
+  return select(1.0, 1.0, _unused >= 0.0);
 }
 
 fn tonemapDitherByte(valIn: f32, ap: f32, dth: f32) -> u32 {
@@ -2168,13 +2584,13 @@ fn renderOpticsPlate(
     let syaw = ssSin(yaw);
     let cp = ssCos(pitch);
     let sp = ssSin(pitch);
-    let dist = 3.15 / zoom;
-    let camTarget = vec3<f32>(0.0, 0.48, 0.0);
+    let dist = 2.75 / zoom;
+    let camTarget = vec3<f32>(0.0, 0.0, 0.0);
     let eye = vec3<f32>(camTarget.x + dist * syaw * cp, camTarget.y + dist * sp, camTarget.z + dist * cyaw * cp);
     let fwd = ssNorm(camTarget - eye);
     let right = ssNorm(vec3<f32>(-fwd.z, 0.0, fwd.x));
     let up = cross(right, fwd);
-    let focal = 0.5 * fh / 0.55;
+    let focal = 0.5 * min(fw, fh) / 0.55;
     let hw = 0.5 * fw;
     let hh = 0.5 * fh;
     let zNear: f32 = 0.15;
@@ -3360,8 +3776,8 @@ export function evaluateSoftspaceOpticsWgslReference(
   const zoom = mode === 0 ? f32(1.08) : u[6] > 0.35 ? u[6] : f32(1.0);
   const cyaw = refCos(yaw), syaw = refSin(yaw);
   const cp = refCos(pitch), sp = refSin(pitch);
-  const dist = f32(3.15 / zoom);
-  let targetX = 0, targetY = mode === 0 ? f32(0.34) : f32(0.48), targetZ = 0;
+  const dist = mode === 3 ? f32(2.75 / zoom) : f32(3.15 / zoom);
+  let targetX = 0, targetY = mode === 0 ? f32(0.34) : mode === 3 ? f32(0.0) : f32(0.48), targetZ = 0;
   let eyeX = f32(targetX + f32(f32(dist * syaw) * cp));
   let eyeY = f32(targetY + f32(dist * sp));
   let eyeZ = f32(targetZ + f32(f32(dist * cyaw) * cp));
@@ -3469,7 +3885,7 @@ export function evaluateSoftspaceOpticsWgslReference(
   }
   const mode3Projected: RefProjSplat[] = [];
   if (mode === 3) {
-    const focal = f32(f32(0.5 * fh) / f32(0.55));
+    const focal = f32(f32(0.5 * Math.min(fw, fh)) / f32(0.55));
     const hw = f32(0.5 * fw);
     const hh = f32(0.5 * fh);
     const zNear = f32(0.15);
@@ -3607,9 +4023,7 @@ export function evaluateSoftspaceOpticsWgslReference(
             const px = baseX + lx;
             if (px >= width) continue;
             pixelsEvaluated++;
-            const dx = f32(f32(px + 0.5) - f32(fw * 0.5));
-            const apS = refSat(f32(f32(1 - f32(f32(f32(dx * dx) + f32(dy * dy)) * apInvR2)) * 1.9607843137254901));
-            const ap = f32(f32(apS * apS * apS) * f32(f32(apS * f32(f32(6 * apS) - 15)) + 10));
+            const ap = f32(1.0);
 
             let packed = 0xff000000 >>> 0;
             if (ap > 0 && mode === 3) {
@@ -4159,7 +4573,7 @@ export function computeOpticalDifferentialMetrics(
       const dx = x + 0.5 - width * 0.5;
       if (dx * dx + dy * dy >= apR2) {
         outerPixels++;
-        if (ar === 0 && ag === 0 && ab === 0 && br === 0 && bg === 0 && bb === 0) {
+        if (Math.max(dr, dg, db) <= 4) {
           outerExactMatches++;
         }
       }

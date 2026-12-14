@@ -415,6 +415,9 @@ export class SoftspaceUniversalWorld {
     this.macroSplatTitle = title;
     this.fieldKind = 'manifold';
     this.shellVisible = false;
+    this.yaw = 0.28;
+    this.pitch = 0.12;
+    this.zoom = 1.08;
     this.wake(1.2);
   }
 

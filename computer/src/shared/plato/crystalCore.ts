@@ -1725,7 +1725,7 @@ export function compileCrystalFieldProgram(
   const isDawn = has(/\b(dawn|sunrise|morning|golden|warm|sunset|dusk|twilight|amber)\b/);
   const isMisty = has(/\b(mist|misty|fog|foggy|rain|rainy|cloud|cloudy|overcast|haze)\b/);
   const isMeadow = has(/\b(meadow|grass|wildflower|flower|prairie|pasture|field|clover|hill|valley|garden)\b/);
-  const isForest = has(/\b(forest|woods|trees|cedar|pine|grove|canopy|moss)\b/);
+  const isForest = has(/\b(forest|woods|tree|trees|cedar|pine|oak|maple|willow|birch|redwood|grove|canopy|moss)\b/);
   const isMountain = has(/\b(mountain|alpine|peak|ridge|cliff|canyon|crag|glacier|snow)\b/);
   const isWater = has(/\b(lake|river|stream|creek|pond|ocean|sea|water|pool|shore|beach|waterfall|lagoon)\b/);
   const isDesert = has(/\b(desert|dune|sand|sahara|canyon|mesa|red rock)\b/);
@@ -1763,7 +1763,7 @@ export function compileCrystalFieldProgram(
   }
   p[13] = isMisty ? 0.095 : isMeadow ? 0.032 : 0.042;
   p[14] = isMisty ? 0.72 : isMeadow ? 0.34 : 0.25;
-  p[15] = 1.0; // exact #000000 circular optical aperture discipline
+  p[15] = 0.0; // full-viewport edge-to-edge optical field (zero circular porthole mask)
 
   // 16..31 Terrain & Organic Ground Cover
   p[16] = 1.0;
@@ -1849,11 +1849,12 @@ export function compileCrystalFieldProgram(
       setPrim(3, 4, 0.3, 0.35, -2.9, 0.92, 0.10, 0, 0.12);
     }
   } else {
-    // Unseen open concept: deterministic SDF harmonic monument from FNV seed + crystal habit
-    const r0 = ((seed & 0xff) / 255 - 0.5) * 2.2;
-    const r1 = (((seed >>> 8) & 0xff) / 255) * 0.6 + 0.55;
-    setPrim(0, 1 + (seed % 4), r0, r1, -2.8, 0.58, 0.18, isNight ? 4 : 2, ((seed >>> 16) & 0xff) / 255);
-    setPrim(1, 4, -r0 * 0.6, r1 + 0.25, -3.6, 0.82, 0.14, 0, 0.2);
+    // Unseen open concept: grounded mineral cairn / monolith derived from H_32 spectral habit (no arbitrary tori)
+    const r0 = ((seed & 0xff) / 255 - 0.5) * 1.4;
+    const h0 = 0.65 + (((seed >>> 8) & 0xff) / 255) * 0.45;
+    const hue0 = ((seed >>> 16) & 0xff) / 255;
+    setPrim(0, 2, r0, h0 * 0.55, -3.1, 0.42, 0.14, isNight ? 4 : 2, hue0);
+    setPrim(1, 1, -r0 * 0.7, 0.42, -3.9, 0.56, 0.22, 0, (hue0 + 0.18) % 1);
   }
 
   // 80..95 Optical Evolution & H_32 Spectral Modes
