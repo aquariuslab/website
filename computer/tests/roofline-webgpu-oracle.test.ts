@@ -26,6 +26,7 @@ import {
 import { ParticleSubstrateManager } from '../src/client/runtime/particleSubstrateManager';
 import type { WgBuffer, WgDevice } from '../src/client/runtime/engine/webgpuRv32Driver';
 import type { Env } from '../src/worker/env';
+import { CANONICAL_SHA256, CANONICAL_OPERATOR_HASHES } from '../src/worker/canonicalCatalog';
 
 const __dir = dirname(fileURLToPath(import.meta.url));
 const ORIGIN = 'https://' + 'computer.aquariuslab.org';
@@ -374,7 +375,7 @@ describe('Roofline WebGPU bus elimination, optics zero-copy bus, and split-u32 o
     // Strict plato.dwelling.absorb.v1 validation through live /api/dwelling/absorb
     const validPayload = {
       schema: ABSORB_SCHEMA,
-      canonical: '98450a97ca2a',
+      canonical: CANONICAL_SHA256.slice(0, 12),
       operatorHits: [],
       facets: [['optics', '3af', 2]],
       controller: { deepen: 1, retry: 2, split: 1, stop: 3 },

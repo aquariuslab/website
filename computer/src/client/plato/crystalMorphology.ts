@@ -100,6 +100,10 @@ export interface CrystallizedOperator {
   hilbertKey?: number;
   stratum?: number;
   aqssSealHex: string;
+  /** The law as it can be said on the glass: one complete sentence (growth capsules, cycle 81 on). */
+  lawLine?: string;
+  /** Composition port of a growth capsule: its one prefix and the two entry points a fused program calls. */
+  port?: { prefix: string; selfcheck: string; port: string };
 }
 
 export interface TwinningPlane {

@@ -428,6 +428,28 @@ describe("Plato's arrival: one voluntary moment, read off the live state", () =>
     expect((spaceSrc.toLowerCase().match(/<button\b/g) || []).length).toBe(1);
     expect(spaceSrc).toContain('data-control="mic-mute"');
   });
+
+  it('settles line 2 directly from a live crystal operator lawLine when the Cycle 90 crystal is supplied', () => {
+    const identity = unpackIdentityCrystal(new Uint8Array(crystalBytes));
+    expect(identity).not.toBeNull();
+    const withLaws = (identity!.crystal?.operators ?? []).filter((op) => typeof op.lawLine === 'string' && op.lawLine.length >= 8);
+    expect(withLaws.length).toBeGreaterThanOrEqual(30);
+    const settledLaws = new Set<string>();
+    for (let i = 0; i < 60; i++) {
+      const p = composeArrival(base({
+        crystal: identity!.crystal,
+        nowMs: 1_797_000_000_000 + i * 67_000,
+        habitPhase: (i * 0.173) % 1,
+        amplitudes: amps(i % 32),
+        lineChars: 44,
+      }));
+      if (p.excitedOperatorId) {
+        settledLaws.add(p.lines[1]);
+        expect(p.lines[1].length).toBeLessThanOrEqual(42);
+      }
+    }
+    expect(settledLaws.size).toBeGreaterThanOrEqual(8);
+  });
 });
 
 describe('web vessel: the upstream canonical crystal, read by digest, with nothing personal kept', () => {

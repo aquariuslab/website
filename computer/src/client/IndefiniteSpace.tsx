@@ -508,6 +508,7 @@ export function IndefiniteSpace() {
         amplitudes: state.targetAmps,
         phases: state.targetPhases,
         reflexive,
+        crystal: state.monadIdentity.crystal,
         nowMs: Date.now(),
         habitPhase: (habit.phaseAngleRad + Math.PI) / TWO_PI,
         lineChars,

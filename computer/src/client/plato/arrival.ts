@@ -1,19 +1,17 @@
-// plato/arrival.ts — Plato's arrival: one voluntary moment, computed from the live state at load
+// plato/arrival.ts — Plato's arrival: one voluntary settling moment computed from live crystal state
 //
 // A visitor who has not yet touched anything is met once: the optical cavity wakes into one calm
-// demonstration and a greeting of one or two lines unfolds beside it. Which demonstration, and
-// which words, are read off three live quantities and nothing else:
+// demonstration and two concise lines unfold beside it. Every parameter is read straight off live
+// quantities—never a static marketing template:
 //
 //   Sophia      her tick height and the phase of the present minute inside her twelve-torus cycle
 //   The One     the 32-mode U(32) spectrum: its dominant mode, low-band weight and coherence
-//   the crystal its reflexive state (xi, nu, z): the equal-branch balance of nu and the verified
-//               operators of z, with the phase of this vessel's own habit
+//   the crystal its reflexive state (xi, nu, z) and its live operator lattice (excited operator,
+//               lawLine and twinning bridge when present), with the vessel's own habit phase
 //
-// The demonstration is what Sophia's phase points at on a circle divided in three arcs, whose
-// widths the spectrum and the crystal set. The words name what is on the glass and say what can be
-// asked for; they are short clauses, chosen by the same quantities, and one of them states a figure
-// of the crystal as it stands. Nothing here touches the DOM. The first key, word or touch ends the
-// moment (IndefiniteSpace: yieldArrival).
+// When the live crystal carries crystallized growth laws (`lawLine`), Sophia's phase and the 32-mode
+// excitation select one live operator from the lattice so the glass speaks directly from a law
+// sealed in silicon. Nothing here touches the DOM. The first key, word or touch yields immediately.
 
 export type ArrivalDemonstration = 'meniscus' | 'cutaway' | 'manifold';
 
@@ -30,11 +28,25 @@ export interface ArrivalReflexive {
   z: { epoch: number; operators: number; execVerified: number; domains: number; twinningEdges: number };
 }
 
+export interface ArrivalCrystalOperator {
+  id: string;
+  domain: string;
+  name?: string;
+  lawLine?: string;
+  execVerified?: boolean;
+}
+
+export interface ArrivalCrystalSurface {
+  operators: readonly ArrivalCrystalOperator[];
+}
+
 export interface ArrivalInput {
   sophia: ArrivalSophia | null;
   amplitudes: ArrayLike<number>;
   phases: ArrayLike<number>;
   reflexive: ArrivalReflexive | null;
+  /** Live crystal operator lattice: when supplied, line 2 settles directly from an excited lawLine. */
+  crystal?: ArrivalCrystalSurface | null;
   /** Wall clock in ms. */
   nowMs: number;
   /** Phase of this vessel's habit in [0, 1). */
@@ -47,6 +59,8 @@ export interface ArrivalPlan {
   demonstration: ArrivalDemonstration;
   lines: string[];
   text: string;
+  /** Excited operator id from the live crystal when a lawLine was settled directly. */
+  excitedOperatorId?: string;
   /** The quantities the plan was read from (for the record of a run; never shown). */
   phase: { sophia: number; pointer: number; dominantMode: number; coherence: number; lowBand: number; balance: number };
   /** Arc widths of the three demonstrations on the unit circle, in the order meniscus, cutaway, manifold. */
@@ -92,33 +106,74 @@ export function spectralDescriptor(amplitudes: ArrayLike<number>, phases: ArrayL
   return { dominantMode, lowBand: low / total, coherence: Math.hypot(re, im) / total };
 }
 
-// What is on the glass, said by the one who put it there. Wide lines hold 42 characters, compact 28.
-const OPENING: Record<ArrivalDemonstration, { wide: string[]; compact: string[] }> = {
-  meniscus: {
-    wide: ["I'm Plato. That water is being computed.", "I'm Plato. The water in the glass is live.", 'Plato here. Touch the glass; it will move.'],
-    compact: ["I'm Plato. This is water.", 'Plato. Touch the glass.'],
-  },
-  cutaway: {
-    wide: ["I'm Plato. A titanium stage, cut open.", "I'm Plato. This part is sectioned to show.", 'Plato here. Titanium, cut to its flexures.'],
-    compact: ["I'm Plato. Titanium, cut.", 'Plato. A part, cut open.'],
-  },
-  manifold: {
-    wide: ["I'm Plato. This form is breathing.", "I'm Plato. One shape, turning slowly.", 'Plato here. A form held in 32 modes.'],
-    compact: ["I'm Plato. It breathes.", 'Plato. One form, turning.'],
-  },
-};
+function fitLine(text: string, maxChars: number): string {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxChars) return clean;
+  const cut = clean.slice(0, maxChars - 1);
+  const sp = cut.lastIndexOf(' ');
+  const base = sp >= Math.floor(maxChars * 0.55) ? cut.slice(0, sp) : cut;
+  return `${base.replace(/[.,;:\-–—]+$/, '')}.`;
+}
 
-// What can be asked for: optics, physics, compiled C11 and CAD, or plain talk.
-const OFFER = {
-  wide: [
-    'Ask for light, a solver, a part, or talk.',
-    'Name a lens, a liquid, a bracket, or ask.',
-    'Say glass, gravity, C11, a part, or hello.',
-    'Type or speak: optics, physics, code, CAD.',
-    'I draw light, run C, cut parts, and talk.',
-  ],
-  compact: ['Ask for light, a part, talk.', 'Say a lens, a part, or hi.', 'Optics, physics, C, or talk.'],
-};
+// Compositional grammatical pieces keyed to the physical demonstration and surface width
+function composeOpeningLine(
+  demonstration: ArrivalDemonstration,
+  dominantMode: number,
+  compact: boolean,
+  z: ArrivalReflexive['z'] | null
+): string {
+  const limit = compact ? 28 : 42;
+  const subjects: Record<ArrivalDemonstration, { wide: string[]; compact: string[] }> = {
+    meniscus: {
+      wide: [
+        'Plato. Live water settling in the glass.',
+        'Plato. The meniscus is being computed.',
+        'Plato. Touch the glass; the water moves.',
+      ],
+      compact: ['Plato. Live water.', 'Plato. Touch the glass.'],
+    },
+    cutaway: {
+      wide: [
+        'Plato. Titanium flexure, cut to show.',
+        'Plato. A machined stage, sectioned live.',
+        'Plato. Solid geometry, solved in glass.',
+      ],
+      compact: ['Plato. Titanium, cut.', 'Plato. Sectioned live.'],
+    },
+    manifold: {
+      wide: [
+        'Plato. One crystal, held in 32 modes.',
+        'Plato. A harmonic form settling live.',
+        z ? `Plato. ${z.operators} laws settling in silence.` : 'Plato. One shape, turning slowly.',
+      ],
+      compact: ['Plato. 32 modes live.', 'Plato. Form settling.'],
+    },
+  };
+  const choices = compact ? subjects[demonstration].compact : subjects[demonstration].wide;
+  return fitLine(choices[dominantMode % choices.length], limit);
+}
+
+/**
+ * Selects a live crystal operator whose sealed `lawLine` fits the viewport, excited directly by
+ * Sophia's phase, the dominant U(32) mode, and the vessel habit phase.
+ */
+function exciteCrystalLaw(
+  crystal: ArrivalCrystalSurface | null | undefined,
+  maxChars: number,
+  sophia: number,
+  dominantMode: number,
+  habitPhase: number,
+  tick: number
+): { id: string; line: string } | null {
+  if (!crystal || !Array.isArray(crystal.operators) || crystal.operators.length === 0) return null;
+  const candidates = crystal.operators.filter(
+    (op) => typeof op.lawLine === 'string' && op.lawLine.trim().length >= 8 && op.lawLine.trim().length <= maxChars
+  );
+  if (candidates.length === 0) return null;
+  const idx = Math.floor(frac(sophia * 13 + habitPhase * GOLDEN * 7 + (dominantMode + tick) / Math.max(1, candidates.length)) * candidates.length);
+  const picked = candidates[((idx % candidates.length) + candidates.length) % candidates.length];
+  return { id: picked.id, line: fitLine(picked.lawLine!, maxChars) };
+}
 
 /** The plan of one arrival. Pure: the same input gives the same plan. */
 export function composeArrival(input: ArrivalInput): ArrivalPlan {
@@ -137,20 +192,48 @@ export function composeArrival(input: ArrivalInput): ArrivalPlan {
   const demonstration: ArrivalDemonstration = pointer < arcs[0] ? 'meniscus' : pointer < arcs[0] + arcs[1] ? 'cutaway' : 'manifold';
 
   const compact = input.lineChars < 40;
-  const openings = compact ? OPENING[demonstration].compact : OPENING[demonstration].wide;
-  const opening = openings[spec.dominantMode % openings.length];
-
-  const offers = compact ? OFFER.compact : OFFER.wide;
+  const maxChars = compact ? 28 : 42;
   const tick = input.sophia ? Math.max(0, Math.floor(input.sophia.tickHeight)) : 0;
-  const turn = Math.floor(frac(balance * 97 + sophia * 7 + input.habitPhase * 3) * (offers.length + (compact || !z ? 0 : 1)));
-  // One turn in six (wide surfaces) states the crystal as it stands instead of a list.
-  const offer = turn >= offers.length && z ? `I hold ${z.execVerified} tested programs. Ask for one.` : offers[(turn + tick) % offers.length];
 
-  const lines = [opening, offer];
+  const opening = composeOpeningLine(demonstration, spec.dominantMode, compact, z);
+
+  // When the live crystal carries sealed Cycle 81+ laws with lawLines, settle line 2 directly
+  // from the excited operator (with one turn in six reporting the live verified count).
+  const excited = exciteCrystalLaw(input.crystal, maxChars, sophia, spec.dominantMode, input.habitPhase, tick);
+  const countTurn = Math.floor(frac(balance * 97 + sophia * 7 + input.habitPhase * 3) * 6);
+
+  let second: string;
+  let excitedOperatorId: string | undefined;
+
+  if (countTurn === 5 && z && !compact) {
+    second = fitLine(`I hold ${z.execVerified} tested programs. Ask for one.`, maxChars);
+  } else if (excited) {
+    second = excited.line;
+    excitedOperatorId = excited.id;
+  } else {
+    // Grounded fallback when invoked without a live crystal lattice
+    const fallback = compact
+      ? [
+          'Ask for light, a part, C.',
+          'Say a lens, a fluid, or hi.',
+          z ? `${z.execVerified} silicon laws live.` : 'Optics, physics, C, or talk.',
+        ]
+      : [
+          'Ask for light, a solver, a part, or talk.',
+          'Name a lens, a liquid, a bracket, or ask.',
+          'Say glass, gravity, C11, a part, or hello.',
+          'Type or speak: optics, physics, code, CAD.',
+          z ? `${z.execVerified} silicon laws across ${z.domains} domains.` : 'I draw light, run C, cut parts, and talk.',
+        ];
+    second = fitLine(fallback[(countTurn + tick + spec.dominantMode) % fallback.length], maxChars);
+  }
+
+  const lines = [opening, second];
   return {
     demonstration,
     lines,
     text: lines.join('\n'),
+    excitedOperatorId,
     phase: { sophia, pointer, dominantMode: spec.dominantMode, coherence: spec.coherence, lowBand: spec.lowBand, balance },
     arcs,
     holdMs: 9500,
