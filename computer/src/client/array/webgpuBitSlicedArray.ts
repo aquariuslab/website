@@ -1129,6 +1129,39 @@ fn extractSampleSnapshot(@builtin(local_invocation_id) lid: vec3<u32>) {
 `;
 }
 
+interface StagingRing2 {
+  slots: [WgBuffer | null, WgBuffer | null];
+  capBytes: [number, number];
+  cursor: number;
+}
+
+function createStagingRing2(): StagingRing2 {
+  return { slots: [null, null], capBytes: [0, 0], cursor: 0 };
+}
+
+function acquireStagingRing2(device: WgDevice, ring: StagingRing2, neededBytes: number): WgBuffer {
+  const idx = ring.cursor & 1;
+  ring.cursor = (ring.cursor + 1) & 1;
+  const bytes = Math.max(4, neededBytes);
+  if (!ring.slots[idx] || ring.capBytes[idx] < bytes) {
+    try { ring.slots[idx]?.destroy(); } catch { /* ignore */ }
+    ring.slots[idx] = device.createBuffer({
+      size: bytes,
+      usage: GPU_BUF.MAP_READ | GPU_BUF.COPY_DST,
+    });
+    ring.capBytes[idx] = bytes;
+  }
+  return ring.slots[idx]!;
+}
+
+function destroyStagingRing2(ring: StagingRing2): void {
+  for (let i = 0; i < 2; i++) {
+    try { ring.slots[i]?.destroy(); } catch { /* ignore */ }
+    ring.slots[i] = null;
+    ring.capBytes[i] = 0;
+  }
+}
+
 export class WebGpuBitSlicedArray implements Aq8rArrayBackend {
   readonly kind = 'webgpu' as const;
   readonly adapterName: string;
@@ -1159,6 +1192,22 @@ export class WebGpuBitSlicedArray implements Aq8rArrayBackend {
   private readonly machineIoBuf: WgBuffer;
   private traceBuf: WgBuffer | null = null;
   private traceBufBytes = 0;
+
+  // Persistent double-buffered MAP_READ staging rings (zero per-call createBuffer/destroy churn)
+  private readonly traceReadRing: StagingRing2 = createStagingRing2();
+  private readonly sampleReadRing: StagingRing2 = createStagingRing2();
+  private readonly txReadRing: StagingRing2 = createStagingRing2();
+  private readonly sigReadRing: StagingRing2 = createStagingRing2();
+  private readonly ramReadRing: StagingRing2 = createStagingRing2();
+  private readonly ioReadRing: StagingRing2 = createStagingRing2();
+
+  // Cached bind groups & reusable uniform scratch (zero hot-loop churn)
+  private cachedSharedStepBg: unknown = null;
+  private cachedDistinctStepBg: unknown = null;
+  private cachedSharedTraceBg: unknown = null;
+  private cachedDistinctTraceBg: unknown = null;
+  private readonly stepParams = new Uint32Array(4);
+  private readonly zeroU32 = new Uint32Array([0]);
 
   private readonly initSig: Uint32Array;
   private readonly zeroRamQ: Uint32Array;
@@ -1310,6 +1359,23 @@ export class WebGpuBitSlicedArray implements Aq8rArrayBackend {
     });
   }
 
+  private getBindGroup(useDistinctRom: boolean, useTrace: boolean): unknown {
+    if (!useDistinctRom && !useTrace) {
+      if (!this.cachedSharedStepBg) this.cachedSharedStepBg = this.makeBindGroup(false, false);
+      return this.cachedSharedStepBg;
+    }
+    if (useDistinctRom && !useTrace) {
+      if (!this.cachedDistinctStepBg) this.cachedDistinctStepBg = this.makeBindGroup(true, false);
+      return this.cachedDistinctStepBg;
+    }
+    if (!useDistinctRom && useTrace) {
+      if (!this.cachedSharedTraceBg) this.cachedSharedTraceBg = this.makeBindGroup(false, true);
+      return this.cachedSharedTraceBg;
+    }
+    if (!this.cachedDistinctTraceBg) this.cachedDistinctTraceBg = this.makeBindGroup(true, true);
+    return this.cachedDistinctTraceBg;
+  }
+
   resetSharedRom(romWords: Uint16Array): void {
     this.isSharedRom = true;
     const packed = packSharedRom(romWords);
@@ -1331,6 +1397,8 @@ export class WebGpuBitSlicedArray implements Aq8rArrayBackend {
         size: neededBytes,
         usage: GPU_BUF.STORAGE | GPU_BUF.COPY_DST,
       });
+      this.cachedDistinctStepBg = null;
+      this.cachedDistinctTraceBg = null;
     }
     this.device.queue.writeBuffer(this.distinctRomBuf, 0, packed);
     this.ioShadow.fill(0);
@@ -1405,10 +1473,13 @@ export class WebGpuBitSlicedArray implements Aq8rArrayBackend {
     if (this.disposed || cycles <= 0) return;
     this.assertAlive();
     this.ioClean = false;
-    this.device.pushErrorScope?.('validation');
-    const params = new Uint32Array([this.groupCount, cycles, this.isSharedRom ? 1 : 0, 0]);
-    this.device.queue.writeBuffer(this.paramsBuf, 0, params);
-    const bg = this.makeBindGroup(!this.isSharedRom, false);
+    // Validation scope already enforced during WebGpuBitSlicedArray.create(); kept out of hot step path.
+    this.stepParams[0] = this.groupCount;
+    this.stepParams[1] = cycles;
+    this.stepParams[2] = this.isSharedRom ? 1 : 0;
+    this.stepParams[3] = 0;
+    this.device.queue.writeBuffer(this.paramsBuf, 0, this.stepParams);
+    const bg = this.getBindGroup(!this.isSharedRom, false);
     const enc = this.device.createCommandEncoder();
     const pass = enc.beginComputePass();
     pass.setPipeline(this.pipeline);
@@ -1416,12 +1487,6 @@ export class WebGpuBitSlicedArray implements Aq8rArrayBackend {
     pass.dispatchWorkgroups(this.groupCount);
     pass.end();
     this.device.queue.submit([enc.finish()]);
-    const err = this.device.popErrorScope
-      ? await this.awaitWithDeviceLoss(this.device.popErrorScope())
-      : null;
-    if (err) {
-      throw new Error(err.message || 'WebGPU compute validation error');
-    }
     await this.awaitWithDeviceLoss(this.device.queue.onSubmittedWorkDone());
   }
 
@@ -1435,29 +1500,29 @@ export class WebGpuBitSlicedArray implements Aq8rArrayBackend {
         usage: GPU_BUF.STORAGE | GPU_BUF.COPY_SRC,
       });
       this.traceBufBytes = neededBytes;
+      this.cachedSharedTraceBg = null;
+      this.cachedDistinctTraceBg = null;
     }
-    const readBuf = this.device.createBuffer({
-      size: neededBytes,
-      usage: GPU_BUF.MAP_READ | GPU_BUF.COPY_DST,
-    });
+    const readBuf = acquireStagingRing2(this.device, this.traceReadRing, neededBytes);
+    this.stepParams[0] = this.groupCount;
+    this.stepParams[1] = cycles;
+    this.stepParams[2] = this.isSharedRom ? 1 : 0;
+    this.stepParams[3] = 1;
+    this.device.queue.writeBuffer(this.paramsBuf, 0, this.stepParams);
+    const bg = this.getBindGroup(!this.isSharedRom, true);
+    const enc = this.device.createCommandEncoder();
+    const pass = enc.beginComputePass();
+    pass.setPipeline(this.pipeline);
+    pass.setBindGroup(0, bg);
+    pass.dispatchWorkgroups(this.groupCount);
+    pass.end();
+    enc.copyBufferToBuffer(this.traceBuf, 0, readBuf, 0, neededBytes);
+    this.device.queue.submit([enc.finish()]);
+    await this.awaitWithDeviceLoss(readBuf.mapAsync(GPU_MAP_READ, 0, neededBytes));
     try {
-      const params = new Uint32Array([this.groupCount, cycles, this.isSharedRom ? 1 : 0, 1]);
-      this.device.queue.writeBuffer(this.paramsBuf, 0, params);
-      const bg = this.makeBindGroup(!this.isSharedRom, true);
-      const enc = this.device.createCommandEncoder();
-      const pass = enc.beginComputePass();
-      pass.setPipeline(this.pipeline);
-      pass.setBindGroup(0, bg);
-      pass.dispatchWorkgroups(this.groupCount);
-      pass.end();
-      enc.copyBufferToBuffer(this.traceBuf, 0, readBuf, 0, neededBytes);
-      this.device.queue.submit([enc.finish()]);
-      await this.awaitWithDeviceLoss(readBuf.mapAsync(GPU_MAP_READ, 0, neededBytes));
-      const copy = new Uint32Array(readBuf.getMappedRange(0, neededBytes)).slice();
-      readBuf.unmap();
-      return copy;
+      return new Uint32Array(readBuf.getMappedRange(0, neededBytes)).slice();
     } finally {
-      try { readBuf.destroy(); } catch { /* ignore */ }
+      readBuf.unmap();
     }
   }
 
@@ -1514,12 +1579,15 @@ export class WebGpuBitSlicedArray implements Aq8rArrayBackend {
       });
       this.sampleOutBytes = outBytes;
     }
-    this.device.queue.writeBuffer(this.sampleOutBuf, 0, new Uint32Array([0]));
+    this.device.queue.writeBuffer(this.sampleOutBuf, 0, this.zeroU32);
 
-    const params = new Uint32Array([this.groupCount, 1, this.isSharedRom ? 1 : 0, 0]);
-    this.device.queue.writeBuffer(this.paramsBuf, 0, params);
+    this.stepParams[0] = this.groupCount;
+    this.stepParams[1] = 1;
+    this.stepParams[2] = this.isSharedRom ? 1 : 0;
+    this.stepParams[3] = 0;
+    this.device.queue.writeBuffer(this.paramsBuf, 0, this.stepParams);
 
-    const stepBg = this.makeBindGroup(!this.isSharedRom, false);
+    const stepBg = this.getBindGroup(!this.isSharedRom, false);
     const sampleBg = this.device.createBindGroup({
       layout: this.sampleBgl,
       entries: [
@@ -1532,55 +1600,40 @@ export class WebGpuBitSlicedArray implements Aq8rArrayBackend {
       ],
     });
 
-    const readBuf = this.device.createBuffer({
-      size: payloadBytes,
-      usage: GPU_BUF.MAP_READ | GPU_BUF.COPY_DST,
-    });
-    try {
-      this.device.pushErrorScope?.('validation');
-      const enc = this.device.createCommandEncoder();
-      for (let c = 0; c < cycles; c++) {
-        const p1 = enc.beginComputePass();
-        p1.setPipeline(this.pipeline);
-        p1.setBindGroup(0, stepBg);
-        p1.dispatchWorkgroups(this.groupCount);
-        p1.end();
+    const readBuf = acquireStagingRing2(this.device, this.sampleReadRing, payloadBytes);
+    const enc = this.device.createCommandEncoder();
+    for (let c = 0; c < cycles; c++) {
+      const p1 = enc.beginComputePass();
+      p1.setPipeline(this.pipeline);
+      p1.setBindGroup(0, stepBg);
+      p1.dispatchWorkgroups(this.groupCount);
+      p1.end();
 
-        const p2 = enc.beginComputePass();
-        p2.setPipeline(this.samplePipeline);
-        p2.setBindGroup(0, sampleBg);
-        p2.dispatchWorkgroups(1);
-        p2.end();
-      }
-      enc.copyBufferToBuffer(this.sampleOutBuf, 4, readBuf, 0, payloadBytes);
-      this.device.queue.submit([enc.finish()]);
-      const err = this.device.popErrorScope
-        ? await this.awaitWithDeviceLoss(this.device.popErrorScope())
-        : null;
-      if (err) {
-        throw new Error(err.message || 'WebGPU sample trace validation error');
-      }
-      await this.awaitWithDeviceLoss(readBuf.mapAsync(GPU_MAP_READ, 0, payloadBytes));
-      const copy = new Uint32Array(readBuf.getMappedRange(0, payloadBytes)).slice();
-      readBuf.unmap();
-      return copy;
+      const p2 = enc.beginComputePass();
+      p2.setPipeline(this.samplePipeline);
+      p2.setBindGroup(0, sampleBg);
+      p2.dispatchWorkgroups(1);
+      p2.end();
+    }
+    enc.copyBufferToBuffer(this.sampleOutBuf, 4, readBuf, 0, payloadBytes);
+    this.device.queue.submit([enc.finish()]);
+    await this.awaitWithDeviceLoss(readBuf.mapAsync(GPU_MAP_READ, 0, payloadBytes));
+    try {
+      return new Uint32Array(readBuf.getMappedRange(0, payloadBytes)).slice();
     } finally {
-      try { readBuf.destroy(); } catch { /* ignore */ }
+      readBuf.unmap();
     }
   }
 
   async readAllTxStrings(): Promise<string[]> {
     this.assertAlive();
     const byteLen = this.machineCount * IO_STRIDE * 4;
-    const readBuf = this.device.createBuffer({
-      size: byteLen,
-      usage: GPU_BUF.MAP_READ | GPU_BUF.COPY_DST,
-    });
+    const readBuf = acquireStagingRing2(this.device, this.txReadRing, byteLen);
+    const enc = this.device.createCommandEncoder();
+    enc.copyBufferToBuffer(this.machineIoBuf, 0, readBuf, 0, byteLen);
+    this.device.queue.submit([enc.finish()]);
+    await this.awaitWithDeviceLoss(readBuf.mapAsync(GPU_MAP_READ, 0, byteLen));
     try {
-      const enc = this.device.createCommandEncoder();
-      enc.copyBufferToBuffer(this.machineIoBuf, 0, readBuf, 0, byteLen);
-      this.device.queue.submit([enc.finish()]);
-      await this.awaitWithDeviceLoss(readBuf.mapAsync(GPU_MAP_READ, 0, byteLen));
       const io = new Uint32Array(readBuf.getMappedRange(0, byteLen));
       const out: string[] = new Array(this.machineCount);
       for (let m = 0; m < this.machineCount; m++) {
@@ -1593,10 +1646,9 @@ export class WebGpuBitSlicedArray implements Aq8rArrayBackend {
         }
         out[m] = s;
       }
-      readBuf.unmap();
       return out;
     } finally {
-      try { readBuf.destroy(); } catch { /* ignore */ }
+      readBuf.unmap();
     }
   }
 
@@ -1606,24 +1658,24 @@ export class WebGpuBitSlicedArray implements Aq8rArrayBackend {
     const ramBytes = this.zeroRamQ.byteLength;
     const ioBytes = this.ioShadow.byteLength;
 
-    const sigRead = this.device.createBuffer({ size: sigBytes, usage: GPU_BUF.MAP_READ | GPU_BUF.COPY_DST });
-    const ramRead = this.device.createBuffer({ size: ramBytes, usage: GPU_BUF.MAP_READ | GPU_BUF.COPY_DST });
-    const ioRead = this.device.createBuffer({ size: ioBytes, usage: GPU_BUF.MAP_READ | GPU_BUF.COPY_DST });
+    const sigRead = acquireStagingRing2(this.device, this.sigReadRing, sigBytes);
+    const ramRead = acquireStagingRing2(this.device, this.ramReadRing, ramBytes);
+    const ioRead = acquireStagingRing2(this.device, this.ioReadRing, ioBytes);
+
+    const enc = this.device.createCommandEncoder();
+    enc.copyBufferToBuffer(this.groupSigBuf, 0, sigRead, 0, sigBytes);
+    enc.copyBufferToBuffer(this.groupRamQBuf, 0, ramRead, 0, ramBytes);
+    enc.copyBufferToBuffer(this.machineIoBuf, 0, ioRead, 0, ioBytes);
+    this.device.queue.submit([enc.finish()]);
+    await this.awaitWithDeviceLoss(
+      Promise.all([
+        sigRead.mapAsync(GPU_MAP_READ, 0, sigBytes),
+        ramRead.mapAsync(GPU_MAP_READ, 0, ramBytes),
+        ioRead.mapAsync(GPU_MAP_READ, 0, ioBytes),
+      ])
+    );
 
     try {
-      const enc = this.device.createCommandEncoder();
-      enc.copyBufferToBuffer(this.groupSigBuf, 0, sigRead, 0, sigBytes);
-      enc.copyBufferToBuffer(this.groupRamQBuf, 0, ramRead, 0, ramBytes);
-      enc.copyBufferToBuffer(this.machineIoBuf, 0, ioRead, 0, ioBytes);
-      this.device.queue.submit([enc.finish()]);
-      await this.awaitWithDeviceLoss(
-        Promise.all([
-          sigRead.mapAsync(GPU_MAP_READ, 0, sigBytes),
-          ramRead.mapAsync(GPU_MAP_READ, 0, ramBytes),
-          ioRead.mapAsync(GPU_MAP_READ, 0, ioBytes),
-        ])
-      );
-
       const sig = new Uint32Array(sigRead.getMappedRange(0, sigBytes));
       const ramQ = new Uint32Array(ramRead.getMappedRange(0, ramBytes));
       const io = new Uint32Array(ioRead.getMappedRange(0, ioBytes));
@@ -1670,15 +1722,11 @@ export class WebGpuBitSlicedArray implements Aq8rArrayBackend {
           ram,
         });
       }
-
+      return snaps;
+    } finally {
       sigRead.unmap();
       ramRead.unmap();
       ioRead.unmap();
-      return snaps;
-    } finally {
-      sigRead.destroy();
-      ramRead.destroy();
-      ioRead.destroy();
     }
   }
 
@@ -1697,6 +1745,12 @@ export class WebGpuBitSlicedArray implements Aq8rArrayBackend {
     this.traceBuf?.destroy();
     this.sampleIndicesBuf?.destroy();
     this.sampleOutBuf?.destroy();
+    destroyStagingRing2(this.traceReadRing);
+    destroyStagingRing2(this.sampleReadRing);
+    destroyStagingRing2(this.txReadRing);
+    destroyStagingRing2(this.sigReadRing);
+    destroyStagingRing2(this.ramReadRing);
+    destroyStagingRing2(this.ioReadRing);
   }
 }
 

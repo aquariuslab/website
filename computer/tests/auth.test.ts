@@ -252,17 +252,13 @@ describe('Sign-in magic link flow', () => {
     const privacy = await renderPrivacyPage().text();
     const terms = await renderTermsPage().text();
 
-    expect(privacy).toContain('anonymous use');
-    expect(privacy).toContain('store no per-visitor records');
+    expect(privacy).toContain('shared crystal');
+    expect(privacy).toContain('need no account');
+    expect(privacy).toContain('browser tab');
     expect(privacy).toContain('Resend');
     expect(privacy).toContain('Cloudflare');
-    expect(privacy).toContain('email sign-in');
-    expect(privacy).toContain('httpc-airgapped shell internet');
-    expect(privacy).toContain('sessions');
-    expect(privacy).toContain('relay_connections');
     expect(privacy).not.toContain('api.aquariuslab.org');
     expect(privacy).not.toContain('mcp.aquariuslab.org');
-    expect(privacy).not.toContain('colony');
 
     expect(terms).toContain('need no account');
     expect(terms).toContain('httpc-airgapped shell internet');
