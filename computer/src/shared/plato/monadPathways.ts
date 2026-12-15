@@ -2029,6 +2029,13 @@ function writePersonalCrystalBinary(w: SsmvWriter, cr: PersonalCrystalState): vo
   if (cr.triAxis !== undefined) mask |= 8;
   if (cr.foundingImageDigest !== undefined) mask |= 16;
   if (cr.criticWords !== undefined) mask |= 32;
+  for (let i = 0; i < cr.twinningPlanes.length; i++) {
+    if (cr.twinningPlanes[i].assertedBy !== undefined) {
+      mask |= 64;
+      break;
+    }
+  }
+  if (cr.fusion !== undefined) mask |= 128;
   w.u16(mask);
   w.str(cr.personalSaltHex);
   w.u32(cr.phase0 >>> 0);
@@ -2060,6 +2067,9 @@ function writePersonalCrystalBinary(w: SsmvWriter, cr: PersonalCrystalState): vo
     if (op.dependsOn !== undefined) om |= 1024;
     if (op.hilbertKey !== undefined) om |= 2048;
     if (op.stratum !== undefined) om |= 4096;
+    if (op.lawLine !== undefined) om |= 8192;
+    if (op.port !== undefined) om |= 16384;
+    if (op.port?.meaning !== undefined) om |= 32768;
     w.u16(om);
     w.str(op.id); w.str(op.name); w.str(op.domain); w.str(op.sourceLanguage);
     w.f64Array(op.u32Spectrum);
@@ -2075,6 +2085,13 @@ function writePersonalCrystalBinary(w: SsmvWriter, cr: PersonalCrystalState): vo
     if ((om & 1024) !== 0) w.strArray(op.dependsOn!);
     if ((om & 2048) !== 0) w.u32(op.hilbertKey! >>> 0);
     if ((om & 4096) !== 0) w.f64(op.stratum!);
+    if ((om & 8192) !== 0) w.str(op.lawLine!);
+    if ((om & 16384) !== 0) {
+      w.str(op.port!.prefix);
+      w.str(op.port!.selfcheck);
+      w.str(op.port!.port);
+      if ((om & 32768) !== 0) w.str(op.port!.meaning!);
+    }
   }
 
   w.varU32(cr.twinningPlanes.length);
@@ -2082,6 +2099,14 @@ function writePersonalCrystalBinary(w: SsmvWriter, cr: PersonalCrystalState): vo
     const tw = cr.twinningPlanes[i];
     w.str(tw.id); w.str(tw.facetA); w.str(tw.facetB); w.str(tw.domainA); w.str(tw.domainB);
     w.f64(tw.resonanceCosine); w.str(tw.sharedInvariant); w.str(tw.transferLaw);
+    if ((mask & 64) !== 0) {
+      if (tw.assertedBy !== undefined) {
+        w.u8(1);
+        w.str(tw.assertedBy);
+      } else {
+        w.u8(0);
+      }
+    }
   }
 
   w.varU32(cr.critics.length);
@@ -2108,11 +2133,14 @@ function writePersonalCrystalBinary(w: SsmvWriter, cr: PersonalCrystalState): vo
       w.str(cw[keys[i]]);
     }
   }
+  if ((mask & 128) !== 0) {
+    w.strArray(cr.fusion!.isolatedC11);
+  }
 }
 
 function readPersonalCrystalBinary(r: SsmvReader): PersonalCrystalState {
   const mask = r.u16();
-  if ((mask & ~63) !== 0) throw new RangeError('ssmv crystal mask');
+  if ((mask & ~255) !== 0) throw new RangeError('ssmv crystal mask');
   const personalSaltHex = r.str();
   const phase0 = r.u32();
   const phaseCurrent = r.u32();
@@ -2142,7 +2170,9 @@ function readPersonalCrystalBinary(r: SsmvReader): PersonalCrystalState {
   const operators: CrystallizedOperator[] = new Array(opCount);
   for (let i = 0; i < opCount; i++) {
     const om = r.u16();
-    if ((om & ~8191) !== 0) throw new RangeError('ssmv operator mask');
+    if ((om & ~65535) !== 0 || ((om & 32768) !== 0 && (om & 16384) === 0)) {
+      throw new RangeError('ssmv operator mask');
+    }
     const op: CrystallizedOperator = {
       id: r.str(),
       name: r.str(),
@@ -2165,6 +2195,15 @@ function readPersonalCrystalBinary(r: SsmvReader): PersonalCrystalState {
     if ((om & 1024) !== 0) op.dependsOn = r.strArray(256);
     if ((om & 2048) !== 0) op.hilbertKey = r.u32();
     if ((om & 4096) !== 0) op.stratum = r.f64();
+    if ((om & 8192) !== 0) op.lawLine = r.str();
+    if ((om & 16384) !== 0) {
+      const prefix = r.str();
+      const selfcheck = r.str();
+      const port = r.str();
+      op.port = (om & 32768) !== 0
+        ? { prefix, selfcheck, port, meaning: r.str() }
+        : { prefix, selfcheck, port };
+    }
     operators[i] = op;
   }
 
@@ -2172,7 +2211,7 @@ function readPersonalCrystalBinary(r: SsmvReader): PersonalCrystalState {
   if (twCount > 16384) throw new RangeError('ssmv twinning ceiling');
   const twinningPlanes: TwinningPlane[] = new Array(twCount);
   for (let i = 0; i < twCount; i++) {
-    twinningPlanes[i] = {
+    const tw: TwinningPlane = {
       id: r.str(),
       facetA: r.str(),
       facetB: r.str(),
@@ -2182,6 +2221,12 @@ function readPersonalCrystalBinary(r: SsmvReader): PersonalCrystalState {
       sharedInvariant: r.str(),
       transferLaw: r.str(),
     };
+    if ((mask & 64) !== 0) {
+      const hasAsserted = r.u8();
+      if (hasAsserted === 1) tw.assertedBy = r.str();
+      else if (hasAsserted !== 0) throw new RangeError('ssmv twinning assertedBy flag');
+    }
+    twinningPlanes[i] = tw;
   }
 
   const crCount = r.varU32();
@@ -2226,6 +2271,9 @@ function readPersonalCrystalBinary(r: SsmvReader): PersonalCrystalState {
       criticWords[k] = r.str();
     }
     out.criticWords = criticWords;
+  }
+  if ((mask & 128) !== 0) {
+    out.fusion = { isolatedC11: r.strArray(16384) };
   }
   return out;
 }

@@ -117,7 +117,19 @@ export interface CrystallizedOperator {
   /** The law as it can be said on the glass: one complete sentence (growth capsules, cycle 81 on). */
   lawLine?: string;
   /** Composition port of a growth capsule: its one prefix and the two entry points a fused program calls. */
-  port?: { prefix: string; selfcheck: string; port: string };
+  port?: OperatorPort;
+}
+
+/** The entry points a settled chain calls on a growth capsule (dwelling/growth/README.md). */
+export interface OperatorPort {
+  /** Every file-scope name of the sealed kernel begins with this prefix. */
+  prefix: string;
+  /** `int <selfcheck>(void)`: 0 when every invariant of the law holds. */
+  selfcheck: string;
+  /** `int <port>(const double *x, int n, double *y, int m)`: the excitation in, the law's response out. */
+  port: string;
+  /** What the port derives from the excitation and what it returns. */
+  meaning?: string;
 }
 
 export interface TwinningPlane {
@@ -129,6 +141,8 @@ export interface TwinningPlane {
   resonanceCosine: number;
   sharedInvariant: string;
   transferLaw: string;
+  /** Operator id whose compiled harness asserts `sharedInvariant` on silicon (explicit planes). */
+  assertedBy?: string;
 }
 
 export interface SeparableN5Critic {
@@ -185,6 +199,7 @@ export interface PersonalCrystalState {
   triAxis?: TriAxisEvolutionMetrics;
   foundingImageDigest?: string;
   criticWords?: Record<string, string>;
+  fusion?: { isolatedC11: string[] };
 }
 
 export interface CrystalTypographyHabit {

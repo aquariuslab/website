@@ -2,6 +2,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { isPyroQuery, synthesizePyroSpec } from '../src/client/plato/softspaceWorldPyro';
+import { SoftspaceUniversalWorld } from '../src/client/plato/softspaceWorld';
+import { relaxMobiusOperatorChain, relaxOpposingTopicsMobius } from '../src/shared/plato/crystalCore';
+import {
+  decodeMonadIdentityBinary,
+  encodeMonadIdentityBinary,
+  unpackIdentityCrystal,
+} from '../src/shared/plato/monadPathways';
 
 const LIVE_WORLD_WASM_PATH = path.resolve(process.cwd(), 'public/space/softspace_world.wasm');
 const SPACE_CSS_PATH = path.resolve(process.cwd(), 'src/client/space.css');
@@ -134,4 +141,93 @@ describe('Pure-C11 Continuum Pyro & Mode 4 Planck RTE (softspace_world.wasm)', (
     expect(tsx).toContain("setProperty('--aq-ctrl-bottom'");
     expect(tsx).toContain('visualViewport?.addEventListener(\'scroll\'');
   });
+
+  it('implements exact reversible integer Möbius planar lattice twist and opposing-topic Z/2Z relaxation', () => {
+    // 1. Pairwise relative orientation: a 2-operator multigraph traverses sgn(<u_a, u_b>) twice
+    //    (holonomy s^2 == +1 => w_1 = 0, Jacobi lambda_min == 0), recording anti-alignment in relativeOrientation = -1
+    const opp = relaxOpposingTopicsMobius([1, 0.3, -0.2, 0.4], [-0.95, -0.35, 0.2, -0.35]);
+    expect(opp.opposingDetected).toBe(true);
+    expect(opp.relativeOrientation).toBe(-1);
+    expect(opp.stiefelWhitneyW1).toBe(0);
+    expect(opp.orientableFrustration).toBe(0);
+    expect(opp.mobiusFrustration).toBe(0);
+    expect(opp.twistRad).toBe(0);
+
+    const aligned = relaxOpposingTopicsMobius([1, 0.2, 0.1, 0.4], [0.9, 0.3, 0.1, 0.3]);
+    expect(aligned.opposingDetected).toBe(false);
+    expect(aligned.relativeOrientation).toBe(1);
+    expect(aligned.stiefelWhitneyW1).toBe(0);
+    expect(aligned.orientableFrustration).toBe(0);
+
+    // K-operator Z/2Z holonomy circuit via cyclic Jacobi signed Connection-Laplacian L_sigma = D - A_sigma:
+    // negative_control: 2 opposing links (even parity, Harary-balanced w_1 = 0) -> lambda_min(L_raw) == 0 already!
+    const k3EvenBalanced = relaxMobiusOperatorChain([
+      [1, 0, 0, 0],
+      [0.8, 0.6, 0, 0],
+      [-0.8, -0.6, 0, 0],
+    ]);
+    expect(k3EvenBalanced.opposingLinks).toBe(2);
+    expect(k3EvenBalanced.stiefelWhitneyW1).toBe(0);
+    expect(k3EvenBalanced.orientableFrustration).toBe(0);
+    expect(k3EvenBalanced.mobiusFrustration).toBe(0);
+
+    // Non-orientable w_1 = 1 (1 opposing link, odd parity): lambda_min(L_raw) > 0 on S^1,
+    // while both Z/2Z Möbius half-twist seam and 4*pi double cover diagonalize to lambda_min == 0!
+    const k3NonOrientable = relaxMobiusOperatorChain([
+      [1, 0.2, 0, 0],
+      [0.2, 1, 0, 0],
+      [-0.9, 0.3, 0, 0],
+    ]);
+    expect(k3NonOrientable.opposingLinks).toBe(1);
+    expect(k3NonOrientable.stiefelWhitneyW1).toBe(1);
+    expect(k3NonOrientable.orientableFrustration).toBeGreaterThan(0.15);
+    expect(k3NonOrientable.mobiusFrustration).toBe(0);
+    expect(k3NonOrientable.doubleCover4PiFrustration).toBe(0);
+    expect(k3NonOrientable.twistRad).toBeCloseTo(Math.PI, 6);
+
+    // 2. Planar integer lattice with Möbius half-twist seam (x=0 <-> x=N-1, z -> N-1-z, f -> -f):
+    //    (a) transmits opposite-polarity wave across seam to mirrored row, AND
+    //    (b) stays 100% bit-exact reversible over int32 (forward(24) + backward(24) == identical memory)
+    const world = new SoftspaceUniversalWorld();
+    expect(world.mobiusLatticeTwist).toBe(true);
+    world.injectLatticeImpulse(31, 4, 1 << 18); // right edge at z = 4 -> wraps inverted to (0, 27)
+    const snap0 = world.snapshotLattice();
+
+    world.stepReversibleLattice(1);
+    const snap1 = world.snapshotLattice();
+    // On step 1, mirrored seam cell (x=0, z=27) receives negative (inverted-polarity) impulse across the Möbius twist!
+    expect(snap1.field[27 * 32 + 0]).toBeLessThan(0);
+
+    for (let s = 1; s < 24; s++) world.stepReversibleLattice(1);
+    for (let s = 0; s < 24; s++) world.stepReversibleLattice(-1);
+    const snapEnd = world.snapshotLattice();
+    expect(snapEnd.epoch).toBe(snap0.epoch);
+    expect(snapEnd.field).toEqual(snap0.field);
+    expect(snapEnd.mom).toEqual(snap0.mom);
+    world.dispose();
+  });
+
+  it('decodes Release 4 founding-crystal.mcry losslessly in the website SSMV decoder with all 68 capsule ports and 60 explicit bridges intact', () => {
+    const manifestPath = path.resolve(process.cwd(), 'public/dwelling/canonical.json');
+    const crystalPath = path.resolve(process.cwd(), 'public/dwelling/founding-crystal.mcry');
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    const raw = new Uint8Array(fs.readFileSync(crystalPath));
+    expect(manifest.release).toBe(4);
+    expect(raw.byteLength).toBe(manifest.bytes);
+
+    const decoded = unpackIdentityCrystal(raw);
+    expect(decoded).not.toBeNull();
+    const ops = decoded!.crystal?.operators ?? [];
+    const planes = decoded!.crystal?.twinningPlanes ?? [];
+    expect(ops.length).toBe(418);
+    expect(ops.filter((o) => o.port).length).toBe(68);
+    expect(ops.filter((o) => o.lawLine).length).toBe(68);
+    expect(planes.filter((t) => t.assertedBy).length).toBe(60);
+    expect(decoded!.crystal?.fusion?.isolatedC11.length).toBe(164);
+
+    const reencoded = encodeMonadIdentityBinary(decoded!);
+    const redecoded = decodeMonadIdentityBinary(reencoded);
+    expect(redecoded).not.toBeNull();
+    expect(encodeMonadIdentityBinary(redecoded!)).toEqual(reencoded);
+  }, 30_000);
 });

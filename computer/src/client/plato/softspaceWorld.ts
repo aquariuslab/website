@@ -167,8 +167,11 @@ export class SoftspaceUniversalWorld {
   private touchVel: [number, number, number] = [0, 0, 0];
 
   // Exact pairwise-odd reversible integer field lattice (32 x 32 = 1,024 cells) + 10^15 addressing
+  // Equipped with a Z/2Z Möbius half-twist seam across x=0 <-> x=N-1 (z -> N-1-z, f -> -f) so
+  // planar waves twist continuously onto the opposite polarity across a 4*pi double-cover traversal.
   private latField = new Int32Array(LAT_CELLS);
   private latMom = new Int32Array(LAT_CELLS);
+  mobiusLatticeTwist = true;
   latEpoch = 0;
   readonly addressablePopulation = 1_000_000_000_000_000n; // 1000T (10^15) O(1) procedural entities
   opticalPolicyRoot: N5Root = n5RootInit(BASELINE_POLICY64, 0x51a70123);
@@ -264,23 +267,32 @@ export class SoftspaceUniversalWorld {
 
   /**
    * Exact pairwise-odd reversible integer kick-and-drift evolution (zero rounding drift).
+   * When `mobiusLatticeTwist` is enabled, the left/right edges identify with a Z/2Z Möbius
+   * half-twist: (x = -1, z) === (x = N-1, N-1-z) with polarity inversion f -> -f, and
+   * (x = N, z) === (x = 0, N-1-z) with f -> -f. Every substep remains bit-exact involutory
+   * reversible (forward(K) + backward(K) restores identical int32 memory) while unlocking
+   * half-integer standing modes and chiral glide-reflection planar motion.
    */
   stepReversibleLattice(direction: 1 | -1): void {
     const N = LAT_N;
     const f = this.latField;
     const p = this.latMom;
     const fwd = direction > 0;
+    const twist = this.mobiusLatticeTwist;
     const kick = () => {
       for (let z = 0; z < N; z++) {
         const row = z * N;
+        const mirrorRow = (N - 1 - z) * N;
         const north = z > 0 ? row - N : row;
         const south = z + 1 < N ? row + N : row;
         for (let x = 0; x < N; x++) {
           const i = row + x;
           const c = f[i];
+          const west = x > 0 ? f[row + x - 1] : (twist ? (-f[mirrorRow + N - 1] | 0) : c);
+          const east = x + 1 < N ? f[row + x + 1] : (twist ? (-f[mirrorRow] | 0) : c);
           const delta =
-            (Math.trunc((f[row + (x > 0 ? x - 1 : x)] - c) / 4) +
-              Math.trunc((f[row + (x + 1 < N ? x + 1 : x)] - c) / 4) +
+            (Math.trunc((west - c) / 4) +
+              Math.trunc((east - c) / 4) +
               Math.trunc((f[north + x] - c) / 4) +
               Math.trunc((f[south + x] - c) / 4)) |
             0;
@@ -311,11 +323,12 @@ export class SoftspaceUniversalWorld {
     const z = Math.max(0, Math.min(N - 1, czRaw | 0));
     const Q = 1 << 20;
     const cellM = 1 / N;
-    const west = this.latField[z * N + Math.max(0, x - 1)];
-    const east = this.latField[z * N + Math.min(N - 1, x + 1)];
+    const mirrorRow = (N - 1 - z) * N;
+    const center = this.latField[z * N + x];
+    const west = x > 0 ? this.latField[z * N + x - 1] : (this.mobiusLatticeTwist ? -this.latField[mirrorRow + N - 1] : center);
+    const east = x + 1 < N ? this.latField[z * N + x + 1] : (this.mobiusLatticeTwist ? -this.latField[mirrorRow] : center);
     const north = this.latField[Math.max(0, z - 1) * N + x];
     const south = this.latField[Math.min(N - 1, z + 1) * N + x];
-    const center = this.latField[z * N + x];
     const gscale = 0.5 / (cellM * Q);
     const dx = (east - west) * gscale;
     const dz = (south - north) * gscale;
@@ -323,6 +336,22 @@ export class SoftspaceUniversalWorld {
     const speed = Math.abs(this.latMom[z * N + x]) * (30 / Q);
     const compression = Math.min(1, Math.max(0, crest) * 0.025 + 0.1 * speed);
     return { height: 0.285 + center / Q, dx, dz, speed, compression };
+  }
+
+  /** Inject an exact integer impulse at cell (cx, cz) and snapshot lattice arrays for verification. */
+  injectLatticeImpulse(cx: number, cz: number, amp: number): void {
+    const x = Math.max(0, Math.min(LAT_N - 1, cx | 0));
+    const z = Math.max(0, Math.min(LAT_N - 1, cz | 0));
+    const i = z * LAT_N + x;
+    this.latField[i] = (this.latField[i] + (amp | 0)) | 0;
+  }
+
+  snapshotLattice(): { field: Int32Array; mom: Int32Array; epoch: number } {
+    return {
+      field: new Int32Array(this.latField),
+      mom: new Int32Array(this.latMom),
+      epoch: this.latEpoch,
+    };
   }
 
   reconstructOpticalSurface(uNorm: number, vNorm: number): { dx: number; dz: number; roughness: number } {
