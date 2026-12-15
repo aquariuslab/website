@@ -23,6 +23,10 @@ import {
   isMacroMorphologyQuery,
   synthesizeMacroMorphologySspl,
 } from './plato/webgpuOpticsCavity';
+import {
+  isPyroQuery,
+  synthesizePyroSpec,
+} from './plato/softspaceWorldPyro';
 import { CoalescingControlQueue } from './plato/softspaceSubstrate';
 import {
   composePathways,
@@ -214,7 +218,9 @@ export function IndefiniteSpace() {
   const textLayerRef = useRef<HTMLDivElement | null>(null);
   const intakeRef = useRef<HTMLTextAreaElement | null>(null);
   const [micMuted, setMicMuted] = useState(false);
+  const [kbdOpen, setKbdOpen] = useState(false);
   const toggleMuteRef = useRef<(() => void) | null>(null);
+  const kbdWasFocusedRef = useRef(false);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -334,6 +340,20 @@ export function IndefiniteSpace() {
       }
     };
 
+    const syncKeyboardInset = () => {
+      const vv = window.visualViewport;
+      if (!vv) {
+        document.documentElement.style.removeProperty('--aq-ctrl-bottom');
+        return;
+      }
+      const kbInset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      if (kbInset > 40) {
+        document.documentElement.style.setProperty('--aq-ctrl-bottom', `${kbInset + 14}px`);
+      } else {
+        document.documentElement.style.removeProperty('--aq-ctrl-bottom');
+      }
+    };
+
     const resize = () => {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       const vv = window.visualViewport;
@@ -343,6 +363,7 @@ export function IndefiniteSpace() {
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       readSafeAreas();
+      syncKeyboardInset();
       world.wake(0.4);
     };
 
@@ -962,6 +983,13 @@ export function IndefiniteSpace() {
       const undivided = crystalRes.manufacturable !== null;
       const fieldFacet = crystalRes.field && (undivided || crystalRes.projection === 'field') ? crystalRes.field : null;
       const programFacet = crystalRes.program && (undivided || crystalRes.projection === 'program') ? crystalRes.program : null;
+      if (!programFacet && !undivided && isPyroQuery(clean)) {
+        const pyroSpec = synthesizePyroSpec(clean);
+        world.applyPyro(pyroSpec);
+        emitRipple(0.5, 0.5, 1.32, 'inscribe');
+        pushGeometricReply(pyroSpec.lawLine);
+        return;
+      }
       if (!programFacet && !undivided && isMacroMorphologyQuery(clean, crystalRes.matchedOperators)) {
         const macroPlate = synthesizeMacroMorphologySspl(clean);
         world.applyMacroSplat(macroPlate, macroPlate.title);
@@ -1531,7 +1559,18 @@ export function IndefiniteSpace() {
       }
 
       if (world.fieldKind === 'manifold') {
-        if (world.law === 'fluid') {
+        if (world.pyroSpec) {
+          if (e.shiftKey || e.button === 2) {
+            state.pointer.mode = 'orbit';
+          } else {
+            state.pointer.mode = 'touch_field';
+            world.setPointerTouch(true, nx, ny, 0, 0);
+            if (isDoubleTap) {
+              world.injectPyroBurst(nx, ny, 1.35);
+              emitRipple(nx, ny, 1.0, 'light');
+            }
+          }
+        } else if (world.law === 'fluid') {
           if (isDoubleTap) {
             world.applySplashImpulse(nx, ny, 1.15);
             emitRipple(nx, ny, 0.9, 'light');
@@ -1622,29 +1661,29 @@ export function IndefiniteSpace() {
       world.setPointerTouch(false, state.pointer.x, state.pointer.y, 0, 0);
       state.pointer.mode = 'none';
 
-      // Quick tap (mobile or desktop) synchronously summons keyboard / focuses text intake!
+      // Quick tap interacts strictly with the live physical field (never summons mobile keyboard;
+      // use the dedicated bottom-left keyboard toggle control to summon/dismiss keyboard).
       if (wasQuickTap) {
-        // Ignore if user just finished selecting actual text
         const sel = window.getSelection?.();
         if (!sel || sel.isCollapsed) {
-          focusIntakeSynchronously();
-          if (e.pointerType === 'touch' && world.fieldKind === 'manifold' && world.law === 'fluid') {
+          if (world.fieldKind === 'manifold' && world.pyroSpec) {
+            world.injectPyroBurst(state.pointer.x, state.pointer.y, 0.95);
+            emitRipple(state.pointer.x, state.pointer.y, 0.72, 'inscribe');
+          } else if (e.pointerType === 'touch' && world.fieldKind === 'manifold' && world.law === 'fluid') {
             world.applySplashImpulse(state.pointer.x, state.pointer.y, 0.35);
           }
         }
       }
     };
 
-    // Synchronous click fallback for strict iOS Safari on-screen keyboard summoning
+    // Canvas click gesture only awakens voice when unmuted; never summons the native keyboard
     const onCanvasClick = () => {
-      if (!state.voiceListening && !state.voiceDeniedInGesture) {
-        void requestMicAndStartVoice(true);
-      } else if (state.voiceListening && !state.speechRec) {
-        startSpeechRecognizer();
-      }
-      const sel = window.getSelection?.();
-      if (!sel || sel.isCollapsed) {
-        focusIntakeSynchronously();
+      if (!state.voiceMuted) {
+        if (!state.voiceListening && !state.voiceDeniedInGesture) {
+          void requestMicAndStartVoice(true);
+        } else if (state.voiceListening && !state.speechRec) {
+          startSpeechRecognizer();
+        }
       }
     };
 
@@ -1833,10 +1872,24 @@ export function IndefiniteSpace() {
       syncSelectableTextMirrors(activeRects);
     };
 
+    const onIntakeFocus = () => {
+      setKbdOpen(true);
+      syncKeyboardInset();
+      window.setTimeout(syncKeyboardInset, 140);
+      window.setTimeout(syncKeyboardInset, 340);
+    };
+    const onIntakeBlur = () => {
+      setKbdOpen(false);
+      syncKeyboardInset();
+      window.setTimeout(syncKeyboardInset, 180);
+    };
+
     intake.addEventListener('compositionstart', onCompStart);
     intake.addEventListener('compositionend', onCompEnd);
     intake.addEventListener('input', onInput);
     intake.addEventListener('keydown', onIntakeKeyDown);
+    intake.addEventListener('focus', onIntakeFocus);
+    intake.addEventListener('blur', onIntakeBlur);
     window.addEventListener('keydown', onWinKeyDown);
     canvas.addEventListener('pointerdown', onPointerDown);
     canvas.addEventListener('click', onCanvasClick);
@@ -1847,6 +1900,7 @@ export function IndefiniteSpace() {
     window.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('resize', resize);
     window.visualViewport?.addEventListener('resize', resize);
+    window.visualViewport?.addEventListener('scroll', syncKeyboardInset);
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('pagehide', onPageHide);
 
@@ -1878,10 +1932,14 @@ export function IndefiniteSpace() {
       if (state.arrival) for (const t of state.arrival.timers) window.clearTimeout(t);
       flushAbsorption(true);
       stopVoice();
+      world.dispose();
+      document.documentElement.style.removeProperty('--aq-ctrl-bottom');
       intake.removeEventListener('compositionstart', onCompStart);
       intake.removeEventListener('compositionend', onCompEnd);
       intake.removeEventListener('input', onInput);
       intake.removeEventListener('keydown', onIntakeKeyDown);
+      intake.removeEventListener('focus', onIntakeFocus);
+      intake.removeEventListener('blur', onIntakeBlur);
       window.removeEventListener('keydown', onWinKeyDown);
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('click', onCanvasClick);
@@ -1892,6 +1950,7 @@ export function IndefiniteSpace() {
       window.removeEventListener('wheel', onWheel);
       window.removeEventListener('resize', resize);
       window.visualViewport?.removeEventListener('resize', resize);
+      window.visualViewport?.removeEventListener('scroll', syncKeyboardInset);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pagehide', onPageHide);
     };
@@ -1911,6 +1970,44 @@ export function IndefiniteSpace() {
         enterKeyHint="send"
         aria-label="plato"
       />
+      <button
+        type="button"
+        className={`aq-space-kbd${kbdOpen ? ' is-open' : ''}`}
+        data-control="keyboard-toggle"
+        aria-label={kbdOpen ? 'Hide keyboard' : 'Show keyboard'}
+        aria-pressed={kbdOpen}
+        title={kbdOpen ? 'Hide keyboard' : 'Show keyboard'}
+        onPointerDown={(e) => {
+          e.stopPropagation();
+          kbdWasFocusedRef.current = document.activeElement === intakeRef.current;
+        }}
+        onClick={(e) => {
+          e.stopPropagation();
+          const el = intakeRef.current;
+          if (!el) return;
+          if (kbdWasFocusedRef.current) {
+            el.blur();
+            setKbdOpen(false);
+          } else {
+            try {
+              el.focus({ preventScroll: true });
+            } catch {
+              el.focus();
+            }
+            setKbdOpen(true);
+          }
+        }}
+      >
+        <svg viewBox="0 0 18 18" width="16" height="16" fill="none" aria-hidden="true">
+          <rect x="1.75" y="4" width="14.5" height="10" rx="1.5" stroke="currentColor" strokeWidth="1.2" />
+          <path
+            d="M4.25 7h1.25M7.25 7h1.25M10.25 7h1.25M13.25 7h.75M4.25 9.5h1.25M7.25 9.5h1.25M10.25 9.5h1.25M13.25 9.5h.75M6 12h6"
+            stroke="currentColor"
+            strokeWidth="1.2"
+            strokeLinecap="square"
+          />
+        </svg>
+      </button>
       <button
         type="button"
         className={`aq-space-mute${micMuted ? ' is-muted' : ''}`}

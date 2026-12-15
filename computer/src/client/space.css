@@ -97,11 +97,12 @@ html, body, #root {
   color: transparent;
 }
 
-/* Single discreet bottom-right microphone mute control (zero chrome, 44x44 ergonomic target) */
-.aq-space-mute {
+/* Symmetrical discreet bottom controls: keyboard toggle (bottom-left) + mic mute (bottom-right).
+ * Both lift cleanly above the native mobile keyboard via --aq-ctrl-bottom (zero chrome, 44x44 target). */
+.aq-space-mute,
+.aq-space-kbd {
   position: fixed;
-  right: max(14px, env(safe-area-inset-right, 0px));
-  bottom: max(14px, env(safe-area-inset-bottom, 0px));
+  bottom: var(--aq-ctrl-bottom, max(14px, env(safe-area-inset-bottom, 0px)));
   z-index: 20;
   width: 44px;
   height: 44px;
@@ -117,24 +118,36 @@ html, body, #root {
   cursor: pointer;
   pointer-events: auto;
   touch-action: manipulation;
-  transition: color 180ms ease, opacity 180ms ease;
+  transition: color 180ms ease, opacity 180ms ease, bottom 140ms ease;
   -webkit-appearance: none;
   appearance: none;
 }
 
-.aq-space-mute:hover {
+.aq-space-mute {
+  right: max(14px, env(safe-area-inset-right, 0px));
+}
+
+.aq-space-kbd {
+  left: max(14px, env(safe-area-inset-left, 0px));
+}
+
+.aq-space-mute:hover,
+.aq-space-kbd:hover {
   color: rgba(244, 244, 240, 0.80);
 }
 
-.aq-space-mute.is-muted {
-  color: rgba(244, 244, 240, 0.56);
+.aq-space-mute.is-muted,
+.aq-space-kbd.is-open {
+  color: rgba(244, 244, 240, 0.64);
 }
 
-.aq-space-mute.is-muted:hover {
+.aq-space-mute.is-muted:hover,
+.aq-space-kbd.is-open:hover {
   color: rgba(244, 244, 240, 0.88);
 }
 
-.aq-space-mute:focus-visible {
+.aq-space-mute:focus-visible,
+.aq-space-kbd:focus-visible {
   outline: 1px solid rgba(244, 244, 240, 0.64);
   outline-offset: -8px;
 }

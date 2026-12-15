@@ -53,10 +53,12 @@ describe('Plato pure-native softspace innerface, Sophia HWM1-ORACLE spine, and d
       expect(indexHtmlSrc.toLowerCase()).not.toContain(tag);
     }
     expect(indexHtmlSrc.toLowerCase()).not.toContain('<button');
-    // Exactly one discreet microphone mute control in the bottom-right corner
+    // Exactly two symmetrical discreet bottom-corner controls: keyboard toggle (left) + mic mute (right)
     const buttons = spaceSrc.toLowerCase().match(/<button\b/g) || [];
-    expect(buttons.length).toBe(1);
+    expect(buttons.length).toBe(2);
+    expect(spaceSrc).toContain('data-control="keyboard-toggle"');
     expect(spaceSrc).toContain('data-control="mic-mute"');
+    expect(spaceSrc).toContain('--aq-ctrl-bottom');
     expect(spaceSrc).toContain('toggleVoiceMute');
     // Pure native softspace: zero legacy WebGL2 offload or separate form-locked renderer
     expect(spaceSrc).not.toContain('webgl2');

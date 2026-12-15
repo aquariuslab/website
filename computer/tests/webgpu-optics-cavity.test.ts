@@ -1255,9 +1255,15 @@ describe('GPU-softspace WebGPU WGSL optical compute cavity (INV-003)', () => {
     expect(isMacroMorphologyQuery('pinecone fibonacci spiral rosette')).toBe(true);
     expect(isMacroMorphologyQuery('Show me a tree')).toBe(true);
     expect(isMacroMorphologyQuery('autumn maple tree')).toBe(true);
+    expect(isMacroMorphologyQuery('Möbius strip')).toBe(true);
+    expect(isMacroMorphologyQuery('half-twist non-orientable surface')).toBe(true);
     expect(isMacroMorphologyQuery('show organic form', ['op_c91_phyllotaxis_macro_morphology'])).toBe(true);
     expect(isMacroMorphologyQuery('write a c11 red black tree')).toBe(false);
     expect(isMacroMorphologyQuery('titanium flexure cutaway')).toBe(false);
+
+    const mobius = synthesizeMacroMorphologySspl('Möbius strip');
+    expect(mobius.count).toBe(648);
+    expect(mobius.lawLine).toBe('One half-twist joins two rings into one side.');
 
     const tree = synthesizeMacroMorphologySspl('Show me a tree');
     const treeRepeat = synthesizeMacroMorphologySspl('Show me a tree');

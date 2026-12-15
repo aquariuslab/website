@@ -1414,11 +1414,139 @@ export function buildVascularTreeSsplFixture(opts: VascularTreeOptions = {}): Ss
   return packRawSurfelsToSspl(raw);
 }
 
+export interface MobiusStripOptions {
+  readonly majorRadius?: number;
+  readonly halfWidth?: number;
+  readonly halfTwists?: number;
+}
+
+/**
+ * Constructs a living 3D non-orientable Möbius half-twist band as anisotropic Gaussian surfels:
+ *   r(u, v) = ((R + v cos(k u / 2)) cos u, v sin(k u / 2), (R + v cos(k u / 2)) sin u)
+ * tilted gracefully in 3D so the single continuous boundary loop (4*pi circuit) and Z/2Z
+ * normal inversion are immediately legible across the obsidian viewport.
+ */
+export function buildMobiusStripSsplFixture(opts: MobiusStripOptions = {}): SsplMacroSplatFixture {
+  const R = opts.majorRadius ?? 0.78;
+  const W = opts.halfWidth ?? 0.30;
+  const k = opts.halfTwists ?? 1;
+  const a = 0.5 * k;
+
+  // 72 stations around u in [0, 2*pi) x 9 cross-strip ribbons (648 surfels <= 768 budget)
+  const nU = 72;
+  const nV = 9;
+  const raw: RawSsplSurfel[] = [];
+
+  // Gentle 3D presentation tilt (~26 deg around X) so the half-twist reads immediately head-on
+  const tilt = 0.46;
+  const ct = Math.cos(tilt);
+  const st = Math.sin(tilt);
+  const sunX = 0.45, sunY = 0.72, sunZ = 0.52;
+
+  for (let iu = 0; iu < nU; iu++) {
+    const u = (iu / nU) * 2 * Math.PI;
+    const cu = Math.cos(u), su = Math.sin(u);
+    const ca = Math.cos(a * u), sa = Math.sin(a * u);
+
+    for (let iv = 0; iv < nV; iv++) {
+      const sNorm = (iv / (nV - 1)) * 2 - 1; // [-1, +1] across width
+      const v = sNorm * W;
+      const rho = R + v * ca;
+
+      // Parametric point in (X, Y, Z) with strip standing cleanly around Y axis
+      const px0 = rho * cu;
+      const py0 = v * sa;
+      const pz0 = rho * su;
+
+      // Apply presentation tilt around X
+      const wx = px0;
+      const wy = py0 * ct - pz0 * st;
+      const wz = py0 * st + pz0 * ct;
+
+      // Exact tangent vectors r_u and r_v
+      const drho = -a * v * sa;
+      const rux0 = drho * cu - rho * su;
+      const ruy0 = a * v * ca;
+      const ruz0 = drho * su + rho * cu;
+      const rux = rux0;
+      const ruy = ruy0 * ct - ruz0 * st;
+      const ruz = ruy0 * st + ruz0 * ct;
+
+      const rvx0 = ca * cu;
+      const rvy0 = sa;
+      const rvz0 = ca * su;
+      const rvx = rvx0;
+      const rvy = rvy0 * ct - rvz0 * st;
+      const rvz = rvy0 * st + rvz0 * ct;
+
+      // Unit frame (tU, tV, n) for crisp flattened ribbon surfels
+      const lu = Math.hypot(rux, ruy, ruz) || 1;
+      const tx = rux / lu, ty = ruy / lu, tz = ruz / lu;
+      let bx = rvx, by = rvy, bz = rvz;
+      const dotTV = bx * tx + by * ty + bz * tz;
+      bx -= dotTV * tx; by -= dotTV * ty; bz -= dotTV * tz;
+      const lb = Math.hypot(bx, by, bz) || 1;
+      bx /= lb; by /= lb; bz /= lb;
+      const nx = by * tz - bz * ty;
+      const ny = bz * tx - bx * tz;
+      const nz = bx * ty - by * tx;
+
+      // Two-sided illumination: |n . sun| so the single non-orientable surface catches light seamlessly across the twist
+      const ndotl = Math.abs(nx * sunX + ny * sunY + nz * sunZ);
+      const rim = Math.pow(1 - Math.min(1, Math.abs(nz)), 1.6);
+      const isEdge = iv === 0 || iv === nV - 1;
+      const phaseHue = 0.5 + 0.5 * Math.cos(u * 0.5);
+
+      let r: number, g: number, b: number, alpha: number;
+      if (isEdge) {
+        // Luminous continuous single-boundary rim tracing the 4*pi Möbius edge in warm titanium-gold
+        r = 0.86 + 0.14 * ndotl;
+        g = 0.68 + 0.22 * ndotl;
+        b = 0.42 + 0.24 * ndotl;
+        alpha = 0.96;
+      } else {
+        // Cool metallic obsidian-silver interior with subtle phase shift across the half-twist
+        const lit = 0.26 + 0.56 * ndotl + 0.22 * rim;
+        r = Math.min(1, (0.44 + 0.14 * phaseHue) * lit);
+        g = Math.min(1, (0.56 + 0.08 * phaseHue) * lit);
+        b = Math.min(1, (0.68 - 0.08 * phaseHue) * lit);
+        alpha = 0.88;
+      }
+
+      const duArc = (lu * 2 * Math.PI) / nU;
+      const dvArc = (2 * W) / (nV - 1);
+      const sN = isEdge ? 0.015 : 0.012;
+      const sV = dvArc * (isEdge ? 0.55 : 0.72);
+      const sU = duArc * 0.82;
+
+      const q = rotMat3ToQuat(nx, bx, tx, -ny, -by, -ty, nz, bz, tz);
+      const c255 = (val: number) => Math.max(0, Math.min(255, Math.round(val * 255)));
+      raw.push({
+        x: wx,
+        y: -wy,
+        z: wz,
+        s: [sN, sV, sU],
+        q,
+        r8: c255(r),
+        g8: c255(g),
+        b8: c255(b),
+        a8: c255(alpha),
+        hkey: 0n,
+      });
+    }
+  }
+
+  return packRawSurfelsToSspl(raw);
+}
+
+const MOBIUS_MORPHOLOGY_RE =
+  /\b(?:m[oö]bius(?:\s+strip|\s+band)?|half[-\s]?twist|non[-\s]?orientable|one[-\s]?sided\s+(?:strip|band|surface|loop)|stiefel[-\s]?whitney|torsion\s+ring)\b/i;
+
 const TREE_MORPHOLOGY_RE =
   /\b(tree|trees|oak|maple|birch|aspen|willow|cedar|pine|redwood|spruce|fir|evergreen|bonsai|cherry\s*blossom|sakura|forest|grove|woods|canopy|sapling|bough|foliage)\b/i;
 
 const MACRO_MORPHOLOGY_RE =
-  /\b(tree|trees|oak|maple|birch|aspen|willow|cedar|pine|redwood|spruce|fir|evergreen|bonsai|cherry\s*blossom|sakura|forest|grove|woods|canopy|sapling|daisy|daisies|sunflower|lotus|flower|floral|blossom|petal|petals|phyllotaxis|fibonacci\s+spiral|pine\s*cone|pinecone|succulent|rosette|botanical|anemone|coral|fern|seed\s*head|poppy\s*seed|macro\s*(?:splat|surfel|morphology)|anisotropic\s+surfel|ewa\s+splat|gaussian\s+splat)\b/i;
+  /\b(m[oö]bius(?:\s+strip|\s+band)?|half[-\s]?twist|non[-\s]?orientable|one[-\s]?sided\s+(?:strip|band|surface|loop)|stiefel[-\s]?whitney|torsion\s+ring|tree|trees|oak|maple|birch|aspen|willow|cedar|pine|redwood|spruce|fir|evergreen|bonsai|cherry\s*blossom|sakura|forest|grove|woods|canopy|sapling|daisy|daisies|sunflower|lotus|flower|floral|blossom|petal|petals|phyllotaxis|fibonacci\s+spiral|pine\s*cone|pinecone|succulent|rosette|botanical|anemone|coral|fern|seed\s*head|poppy\s*seed|macro\s*(?:splat|surfel|morphology)|anisotropic\s+surfel|ewa\s+splat|gaussian\s+splat)\b/i;
 
 const MACRO_MORPHOLOGY_OPS = new Set([
   'op_c91_phyllotaxis_macro_morphology',
@@ -1468,6 +1596,18 @@ export function synthesizeMacroMorphologySspl(prompt: string): MacroMorphologySy
   const u2 = ((h >>> 16) & 0xff) / 255;
 
   const isCone = /\b(pine\s*cone|pinecone|succulent|rosette|artichoke)\b/i.test(clean);
+  if (MOBIUS_MORPHOLOGY_RE.test(clean)) {
+    const twists = /\b(triple|three|3)[-\s]?half/i.test(clean) ? 3 : 1;
+    const fixture = buildMobiusStripSsplFixture({ majorRadius: 0.78, halfWidth: 0.30, halfTwists: twists });
+    return {
+      ...fixture,
+      title: clean.length > 0 ? clean.slice(0, 48) : 'Möbius Half-Twist Band',
+      lawLine: 'One half-twist joins two rings into one side.',
+      dome: 0.5,
+      flat: 5.0,
+      elong: 6.0,
+    };
+  }
   if (!isCone && TREE_MORPHOLOGY_RE.test(clean)) {
     const species: VascularTreeOptions['species'] =
       /\b(pine|cedar|redwood|spruce|fir|evergreen)\b/i.test(clean) ? 'conifer' :

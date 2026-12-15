@@ -425,7 +425,8 @@ describe("Plato's arrival: one voluntary moment, read off the live state", () =>
     expect(b).toContain('state.interacted || state.arrived');
     expect(b).not.toMatch(/createElement|innerHTML|appendChild/);
     for (const tag of ['<label', '<nav', '<header', '<footer', '<p>']) expect(spaceSrc.toLowerCase()).not.toContain(tag);
-    expect((spaceSrc.toLowerCase().match(/<button\b/g) || []).length).toBe(1);
+    expect((spaceSrc.toLowerCase().match(/<button\b/g) || []).length).toBe(2);
+    expect(spaceSrc).toContain('data-control="keyboard-toggle"');
     expect(spaceSrc).toContain('data-control="mic-mute"');
   });
 

@@ -38,6 +38,7 @@ import {
 } from './compiler';
 import { OpticalFieldRenderer } from './opticalFieldRenderer';
 import { SoftspaceWasmOpticsPool } from './softspaceWasmOptics';
+import { SoftspaceWorldPyroPool, type PyroWorldSpec } from './softspaceWorldPyro';
 
 const TWO_PI = Math.PI * 2;
 const M_LATTICE = 1474560000;
@@ -93,6 +94,9 @@ export class SoftspaceUniversalWorld {
   crystalFieldTitle = '';
   macroSplat: SsplMacroSplatFixture | null = null;
   macroSplatTitle = '';
+  pyroSpec: PyroWorldSpec | null = null;
+  private pyroAcoustic = 0;
+  private pyroLastDt = 0.022;
   activePathwayName = '';
   qualityTier: 'kb-lite' | 'balanced' | 'photoreal' | '4k' = 'photoreal';
   opticalQuality: 'kb' | 'hd' | '4k' = 'hd';
@@ -179,6 +183,7 @@ export class SoftspaceUniversalWorld {
   // Pure Native Continuous Optical Field Renderer (zero WebGL2, zero per-frame allocations)
   private readonly optical = new OpticalFieldRenderer();
   private readonly wasmOptics = new SoftspaceWasmOpticsPool();
+  private readonly pyroPool = new SoftspaceWorldPyroPool();
 
   constructor() {
     this.xorRing = [];
@@ -188,6 +193,7 @@ export class SoftspaceUniversalWorld {
   }
 
   isCalm(): boolean {
+    if (this.pyroSpec) return false;
     if (this.fieldKind === 'stillness') return this.activityEnergy < 0.03;
     if (this.law === 'fluid') {
       return (
@@ -365,6 +371,11 @@ export class SoftspaceUniversalWorld {
   }
 
   rewindSteps(steps = 1): boolean {
+    if (this.pyroSpec) {
+      this.pyroPool.rewind(steps);
+      this.wake(0.9);
+      return true;
+    }
     if (this.law === 'wave') {
       for (let s = 0; s < steps; s++) this.stepReversibleLattice(-1);
       this.simTime -= steps * 0.045;
@@ -401,6 +412,7 @@ export class SoftspaceUniversalWorld {
   applyCrystalField(program96: Float32Array, title: string): void {
     this.macroSplat = null;
     this.macroSplatTitle = '';
+    if (this.pyroSpec) { this.pyroSpec = null; this.pyroPool.deactivate(); }
     this.crystalField96 = new Float32Array(program96);
     this.crystalFieldTitle = title;
     this.fieldKind = 'manifold';
@@ -411,6 +423,7 @@ export class SoftspaceUniversalWorld {
   applyMacroSplat(fixture: SsplMacroSplatFixture, title: string): void {
     this.crystalField96 = null;
     this.crystalFieldTitle = '';
+    if (this.pyroSpec) { this.pyroSpec = null; this.pyroPool.deactivate(); }
     this.macroSplat = fixture;
     this.macroSplatTitle = title;
     this.fieldKind = 'manifold';
@@ -421,11 +434,40 @@ export class SoftspaceUniversalWorld {
     this.wake(1.2);
   }
 
+  applyPyro(spec: PyroWorldSpec): void {
+    this.crystalField96 = null;
+    this.crystalFieldTitle = '';
+    this.macroSplat = null;
+    this.macroSplatTitle = '';
+    this.codeGraph = null;
+    this.pyroSpec = spec;
+    this.fieldKind = 'manifold';
+    this.shellVisible = false;
+    this.yaw = 0.24;
+    this.pitch = 0.14;
+    this.zoom = 1.05;
+    this.pyroPool.init(spec);
+    this.wake(1.2);
+  }
+
+  injectPyroBurst(nx: number, ny: number, strength = 1.0): void {
+    if (!this.pyroSpec) return;
+    const wx = Math.max(-0.75, Math.min(0.75, (nx - 0.5) * 1.8));
+    const wy = Math.max(0.18, Math.min(2.1, (1 - ny) * 2.2));
+    this.pyroPool.injectBurst(wx, wy, 0, 0.28, 1.35 * strength, 2650, 2.0 * strength, 0.18 * strength);
+    this.wake(1.0);
+  }
+
   clearCrystalField(): void {
     this.crystalField96 = null;
     this.crystalFieldTitle = '';
     this.macroSplat = null;
     this.macroSplatTitle = '';
+    this.pyroSpec = null;
+  }
+
+  dispose(): void {
+    this.pyroPool.dispose();
   }
 
   applyCrystalHabit(habit: CrystalHabit): void {
@@ -498,6 +540,7 @@ export class SoftspaceUniversalWorld {
 
   applyGenome(genome: UniversalWorldGenome, harmonicPhases: Float64Array): void {
     this.wake(1.3);
+    if (this.pyroSpec) { this.pyroSpec = null; this.pyroPool.deactivate(); }
 
     if (genome.action === 'dissolve' || genome.fieldKind === 'stillness') {
       this.fieldKind = 'stillness';
@@ -876,6 +919,14 @@ export class SoftspaceUniversalWorld {
   step(dtRaw: number, acousticLevel = 0): void {
     this.activityEnergy *= 0.97;
     if (this.fieldKind !== 'manifold' || this.timeScale <= 0.001) return;
+
+    if (this.pyroSpec) {
+      this.pyroAcoustic = acousticLevel;
+      this.pyroLastDt = Math.min(0.036, Math.max(0.012, dtRaw * this.timeScale));
+      this.simTime += this.pyroLastDt;
+      this.activityEnergy = Math.max(this.activityEnergy, 0.5);
+      return;
+    }
 
     if (this.law === 'fluid') {
       if (this.timeDirection < 0) {
@@ -1365,6 +1416,28 @@ export class SoftspaceUniversalWorld {
   ): void {
     const prof = SHELL_PROFILES[this.shell];
     const isStill = this.fieldKind === 'stillness';
+
+    // Mode 4: Pure-C11 Continuum Pyro & Planck Radiative Transfer (isolated worker, zero impact on Modes 0..3)
+    if (!isStill && this.pyroSpec) {
+      const renderedByPyro = this.pyroPool.renderOrBlit(ctx, {
+        width,
+        height,
+        dt: this.pyroLastDt,
+        yaw: this.yaw,
+        pitch: this.pitch,
+        zoom: this.zoom,
+        touchOn: this.touchActive,
+        touchX: Math.max(-0.85, Math.min(0.85, this.touchWorld[0] * 0.75)),
+        touchY: Math.max(0.15, Math.min(2.3, this.touchWorld[1] + 0.75)),
+        touchZ: Math.max(-0.85, Math.min(0.85, this.touchWorld[2] * 0.65)),
+        touchVx: this.touchVel[0] * 0.35,
+        touchVy: this.touchVel[1] * 0.35,
+        touchVz: 0,
+        acoustic: this.pyroAcoustic,
+      });
+      if (renderedByPyro) return;
+    }
+
     const isFluid = this.law === 'fluid';
     const isContinuousBody = isFluid || this.law === 'wave' || this.law === 'membrane' || this.law === 'sculpture' || this.law === 'lattice';
     const splatRadius = isFluid ? 0.088 : this.law === 'wave' || this.law === 'membrane' ? 0.105 : 0.082;
