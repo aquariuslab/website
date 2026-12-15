@@ -39,6 +39,11 @@ import {
 import { OpticalFieldRenderer } from './opticalFieldRenderer';
 import { SoftspaceWasmOpticsPool } from './softspaceWasmOptics';
 import { SoftspaceWorldPyroPool, type PyroWorldSpec } from './softspaceWorldPyro';
+import {
+  getSoftspaceLawsStatus,
+  initSoftspaceLawsWasm,
+  type SoftspaceLawsStatus,
+} from '../../shared/plato/sphere144Settling';
 
 const TWO_PI = Math.PI * 2;
 const M_LATTICE = 1474560000;
@@ -193,6 +198,13 @@ export class SoftspaceUniversalWorld {
     for (let i = 0; i < RING_CAP; i++) {
       this.xorRing.push(new Uint16Array(COUNT * 3));
     }
+    if (typeof window !== 'undefined' && typeof WebAssembly !== 'undefined') {
+      void initSoftspaceLawsWasm('/space/softspace_laws.wasm');
+    }
+  }
+
+  get lawsWasmStatus(): SoftspaceLawsStatus {
+    return getSoftspaceLawsStatus();
   }
 
   isCalm(): boolean {

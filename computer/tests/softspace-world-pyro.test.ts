@@ -207,22 +207,22 @@ describe('Pure-C11 Continuum Pyro & Mode 4 Planck RTE (softspace_world.wasm)', (
     world.dispose();
   });
 
-  it('decodes Release 4 founding-crystal.mcry losslessly in the website SSMV decoder with all 68 capsule ports and 60 explicit bridges intact', () => {
+  it('decodes Release 5 founding-crystal.mcry losslessly in the website SSMV decoder with all 69 capsule ports and 62 explicit bridges intact', () => {
     const manifestPath = path.resolve(process.cwd(), 'public/dwelling/canonical.json');
     const crystalPath = path.resolve(process.cwd(), 'public/dwelling/founding-crystal.mcry');
     const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
     const raw = new Uint8Array(fs.readFileSync(crystalPath));
-    expect(manifest.release).toBe(4);
+    expect(manifest.release).toBe(5);
     expect(raw.byteLength).toBe(manifest.bytes);
 
     const decoded = unpackIdentityCrystal(raw);
     expect(decoded).not.toBeNull();
     const ops = decoded!.crystal?.operators ?? [];
     const planes = decoded!.crystal?.twinningPlanes ?? [];
-    expect(ops.length).toBe(418);
-    expect(ops.filter((o) => o.port).length).toBe(68);
-    expect(ops.filter((o) => o.lawLine).length).toBe(68);
-    expect(planes.filter((t) => t.assertedBy).length).toBe(60);
+    expect(ops.length).toBe(419);
+    expect(ops.filter((o) => o.port).length).toBe(69);
+    expect(ops.filter((o) => o.lawLine).length).toBe(69);
+    expect(planes.filter((t) => t.assertedBy).length).toBe(62);
     expect(decoded!.crystal?.fusion?.isolatedC11.length).toBe(164);
 
     const reencoded = encodeMonadIdentityBinary(decoded!);

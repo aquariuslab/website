@@ -74,6 +74,7 @@ import {
   type SovereignOverlay,
 } from './plato/crystalMorphology';
 import { buildCrystalGraphIndex, crystallizeQuery, projectReflexiveState } from './plato/crystalCore';
+import { initSoftspaceLawsWasm } from '../shared/plato/sphere144Settling';
 import { SoftspaceUniversalWorld } from './plato/softspaceWorld';
 
 const MODES = 32;
@@ -685,6 +686,7 @@ export function IndefiniteSpace() {
           discoverVessel(),
           loadCanonicalCrystal(),
           readLegacyBrowserIdentity().catch(() => null),
+          initSoftspaceLawsWasm('/space/softspace_laws.wasm').catch(() => null),
         ]);
         if (destroyed) return;
         state.vessel = vessel;
@@ -983,7 +985,10 @@ export function IndefiniteSpace() {
       const undivided = crystalRes.manufacturable !== null;
       const fieldFacet = crystalRes.field && (undivided || crystalRes.projection === 'field') ? crystalRes.field : null;
       const programFacet = crystalRes.program && (undivided || crystalRes.projection === 'program') ? crystalRes.program : null;
-      if (!programFacet && !undivided && isPyroQuery(clean)) {
+      const isCompoundLandscapeField =
+        Boolean(fieldFacet?.sphere144) &&
+        /\b(?:cavern|cave|fjord|fissure|basalt|meadow|meltwater|lagoon|glacier|terrace|courtyard|ocean|lake|stream|river|mountain|alpine)\b/i.test(clean);
+      if (!programFacet && !undivided && !isCompoundLandscapeField && isPyroQuery(clean)) {
         const pyroSpec = synthesizePyroSpec(clean);
         world.applyPyro(pyroSpec);
         emitRipple(0.5, 0.5, 1.32, 'inscribe');
