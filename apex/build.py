@@ -1400,15 +1400,328 @@ def _render_plato_vector_plate(key: str) -> tuple[str, str]:
     )
 
 
-def render_blog_markdown(md_text: str) -> str:
+def _render_jolt_vector_plate(key: str) -> tuple[str, str]:
+    import math as _m
+
+    def n(v: float) -> str:
+        return f"{v:.1f}"
+
+    mono = 'font-family="ui-monospace, monospace"'
+    serif = "font-family=\"'Iowan Old Style', 'New York', Georgia, serif\""
+
+    if key == "2":
+        # Plate I: the four theses as one closed loop around the sealed .jolt generator
+        R = 150.0
+        st = {"I": -90.0, "II": 0.0, "III": 90.0, "IV": 180.0}
+        pos = {k: (R * _m.cos(_m.radians(a)), R * _m.sin(_m.radians(a))) for k, a in st.items()}
+        parts = [
+            '<svg class="aq-blog-svg" viewBox="-232 -226 464 452" role="img" aria-label="Plate I: The four theses of jolt as one closed loop">',
+            _svg_hand_filter("jhand1"),
+            '<g stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">',
+            f'<circle cx="0" cy="0" r="{n(R)}" stroke-width="0.45" opacity="0.22"/>',
+            '<circle cx="0" cy="0" r="186" stroke-width="0.45" opacity="0.16"/>',
+        ]
+        for k in range(72):
+            a = _m.radians(k * 5)
+            r1 = 160 if k % 18 == 0 else (156 if k % 3 == 0 else 153.5)
+            parts.append(f'<line x1="{n(R*_m.cos(a))}" y1="{n(R*_m.sin(a))}" x2="{n(r1*_m.cos(a))}" y2="{n(r1*_m.sin(a))}" stroke-width="0.45" opacity="0.26"/>')
+        # spokes to the generator
+        for k, (x, y) in pos.items():
+            parts.append(f'<line x1="{n(0.2*x)}" y1="{n(0.2*y)}" x2="{n(0.74*x)}" y2="{n(0.74*y)}" stroke-width="0.45" opacity="0.24" stroke-dasharray="3 4"/>')
+        # clockwise dataflow arcs I -> II -> III -> IV -> I with drafted arrowheads
+        gap = 17.0
+        for a0 in (-90.0, 0.0, 90.0, 180.0):
+            s, e = _m.radians(a0 + gap), _m.radians(a0 + 90.0 - gap)
+            x0, y0 = R * _m.cos(s), R * _m.sin(s)
+            x1, y1 = R * _m.cos(e), R * _m.sin(e)
+            parts.append(f'<path d="M{n(x0)},{n(y0)} A{n(R)},{n(R)} 0 0 1 {n(x1)},{n(y1)}" stroke-width="1.05" opacity="0.74" filter="url(#jhand1)"/>')
+            tx, ty = -_m.sin(e), _m.cos(e)          # tangent (clockwise)
+            nx, ny = _m.cos(e), _m.sin(e)            # outward normal
+            for side in (1, -1):
+                hx = x1 - 8.5 * tx + side * 4.2 * nx
+                hy = y1 - 8.5 * ty + side * 4.2 * ny
+                parts.append(f'<line x1="{n(x1)}" y1="{n(y1)}" x2="{n(hx)}" y2="{n(hy)}" stroke-width="1.0" opacity="0.8"/>')
+        # stations
+        for k, (x, y) in pos.items():
+            parts.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="36" fill="var(--aq-bg, #ffffff)" stroke-width="1.05" opacity="0.92" filter="url(#jhand1)"/>')
+            parts.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="30" stroke-width="0.45" opacity="0.3"/>')
+        # I: byte-addressable tensor plane (rows of byte cells, one range read)
+        x, y = pos["I"]
+        for row in range(3):
+            for col in range(5):
+                parts.append(f'<rect x="{n(x-20+col*8)}" y="{n(y-11+row*8)}" width="7" height="6" stroke-width="0.55" opacity="0.5"/>')
+        parts.append(f'<rect x="{n(x-12.5)}" y="{n(y-3.5)}" width="22" height="7" stroke-width="1.05" opacity="0.92"/>')
+        parts.append(f'<line x1="{n(x-12)}" y1="{n(y+16)}" x2="{n(x+9)}" y2="{n(y+16)}" stroke-width="0.7" opacity="0.7"/>')
+        parts.append(f'<line x1="{n(x-12)}" y1="{n(y+13)}" x2="{n(x-12)}" y2="{n(y+19)}" stroke-width="0.7" opacity="0.7"/>')
+        parts.append(f'<line x1="{n(x+9)}" y1="{n(y+13)}" x2="{n(x+9)}" y2="{n(y+19)}" stroke-width="0.7" opacity="0.7"/>')
+        # II: bounded cavity with two hydration slots
+        x, y = pos["II"]
+        parts.append(f'<rect x="{n(x-21)}" y="{n(y-14)}" width="42" height="28" rx="5" stroke-width="1.0" opacity="0.9"/>')
+        parts.append(f'<rect x="{n(x-17)}" y="{n(y-10)}" width="34" height="20" rx="2.5" stroke-width="0.5" opacity="0.5"/>')
+        parts.append(f'<line x1="{n(x)}" y1="{n(y-10)}" x2="{n(x)}" y2="{n(y+10)}" stroke-width="0.6" opacity="0.6"/>')
+        parts.append(f'<circle cx="{n(x-8.5)}" cy="{n(y)}" r="2" fill="currentColor" stroke="none" opacity="0.85"/>')
+        parts.append(f'<circle cx="{n(x+8.5)}" cy="{n(y)}" r="2" stroke-width="0.7" opacity="0.7"/>')
+        # III: phase circle expanding into a waveform
+        x, y = pos["III"]
+        parts.append(f'<circle cx="{n(x-13)}" cy="{n(y)}" r="9" stroke-width="0.8" opacity="0.85"/>')
+        th = _m.radians(50)
+        parts.append(f'<line x1="{n(x-13)}" y1="{n(y)}" x2="{n(x-13+9*_m.cos(th))}" y2="{n(y-9*_m.sin(th))}" stroke-width="0.9" opacity="0.9"/>')
+        wave = " ".join(f"{n(x-2+s*0.75)},{n(y-9*_m.sin(th + s*0.75/7.0))}" for s in range(33))
+        parts.append(f'<polyline points="{wave}" stroke-width="0.85" opacity="0.85"/>')
+        # IV: Hilbert locality curve (order 2)
+        x, y = pos["IV"]
+        hil = [(0, 0), (0, 1), (1, 1), (1, 0), (2, 0), (3, 0), (3, 1), (2, 1), (2, 2), (3, 2), (3, 3), (2, 3), (1, 3), (1, 2), (0, 2), (0, 3)]
+        pts = " ".join(f"{n(x-15+hx*10)},{n(y+15-hy*10)}" for hx, hy in hil)
+        parts.append(f'<polyline points="{pts}" stroke-width="0.95" opacity="0.88"/>')
+        # roman numerals
+        for k, (x, y) in pos.items():
+            ux, uy = (x / R, y / R)
+            parts.append(f'<text x="{n(x + ux*54)}" y="{n(y + uy*54 + 4.5)}" text-anchor="middle" fill="currentColor" stroke="none" {serif} font-size="14" opacity="0.82">{k}</text>')
+        # the sealed .jolt generator at the centre
+        hexo = " ".join(f"{n(24*_m.cos(_m.radians(60*i+30)))},{n(24*_m.sin(_m.radians(60*i+30)))}" for i in range(6))
+        hexi = " ".join(f"{n(17.5*_m.cos(_m.radians(60*i+30)))},{n(17.5*_m.sin(_m.radians(60*i+30)))}" for i in range(6))
+        parts.append(f'<polygon points="{hexo}" fill="var(--aq-bg, #ffffff)" stroke-width="1.1" opacity="0.92" filter="url(#jhand1)"/>')
+        parts.append(f'<polygon points="{hexi}" stroke-width="0.5" opacity="0.45"/>')
+        parts.append(f'<text x="0" y="3.2" text-anchor="middle" fill="currentColor" stroke="none" {mono} font-size="8.5" letter-spacing="0.8" opacity="0.85">.jolt</text>')
+        parts.append('</g></svg>')
+        return (
+            "".join(parts),
+            "Plate I. The four theses as one closed loop: I storage as a byte-addressable tensor plane, II one bounded Pass H cavity, III trigonometric weight expansion, IV the petabit manifold and its harness, closing on the sealed offline .jolt generator.",
+        )
+
+    if key == "4":
+        # Plate II: the bounded PassHArena and its four statically sized pools
+        X0, X1, Y0, Y1, WALL = -196.0, 196.0, -118.0, 118.0, 7.0
+        ix0, ix1, iy0, iy1 = X0 + WALL, X1 - WALL, Y0 + WALL, Y1 - WALL
+        parts = [
+            '<svg class="aq-blog-svg" viewBox="-250 -150 500 300" role="img" aria-label="Plate II: The bounded Pass H cavity and its four pools">',
+            _svg_hand_filter("jhand2"),
+            '<defs><pattern id="jhatch2" width="4.6" height="4.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
+            '<line x1="0" y1="0" x2="0" y2="4.6" stroke="currentColor" stroke-width="0.55" opacity="0.42"/></pattern></defs>',
+            '<g stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">',
+            f'<path d="M{n(X0)},{n(Y0)} H{n(X1)} V{n(Y1)} H{n(X0)} Z M{n(ix0)},{n(iy0)} V{n(iy1)} H{n(ix1)} V{n(iy0)} Z" fill="url(#jhatch2)" fill-rule="evenodd" stroke="none"/>',
+            f'<rect x="{n(X0)}" y="{n(Y0)}" width="{n(X1-X0)}" height="{n(Y1-Y0)}" stroke-width="1.15" opacity="0.88" filter="url(#jhand2)"/>',
+            f'<rect x="{n(ix0)}" y="{n(iy0)}" width="{n(ix1-ix0)}" height="{n(iy1-iy0)}" stroke-width="0.65" opacity="0.55"/>',
+            '<line x1="-240" y1="0" x2="-206" y2="0" stroke-width="0.45" opacity="0.22" stroke-dasharray="12 4 2 4"/>',
+            '<line x1="206" y1="0" x2="240" y2="0" stroke-width="0.45" opacity="0.22" stroke-dasharray="12 4 2 4"/>',
+        ]
+        # pool partitions (drafted as interior walls)
+        p1b, p2b, p3b = -64.0, 34.0, 74.0
+        for yy in (p1b, p2b, p3b):
+            parts.append(f'<line x1="{n(ix0)}" y1="{n(yy)}" x2="{n(ix1)}" y2="{n(yy)}" stroke-width="0.65" opacity="0.55"/>')
+        parts.append(f'<line x1="0" y1="{n(p1b)}" x2="0" y2="{n(p2b)}" stroke-width="0.65" opacity="0.55"/>')
+        # pool 1: pinned backbone slab (norms, routers, shared trunks) as a resident register strip
+        for k in range(22):
+            xx = ix0 + 22 + k * 15.2
+            parts.append(f'<rect x="{n(xx)}" y="-96" width="9" height="16" stroke-width="0.55" opacity="{0.62 if k % 4 == 0 else 0.34}"/>')
+        # pool 2a: active slot (encode -> matvec) and pool 2b: async prefetch (dashed)
+        for r_ in range(4):
+            for c_ in range(6):
+                parts.append(f'<circle cx="{n(-150+c_*13)}" cy="{n(-34+r_*13)}" r="2.1" fill="currentColor" stroke="none" opacity="0.72"/>')
+        parts.append('<path d="M -64,-34 L -44,-15 L -64,4" stroke-width="0.85" opacity="0.75"/>')
+        parts.append('<line x1="-44" y1="-15" x2="-22" y2="-15" stroke-width="0.85" opacity="0.75"/>')
+        parts.append('<circle cx="-16" cy="-15" r="4.2" stroke-width="0.85" opacity="0.8"/>')
+        for r_ in range(4):
+            for c_ in range(6):
+                parts.append(f'<circle cx="{n(40+c_*13)}" cy="{n(-34+r_*13)}" r="2.1" stroke-width="0.6" opacity="0.5"/>')
+        parts.append(f'<rect x="28" y="-46" width="88" height="62" rx="3" stroke-width="0.55" opacity="0.4" stroke-dasharray="3 3"/>')
+        # {1,1,1,1} XOR vacuum involution: the finished slot unwinds to vacuum and is reused (circular arrow)
+        ra, cxr, cyr = 7.5, -34.0, 18.0
+        a0, a1 = _m.radians(-60), _m.radians(225)
+        parts.append(f'<path d="M{n(cxr+ra*_m.cos(a0))},{n(cyr+ra*_m.sin(a0))} A{n(ra)},{n(ra)} 0 1 1 {n(cxr+ra*_m.cos(a1))},{n(cyr+ra*_m.sin(a1))}" stroke-width="0.8" opacity="0.78"/>')
+        ex, ey = cxr + ra * _m.cos(a1), cyr + ra * _m.sin(a1)
+        tx, ty = -_m.sin(a1), _m.cos(a1)
+        rx_, ry_ = _m.cos(a1), _m.sin(a1)
+        for side in (1, -1):
+            parts.append(f'<line x1="{n(ex)}" y1="{n(ey)}" x2="{n(ex-4.4*tx+side*2.6*rx_)}" y2="{n(ey-4.4*ty+side*2.6*ry_)}" stroke-width="0.8" opacity="0.78"/>')
+        for yy, d in ((-6.0, -1), (4.0, 1)):
+            x_tip = 9.0 * d
+            parts.append(f'<line x1="{n(-x_tip)}" y1="{n(yy)}" x2="{n(x_tip)}" y2="{n(yy)}" stroke-width="0.7" opacity="0.7"/>')
+            parts.append(f'<line x1="{n(x_tip)}" y1="{n(yy)}" x2="{n(x_tip-3.6*d)}" y2="{n(yy-2.4)}" stroke-width="0.7" opacity="0.7"/>')
+            parts.append(f'<line x1="{n(x_tip)}" y1="{n(yy)}" x2="{n(x_tip-3.6*d)}" y2="{n(yy+2.4)}" stroke-width="0.7" opacity="0.7"/>')
+        # pool 3: catalytic N2 paged KV sub-cavities
+        for k in range(18):
+            xx = ix0 + 22 + k * 18.6
+            parts.append(f'<rect x="{n(xx)}" y="44" width="13" height="20" rx="1.5" stroke-width="0.55" opacity="{0.6 if k < 11 else 0.3}"/>')
+            if k < 11:
+                parts.append(f'<line x1="{n(xx+3)}" y1="50" x2="{n(xx+10)}" y2="50" stroke-width="0.45" opacity="0.45"/>')
+        # pool 4: Pass-2 Prism cache (sealed hexagonal prisms) + on-cavity sampler
+        for k in range(7):
+            cx = -150 + k * 26
+            hx = " ".join(f"{n(cx+8*_m.cos(_m.radians(60*i)))},{n(92+8*_m.sin(_m.radians(60*i)))}" for i in range(6))
+            parts.append(f'<polygon points="{hx}" stroke-width="0.6" opacity="0.62"/>')
+        parts.append('<path d="M 70,82 L 92,92 L 70,102 Z" stroke-width="0.8" opacity="0.8"/>')
+        parts.append('<line x1="92" y1="92" x2="150" y2="92" stroke-width="0.8" opacity="0.75"/>')
+        parts.append('<rect x="150" y="86" width="20" height="12" stroke-width="0.9" opacity="0.88"/>')
+        parts.append(f'<line x1="170" y1="92" x2="{n(ix1)}" y2="92" stroke-width="0.8" opacity="0.7"/>')
+        # storage range reads entering, one 4 B token id leaving
+        for k, yy in enumerate((-40.0, -28.0, -16.0)):
+            parts.append(f'<line x1="-244" y1="{n(yy)}" x2="{n(X0-4)}" y2="{n(yy)}" stroke-width="0.6" opacity="0.5" stroke-dasharray="4 3"/>')
+        parts.append(f'<line x1="{n(X1+4)}" y1="92" x2="240" y2="92" stroke-width="0.9" opacity="0.82"/>')
+        parts.append('<line x1="240" y1="92" x2="233" y2="88.5" stroke-width="0.9" opacity="0.82"/>')
+        parts.append('<line x1="240" y1="92" x2="233" y2="95.5" stroke-width="0.9" opacity="0.82"/>')
+        # pool numbers (drafting callouts)
+        for label, lx, ly in (("1", -180, -86), ("2a", -180, -50), ("2b", 10, -50), ("3", -180, 56), ("4", -180, 96)):
+            parts.append(f'<text x="{lx}" y="{ly}" fill="currentColor" stroke="none" {mono} font-size="9" letter-spacing="0.6" opacity="0.7">{label}</text>')
+        parts.append(f'<text x="220" y="112" text-anchor="middle" fill="currentColor" stroke="none" {mono} font-size="8.5" letter-spacing="0.6" opacity="0.72">4 B</text>')
+        parts.append('</g></svg>')
+        return (
+            "".join(parts),
+            "Plate II. The bounded Pass H cavity (PassHArena, 128 MB on phones to 2+ GB on laptops) in section: 1 pinned backbone slab, 2a/2b two-slot hydration arena cleared by {1,1,1,1} XOR vacuum involution, 3 catalytic N2 paged KV sub-cavities, 4 Pass-2 Prism cache and on-cavity sampler emitting a 4 B token id.",
+        )
+
+    if key == "5":
+        # Plate III: W = Q(theta) T R(phi)^T as Givens ladders around a shared spectral trunk
+        lanes = [-70.0 + 20.0 * k for k in range(8)]
+        parts = [
+            '<svg class="aq-blog-svg" viewBox="-250 -128 500 256" role="img" aria-label="Plate III: Trigonometric weight expansion through Givens rotations and a shared spectral trunk">',
+            _svg_hand_filter("jhand3"),
+            '<g stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">',
+        ]
+        for yy in lanes:
+            parts.append(f'<line x1="-236" y1="{n(yy)}" x2="236" y2="{n(yy)}" stroke-width="0.5" opacity="0.32"/>')
+            parts.append(f'<circle cx="-236" cy="{n(yy)}" r="1.8" fill="currentColor" stroke="none" opacity="0.7"/>')
+            parts.append(f'<circle cx="236" cy="{n(yy)}" r="1.8" fill="currentColor" stroke="none" opacity="0.7"/>')
+
+        def givens_ladder(xs: list[float]) -> None:
+            for ci, xx in enumerate(xs):
+                start = ci % 2
+                for a in range(start, 7, 2):
+                    y_a, y_b = lanes[a], lanes[a + 1]
+                    parts.append(f'<line x1="{n(xx)}" y1="{n(y_a)}" x2="{n(xx)}" y2="{n(y_b)}" stroke-width="0.95" opacity="0.78"/>')
+                    for yy in (y_a, y_b):
+                        parts.append(f'<circle cx="{n(xx)}" cy="{n(yy)}" r="3.3" fill="var(--aq-bg, #ffffff)" stroke-width="0.9" opacity="0.9"/>')
+
+        givens_ladder([-200.0, -180.0, -160.0, -140.0, -120.0, -100.0])
+        givens_ladder([100.0, 120.0, 140.0, 160.0, 180.0, 200.0])
+        # shared N4 spectral trunk T: fast Walsh-Hadamard butterfly (stages 1, 2, 4)
+        parts.append('<rect x="-62" y="-86" width="124" height="172" rx="4" fill="var(--aq-bg, #ffffff)" stroke-width="1.1" opacity="0.9" filter="url(#jhand3)"/>')
+        for si, (xs, span) in enumerate(((-38.0, 1), (0.0, 2), (38.0, 4))):
+            for i in range(8):
+                j = i ^ span
+                parts.append(f'<line x1="{n(xs-13)}" y1="{n(lanes[i])}" x2="{n(xs+13)}" y2="{n(lanes[j])}" stroke-width="0.6" opacity="0.55"/>')
+                parts.append(f'<line x1="{n(xs-13)}" y1="{n(lanes[i])}" x2="{n(xs+13)}" y2="{n(lanes[i])}" stroke-width="0.45" opacity="0.3"/>')
+            for yy in lanes:
+                parts.append(f'<circle cx="{n(xs+13)}" cy="{n(yy)}" r="1.5" fill="currentColor" stroke="none" opacity="0.75"/>')
+        # labels
+        for txt, lx in (("Q(θ)", -150), ("T", 0), ("R(φ)ᵀ", 150)):
+            parts.append(f'<text x="{lx}" y="-100" text-anchor="middle" fill="currentColor" stroke="none" {serif} font-style="italic" font-size="15" opacity="0.86">{txt}</text>')
+        for txt, lx in (("phase angles", -150), ("shared trunk", 0), ("phase angles", 150)):
+            parts.append(f'<text x="{lx}" y="112" text-anchor="middle" fill="currentColor" stroke="none" {mono} font-size="8.5" letter-spacing="0.8" opacity="0.62">{txt}</text>')
+        parts.append('</g></svg>')
+        return (
+            "".join(parts),
+            "Plate III. Trigonometric weight expansion W = Q(θ) T R(φ)ᵀ: staggered ladders of 2 x 2 Givens plane rotations carry each expert's compact phase angles around one shared N4 spectral trunk, drawn here as a fast Walsh-Hadamard butterfly.",
+        )
+
+    # key == "6": Plate IV: the petabit manifold (Hilbert locality + Zeckendorf spiral + N3a trits)
+    def d2xy(order: int, d: int) -> tuple[int, int]:
+        x = y = 0
+        s, t = 1, d
+        while s < order:
+            rx = 1 & (t // 2)
+            ry = 1 & (t ^ rx)
+            if ry == 0:
+                if rx == 1:
+                    x, y = s - 1 - x, s - 1 - y
+                x, y = y, x
+            x += s * rx
+            y += s * ry
+            t //= 4
+            s *= 2
+        return x, y
+
+    N, side = 16, 208.0
+    cell = side / N
+    gx0, gy0 = -240.0, -side / 2
+    parts = [
+        '<svg class="aq-blog-svg" viewBox="-250 -140 500 280" role="img" aria-label="Plate IV: The petabit manifold with Hilbert locality, Zeckendorf addressing, and inline N3a trits">',
+        _svg_hand_filter("jhand4"),
+        '<g stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">',
+        f'<rect x="{n(gx0)}" y="{n(gy0)}" width="{n(side)}" height="{n(side)}" stroke-width="0.45" opacity="0.24"/>',
+    ]
+    for k in range(1, 4):
+        v = gx0 + k * side / 4
+        parts.append(f'<line x1="{n(v)}" y1="{n(gy0)}" x2="{n(v)}" y2="{n(gy0+side)}" stroke-width="0.4" opacity="0.14"/>')
+        h = gy0 + k * side / 4
+        parts.append(f'<line x1="{n(gx0)}" y1="{n(h)}" x2="{n(gx0+side)}" y2="{n(h)}" stroke-width="0.4" opacity="0.14"/>')
+    pts = []
+    coords = []
+    for d in range(N * N):
+        hx, hy = d2xy(N, d)
+        px, py = gx0 + (hx + 0.5) * cell, gy0 + side - (hy + 0.5) * cell
+        coords.append((px, py))
+        pts.append(f"{n(px)},{n(py)}")
+    parts.append(f'<polyline points="{" ".join(pts)}" stroke-width="0.7" opacity="0.62" filter="url(#jhand4)"/>')
+    # inline N3a trits on realized coordinates (blank = 0 calm / vacuum)
+    for d in range(5, N * N, 11):
+        trit = (d * 7 + 3) % 4
+        px, py = coords[d]
+        if trit == 1:
+            parts.append(f'<circle cx="{n(px)}" cy="{n(py)}" r="3.4" fill="var(--aq-bg, #ffffff)" stroke-width="0.85" opacity="0.92"/>')
+        elif trit == 2:
+            parts.append(f'<circle cx="{n(px)}" cy="{n(py)}" r="3.4" fill="var(--aq-bg, #ffffff)" stroke-width="0.85" opacity="0.92"/>')
+            parts.append(f'<circle cx="{n(px)}" cy="{n(py)}" r="1.3" fill="currentColor" stroke="none" opacity="0.92"/>')
+        elif trit == 3:
+            parts.append(f'<rect x="{n(px-3)}" y="{n(py-3)}" width="6" height="6" fill="currentColor" stroke="none" opacity="0.85"/>')
+    # Fibonacci squares and the golden (Zeckendorf) spiral
+    fib = [1, 1, 2, 3, 5, 8, 13, 21]
+    sq = [(0, 0, 1)]
+    bx0, by0, bx1, by1 = 0, 0, 1, 1
+    dirs = ["right", "down", "left", "up"]
+    for i, f in enumerate(fib[1:]):
+        dd = dirs[i % 4]
+        if dd == "right":
+            sq.append((bx1, by0, f)); bx1 += f
+        elif dd == "down":
+            sq.append((bx0, by1, f)); by1 += f
+        elif dd == "left":
+            sq.append((bx0 - f, by0, f)); bx0 -= f
+        else:
+            sq.append((bx0, by0 - f, f)); by0 -= f
+    sc = 7.0
+    ox = -8.0 - bx0 * sc
+    oy = -((by0 + by1) / 2.0) * sc - 18.0
+    arcs = []
+    for i, (qx, qy, f) in enumerate(sq):
+        X, Y, F = ox + qx * sc, oy + qy * sc, f * sc
+        parts.append(f'<rect x="{n(X)}" y="{n(Y)}" width="{n(F)}" height="{n(F)}" stroke-width="0.45" opacity="{0.26 if f < 8 else 0.34}"/>')
+        dd = "up" if i == 0 else dirs[(i - 1) % 4]
+        if dd == "right":
+            a, b = (X, Y), (X + F, Y + F)
+        elif dd == "down":
+            a, b = (X + F, Y), (X, Y + F)
+        elif dd == "left":
+            a, b = (X + F, Y + F), (X, Y)
+        else:
+            a, b = (X, Y + F), (X + F, Y)
+        arcs.append(f'M{n(a[0])},{n(a[1])} A{n(F)},{n(F)} 0 0 1 {n(b[0])},{n(b[1])}')
+    parts.append(f'<path d="{" ".join(arcs)}" stroke-width="1.05" opacity="0.82" filter="url(#jhand4)"/>')
+    # a Zeckendorf word: 300 = 233 + 55 + 8 + 3 + 1 (no two adjacent Fibonacci bits)
+    zf = [233, 144, 89, 55, 34, 21, 13, 8, 5, 3, 2, 1]
+    bits = {233, 55, 8, 3, 1}
+    zx0, zy = -8.0, oy + (by1 - by0) * sc + 30.0
+    for i, fv in enumerate(zf):
+        X = zx0 + i * 15.5
+        fill = 'fill="currentColor" ' if fv in bits else 'fill="none" '
+        parts.append(f'<rect x="{n(X)}" y="{n(zy)}" width="10" height="10" {fill}stroke-width="0.7" opacity="{0.86 if fv in bits else 0.5}"/>')
+    parts.append('</g></svg>')
+    return (
+        "".join(parts),
+        "Plate IV. The petabit manifold: a 16 x 16 face of the Skilling Hilbert locality cube carrying inline N3a trits (blank = 0 calm vacuum, ring = 1 trigonometric generator, ring and dot = 2 generator plus N2 delta, square = 3 direct resident) beside the Fibonacci Zeckendorf spiral; the strip spells 300 = 233 + 55 + 8 + 3 + 1 with no adjacent 1 bits.",
+    )
+
+
+def render_blog_markdown(md_text: str, plate_renderer=None, plate_keys: tuple[str, ...] = ()) -> str:
     _prime_katex_cache(md_text)
     lines = md_text.replace("\r\n", "\n").split("\n")
     out: list[str] = []
     para: list[str] = []
-    in_list = False
+    list_tag: str | None = None
     in_code = False
     code_lines: list[str] = []
     table_lines: list[str] = []
+    math_lines: list[str] | None = None
     current_sec = None
 
     plates_after = {
@@ -1417,6 +1730,10 @@ def render_blog_markdown(md_text: str) -> str:
         "5": ("/plates/04-aquarius-equator-1920.jpg", "Plate III. Equatorial horizon of Sophia: the 160 B HWM1-ORACLE read-write boundary."),
         "9": ("/plates/06-aquarius-oblique-1920.jpg", "Plate IV. Oblique helical cutaway of reversible symplectic circulation and closed return."),
     }
+    if plate_renderer is None:
+        plate_renderer = _render_plato_vector_plate
+    else:
+        plates_after = {k: None for k in plate_keys}
 
     def flush_para() -> None:
         if para:
@@ -1424,15 +1741,28 @@ def render_blog_markdown(md_text: str) -> str:
             para.clear()
 
     def flush_list() -> None:
-        nonlocal in_list
-        if in_list:
-            out.append("</ul>")
-            in_list = False
+        nonlocal list_tag
+        if list_tag:
+            out.append(f"</{list_tag}>")
+            list_tag = None
+
+    def emit_plate() -> None:
+        if current_sec in plates_after:
+            plates_after.pop(current_sec)
+            svg_markup, cap = plate_renderer(current_sec)
+            out.append(
+                f'<figure class="aq-blog-plate">{svg_markup}'
+                f'<figcaption>{html.escape(cap)}</figcaption></figure>'
+            )
 
     def flush_table() -> None:
         if not table_lines:
             return
-        rows = [[c.strip() for c in ln.strip().strip("|").split("|")] for ln in table_lines]
+        # GFM: an escaped pipe (\|) stays inside its cell, including inside code spans
+        rows = [
+            [c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", ln.strip().strip("|"))]
+            for ln in table_lines
+        ]
         clean = [r for r in rows if not all(re.fullmatch(r":?-+:?", c) for c in r if c)]
         table_lines.clear()
         if len(clean) < 2:
@@ -1448,6 +1778,13 @@ def render_blog_markdown(md_text: str) -> str:
 
     for raw in lines:
         s = raw.strip()
+        if math_lines is not None:
+            if s == "$$":
+                out.append(f'<div class="aq-blog-math">{_render_katex_expr(" ".join(math_lines).strip(), True)}</div>')
+                math_lines = None
+            else:
+                math_lines.append(s)
+            continue
         if s.startswith("```"):
             flush_para()
             flush_list()
@@ -1476,13 +1813,12 @@ def render_blog_markdown(md_text: str) -> str:
         if s == "---":
             flush_para()
             flush_list()
-            if current_sec in plates_after:
-                plates_after.pop(current_sec)
-                svg_markup, cap = _render_plato_vector_plate(current_sec)
-                out.append(
-                    f'<figure class="aq-blog-plate">{svg_markup}'
-                    f'<figcaption>{html.escape(cap)}</figcaption></figure>'
-                )
+            emit_plate()
+            continue
+        if s == "$$":
+            flush_para()
+            flush_list()
+            math_lines = []
             continue
         if s.startswith("$$") and s.endswith("$$") and len(s) > 4:
             flush_para()
@@ -1497,9 +1833,15 @@ def render_blog_markdown(md_text: str) -> str:
         if s.startswith("## "):
             flush_para()
             flush_list()
+            emit_plate()
             m_sec = re.match(r"^##\s+(\d+)\.", s)
             current_sec = m_sec.group(1) if m_sec else None
             out.append(f"<h2>{render_inline_md(s[3:].strip(), render_math=True)}</h2>")
+            continue
+        if s.startswith("#### "):
+            flush_para()
+            flush_list()
+            out.append(f"<h4>{render_inline_md(s[5:].strip(), render_math=True)}</h4>")
             continue
         if s.startswith("### "):
             flush_para()
@@ -1508,10 +1850,21 @@ def render_blog_markdown(md_text: str) -> str:
             continue
         if s.startswith("- "):
             flush_para()
-            if not in_list:
+            if list_tag != "ul":
+                flush_list()
                 out.append("<ul>")
-                in_list = True
+                list_tag = "ul"
             out.append(f"<li>{render_inline_md(s[2:].strip(), render_math=True)}</li>")
+            continue
+        m_ol = re.match(r"^(\d+)\.\s+(.+)$", s)
+        if m_ol:
+            flush_para()
+            if list_tag != "ol":
+                flush_list()
+                start = int(m_ol.group(1))
+                out.append("<ol>" if start == 1 else f'<ol start="{start}">')
+                list_tag = "ol"
+            out.append(f"<li>{render_inline_md(m_ol.group(2).strip(), render_math=True)}</li>")
             continue
         flush_list()
         para.append(s)
@@ -1519,10 +1872,75 @@ def render_blog_markdown(md_text: str) -> str:
     flush_para()
     flush_list()
     flush_table()
+    if math_lines is not None:
+        raise SystemExit("blog markdown: unterminated $$ display-math block")
+    emit_plate()
     return "\n".join(out)
 
 
-def render_blog_shell(page_key: str, inner_html: str) -> str:
+def _count_md_math(md_text: str) -> int:
+    """Count the math expressions render_blog_markdown typesets (display blocks + inline spans)."""
+    count = 0
+    in_code = False
+    in_block = False
+    for raw in md_text.replace("\r\n", "\n").split("\n"):
+        s = raw.strip()
+        if in_block:
+            if s == "$$":
+                in_block = False
+                count += 1
+            continue
+        if s.startswith("```"):
+            in_code = not in_code
+            continue
+        if in_code:
+            continue
+        if s == "$$":
+            in_block = True
+            continue
+        if s.startswith("$$") and s.endswith("$$") and len(s) > 4:
+            count += 1
+            continue
+        scrubbed = re.sub(r"`[^`]+`", "", raw)
+        count += len(re.findall(r"(?<!\$)\$([^$\n]+)\$(?!\$)", scrubbed))
+    return count
+
+
+def _verify_blog_math(label: str, md_text: str, body_html: str) -> dict:
+    """Fail closed when any math escapes build-time KaTeX or LaTeX leaks into visible text."""
+    expected = _count_md_math(md_text)
+    rendered = body_html.count('<span class="katex">')
+    visible = re.sub(r"<annotation[^>]*>.*?</annotation>", "", body_html, flags=re.S)
+    visible = re.sub(r"<pre[^>]*>.*?</pre>", "", visible, flags=re.S)
+    visible = re.sub(r"<code>.*?</code>", "", visible, flags=re.S)
+    visible = re.sub(r"<svg[^>]*>.*?</svg>", "", visible, flags=re.S)
+    visible = re.sub(r"<[^>]+>", "", visible)
+    leaked_dollars = visible.count("$")
+    leaked_ticks = visible.count("`")
+    leaked_tex = re.findall(r"\\(?:mathbb|mathrm|text|frac|times|cdot|boldsymbol|begin|end|top|sum|ell|dots|theta|phi)\b", visible)
+    code_tex = re.findall(r"<code>[^<]*\\(?:mathbb|mathrm|text|frac|times|cdot|boldsymbol|top|sum|ell|dots)\b[^<]*</code>", body_html)
+    if rendered != expected or leaked_dollars or leaked_ticks or leaked_tex or code_tex:
+        raise SystemExit(
+            f"{label}: KaTeX/markdown check failed (rendered {rendered} / expected {expected}, "
+            f"visible $ {leaked_dollars}, visible backticks {leaked_ticks}, raw TeX {leaked_tex[:5]}, TeX in code {code_tex[:3]})"
+        )
+    return {"katex": rendered, "expected": expected}
+
+
+BLOG_FOOTER_LINKS = """      <a href="https://colony.technology/">colony.technology</a>
+      <a href="https://github.com/aquariuslab">github/aquariuslab</a>
+      <a href="https://github.com/colonytech">github/colonytech</a>
+      <a href="https://github.com/colonytech/plato">colonytech/plato</a>
+      <a href="mailto:lmtlssss@colony.technology">lmtlssss@colony.technology</a>
+      <a href="/blog/">blog</a>
+      <a href="/plato.pdf">plato.pdf</a>
+      <a href="/donate">donate</a>
+      <a href="/terms">terms</a>
+      <a href="/privacy">privacy</a>
+"""
+
+
+def render_blog_shell(page_key: str, inner_html: str, footer_links: str | None = None, extra_css: str = "") -> str:
     meta = site["pages"][page_key]
     p_title = html.escape(meta["title"], quote=True)
     p_desc = html.escape(meta["description"], quote=True)
@@ -1565,7 +1983,7 @@ def render_blog_shell(page_key: str, inner_html: str) -> str:
 <style>
 {shared_css}
 {DOC_CSS}
-{BLOG_EXTRA_CSS}
+{BLOG_EXTRA_CSS}{extra_css}
 {aq_plate_css}
 </style>
 </head>
@@ -1577,22 +1995,83 @@ def render_blog_shell(page_key: str, inner_html: str) -> str:
   <footer class="aq-footer">
     <span>{render_brand_mark()}</span>
     <span class="aq-footer-links">
-      <a href="https://colony.technology/">colony.technology</a>
-      <a href="https://github.com/aquariuslab">github/aquariuslab</a>
-      <a href="https://github.com/colonytech">github/colonytech</a>
-      <a href="https://github.com/colonytech/plato">colonytech/plato</a>
-      <a href="mailto:lmtlssss@colony.technology">lmtlssss@colony.technology</a>
-      <a href="/blog/">blog</a>
-      <a href="/plato.pdf">plato.pdf</a>
-      <a href="/donate">donate</a>
-      <a href="/terms">terms</a>
-      <a href="/privacy">privacy</a>
-    </span>
+{footer_links if footer_links is not None else BLOG_FOOTER_LINKS}    </span>
   </footer>
 </main>
 </body>
 </html>
 """
+
+
+JOLT_SLUG = "jolt-from-warehouse-to-generator"
+JOLT_PDF_PAGES = 42
+JOLT_INDEX_SUMMARY = (
+    "Any open-weight checkpoint, from an 8B dense model to a 510.3 GB forty-layer mixture-of-experts model, "
+    "mounts in under two seconds from a byte-addressable tensor plane (< 4 MB metadata, 0 B external disk staging), "
+    "runs inside one bounded Pass H cavity (128 MB on phones to 2+ GB on laptops) unwound by exact {1,1,1,1} XOR vacuum involution, "
+    "and distills once by trigonometric weight expansion into a sealed offline .jolt generator (3.01 bits per word N2 deltas, 224 B IMP-9 seals) "
+    "addressed through a 10^15-coordinate Hilbert-Zeckendorf manifold; live silicon receipts include a 243.4 MB active slice per prompt "
+    "and 232,297.10x Pass-2 Prism contraction to 4,192 B."
+)
+JOLT_BLOG_CSS = """.aq-blog-article h4 { margin: 36px 0 10px; font: 500 17px/1.4 var(--aq-font-serif); letter-spacing: 0.005em; color: var(--aq-ink-strong); }
+"""
+JOLT_FOOTER_LINKS = """      <a href="https://colony.technology/">colony.technology</a>
+      <a href="https://github.com/aquariuslab">github/aquariuslab</a>
+      <a href="https://github.com/colonytech">github/colonytech</a>
+      <a href="mailto:lmtlssss@colony.technology">lmtlssss@colony.technology</a>
+      <a href="/blog/">blog</a>
+      <a href="/jolt.pdf">jolt.pdf</a>
+      <a href="/plato.pdf">plato.pdf</a>
+      <a href="/donate">donate</a>
+      <a href="/terms">terms</a>
+      <a href="/privacy">privacy</a>
+"""
+BLOG_INDEX_FOOTER_LINKS = BLOG_FOOTER_LINKS.replace(
+    '      <a href="/plato.pdf">plato.pdf</a>\n',
+    '      <a href="/jolt.pdf">jolt.pdf</a>\n      <a href="/plato.pdf">plato.pdf</a>\n',
+)
+
+
+def render_jolt_page(out_dir: Path) -> dict | None:
+    src = BASE / "blog" / f"{JOLT_SLUG}.md"
+    if not src.is_file():
+        return None
+    article_md = src.read_text(encoding="utf-8")
+    word_count = len(article_md.split())
+    head = re.match(
+        r"\A# (jolt:[^\n]+)\n+\*([^*\n]+)\*\n+\*By [^\n]*?·\s*(\d{1,2} [A-Za-z]+ \d{4})\s*·\s*Version ([0-9.]+)[^\n]*\*\n+---\n+",
+        article_md,
+    )
+    if not head:
+        raise SystemExit("jolt blog source: title / subtitle / byline block not recognised")
+    title, subtitle, date_label, version = (g.strip() for g in head.groups())
+    body_md = article_md[head.end():]
+    body_html = render_blog_markdown(body_md, _render_jolt_vector_plate, ("2", "4", "5", "6"))
+    math_check = _verify_blog_math("jolt", body_md, body_html)
+    plates = body_html.count('<figure class="aq-blog-plate">')
+    if plates != 4 or JOLT_PDF_PAGES <= 0:
+        raise SystemExit(f"jolt blog: expected 4 plates and a page count (plates={plates}, pages={JOLT_PDF_PAGES})")
+    article_body = (
+        '<header class="aq-article-head">\n'
+        f'  <h1>{html.escape(title)}</h1>\n'
+        f'  <p class="aq-article-sub">{html.escape(subtitle)}</p>\n'
+        f'  <p class="aq-article-meta">{html.escape(date_label.lower())} · version {html.escape(version)} · {word_count:,} words · 🜘lmtlssss🜐</p>\n'
+        f'  <p class="aq-article-links"><a href="/jolt.pdf">jolt.pdf ({JOLT_PDF_PAGES} pp.)</a><a href="/blog/plato-from-inference-to-innerface">sister monograph: plato</a></p>\n'
+        '</header>\n'
+        + body_html
+    )
+    article_html = render_blog_shell("jolt", article_body, footer_links=JOLT_FOOTER_LINKS, extra_css=JOLT_BLOG_CSS)
+    article_dir = out_dir / "blog" / JOLT_SLUG
+    article_dir.mkdir(parents=True, exist_ok=True)
+    (article_dir / "index.html").write_text(article_html, encoding="utf-8")
+    return {
+        "title": html.escape(title),
+        "date": html.escape(date_label.lower()),
+        "version": html.escape(version),
+        "words": word_count,
+        "plates": plates,
+        **math_check,
+    }
 
 
 def render_blog_pages(out_dir: Path) -> None:
@@ -1606,6 +2085,8 @@ def render_blog_pages(out_dir: Path) -> None:
     comp_href = "https://computer.aquariuslab.org/"
     concept_doi_href = "https://doi.org/10.5281/zenodo.25165508"
     plato_repo_href = "https://github.com/colonytech/plato"
+    plato_body_html = render_blog_markdown(body_md)
+    _verify_blog_math("plato", body_md, plato_body_html)
     article_body = (
         '<header class="aq-article-head">\n'
         '  <h1>Plato: From Inference to Innerface</h1>\n'
@@ -1613,17 +2094,28 @@ def render_blog_pages(out_dir: Path) -> None:
         f'  <p class="aq-article-meta">15 december 2026 · version 3.2.0 · {word_count:,} words · 🜘lmtlssss🜐</p>\n'
         f'  <p class="aq-article-links"><a href="/plato.pdf">plato.pdf (42 pp.)</a><a href="{concept_doi_href}">concept doi 10.5281/zenodo.25165508</a><a href="{plato_repo_href}">colonytech/plato</a><a href="{comp_href}">open plato live</a></p>\n'
         '</header>\n'
-        + render_blog_markdown(body_md)
+        + plato_body_html
     )
     article_html = render_blog_shell("plato", article_body)
     article_dir = out_dir / "blog" / "plato-from-inference-to-innerface"
     article_dir.mkdir(parents=True, exist_ok=True)
     (article_dir / "index.html").write_text(article_html, encoding="utf-8")
 
+    jolt = render_jolt_page(out_dir)
+    jolt_entry = ""
+    if jolt is not None:
+        jolt_entry = f"""  <li class="aq-blog-entry">
+    <p class="aq-blog-entry-meta">{jolt['date']} · version {jolt['version']} · {JOLT_PDF_PAGES} pp. · {jolt['words']:,} words</p>
+    <h2 class="aq-blog-entry-title"><a href="/blog/{JOLT_SLUG}">{jolt['title']}</a></h2>
+    <p class="aq-blog-entry-summary">{JOLT_INDEX_SUMMARY}</p>
+    <p class="aq-blog-entry-links"><a href="/blog/{JOLT_SLUG}">read →</a><a href="/jolt.pdf">jolt.pdf</a></p>
+  </li>
+"""
+
     index_inner = f"""<h1>blog</h1>
 <p class="aq-blog-lede">technical monographs and engineering essays from aquarius♒︎lab and <a href="https://colony.technology/">colony.technology</a>.</p>
 <ol class="aq-blog-list">
-  <li class="aq-blog-entry">
+{jolt_entry}  <li class="aq-blog-entry">
     <p class="aq-blog-entry-meta">15 december 2026 · version 3.2.0 · 42 pp. · {word_count:,} words · concept doi 10.5281/zenodo.25165508</p>
     <h2 class="aq-blog-entry-title"><a href="/blog/plato-from-inference-to-innerface">Plato: From Inference to Innerface</a></h2>
     <p class="aq-blog-entry-summary">Lossless settling inside one reversible negative-space innerface: the invariant 8 x uint32 algebraic word law over K = Q(sqrt(2), sqrt(3), sqrt(5)), freestanding zero-import softspace_optics.wasm (122,365 B) and softspace_laws.wasm (41,140 B), a 419-operator founding crystal, sub-microsecond IMP-9 incremental seals (333 ns commits, 224 B involutory patches), BudMax v0.5.8-a-dot polygonal unfolding typography, ten-billion-entity 16.00 MiB streaming addressing, two-vessel separation between computer.aquariuslab.org and aquariuslab/computer, and Sophia's 160 B post-quantum HWM1-ORACLE pulse.</p>
@@ -1631,7 +2123,7 @@ def render_blog_pages(out_dir: Path) -> None:
   </li>
 </ol>
 """
-    blog_index_html = render_blog_shell("blog", index_inner)
+    blog_index_html = render_blog_shell("blog", index_inner, footer_links=BLOG_INDEX_FOOTER_LINKS if jolt is not None else None)
     (out_dir / "blog" / "index.html").write_text(blog_index_html, encoding="utf-8")
 
 privacy_html = render_doc_page("privacy", "privacy.md")

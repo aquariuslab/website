@@ -75,6 +75,29 @@
       "summary": "42-page A4 architectural monograph (Concept DOI 10.5281/zenodo.25165508) detailing lossless settling inside one reversible negative-space innerface at computer.aquariuslab.org: 419-operator founding crystal, freestanding zero-import softspace_optics.wasm (122,365 B) and softspace_laws.wasm (41,140 B), 333 ns IMP-9 incremental seals (224 B involutory patches), BudMax polygonal geometry, 10-billion-entity 16.00 MiB streaming addressing, and Sophia's 160 B post-quantum HWM1-ORACLE pulse."
     },
     {
+      "id": "jolt",
+      "title": "jolt: From Warehouse to Generator (Version 1.0.0): Bounded Pass H Cavities, Trigonometric Weight Expansion, Petabit Manifold Addressing, and the Autonomous Offline Harness",
+      "version": "1.0.0",
+      "date": "2026-12-16",
+      "status": "measured",
+      "livePage": "https://aquariuslab.org/blog/jolt-from-warehouse-to-generator",
+      "extraLinks": [
+        {
+          "label": "jolt.pdf",
+          "href": "https://aquariuslab.org/jolt.pdf"
+        },
+        {
+          "label": "sister monograph: plato",
+          "href": "https://aquariuslab.org/blog/plato-from-inference-to-innerface"
+        },
+        {
+          "label": "colony.technology",
+          "href": "https://colony.technology/"
+        }
+      ],
+      "summary": "A4 sister monograph to Plato specifying jolt, the universal softspace inference harness for open-weight models: header-only byte-range mounting in under two seconds (< 4 MB metadata, 0 B external disk staging) under an eight-tier Ren SHA-256 Merkle root, one bounded Pass H cavity (128 MB on phones to 2+ GB on laptops) unwound by exact {1,1,1,1} XOR vacuum involution (restore_abs_err = 0.0), single-pass trigonometric weight expansion into a sealed offline .jolt generator (3.01 bits per word N2 deltas, 224 B IMP-9 seals), a 10^15-coordinate Hilbert-Zeckendorf manifold with zero-byte N3a trits, and zero-staging S3 streaming of the 510.3 GB 40-layer DeepSeek-V4.1-Flash checkpoint (243.4 MB active slice, 232,297.10x Pass-2 Prism contraction to 4,192 B)."
+    },
+    {
       "id": "softspace-ietf",
       "title": "softspace and softerspace: IETF draft-lmtlssss-softspace-04 (IMP-1 to IMP-9, Da'at-20, and Intentional Programming)",
       "version": "03",

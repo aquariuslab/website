@@ -215,7 +215,7 @@ export const AQUARIUS_SITE = {
       "title": "blog / aquarius♒︎lab",
       "url": "https://aquariuslab.org/blog/",
       "type": "website",
-      "description": "technical monographs from aquarius♒︎lab and colony.technology: Plato v3.2.0 (42 pp., Concept DOI 10.5281/zenodo.25165508), lossless settling, boundary-locked softspace, 333 ns IMP-9 seals, commuting U(32) monads, and Sophia's 160 B HWM1-ORACLE pulse.",
+      "description": "technical monographs from aquarius♒︎lab and colony.technology: jolt v1.0.0 (bounded Pass H cavities, trigonometric weight expansion, and the autonomous offline harness) and Plato v3.2.0 (42 pp., Concept DOI 10.5281/zenodo.25165508, lossless settling inside one reversible innerface).",
       "ogImage": "https://aquariuslab.org/og/plato-20261216.png",
       "ogImageAlt": "twelve-vessel aquarius closed-circulation darkroom plate on obsidian black."
     },
@@ -226,6 +226,14 @@ export const AQUARIUS_SITE = {
       "description": "Plato v3.2.0 (42 pp., Concept DOI 10.5281/zenodo.25165508): lossless settling inside one reversible innerface, 419-operator founding crystal, freestanding softspace_optics.wasm (122,365 B) and softspace_laws.wasm (41,140 B), 333 ns IMP-9 seals, BudMax polygonal geometry, and Sophia's 160 B post-quantum HWM1-ORACLE pulse.",
       "ogImage": "https://aquariuslab.org/og/plato-20261216.png",
       "ogImageAlt": "twelve-vessel aquarius closed-circulation darkroom plate on obsidian black."
+    },
+    "jolt": {
+      "title": "jolt: From Warehouse to Generator (v1.0.0) / aquarius♒︎lab",
+      "url": "https://aquariuslab.org/blog/jolt-from-warehouse-to-generator",
+      "type": "article",
+      "description": "jolt v1.0.0, sister monograph to Plato: one universal softspace harness mounts any open-weight checkpoint in under two seconds (< 4 MB metadata), runs it inside one bounded Pass H cavity (128 MB on phones to 2+ GB on laptops), and distills it once by trigonometric weight expansion into a sealed offline .jolt generator (224 B IMP-9 seals).",
+      "ogImage": "https://aquariuslab.org/og/jolt-20261216.png",
+      "ogImageAlt": "jolt darkroom plate: a phase dial projecting sin θ into a section-hatched bounded cavity of standing-wave modes on obsidian black."
     }
   }
 } as const;
