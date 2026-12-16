@@ -4,6 +4,7 @@ import html
 import json
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -525,7 +526,7 @@ index_html = f"""<!doctype html>
 {paper_html.replace(f'<p class="aq-paper-kicker">{SITE_NAME}</p>', f'<p class="aq-paper-kicker">{render_brand_mark()}</p>')}
 </main>
 <footer id="pdf" class="pdf aq-colophon">
-  <div class="aq-colophon-col"><a href="/aquarius.pdf?v=220">aquarius.pdf</a><a href="/plato.pdf">plato.pdf (v3.1.0)</a><a href="https://doi.org/10.5281/zenodo.24958314">paper 2.2.0 · doi 10.5281/zenodo.24958314</a><a href="https://doi.org/10.5281/zenodo.25202594">plato 3.1.0 · doi 10.5281/zenodo.25215175</a></div>
+  <div class="aq-colophon-col"><a href="/aquarius.pdf?v=220">aquarius.pdf</a><a href="/plato.pdf">plato.pdf (v3.2.0)</a><a href="https://doi.org/10.5281/zenodo.24958314">paper 2.2.0 · doi 10.5281/zenodo.24958314</a><a href="https://doi.org/10.5281/zenodo.25165508">plato 3.2.0 · concept doi 10.5281/zenodo.25165508</a></div>
   <div class="aq-colophon-col"><a href="https://colony.technology/">colony.technology</a><a href="https://github.com/aquariuslab">github/aquariuslab</a><a href="https://github.com/colonytech">github/colonytech</a><a href="https://github.com/colonytech/plato">colonytech/plato</a></div>
   <div class="aq-colophon-col"><a href="mailto:lmtlssss@colony.technology">lmtlssss@colony.technology</a><a href="/install.sh">curl -fsSL https://aquariuslab.org/install.sh | sh</a></div>
   <div class="aq-colophon-col"><a href="/donate">donate</a><a href="/terms">terms</a><a href="/privacy">privacy</a></div>
@@ -928,7 +929,85 @@ DOC_CSS = """
 """
 
 
-def render_inline_md(line: str) -> str:
+_KATEX_CACHE: dict[tuple[str, bool], str] = {}
+_KATEX_JS_PATH: str | None = None
+
+
+def _find_katex_js() -> str:
+    global _KATEX_JS_PATH
+    if _KATEX_JS_PATH is not None:
+        return _KATEX_JS_PATH
+    candidates: list[Path] = []
+    if os.environ.get("KATEX_JS"):
+        candidates.append(Path(os.environ["KATEX_JS"]))
+    candidates.extend([
+        BASE / "node_modules/katex/dist/katex.min.js",
+        BASE.parent / "node_modules/katex/dist/katex.min.js",
+        Path("/opt/homebrew/Library/Taps/jundot/homebrew-omlx/apps/omlx-web/omlx_web/static/js/katex.min.js"),
+    ])
+    for cellar in sorted(Path("/opt/homebrew/Cellar/omlx").glob("*/libexec/lib/python*/site-packages/omlx_web/static/js/katex.min.js")):
+        candidates.append(cellar)
+    for cand in candidates:
+        if cand.is_file():
+            _KATEX_JS_PATH = str(cand)
+            return _KATEX_JS_PATH
+    raise SystemExit("Build-time KaTeX renderer not found. Set KATEX_JS to katex.min.js.")
+
+
+def _render_katex_batch(items: list[tuple[str, bool]]) -> None:
+    missing = [item for item in dict.fromkeys(items) if item not in _KATEX_CACHE]
+    if not missing:
+        return
+    katex_js = _find_katex_js()
+    script = (
+        "const fs = require('fs');"
+        "const katex = require(process.argv[1]);"
+        "const req = JSON.parse(fs.readFileSync(0, 'utf8'));"
+        "const out = req.map(([tex, displayMode]) => katex.renderToString(tex, { displayMode, throwOnError: true, strict: 'ignore' }));"
+        "process.stdout.write(JSON.stringify(out));"
+    )
+    proc = subprocess.run(
+        ["node", "-e", script, katex_js],
+        input=json.dumps(missing),
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        raise SystemExit(f"KaTeX build-time render failed: {proc.stderr.strip()}")
+    rendered = json.loads(proc.stdout)
+    for key, frag in zip(missing, rendered):
+        _KATEX_CACHE[key] = frag
+
+
+def _prime_katex_cache(md_text: str) -> None:
+    items: list[tuple[str, bool]] = []
+    in_code = False
+    for raw in md_text.replace("\r\n", "\n").split("\n"):
+        s = raw.strip()
+        if s.startswith("```"):
+            in_code = not in_code
+            continue
+        if in_code:
+            continue
+        if s.startswith("$$") and s.endswith("$$") and len(s) > 4:
+            items.append((s[2:-2].strip(), True))
+            continue
+        # Strip inline code spans before scanning inline $...$
+        scrubbed = re.sub(r"`[^`]+`", "", raw)
+        for m in re.finditer(r"(?<!\$)\$([^$\n]+)\$(?!\$)", scrubbed):
+            items.append((m.group(1), False))
+    _render_katex_batch(items)
+
+
+def _render_katex_expr(tex: str, display: bool) -> str:
+    key = (tex, display)
+    if key not in _KATEX_CACHE:
+        _render_katex_batch([key])
+    return _KATEX_CACHE[key]
+
+
+def render_inline_md(line: str, render_math: bool = False) -> str:
     tokens: list[tuple[str, str]] = []
 
     def stash(html_frag: str) -> str:
@@ -943,8 +1022,15 @@ def render_inline_md(line: str) -> str:
 
     # 1. Protect inline code spans `...`
     s = re.sub(r"`([^`]+)`", lambda m: stash(f"<code>{html.escape(m.group(1))}</code>"), line)
-    # 2. Protect inline LaTeX math $...$ so asterisks inside math stay untouched
-    s = re.sub(r"\$([^$\n]+)\$", lambda m: stash(html.escape(m.group(0))), s)
+    # 2. Protect inline LaTeX math $...$ (rendered via KaTeX at build time when enabled)
+    if render_math:
+        s = re.sub(
+            r"(?<!\$)\$([^$\n]+)\$(?!\$)",
+            lambda m: stash(_render_katex_expr(m.group(1), False)),
+            s,
+        )
+    else:
+        s = re.sub(r"\$([^$\n]+)\$", lambda m: stash(html.escape(m.group(0))), s)
     # 3. Protect explicit markdown links [label](href) (allowing code/emphasis inside label)
     def repl_link(m: re.Match) -> str:
         lbl = apply_emph(html.escape(m.group(1)))
@@ -1129,7 +1215,8 @@ BLOG_EXTRA_CSS = """
 .aq-blog-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; line-height: 1.55; }
 .aq-blog-table th, .aq-blog-table td { text-align: left; vertical-align: top; padding: 0.75rem 0.85rem; border-bottom: 1px solid var(--aq-rule, rgba(128,128,128,0.22)); }
 .aq-blog-table th { font-weight: 600; border-bottom-width: 1.5px; }
-.aq-blog-math { font-family: var(--aq-mono, ui-monospace, monospace); font-size: 0.92rem; padding: 1.1rem 1.4rem; margin: 1.8rem 0; border-left: 2px solid var(--aq-rule, rgba(128,128,128,0.35)); overflow-x: auto; }
+.aq-blog-math { font-family: inherit; font-size: 1rem; padding: 1.1rem 1.4rem; margin: 1.8rem 0; border-left: 2px solid var(--aq-rule, rgba(128,128,128,0.35)); overflow-x: auto; }
+.aq-blog-math .katex-display { margin: 0; }
 .aq-blog-card { display: block; padding: 2.2rem 0; border-top: 1px solid var(--aq-rule, rgba(128,128,128,0.22)); border-bottom: 1px solid var(--aq-rule, rgba(128,128,128,0.22)); margin: 2.5rem 0; }
 .aq-blog-card h2 { margin: 0.5rem 0 0.9rem; border: 0; padding: 0; font-size: clamp(1.4rem, 2.6vw, 1.9rem); }
 .aq-blog-card p { margin: 0.75rem 0 1.25rem; line-height: 1.72; opacity: 0.88; }
@@ -1285,6 +1372,7 @@ def _render_plato_vector_plate(key: str) -> tuple[str, str]:
 
 
 def render_blog_markdown(md_text: str) -> str:
+    _prime_katex_cache(md_text)
     lines = md_text.replace("\r\n", "\n").split("\n")
     out: list[str] = []
     para: list[str] = []
@@ -1296,14 +1384,14 @@ def render_blog_markdown(md_text: str) -> str:
 
     plates_after = {
         "1": ("/plates/05-aquarius-pole-1920.jpg", "Plate I. Polar view of concentric softerspace shells around the quiet central RCU axis."),
-        "3": ("/plates/03-aquarius-plate-1920.jpg", "Plate II. The twelve-vessel Aquarius closed circulation ring."),
+        "3": ("/plates/03-aquarius-plate-1920.jpg", "Plate II. The twelve-vessel aquarius closed circulation ring."),
         "5": ("/plates/04-aquarius-equator-1920.jpg", "Plate III. Equatorial horizon of Sophia: the 160 B HWM1-ORACLE read-write boundary."),
         "9": ("/plates/06-aquarius-oblique-1920.jpg", "Plate IV. Oblique helical cutaway of reversible symplectic circulation and closed return."),
     }
 
     def flush_para() -> None:
         if para:
-            out.append(f"<p>{render_inline_md(' '.join(para))}</p>")
+            out.append(f"<p>{render_inline_md(' '.join(para), render_math=True)}</p>")
             para.clear()
 
     def flush_list() -> None:
@@ -1322,10 +1410,10 @@ def render_blog_markdown(md_text: str) -> str:
             return
         t = ['<div class="aq-blog-table-wrap"><table class="aq-blog-table"><thead><tr>']
         for c in clean[0]:
-            t.append(f"<th>{render_inline_md(c)}</th>")
+            t.append(f"<th>{render_inline_md(c, render_math=True)}</th>")
         t.append("</tr></thead><tbody>")
         for r in clean[1:]:
-            t.append("<tr>" + "".join(f"<td>{render_inline_md(c)}</td>" for c in r) + "</tr>")
+            t.append("<tr>" + "".join(f"<td>{render_inline_md(c, render_math=True)}</td>" for c in r) + "</tr>")
         t.append("</tbody></table></div>")
         out.append("".join(t))
 
@@ -1370,31 +1458,31 @@ def render_blog_markdown(md_text: str) -> str:
         if s.startswith("$$") and s.endswith("$$") and len(s) > 4:
             flush_para()
             flush_list()
-            out.append(f'<div class="aq-blog-math">{html.escape(s[2:-2].strip())}</div>')
+            out.append(f'<div class="aq-blog-math">{_render_katex_expr(s[2:-2].strip(), True)}</div>')
             continue
         if s.startswith("# "):
             flush_para()
             flush_list()
-            out.append(f"<h1>{render_inline_md(s[2:].strip())}</h1>")
+            out.append(f"<h1>{render_inline_md(s[2:].strip(), render_math=True)}</h1>")
             continue
         if s.startswith("## "):
             flush_para()
             flush_list()
             m_sec = re.match(r"^##\s+(\d+)\.", s)
             current_sec = m_sec.group(1) if m_sec else None
-            out.append(f"<h2>{render_inline_md(s[3:].strip())}</h2>")
+            out.append(f"<h2>{render_inline_md(s[3:].strip(), render_math=True)}</h2>")
             continue
         if s.startswith("### "):
             flush_para()
             flush_list()
-            out.append(f"<h3>{render_inline_md(s[4:].strip())}</h3>")
+            out.append(f"<h3>{render_inline_md(s[4:].strip(), render_math=True)}</h3>")
             continue
         if s.startswith("- "):
             flush_para()
             if not in_list:
                 out.append("<ul>")
                 in_list = True
-            out.append(f"<li>{render_inline_md(s[2:].strip())}</li>")
+            out.append(f"<li>{render_inline_md(s[2:].strip(), render_math=True)}</li>")
             continue
         flush_list()
         para.append(s)
@@ -1444,6 +1532,7 @@ def render_blog_shell(page_key: str, inner_html: str) -> str:
 <meta name="twitter:description" content="{p_desc}">
 <meta name="twitter:image" content="{p_img}">
 <meta name="twitter:image:alt" content="{p_alt}">
+<link rel="stylesheet" href="/katex/katex.min.css">
 <style>
 {shared_css}
 {DOC_CSS}
@@ -1482,31 +1571,33 @@ def render_blog_pages(out_dir: Path) -> None:
     if not blog_src.is_file():
         return
     article_md = blog_src.read_text(encoding="utf-8")
+    word_count = len(article_md.split())
+    # Strip leading title/subtitle/byline block already rendered in <header class="aq-article-head">
+    body_md = re.sub(r"\A# Plato:[^\n]*\n+(?:\*[^\n]*\*\n+)*---\n+", "", article_md)
     comp_href = "https://computer.aquariuslab.org/"
-    doi_href = "https://doi.org/10.5281/zenodo.25215175"
     concept_doi_href = "https://doi.org/10.5281/zenodo.25165508"
     plato_repo_href = "https://github.com/colonytech/plato"
     article_body = (
         '<header class="aq-article-head">\n'
         '  <h1>Plato: From Inference to Innerface</h1>\n'
         '  <p class="aq-article-sub">Lossless Settling, Reversible Matter, Commuting Monads, and the Equatorial Horizon of Sophia</p>\n'
-        '  <p class="aq-article-meta">14 december 2026 · version 3.1.0 · 13,632 words · 🜘lmtlssss🜐</p>\n'
-        f'  <p class="aq-article-links"><a href="/plato.pdf">plato.pdf (49 pp.)</a><a href="{doi_href}">doi 10.5281/zenodo.25215175</a><a href="{concept_doi_href}">concept doi 10.5281/zenodo.25165508</a><a href="{plato_repo_href}">colonytech/plato</a><a href="{comp_href}">open plato live</a></p>\n'
+        f'  <p class="aq-article-meta">15 december 2026 · version 3.2.0 · {word_count:,} words · 🜘lmtlssss🜐</p>\n'
+        f'  <p class="aq-article-links"><a href="/plato.pdf">plato.pdf (42 pp.)</a><a href="{concept_doi_href}">concept doi 10.5281/zenodo.25165508</a><a href="{plato_repo_href}">colonytech/plato</a><a href="{comp_href}">open plato live</a></p>\n'
         '</header>\n'
-        + render_blog_markdown(article_md)
+        + render_blog_markdown(body_md)
     )
     article_html = render_blog_shell("plato", article_body)
     article_dir = out_dir / "blog" / "plato-from-inference-to-innerface"
     article_dir.mkdir(parents=True, exist_ok=True)
     (article_dir / "index.html").write_text(article_html, encoding="utf-8")
 
-    index_inner = """<h1>blog</h1>
+    index_inner = f"""<h1>blog</h1>
 <p class="aq-blog-lede">technical monographs and engineering essays from aquarius♒︎lab and <a href="https://colony.technology/">colony.technology</a>.</p>
 <ol class="aq-blog-list">
   <li class="aq-blog-entry">
-    <p class="aq-blog-entry-meta">14 december 2026 · version 3.1.0 · 13,632 words · doi 10.5281/zenodo.25215175</p>
+    <p class="aq-blog-entry-meta">15 december 2026 · version 3.2.0 · 42 pp. · {word_count:,} words · concept doi 10.5281/zenodo.25165508</p>
     <h2 class="aq-blog-entry-title"><a href="/blog/plato-from-inference-to-innerface">Plato: From Inference to Innerface</a></h2>
-    <p class="aq-blog-entry-summary">Lossless settling inside one reversible negative-space innerface: the invariant 8 x uint32 algebraic word law over K = Q(sqrt(2), sqrt(3), sqrt(5)) and resident softspace, sub-microsecond incremental seals (301-333 ns commits, 224 B involutory patches), BudMax v0.5.8-a-dot polygonal unfolding typography, freestanding edge-to-edge C11/WASM and WebGPU optical cavities, undivided CAD/code/optics synthesis, live out-of-distribution operator genesis, Two-Vessel Cosmology separating the zero-account collective web surface from the auto-updating sovereign local computer, and Sophia's 160 B post-quantum HWM1-ORACLE pulse.</p>
+    <p class="aq-blog-entry-summary">Lossless settling inside one reversible negative-space innerface: the invariant 8 x uint32 algebraic word law over K = Q(sqrt(2), sqrt(3), sqrt(5)), freestanding zero-import softspace_optics.wasm (122,365 B) and softspace_laws.wasm (41,140 B), a 419-operator founding crystal, sub-microsecond IMP-9 incremental seals (333 ns commits, 224 B involutory patches), BudMax v0.5.8-a-dot polygonal unfolding typography, ten-billion-entity 16.00 MiB streaming addressing, two-vessel separation between computer.aquariuslab.org and aquariuslab/computer, and Sophia's 160 B post-quantum HWM1-ORACLE pulse.</p>
     <p class="aq-blog-entry-links"><a href="/blog/plato-from-inference-to-innerface">read →</a><a href="/plato.pdf">plato.pdf</a></p>
   </li>
 </ol>
