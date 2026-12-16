@@ -53,6 +53,11 @@
       "href": "https://boot.aquariuslab.org/"
     },
     {
+      "id": "account",
+      "label": "account",
+      "href": "https://account.aquariuslab.org/"
+    },
+    {
       "id": "donate",
       "label": "donate",
       "href": "https://aquariuslab.org/donate"

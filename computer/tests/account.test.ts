@@ -279,7 +279,7 @@ describe('account.aquariuslab.org & cross-site SSO (email-only httpc airgap)', (
     const signinHtml = await (
       await handleAccountRequest(new Request('https://account.aquariuslab.org/signin'), env)
     ).text();
-    expect(signinHtml).toContain('https://aquariuslab.org/og/account-20261208.jpg');
+    expect(signinHtml).toContain('https://aquariuslab.org/og/aquarius-20261216.png');
     expect(signinHtml).toContain('the visualizer, local browser computer, and BIOS OS sideloader run without an account.');
     expect(signinHtml).toContain('httpc-airgapped internet access inside the shell');
     expect(signinHtml).not.toContain('api.aquariuslab.org');
@@ -295,7 +295,7 @@ describe('account.aquariuslab.org & cross-site SSO (email-only httpc airgap)', (
       )
     ).text();
     expect(compSigninHtml).toContain('<title>computer / aquarius\u2652\uFE0Elab</title>');
-    expect(compSigninHtml).toContain('https://aquariuslab.org/og/computer-20261208.jpg');
+    expect(compSigninHtml).toContain('https://aquariuslab.org/og/computer-20261216.png');
     expect(compSigninHtml).toContain('httpc-airgapped shell internet');
 
     const privacyRes = await handleAccountRequest(
@@ -329,7 +329,7 @@ describe('account.aquariuslab.org & cross-site SSO (email-only httpc airgap)', (
     const nfHtml = await (
       await handleAccountRequest(new Request('https://account.aquariuslab.org/missing'), env)
     ).text();
-    expect(nfHtml).toContain('https://aquariuslab.org/og/not-found-20261208.jpg');
+    expect(nfHtml).toContain('https://aquariuslab.org/og/aquarius-20261216.png');
   });
 
   it('renders robust Turnstile explicit onload/ready script and inline SVG brand mark on /signin', async () => {

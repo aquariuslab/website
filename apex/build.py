@@ -99,7 +99,8 @@ if (
 
 
 APEX_CSS = """
-html, body { background: #000000; }
+html, body { background: #000000; overscroll-behavior: none; }
+.paint { position: fixed; left: 0; right: 0; top: -100px; bottom: -100px; background: #000000; z-index: -1; pointer-events: none; }
 body { min-height: 100vh; min-height: 100lvh; }
 img { display: block; border: 0; max-width: none; }
 .top { position: relative; width: 100%; height: 100vh; height: 100dvh; min-height: 620px; display: flex; align-items: center; justify-content: center; background: #000000; overflow: hidden; }
@@ -458,15 +459,16 @@ index_html = f"""<!doctype html>
 <meta name="twitter:image" content="{OG_IMAGE}">
 <meta name="twitter:image:alt" content="{OG_ALT}">
 <script type="application/ld+json">{{"@context":"https://schema.org","@type":"ScholarlyArticle","name":"Aquarius: Exact Reading and Writing in a Closed Circulation","author":{{"@type":"Person","name":"{AUTHOR}"}},"datePublished":"2026-11-27","dateModified":"2026-12-07","version":"2.2.0","identifier":"https://doi.org/10.5281/zenodo.24620018","url":"https://aquariuslab.org/","publisher":{{"@type":"Organization","name":"{SITE_NAME}","url":"https://aquariuslab.org/"}},"encoding":{{"@type":"MediaObject","contentUrl":"https://aquariuslab.org/aquarius.pdf","encodingFormat":"application/pdf"}}}}</script>
-<link rel="stylesheet" href="/katex/katex.min.css">
+<link rel="stylesheet" href="/aquarius.css?v=20261216">
+<link rel="stylesheet" href="/aq-plate.css?v=20261216">
+<link rel="stylesheet" href="/paper.css?v=20261216" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/katex/katex.min.css" media="print" onload="this.media='all'">
 <style>
-{shared_css}
 {APEX_CSS}
-{paper_css}
-{aq_plate_css}
 </style>
 </head>
 <body>
+<div class="paint" aria-hidden="true"></div>
 <a class="aq-skip" href="#paper">skip to paper</a>
 <a class="aq-skip" href="#pdf">skip to PDF and DOI</a>
 <div class="top" data-plate="0">
@@ -522,9 +524,36 @@ index_html = f"""<!doctype html>
     </article>
   </div>
 </section>
-<main id="paper" class="paper" tabindex="-1">
-{paper_html.replace(f'<p class="aq-paper-kicker">{SITE_NAME}</p>', f'<p class="aq-paper-kicker">{render_brand_mark()}</p>')}
+<main id="paper" class="paper" tabindex="-1" data-paper-src="/paper-body.html">
+  <noscript><p><a href="/paper-body.html">read full html edition (paper 2.2.0)</a> · <a href="/aquarius.pdf?v=220">download aquarius.pdf</a></p></noscript>
 </main>
+<script>
+(() => {{
+  const m = document.getElementById('paper');
+  if (!m) return;
+  let loaded = false;
+  const load = () => {{
+    if (loaded) return;
+    loaded = true;
+    fetch(m.dataset.paperSrc || '/paper-body.html')
+      .then((r) => (r.ok ? r.text() : ''))
+      .then((h) => {{
+        if (!h) return;
+        m.innerHTML = h;
+        if (location.hash && location.hash !== '#paper') {{
+          const t = document.getElementById(location.hash.slice(1));
+          if (t) t.scrollIntoView();
+        }}
+      }})
+      .catch(() => {{}});
+  }};
+  if (location.hash && location.hash.length > 1) {{ load(); return; }}
+  const trigger = () => {{ if (scrollY > 80) {{ load(); removeEventListener('scroll', trigger); }} }};
+  addEventListener('scroll', trigger, {{ passive: true }});
+  if ('requestIdleCallback' in window) requestIdleCallback(load, {{ timeout: 1200 }});
+  else setTimeout(load, 500);
+}})();
+</script>
 <footer id="pdf" class="pdf aq-colophon">
   <div class="aq-colophon-col"><a href="/aquarius.pdf?v=220">aquarius.pdf</a><a href="/plato.pdf">plato.pdf (v3.2.0)</a><a href="https://doi.org/10.5281/zenodo.24958314">paper 2.2.0 · doi 10.5281/zenodo.24958314</a><a href="https://doi.org/10.5281/zenodo.25165508">plato 3.2.0 · concept doi 10.5281/zenodo.25165508</a></div>
   <div class="aq-colophon-col"><a href="https://colony.technology/">colony.technology</a><a href="https://github.com/aquariuslab">github/aquariuslab</a><a href="https://github.com/colonytech">github/colonytech</a><a href="https://github.com/colonytech/plato">colonytech/plato</a></div>
@@ -1609,6 +1638,9 @@ privacy_html = render_doc_page("privacy", "privacy.md")
 terms_html = render_doc_page("terms", "terms.md")
 
 (W / "aq-plate.css").write_text(aq_plate_css, encoding="utf-8")
+(W / "paper.css").write_text(paper_css, encoding="utf-8")
+paper_body_html = paper_html.replace(f'<p class="aq-paper-kicker">{SITE_NAME}</p>', f'<p class="aq-paper-kicker">{render_brand_mark()}</p>')
+(W / "paper-body.html").write_text(paper_body_html, encoding="utf-8")
 (W / "index.html").write_text(index_html, encoding="utf-8")
 (W / "research.html").write_text(research_html, encoding="utf-8")
 (W / "privacy.html").write_text(privacy_html, encoding="utf-8")

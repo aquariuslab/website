@@ -1,6 +1,6 @@
 {
   "schema": "aquarius.research.v1",
-  "updated": "2026-12-14",
+  "updated": "2026-12-16",
   "allowedStatuses": [
     "proved",
     "measured",
@@ -16,7 +16,7 @@
   "entries": [
     {
       "id": "paper",
-      "title": "Aquarius: Exact Reading and Writing in a Closed Circulation",
+      "title": "aquarius: Exact Reading and Writing in a Closed Circulation",
       "version": "2.2.0",
       "date": "2026-12-07",
       "status": "proved",
@@ -40,7 +40,7 @@
     },
     {
       "id": "plato",
-      "title": "Plato: From Inference to Innerface (Version 3.1.0): Lossless Settling, Reversible Matter, Commuting Monads, and the Equatorial Horizon of Sophia",
+      "title": "Plato: From Inference to Innerface (Version 3.2.0): Lossless Settling, Reversible Matter, Commuting Monads, and Sophia",
       "version": "3.1.0",
       "date": "2026-12-14",
       "status": "measured",
@@ -72,11 +72,11 @@
           "href": "https://colony.technology/"
         }
       ],
-      "summary": "Version 3.1.0 technical monograph (13,632 words, 49-page A4 Latin Modern PDF with seven pure-vector TikZ plates, Zenodo DOI 10.5281/zenodo.25215175, Concept DOI 10.5281/zenodo.25165508, repository github.com/colonytech/plato). Grounds Plato in lossless settling inside one reversible negative-space innerface: the invariant 8 x uint32 algebraic word law over K = Q(sqrt(2), sqrt(3), sqrt(5)) and resident softspace; Kyle Schwenn's sub-microsecond incremental seal (301-333 ns 1-byte commit on 64 MB, 224 B involutory patch, 401-421 ns undo/redo); BudMax v0.5.8-a-dot polygonal unfolding typography and voluntary arrival; freestanding edge-to-edge C11/WASM-SIMD128 and WebGPU optical cavities combining analytical 5-piece vessel refraction, undivided CAD/code/optics synthesis (7/7 Blender 5.2.3 LTS closed-manifold STL/STEP), and constructible Mode 3 anisotropic Gaussian morphogenesis; live out-of-distribution operator genesis and the undivided_cavity_substrate C11 binary (139,074-step 0.0-error vortex rebound, 64-round reversible SHA-256d); Two-Vessel Cosmology separating the zero-account collective web surface from the auto-updating sovereign local computer; and Sophia's 160 B post-quantum HWM1-ORACLE equatorial pulse. Inquiries: lmtlssss@colony.technology."
+      "summary": "42-page A4 architectural monograph (Concept DOI 10.5281/zenodo.25165508) detailing lossless settling inside one reversible negative-space innerface at computer.aquariuslab.org: 419-operator founding crystal, freestanding zero-import softspace_optics.wasm (122,365 B) and softspace_laws.wasm (41,140 B), 333 ns IMP-9 incremental seals (224 B involutory patches), BudMax polygonal geometry, 10-billion-entity 16.00 MiB streaming addressing, and Sophia's 160 B post-quantum HWM1-ORACLE pulse."
     },
     {
       "id": "softspace-ietf",
-      "title": "softspace & softerspace: IETF draft-lmtlssss-softspace-03 (IMP-1–IMP-8 & Intentional Programming)",
+      "title": "softspace and softerspace: IETF draft-lmtlssss-softspace-04 (IMP-1 to IMP-9, Da'at-20, and Intentional Programming)",
       "version": "03",
       "date": "2026-12-08",
       "status": "submitted",
@@ -96,11 +96,11 @@
           "href": "https://doi.org/10.5281/zenodo.24959973"
         }
       ],
-      "summary": "Posted IETF Internet-Draft draft-lmtlssss-softspace-03 (Submission 173872, 48 pages, Zenodo DOI 10.5281/zenodo.24985270): specifies softspace, softerspace (N2–N5), Intentional Softspace Programming (exact K=Q(sqrt(2),sqrt(3),sqrt(5)) nested-cavity compilation, ker(C_T) fiber projection, input-anchored damped ODE recurrence, 13.88M verified particles, plain-FP32 crossover bounds), Nested Softspace Thinking (.n4ss v3), IMP-1–IMP-8, particleaccelerator/harmonic-cavity (<4,4,4>=47, <3,4,5>=48, <4,4,5>=62), and deterministic CBOR/COSE schema aquarius.softspace.v2."
+      "summary": "Posted IETF Internet-Draft draft-lmtlssss-softspace-04 (Submission 174368, 48 pages, Zenodo DOI 10.5281/zenodo.24985270): specifies softspace, softerspace (N2–N5), Intentional softspace Programming (exact K=Q(sqrt(2),sqrt(3),sqrt(5)) nested-cavity compilation, ker(C_T) fiber projection, input-anchored damped ODE recurrence, 13.88M verified particles, plain-FP32 crossover bounds), Nested softspace Thinking (.n4ss v3), IMP-1 to IMP-9, particleaccelerator/harmonic-cavity (<4,4,4>=47, <3,4,5>=48, <4,4,5>=62), and deterministic CBOR/COSE schema aquarius.softspace.v2."
     },
     {
       "id": "softspace-ipr-math",
-      "title": "certified math discovery over a Pure-Softspace (N2+N5) IPR hybrid swarm",
+      "title": "certified math discovery over a pure-softspace (N2+N5) IPR hybrid swarm",
       "version": "1.0",
       "date": "2026-12-07",
       "status": "proved",
@@ -115,7 +115,7 @@
     },
     {
       "id": "neonmath-softspace2",
-      "title": "NeonMath-Softspace²: Nested Softspace Thinking & Pure-Softspace training (0 B disk)",
+      "title": "nested softspace (softerspace): recurrent latent cavities and N2+N5 reversible adaptation (0 B disk)",
       "version": "2.0",
       "date": "2026-12-07",
       "status": "measured",
@@ -126,7 +126,7 @@
       "livePage": "https://datatracker.ietf.org/doc/html/draft-lmtlssss-softspace-02",
       "receiptUrl": "https://github.com/libdense/pure-softspace-ai-training/blob/main/benchmarks/neonmath_softspace2_report.json",
       "extraLinks": [],
-      "summary": "266,944-parameter Causal RoPE+SwiGLU Math Transformer sealed in 1.02 MB v3 .n4ss (magic 0x4E345333, N4 Full-H32, 0 B external disk across all 6 training phases, 0 Pass H MAC/inv errors, full BPTT grad-check PASS) combining Level 1 latent recurrent Softspace thinking (k_think = 2, 6 effective layers) with Level 2 test-time Softspace^2 N2+N5 parallel thought swarms (B = 16, zero ground-truth peeking): 40.6% Pass@1 and 60.7% Softspace^2 (425/700 strictly unseen math problems, 2.14x v1: ADD 92.0%, SOLVE 78.0%, SUB 73.0%, DIFF 68.0%, GCD 58.0%)."
+      "summary": "266,944-parameter Causal RoPE+SwiGLU Math Transformer sealed in 1.02 MB v3 .n4ss (magic 0x4E345333, N4 Full-H32, 0 B external disk across all 6 training phases, 0 Pass H MAC/inv errors, full BPTT grad-check PASS) combining Level 1 latent recurrent softspace thinking (k_think = 2, 6 effective layers) with Level 2 test-time softspace^2 N2+N5 parallel thought swarms (B = 16, zero ground-truth peeking): 40.6% Pass@1 and 60.7% softspace^2 (425/700 strictly unseen math problems, 2.14x v1: ADD 92.0%, SOLVE 78.0%, SUB 73.0%, DIFF 68.0%, GCD 58.0%)."
     },
     {
       "id": "denserender",

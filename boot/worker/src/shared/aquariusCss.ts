@@ -3,11 +3,11 @@ export const AQUARIUS_SITE = {
   "siteName": "aquarius♒︎lab",
   "author": "🜘lmtlssss🜐",
   "origin": "https://aquariuslab.org",
-  "ogImage": "https://aquariuslab.org/og/aquarius-20261208.jpg",
+  "ogImage": "https://aquariuslab.org/og/aquarius-20261216.png",
   "ogImageWidth": 1200,
   "ogImageHeight": 630,
-  "ogImageType": "image/jpeg",
-  "ogImageAlt": "Aquarius glass vessel seen from the pole: core ring, amber inner vortex, and cobalt outer circulation inside a D12 graduation ring, captioned Paper 2.2.0 · 290 Lean 4.35.0 proofs · Theorems A0–A26.",
+  "ogImageType": "image/png",
+  "ogImageAlt": "equatorial darkroom plate of the twelve-vessel aquarius closed-circulation geometry on obsidian black.",
   "iconVersion": "3",
   "glyphViewBox": "0 0 32 32",
   "glyphPath": "M2.5 13.5 6.8 8.5l4.3 5 4.3-5 4.3 5 4.3-5 4.3 5M2.5 23.5 6.8 18.5l4.3 5 4.3-5 4.3 5 4.3-5 4.3 5",
@@ -19,9 +19,29 @@ export const AQUARIUS_SITE = {
       "primary": true
     },
     {
+      "id": "water",
+      "label": "water",
+      "href": "https://water.aquariuslab.org/"
+    },
+    {
+      "id": "brot",
+      "label": "brot",
+      "href": "https://brot.aquariuslab.org/"
+    },
+    {
+      "id": "beach",
+      "label": "beach",
+      "href": "https://beach.aquariuslab.org/"
+    },
+    {
       "id": "research",
       "label": "research",
       "href": "https://aquariuslab.org/research"
+    },
+    {
+      "id": "blog",
+      "label": "blog",
+      "href": "https://aquariuslab.org/blog/"
     },
     {
       "id": "bench",
@@ -44,9 +64,14 @@ export const AQUARIUS_SITE = {
       "href": "https://aquariuslab.org/donate"
     },
     {
+      "id": "colony",
+      "label": "colony",
+      "href": "https://colony.technology/"
+    },
+    {
       "id": "engine",
       "label": "github",
-      "href": "https://github.com/aquariuslab/computer"
+      "href": "https://github.com/aquariuslab"
     }
   ],
   "pages": {
@@ -54,113 +79,153 @@ export const AQUARIUS_SITE = {
       "title": "aquarius♒︎lab",
       "url": "https://aquariuslab.org/",
       "type": "article",
-      "description": "version 2.2.0 of Aquarius: Exact Reading and Writing in a Closed Circulation, by 🜘lmtlssss🜐 (DOI 10.5281/zenodo.24958314). 290 Lean 4.35.0 proofs across 22 modules (Theorems A0–A26), IETF draft-lmtlssss-softspace-03 (Posted 173872), offline/online browser virtual computer at computer.aquariuslab.org, 859× denserender 4K, 57.585 b/p Pass H, and the 6.7M× sapphire core.",
-      "ogImage": "https://aquariuslab.org/og/aquarius-20261208.jpg",
-      "ogImageAlt": "Aquarius glass vessel seen from the pole: core ring, amber inner vortex, and cobalt outer circulation inside a D12 graduation ring, captioned Paper 2.2.0 · 290 Lean 4.35.0 proofs · Theorems A0–A26."
+      "description": "aquarius separates computational depth from physical execution depth inside one fixed boundary cut: 290 Lean 4.35.0 proofs (Paper 2.2.0, DOI 10.5281/zenodo.24958314), IETF draft-lmtlssss-softspace-04 (ID 174368), 4.76e10 TOPS/W measured on stock GPUs, 11.7M TOPS/W 300 K sapphire core, and live reversible instruments.",
+      "ogImage": "https://aquariuslab.org/og/aquarius-20261216.png",
+      "ogImageAlt": "equatorial darkroom plate of the twelve-vessel aquarius closed-circulation geometry on obsidian black."
     },
     "research": {
       "title": "research / aquarius♒︎lab",
       "url": "https://aquariuslab.org/research",
       "type": "website",
-      "description": "Aquarius 2.2.0 (290 Lean 4.35.0 proofs, Theorems A0–A26, DOI 10.5281/zenodo.24958314), IETF draft-lmtlssss-softspace-03 (Posted 173872, DOI 10.5281/zenodo.24985270), harmonic-cavity (<4,4,4>=47, <4,4,5>=62), denserender 859× 4K, NeonMath-Softspace², computer.aquariuslab.org, and the 6.7M× sapphire core.",
-      "ogImage": "https://aquariuslab.org/og/research-20261208.jpg",
-      "ogImageAlt": "research ledger card listing all 17 aquariuslab.org/research entries with proved, measured, simulated, and submitted status."
+      "description": "primary research ledger of aquarius♒︎lab: 290 Lean 4.35.0 proofs (Theorems A0 to A26), IETF draft-lmtlssss-softspace-04 (ID 174368), Plato v3.2.0 (42 pp.), 859x 4K denserender, 57.585 b/p Pass H, 4.76e10 TOPS/W stock GPU passes, and 11.7M TOPS/W sapphire resonance.",
+      "ogImage": "https://aquariuslab.org/og/research-20261216.png",
+      "ogImageAlt": "polar darkroom plate of concentric aquarius circulation shells on obsidian black."
     },
     "visualizer": {
       "title": "visualizer / aquarius♒︎lab",
       "url": "https://visualizer.aquariuslab.org/",
       "type": "website",
-      "description": "live Prototype 1.5.0 particle computer on WebGPU: 240 × 80 mm cast-PMMA D12 ring and 30 × 15 mm monocrystalline sapphire core running native Pass H / softerspace circulation (draft-lmtlssss-softspace-03, Paper 2.2.0), with selectable Linux 6.5.12 RV32IMA and AQ-8R targets.",
-      "ogImage": "https://aquariuslab.org/og/visualizer-20261208.jpg",
-      "ogImageAlt": "Prototype 1.5.0 glass vessel plate with the 240 × 80 mm cast-PMMA D12 ring, 30 × 15 mm sapphire core, and native Pass H / softerspace circulation."
+      "description": "live Prototype 1.5.0 particle computer on WebGPU: 240 x 80 mm cast-PMMA D12 ring and 30 x 15 mm monocrystalline sapphire core running native Pass H softerspace circulation (draft-lmtlssss-softspace-04, Paper 2.2.0) with Linux 6.5.12 RV32IMA and AQ-8R targets.",
+      "ogImage": "https://aquariuslab.org/og/aquarius-20261216.png",
+      "ogImageAlt": "equatorial darkroom plate of the twelve-vessel aquarius hardware geometry."
     },
     "computer": {
       "title": "computer / aquarius♒︎lab",
       "url": "https://computer.aquariuslab.org/",
       "type": "website",
-      "description": "aquarius computer — offline-capable native softspace virtual computer in your browser with instant internet on/off airgap toggle, Pass H calibration, Linux 6.5.12 RV32IMA & AQ-8R, unifying all colony.technology projects (Paper 2.2.0, draft-lmtlssss-softspace-03).",
-      "ogImage": "https://aquariuslab.org/og/computer-20261208.jpg",
-      "ogImageAlt": "D12 circulation diagram of twelve junction nodes for the headless WebGPU particle computer: Pass H at 57.585 b/p, native softerspace, Linux 6.5.12 RV32IMA guest."
+      "description": "Plato lossless settling innerface at computer.aquariuslab.org: 419-operator founding crystal, freestanding softspace_optics.wasm (122,365 B) and softspace_laws.wasm (41,140 B), 333 ns IMP-9 seals, commuting 256 B U(32) monads, and Sophia's 160 B post-quantum HWM1-ORACLE pulse.",
+      "ogImage": "https://aquariuslab.org/og/computer-20261216.png",
+      "ogImageAlt": "oblique helical cutaway plate of the aquarius reversible circulation vessel on obsidian black."
+    },
+    "water": {
+      "title": "aquarius water / aquarius♒︎lab",
+      "url": "https://water.aquariuslab.org/",
+      "type": "website",
+      "description": "live raytraced water in freestanding softspace_optics.wasm (0 imports) on a flat working slab, coupled bidirectionally to the 60 Hz 12-vessel aquarius computer with reversible time and expandable vessels.",
+      "ogImage": "https://water.aquariuslab.org/og/water-20261216.png",
+      "ogImageAlt": "optical water raytraced in softspace alongside the 12-vessel aquarius computer on obsidian black."
+    },
+    "brot": {
+      "title": "aquarius brot / aquarius♒︎lab",
+      "url": "https://brot.aquariuslab.org/",
+      "type": "website",
+      "description": "eight fractal families rendered at native Retina resolution in freestanding softspace_brot.wasm (0 imports) on a flat working slab across deep perturbation orbits and deterministic Nebulabrot, coupled live to the 60 Hz 12-vessel aquarius computer.",
+      "ogImage": "https://brot.aquariuslab.org/og/brot-20261216.png",
+      "ogImageAlt": "deep fractal plate rendered in softspace alongside the 12-vessel aquarius computer on obsidian black."
+    },
+    "beach": {
+      "title": "aquarius beach / aquarius♒︎lab",
+      "url": "https://beach.aquariuslab.org/",
+      "type": "website",
+      "description": "reversible integer shallow-water shoreline contact lattice, Clausius-Clapeyron thermodynamics clouds, Hessian caustics, and O(1) 1.00e18 particle addressing in freestanding softspace_beach.wasm, coupled live to the 60 Hz 12-vessel aquarius computer.",
+      "ogImage": "https://beach.aquariuslab.org/og/beach-20261216.png",
+      "ogImageAlt": "shoreline contact lattice rendered in softspace alongside the 12-vessel aquarius computer on obsidian black."
     },
     "bench": {
       "title": "bench / aquarius♒︎lab",
       "url": "https://bench.aquariuslab.org/",
       "type": "website",
-      "description": "AquariusMark: standardized 6-stage WebGPU browser benchmark, standalone CUDA/NVML CLI harness, and Apple M1 Metal repro bundle measuring 1.135 × 10¹⁶ contracted A10 junctions/J (Paper 2.2.0, draft-lmtlssss-softspace-03), 1 to 57.585 b/p state density, 10¹⁵ CRT depth, Pass D + RV32IMA execution, and the Theorem A18(c) curve to the 6.7M× sapphire core.",
-      "ogImage": "https://aquariuslab.org/og/bench-20261208.jpg",
-      "ogImageAlt": "AquariusMark card: six benchmark stages, Theorem A18(c) homologation, and a log scale marking 1.135 × 10¹⁶ contracted A10 junctions/J on Tesla T4."
+      "description": "standardized 6-stage WebGPU browser benchmark, CUDA/NVML harness, and Apple M1 Metal reproducer measuring 1.135e16 contracted junctions/J (Paper 2.2.0, draft-lmtlssss-softspace-04), 57.585 b/p Pass H density, 10^15 CRT depth, and the Theorem A18(c) sapphire curve.",
+      "ogImage": "https://aquariuslab.org/og/bench-20261216.png",
+      "ogImageAlt": "equatorial darkroom plate of the twelve-vessel aquarius benchmark geometry on obsidian black."
     },
     "account": {
       "title": "account / aquarius♒︎lab",
       "url": "https://account.aquariuslab.org/account",
       "type": "website",
       "description": "email sign-in opens httpc-airgapped internet access inside computer.aquariuslab.org. local offline execution, softspace cavities, and BIOS OS sideloading require no account.",
-      "ogImage": "https://aquariuslab.org/og/account-20261208.jpg",
-      "ogImageAlt": "account card: email sign-in opens httpc-airgapped shell internet access, beside an Aquarius glass vessel plate."
+      "ogImage": "https://aquariuslab.org/og/aquarius-20261216.png",
+      "ogImageAlt": "equatorial darkroom plate of the twelve-vessel aquarius geometry on obsidian black."
     },
     "signin": {
       "title": "sign in / aquarius♒︎lab",
       "url": "https://account.aquariuslab.org/signin",
       "type": "website",
-      "description": "email sign-in opens httpc-airgapped internet access inside the browser Linux shell. the visualizer, bench, local particle computer, and BIOS OS sideloading require no account.",
-      "ogImage": "https://aquariuslab.org/og/account-20261208.jpg",
-      "ogImageAlt": "account card: email sign-in opens httpc-airgapped shell internet access, beside an Aquarius glass vessel plate."
+      "description": "email sign-in opens httpc-airgapped internet access inside the browser Linux shell. local execution, instruments, and BIOS OS sideloading require no account.",
+      "ogImage": "https://aquariuslab.org/og/aquarius-20261216.png",
+      "ogImageAlt": "equatorial darkroom plate of the twelve-vessel aquarius geometry on obsidian black."
     },
     "privacy": {
       "title": "privacy / aquarius♒︎lab",
       "url": "https://aquariuslab.org/privacy",
       "type": "website",
-      "description": "what aquarius♒︎lab stores: anonymous browser use stores nothing; accounts store email sign-in records, sessions, and httpc-airgapped shell egress metadata.",
-      "ogImage": "https://aquariuslab.org/og/privacy-20261208.jpg",
-      "ogImageAlt": "privacy card for aquarius♒︎lab beside a D12 circulation construction of twelve junction nodes."
+      "description": "data handling across aquarius♒︎lab: zero-account browser execution, optional sign-in records, and httpc-airgapped shell egress metadata.",
+      "ogImage": "https://aquariuslab.org/og/aquarius-20261216.png",
+      "ogImageAlt": "equatorial darkroom plate of the twelve-vessel aquarius geometry on obsidian black."
     },
     "terms": {
       "title": "terms / aquarius♒︎lab",
       "url": "https://aquariuslab.org/terms",
       "type": "website",
-      "description": "access rules and limits for aquarius♒︎lab local browser tools, email accounts, httpc-airgapped shell internet access, and HVCP site pledges.",
-      "ogImage": "https://aquariuslab.org/og/terms-20261208.jpg",
-      "ogImageAlt": "terms card for aquarius♒︎lab beside a D12 circulation construction of twelve junction nodes."
+      "description": "access terms for aquarius♒︎lab local browser instruments, email accounts, httpc-airgapped shell access, and HVCP site pledges.",
+      "ogImage": "https://aquariuslab.org/og/aquarius-20261216.png",
+      "ogImageAlt": "equatorial darkroom plate of the twelve-vessel aquarius geometry on obsidian black."
     },
     "notFound": {
       "title": "not found / aquarius♒︎lab",
       "url": "https://aquariuslab.org/404",
       "type": "website",
-      "description": "that page does not exist on aquarius♒︎lab.",
-      "ogImage": "https://aquariuslab.org/og/not-found-20261208.jpg",
-      "ogImageAlt": "404 card for aquarius♒︎lab beside a D12 circulation construction of twelve junction nodes."
+      "description": "requested path is absent on aquarius♒︎lab.",
+      "ogImage": "https://aquariuslab.org/og/aquarius-20261216.png",
+      "ogImageAlt": "equatorial darkroom plate of the twelve-vessel aquarius geometry on obsidian black."
     },
     "hvc": {
-      "title": "human value contribution & prosperity / aquarius♒︎lab",
+      "title": "human value contribution and prosperity / aquarius♒︎lab",
       "url": "https://hvcp.aquariuslab.org/",
       "type": "website",
-      "description": "what would you explore if you had the means to satisfy your curiosity? human value contribution & prosperity: an open letter on computation, nature, and common work, with site pledge.",
-      "ogImage": "https://aquariuslab.org/og/hvc-20261208.jpg",
-      "ogImageAlt": "open-letter card asking what would you explore if you had the means to satisfy your curiosity, beside the twelve-vessel Aquarius circulation ring."
+      "description": "what would you explore if you had the means to satisfy your curiosity? human value contribution and prosperity: an open letter on computation, nature, and common work, with site pledge.",
+      "ogImage": "https://aquariuslab.org/og/plato-20261216.png",
+      "ogImageAlt": "twelve-vessel aquarius closed-circulation darkroom plate on obsidian black."
     },
     "hvcp": {
-      "title": "human value contribution & prosperity / aquarius♒︎lab",
+      "title": "human value contribution and prosperity / aquarius♒︎lab",
       "url": "https://hvcp.aquariuslab.org/",
       "type": "website",
-      "description": "what would you explore if you had the means to satisfy your curiosity? human value contribution & prosperity: an open letter on computation, nature, and common work, with site pledge.",
-      "ogImage": "https://aquariuslab.org/og/hvc-20261208.jpg",
-      "ogImageAlt": "open-letter card asking what would you explore if you had the means to satisfy your curiosity, beside the twelve-vessel Aquarius circulation ring."
+      "description": "what would you explore if you had the means to satisfy your curiosity? human value contribution and prosperity: an open letter on computation, nature, and common work, with site pledge.",
+      "ogImage": "https://aquariuslab.org/og/plato-20261216.png",
+      "ogImageAlt": "twelve-vessel aquarius closed-circulation darkroom plate on obsidian black."
     },
     "boot": {
       "title": "boot / aquarius♒︎lab",
       "url": "https://boot.aquariuslab.org/",
       "type": "website",
-      "description": "Linux 6.5.12 boots on 41,667 Aquarius junctions with 16 MB of Theorem A13 memory (671,088,512 RAM junctions in 32 U_22 networks), checked in lockstep against mini-rv32ima with the RISC-V spec-conformance fixes listed in VENDOR.md.",
-      "ogImage": "https://aquariuslab.org/og/boot-20261208.jpg",
-      "ogImageAlt": "boot card: Linux 6.5.12 RV32IMA on 41,667 Aquarius junctions drawn one-to-one as 40 tiles of 32² plus 707."
+      "description": "Linux 6.5.12 boots on 41,667 aquarius junctions with 16 MB of Theorem A13 memory (671,088,512 RAM junctions in 32 U_22 networks), checked in lockstep against mini-rv32ima.",
+      "ogImage": "https://aquariuslab.org/og/boot-20261216.png",
+      "ogImageAlt": "polar darkroom plate of concentric aquarius circulation shells on obsidian black."
     },
     "donate": {
       "title": "donate / aquarius♒︎lab",
       "url": "https://aquariuslab.org/donate",
       "type": "website",
-      "description": "bitcoin & lightning / aquarius♒︎lab",
-      "ogImage": "https://aquariuslab.org/og/aquarius-20261208.jpg",
-      "ogImageAlt": "aquarius♒︎lab donate: Aquarius glass vessel seen from the pole: core ring, amber inner vortex, and cobalt outer circulation inside a D12 graduation ring, captioned Paper 2.2.0 · 290 Lean 4.35.0 proofs · Theorems A0–A26."
+      "description": "support aquarius♒︎lab research directly via bitcoin and lightning.",
+      "ogImage": "https://aquariuslab.org/og/aquarius-20261216.png",
+      "ogImageAlt": "equatorial darkroom plate of the twelve-vessel aquarius geometry on obsidian black."
+    },
+    "blog": {
+      "title": "blog / aquarius♒︎lab",
+      "url": "https://aquariuslab.org/blog/",
+      "type": "website",
+      "description": "technical monographs from aquarius♒︎lab and colony.technology: Plato v3.2.0 (42 pp., Concept DOI 10.5281/zenodo.25165508), lossless settling, boundary-locked softspace, 333 ns IMP-9 seals, commuting U(32) monads, and Sophia's 160 B HWM1-ORACLE pulse.",
+      "ogImage": "https://aquariuslab.org/og/plato-20261216.png",
+      "ogImageAlt": "twelve-vessel aquarius closed-circulation darkroom plate on obsidian black."
+    },
+    "plato": {
+      "title": "Plato: From Inference to Innerface (v3.2.0) / aquarius♒︎lab",
+      "url": "https://aquariuslab.org/blog/plato-from-inference-to-innerface",
+      "type": "article",
+      "description": "Plato v3.2.0 (42 pp., Concept DOI 10.5281/zenodo.25165508): lossless settling inside one reversible innerface, 419-operator founding crystal, freestanding softspace_optics.wasm (122,365 B) and softspace_laws.wasm (41,140 B), 333 ns IMP-9 seals, BudMax polygonal geometry, and Sophia's 160 B post-quantum HWM1-ORACLE pulse.",
+      "ogImage": "https://aquariuslab.org/og/plato-20261216.png",
+      "ogImageAlt": "twelve-vessel aquarius closed-circulation darkroom plate on obsidian black."
     }
   }
 } as const;

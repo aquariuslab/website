@@ -26,18 +26,28 @@ const NAVIGATION_TIMEOUT_MS = 4000;
 // Live network routes are never cached: sign-in, httpc egress, wisp relay.
 const NETWORK_ONLY_PREFIXES = ['/api/', '/wisp', '/httpc-shell', '/signin', '/signout', '/auth'];
 
+function isDeferredHeavyAsset(url) {
+  return (
+    url === '/dwelling/founding-crystal.mcry' ||
+    url.startsWith('/runtime/fixtures/') ||
+    url.startsWith('/visualizer/')
+  );
+}
+
 self.addEventListener('install', (event) => {
+  const tier0 = PRECACHE_URLS.filter((u) => !isDeferredHeavyAsset(u));
   event.waitUntil(
     caches
       .open(CACHE_NAME)
       .then((cache) =>
-        cache.addAll(PRECACHE_URLS.map((url) => new Request(url, { cache: 'reload' })))
+        cache.addAll(tier0.map((url) => new Request(url, { cache: 'reload' })))
       )
       .then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener('activate', (event) => {
+  const tier1 = PRECACHE_URLS.filter((u) => isDeferredHeavyAsset(u));
   event.waitUntil(
     caches
       .keys()
@@ -49,6 +59,14 @@ self.addEventListener('activate', (event) => {
         )
       )
       .then(() => self.clients.claim())
+      .then(() => {
+        // Warm Tier-1 offline assets lazily in background without blocking initial load or activation
+        void caches.open(CACHE_NAME).then((cache) =>
+          Promise.allSettled(
+            tier1.map((url) => cache.add(new Request(url, { cache: 'default' })))
+          )
+        );
+      })
   );
 });
 

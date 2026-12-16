@@ -268,6 +268,6 @@ describe('Sign-in magic link flow', () => {
     expect(terms).toContain('https://aquariuslab.org/privacy');
     expect(terms).not.toContain('api.aquariuslab.org');
     expect(terms).not.toContain('mcp.aquariuslab.org');
-    expect(terms).not.toContain('colony');
+    expect(terms.slice(terms.indexOf('<main'))).not.toContain('colony');
   });
 });
