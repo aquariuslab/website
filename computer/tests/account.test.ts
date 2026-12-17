@@ -5,6 +5,7 @@ import { handleComputerRequest } from '../src/worker/index';
 import { ResendEmailSender, StubEmailSender, createEmailSender } from '../src/worker/email';
 import type { Env } from '../src/worker/env';
 import { createTestD1 } from './helpers/sqliteD1';
+import { AQUARIUS_SITE } from '../src/shared/aquariusCss';
 
 function makeEnv(db: D1Database, overrides: Partial<Env> = {}): Env {
   return {
@@ -279,7 +280,8 @@ describe('account.aquariuslab.org & cross-site SSO (email-only httpc airgap)', (
     const signinHtml = await (
       await handleAccountRequest(new Request('https://account.aquariuslab.org/signin'), env)
     ).text();
-    expect(signinHtml).toContain('https://aquariuslab.org/og/aquarius-20261216.png');
+    expect(signinHtml).toContain(AQUARIUS_SITE.pages.signin.ogImage);
+    expect(signinHtml).toContain(AQUARIUS_SITE.pages.signin.description);
     expect(signinHtml).toContain('the visualizer, local browser computer, and BIOS OS sideloader run without an account.');
     expect(signinHtml).toContain('httpc-airgapped internet access inside the shell');
     expect(signinHtml).not.toContain('api.aquariuslab.org');
@@ -295,8 +297,8 @@ describe('account.aquariuslab.org & cross-site SSO (email-only httpc airgap)', (
       )
     ).text();
     expect(compSigninHtml).toContain('<title>computer / aquarius\u2652\uFE0Elab</title>');
-    expect(compSigninHtml).toContain('https://aquariuslab.org/og/computer-20261216.png');
-    expect(compSigninHtml).toContain('httpc-airgapped shell internet');
+    expect(compSigninHtml).toContain(AQUARIUS_SITE.pages.computer.ogImage);
+    expect(compSigninHtml).toContain(AQUARIUS_SITE.pages.account.description);
 
     const privacyRes = await handleAccountRequest(
       new Request('https://account.aquariuslab.org/privacy'),
@@ -329,7 +331,7 @@ describe('account.aquariuslab.org & cross-site SSO (email-only httpc airgap)', (
     const nfHtml = await (
       await handleAccountRequest(new Request('https://account.aquariuslab.org/missing'), env)
     ).text();
-    expect(nfHtml).toContain('https://aquariuslab.org/og/aquarius-20261216.png');
+    expect(nfHtml).toContain(AQUARIUS_SITE.pages.notFound.ogImage);
   });
 
   it('renders robust Turnstile explicit onload/ready script and inline SVG brand mark on /signin', async () => {

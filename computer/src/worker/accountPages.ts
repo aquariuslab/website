@@ -12,6 +12,7 @@ import {
   renderTitleAndSocialMetaHtml,
 } from '../shared/topbar';
 import type { SessionInfo } from './auth';
+import { AQUARIUS_SITE } from '../shared/aquariusCss';
 
 function renderCleanAccountTopBarHtml(): string {
   const home = `<a class="home" href="https://aquariuslab.org/" aria-label="${CANONICAL_SITE_NAME}"><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true"><path d="${AQUARIUS_GLYPH_PATH}" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></a>`;
@@ -333,10 +334,8 @@ export function renderAccountSignInPage(opts: {
     SIGNIN_COPY.sections['what sign-in opens'] ||
     'outbound shell requests pass through httpc with blind single-use credentials, mirror commitments, private-network IP blocking, and verified content hashes. no passwords.';
 
-  const metaDescription = isForComputer
-    ? 'Substrate-first WebGPU particle computer booting RV32IMA Linux 6.5.12 and BIOS OS sideloading locally. Sign in with email for httpc-airgapped shell internet.'
-    : 'Sign in with email to open httpc-airgapped shell internet on computer.aquariuslab.org and visualizer.aquariuslab.org. Local execution requires no account.';
-
+  // Copy comes from shared/site.json: pages.signin, or for a computer sign-in the computer card with the
+  // account description (what email sign-in opens inside computer.aquariuslab.org).
   const html = `<!doctype html>
 <html lang="en" class="aq-adaptive aq-doc-transitions">
 <head>
@@ -345,10 +344,7 @@ export function renderAccountSignInPage(opts: {
   ${AQUARIUS_ICON_LINKS_HTML}
   ${renderTitleAndSocialMetaHtml(isForComputer ? 'computer' : 'sign in', {
     pageKey: isForComputer ? 'computer' : 'signin',
-    description: metaDescription,
-    ogImageAlt: isForComputer
-      ? 'aquariuslab.org substrate-first WebGPU particle computer'
-      : 'aquariuslab.org email sign-in for httpc-airgapped shell internet',
+    description: isForComputer ? AQUARIUS_SITE.pages.account.description : undefined,
     canonicalUrl: isForComputer
       ? 'https://computer.aquariuslab.org/'
       : 'https://account.aquariuslab.org/signin',
@@ -776,9 +772,6 @@ export function renderAccountDashboardPage(session: SessionInfo): Response {
   ${AQUARIUS_ICON_LINKS_HTML}
   ${renderTitleAndSocialMetaHtml('account', {
     pageKey: 'account',
-    description:
-      'Active aquariuslab.org email session opening httpc-airgapped shell internet access.',
-    ogImageAlt: 'aquariuslab.org account session for httpc-airgapped shell internet',
     canonicalUrl: 'https://account.aquariuslab.org/account',
     robots: 'noindex,nofollow',
   })}
