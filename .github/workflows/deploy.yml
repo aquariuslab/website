@@ -79,7 +79,9 @@ jobs:
 
       - name: apex · build
         working-directory: apex
-        run: python3 build.py site
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          python3 build.py site
 
   deploy:
     needs: verify
@@ -98,6 +100,7 @@ jobs:
       - name: apex · aquariuslab.org
         working-directory: apex
         run: |
+          npm ci --ignore-scripts --no-audit --no-fund
           python3 build.py site
           npx --yes "$WRANGLER" deploy
 

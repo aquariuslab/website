@@ -110,7 +110,7 @@
       "title": "aquarius water / aquarius♒︎lab",
       "url": "https://water.aquariuslab.org/",
       "type": "website",
-      "description": "raytraced water in freestanding softspace_optics.wasm on the CPU, reversible in time and coupled live to the 12-vessel aquarius computer.",
+      "description": "pick up the glass, tip it until the water pours over the rim, then run it backward.",
       "ogImage": "https://water.aquariuslab.org/og/water-20261216b.png",
       "ogImageAlt": "darkroom ray plate: a fan of rays refracting through a flat water surface at n = 1.333, with the critical cone, on obsidian."
     },
