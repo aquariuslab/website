@@ -1,5 +1,7 @@
 # aquariuslab.org
 
+[![aquarius♒︎lab](.github/social-preview.jpg)](https://aquariuslab.org/)
+
 the source for every aquariuslab.org site, in one repository. a push to `main` builds and
 deploys all of them through GitHub Actions.
 

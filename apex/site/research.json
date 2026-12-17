@@ -1,6 +1,6 @@
 {
   "schema": "aquarius.research.v1",
-  "updated": "2026-12-16",
+  "updated": "2026-12-17",
   "allowedStatuses": [
     "proved",
     "measured",
@@ -10,8 +10,8 @@
   "page": {
     "kicker": "aquarius♒︎lab",
     "title": "research",
-    "lede": "one exact Theorem A18(c) quotient spine across four build stages (gross wall power, 1 TOPS/W = 10^12 ops/J): stock GPUs today hold a flat 22.04 mJ boundary pass while scaling interior reversible depth across 15 orders of magnitude (4.76e10 TOPS/W CRT, 57.585 bits/particle, 5,784/11,355 TOPS/W on 405x EPFL twenty, 57.7 s live WebGPU Linux); physical prototypes progress from the 240 x 80 mm CNC cast-PMMA benchtop ring to the 300 K monocrystalline sapphire resonator (11.7M TOPS/W gate, 23,400 TOPS/W gross INT8 at 3 um, 492 TOPS/W gross INT8 at 10 um water). every entry lists its status and primary record.",
-    "description": "aquarius 2.2.0 (290 Lean 4.35.0 proofs across 22 modules, Theorems A0–A26, DOI 10.5281/zenodo.24958314), Plato v3.1.0 innerface monograph (DOI 10.5281/zenodo.25215175, concept DOI 10.5281/zenodo.25165508, colonytech/plato), IETF draft-lmtlssss-softspace-03 (Posted 173872, DOI 10.5281/zenodo.24985270), harmonic-cavity (<4,4,4>=47, <4,4,5>=62), denserender 859× 4K, computer.aquariuslab.org, colony.technology, and the 6.7M× sapphire core."
+    "lede": "aquarius, plato, jolt and softspace. each entry links to the work and its measurements.",
+    "description": "aquarius 2.2.0, Plato 3.2.0, jolt 1.0.0, softspace, the Lean proofs and the benchmark records."
   },
   "entries": [
     {
@@ -41,27 +41,17 @@
     {
       "id": "plato",
       "title": "Plato: From Inference to Innerface (Version 3.2.0): Lossless Settling, Reversible Matter, Commuting Monads, and Sophia",
-      "version": "3.1.0",
-      "date": "2026-12-14",
+      "version": "3.2.0",
+      "date": "2026-12-15",
       "status": "measured",
-      "doi": "10.5281/zenodo.25215175",
       "conceptDoi": "10.5281/zenodo.25165508",
       "repoPath": "colonytech/plato",
       "repoUrl": "https://github.com/colonytech/plato",
       "livePage": "https://aquariuslab.org/blog/plato-from-inference-to-innerface",
-      "receiptUrl": "https://github.com/colonytech/plato/blob/main/receipts/ZENODO-PLATO-RECEIPT.json",
       "extraLinks": [
         {
-          "label": "plato.pdf (49 pp.)",
+          "label": "plato.pdf (42 pp.)",
           "href": "https://aquariuslab.org/plato.pdf"
-        },
-        {
-          "label": "zenodo 3.1.0",
-          "href": "https://doi.org/10.5281/zenodo.25215175"
-        },
-        {
-          "label": "concept doi",
-          "href": "https://doi.org/10.5281/zenodo.25165508"
         },
         {
           "label": "open plato live",
@@ -99,7 +89,7 @@
     },
     {
       "id": "softspace-ietf",
-      "title": "softspace and softerspace: IETF draft-lmtlssss-softspace-04 (IMP-1 to IMP-9, Da'at-20, and Intentional Programming)",
+      "title": "softspace and softerspace: draft-lmtlssss-softspace-03",
       "version": "03",
       "date": "2026-12-08",
       "status": "submitted",
@@ -108,18 +98,14 @@
       "repoPath": "colonytech/softspace",
       "repoUrl": "https://github.com/colonytech/softspace",
       "livePage": "https://datatracker.ietf.org/doc/html/draft-lmtlssss-softspace-03",
-      "receiptUrl": "https://github.com/colonytech/softspace/blob/main/receipts/ietf-datatracker-receipts-02.json",
+      "receiptUrl": "https://github.com/colonytech/softspace/blob/main/receipts/ietf-datatracker-receipts-03.json",
       "extraLinks": [
         {
-          "label": "IETF HTML (-02)",
-          "href": "https://datatracker.ietf.org/doc/html/draft-lmtlssss-softspace-02"
-        },
-        {
-          "label": "zenodo (-02)",
-          "href": "https://doi.org/10.5281/zenodo.24959973"
+          "label": "revision 04 submission",
+          "href": "https://datatracker.ietf.org/submit/status/174368/"
         }
       ],
-      "summary": "Posted IETF Internet-Draft draft-lmtlssss-softspace-04 (Submission 174368, 48 pages, Zenodo DOI 10.5281/zenodo.24985270): specifies softspace, softerspace (N2–N5), Intentional softspace Programming (exact K=Q(sqrt(2),sqrt(3),sqrt(5)) nested-cavity compilation, ker(C_T) fiber projection, input-anchored damped ODE recurrence, 13.88M verified particles, plain-FP32 crossover bounds), Nested softspace Thinking (.n4ss v3), IMP-1 to IMP-9, particleaccelerator/harmonic-cavity (<4,4,4>=47, <3,4,5>=48, <4,4,5>=62), and deterministic CBOR/COSE schema aquarius.softspace.v2."
+      "summary": "the IETF archive carries revision 03. revision 04 in the source repository adds IMP-9 incremental seals and dual carriers."
     },
     {
       "id": "softspace-ipr-math",

@@ -1,3 +1,6 @@
+@font-face {font-family:BudMax;src:url("/fonts/budmax-058.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face {font-family:Newsreader;src:url("/fonts/newsreader-roman.woff2") format("woff2");font-weight:400 700;font-display:swap}
+@font-face {font-family:Newsreader;src:url("/fonts/newsreader-italic.woff2") format("woff2");font-style:italic;font-weight:400 700;font-display:swap}
 /* aquarius♒︎lab : aq-plate.css, the apex visual layer (aquariuslab.org only)
  * Loaded last on every apex page, after shared_aquarius.css and the page CSS.
  * Serif monograph in an optical darkroom: AQ Text for reading, AQ Mono for labels,
@@ -13,9 +16,9 @@
 @font-face { font-family: "AQ Drafting"; src: url("/fonts/aq-drafting.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
 
 :root {
-  --aq-font-serif: "AQ Text", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
-  --aq-font-sans: "AQ Text", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
-  --aq-font-mono: "AQ Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --aq-font-serif: Newsreader, "AQ Text", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --aq-font-sans: BudMax, "AQ Text", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --aq-font-mono: BudMax, "AQ Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --aq-font-draft: "AQ Drafting", "AQ Mono", ui-monospace, monospace;
   --aq-radius: 0;
   --aq-radius-lg: 0;
@@ -1051,4 +1054,47 @@ body {
 .aq-donate-motto {
   margin: 48px 0 0;
   font: italic 400 15px/1.6 var(--aq-font-serif);
+}
+
+/* Keep navigation out of the reading measure. The glyph opens the same
+   index on every page, with native keyboard and outside-click dismissal. */
+.aq-index-toggle {
+  position: absolute; z-index: 10;
+  top: max(9px,env(safe-area-inset-top)); right: max(12px,env(safe-area-inset-right));
+  width: 48px; height: 48px; display:grid; place-items:center;
+  color: inherit; border: none; background:transparent; cursor:pointer;
+}
+.aq-index-toggle:hover { opacity:.78; }
+.aq-index {
+  position:fixed; inset:0; margin:auto; padding:0; width:100%; height:100%; max-width:none; max-height:none;
+  background:var(--aq-bg); color:var(--aq-ink); border:0;
+}
+.aq-index:popover-open { display:grid; align-content:safe center; justify-items:center; }
+.aq-index nav { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:min(86vw,540px); gap:4px 32px; }
+.aq-index nav a { font:clamp(18px,2.8vmin,27px)/1.2 var(--aq-font-sans); color:inherit; padding-block:13px; text-decoration:none; }
+.aq-index nav a:hover, .aq-index nav a:focus-visible { color:var(--aq-accent); }
+.aq-index nav a[aria-current]{opacity:.58}
+.aq-index nav .home {grid-column:1/-1; margin-bottom:12px;}
+.aq-index .aq-index-toggle {font-size:28px; font-weight:300;}
+body:has(.aq-index:popover-open) {overflow:hidden}
+.aq-sheet :is(h1,h2,h3), .aq-paper .ltx_title_document {font-family:BudMax,system-ui,sans-serif; font-weight:400; letter-spacing:0;}
+.aq-doc p, .aq-doc blockquote, .aq-paper .ltx_para, .aq-blog-article p, .aq-blog-article li {
+  font-family:Newsreader,Georgia,serif; font-size:clamp(19px,1.3vw,22px);line-height:1.55;font-optical-sizing:auto;
+}
+.aq-doc :is(code,pre),.aq-paper code {font-family:ui-monospace,monospace}
+@media (max-width:540px) {
+ .aq-sheet:not(.aq-index) {padding-top:max(76px,calc(60px + env(safe-area-inset-top)))}
+}
+
+/* Keep a long formula or wide table independently scrollable. */
+.aq-blog-article, .aq-blog-article > *, .aq-doc { min-inline-size: 0; max-inline-size: 100%; }
+.aq-blog-article { overflow-wrap: anywhere; }
+.aq-blog-article .katex-display, .aq-blog-article .aq-blog-table,
+.aq-blog-article .aq-blog-math, .aq-blog-article pre {
+  display: block; max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain;
+}
+.aq-blog-article .katex { max-inline-size: 100%; }
+.aq-blog-article :not(.katex-display) > .katex {
+  display: inline-block; overflow-x: auto; overflow-y: hidden;
+  vertical-align: middle; padding-block: .2em;
 }

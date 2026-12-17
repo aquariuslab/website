@@ -10,7 +10,7 @@ fallthrough = true
 
 [[rules]]
 type = "Data"
-globs = ["**/*.png", "**/*.ico"]
+globs = ["**/*.png", "**/*.ico", "**/*.woff2"]
 fallthrough = true
 
 [[durable_objects.bindings]]

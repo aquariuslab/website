@@ -61,7 +61,7 @@ function decodeBase64ToCleanText(b64: string): string {
         bytes[outLen++] = c;
       }
     }
-    return new TextDecoder('utf-8', { fatal: false }).decode(bytes.subarray(0, outLen));
+    return new TextDecoder('utf-8', { fatal: false, ignoreBOM: false }).decode(bytes.subarray(0, outLen));
   } catch {
     return '';
   }

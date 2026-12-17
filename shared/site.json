@@ -2,11 +2,11 @@
   "siteName": "aquarius♒︎lab",
   "author": "🜘lmtlssss🜐",
   "origin": "https://aquariuslab.org",
-  "ogImage": "https://aquariuslab.org/og/aquarius-20261216b.png",
+  "ogImage": "https://aquariuslab.org/og/apex-95a7c5e2dcd9.png",
   "ogImageWidth": 1200,
   "ogImageHeight": 630,
   "ogImageType": "image/png",
-  "ogImageAlt": "darkroom elevation of the aquarius cup: closed streamlines of Psi = u(1 - u - w^2) circling the stagnation ring r* = R/sqrt 2 on obsidian.",
+  "ogImageAlt": "aquarius♒︎lab. twelve circulating modes traced in blue and copper.",
   "iconVersion": "3",
   "glyphViewBox": "0 0 32 32",
   "glyphPath": "M2.5 13.5 6.8 8.5l4.3 5 4.3-5 4.3 5 4.3-5 4.3 5M2.5 23.5 6.8 18.5l4.3 5 4.3-5 4.3 5 4.3-5 4.3 5",
@@ -79,160 +79,160 @@
       "url": "https://aquariuslab.org/",
       "type": "article",
       "description": "aquarius separates computational depth from physical execution depth inside one fixed boundary cut. Paper 2.2.0 holds 290 Lean 4.35.0 proofs.",
-      "ogImage": "https://aquariuslab.org/og/aquarius-20261216b.png",
-      "ogImageAlt": "darkroom elevation of the aquarius cup: closed streamlines of Psi = u(1 - u - w^2) circling the stagnation ring r* = R/sqrt 2 on obsidian."
+      "ogImage": "https://aquariuslab.org/og/apex-95a7c5e2dcd9.png",
+      "ogImageAlt": "aquarius♒︎lab. twelve circulating modes traced in blue and copper."
     },
     "research": {
       "title": "research / aquarius♒︎lab",
       "url": "https://aquariuslab.org/research",
       "type": "website",
-      "description": "the aquarius♒︎lab research ledger: Paper 2.2.0 and its 290 Lean proofs, IETF draft-lmtlssss-softspace-04, Plato v3.2.0 and jolt v1.0.0.",
-      "ogImage": "https://aquariuslab.org/og/research-20261216b.png",
-      "ogImageAlt": "darkroom polar plate: concentric shells, a 32-fold standing wave and twelve equatorial nodes around the quiet axis, on obsidian."
+      "description": "the aquarius♒︎lab research ledger: Paper 2.2.0 and its 290 Lean proofs, the softspace Internet-Draft, Plato v3.2.0 and jolt v1.0.0.",
+      "ogImage": "https://aquariuslab.org/og/research-973db4f8b460.png",
+      "ogImageAlt": "research / darkroom polar plate: concentric shells, a 32-fold standing wave and twelve equatorial nodes around the quiet axis, on obsidian."
     },
     "visualizer": {
       "title": "visualizer / aquarius♒︎lab",
       "url": "https://visualizer.aquariuslab.org/",
       "type": "website",
       "description": "the Prototype 1.5.0 visualizer is retired and now opens inside computer.aquariuslab.org.",
-      "ogImage": "https://aquariuslab.org/og/computer-20261216b.png",
-      "ogImageAlt": "darkroom plate of plato's innerface: five J0 nodal circles and twelve points on an equatorial ring, on obsidian."
+      "ogImage": "https://aquariuslab.org/og/computer-328d5d4a78f6.png",
+      "ogImageAlt": "computer / darkroom plate of plato's innerface: five J0 nodal circles and twelve points on an equatorial ring, on obsidian."
     },
     "computer": {
       "title": "computer / aquarius♒︎lab",
       "url": "https://computer.aquariuslab.org/",
       "type": "website",
       "description": "a 419-operator founding crystal settles inside Plato's reversible innerface, live in your browser through zero-import softspace WASM kernels.",
-      "ogImage": "https://aquariuslab.org/og/computer-20261216b.png",
-      "ogImageAlt": "darkroom plate of plato's innerface: five J0 nodal circles and twelve points on an equatorial ring, on obsidian."
+      "ogImage": "https://aquariuslab.org/og/computer-328d5d4a78f6.png",
+      "ogImageAlt": "computer / darkroom plate of plato's innerface: five J0 nodal circles and twelve points on an equatorial ring, on obsidian."
     },
     "water": {
       "title": "aquarius water / aquarius♒︎lab",
       "url": "https://water.aquariuslab.org/",
       "type": "website",
-      "description": "pick up the glass, tip it until the water pours over the rim, then run it backward.",
-      "ogImage": "https://water.aquariuslab.org/og/water-20261216b.png",
-      "ogImageAlt": "darkroom ray plate: a fan of rays refracting through a flat water surface at n = 1.333, with the critical cone, on obsidian."
+      "description": "lift the glass, tip it or drop it hard enough to break. run the water and the glass backward.",
+      "ogImage": "https://water.aquariuslab.org/og/water-b3bbaab717de.png",
+      "ogImageAlt": "the live water surface and the refracted light through the glass."
     },
     "brot": {
       "title": "aquarius brot / aquarius♒︎lab",
       "url": "https://brot.aquariuslab.org/",
       "type": "website",
-      "description": "eight fractal families computed in freestanding softspace_brot.wasm at native resolution, beside the 12-vessel aquarius computer.",
-      "ogImage": "https://brot.aquariuslab.org/og/brot-20261216b.png",
-      "ogImageAlt": "darkroom plate of the exact Mandelbrot pieces: main cardioid, period-2 disk and real spine to -2, on obsidian."
+      "description": "follow a spiral into the Mandelbrot set. move between eight fractal families and retrace the zoom.",
+      "ogImage": "https://brot.aquariuslab.org/og/brot-c482c62c7555.png",
+      "ogImageAlt": "copper filaments inside a deep Mandelbrot spiral."
     },
     "beach": {
       "title": "aquarius beach / aquarius♒︎lab",
       "url": "https://beach.aquariuslab.org/",
       "type": "website",
-      "description": "a reversible integer contact-lattice sea, thermodynamic clouds and traced caustics in one zero-import softspace_beach.wasm.",
-      "ogImage": "https://beach.aquariuslab.org/og/beach-20261216b.png",
-      "ogImageAlt": "darkroom elevation of a solitary wave, eta = A sech^2(k(x - x0)), running up a 1:12 beach over the contact lattice, on obsidian."
+      "description": "walk into the surf. turn the sun, disturb the water and run the tide backward.",
+      "ogImage": "https://beach.aquariuslab.org/og/beach-8c7415921737.png",
+      "ogImageAlt": "low sun reflected in a breaking wave and wet sand."
     },
     "bench": {
       "title": "bench / aquarius♒︎lab",
       "url": "https://bench.aquariuslab.org/",
       "type": "website",
       "description": "AquariusMark, a 6-stage WebGPU benchmark with CUDA and Apple M1 Metal reproducers, measures 1.135e16 contracted junctions per joule.",
-      "ogImage": "https://aquariuslab.org/og/bench-20261216b.png",
-      "ogImageAlt": "darkroom log10 scale over eighteen decades with the measured 1.135e16 contracted junctions per joule marked in copper."
+      "ogImage": "https://aquariuslab.org/og/bench-89bb763ef1f5.png",
+      "ogImageAlt": "bench / darkroom log10 scale over eighteen decades with the measured 1.135e16 contracted junctions per joule marked in copper."
     },
     "account": {
       "title": "account / aquarius♒︎lab",
       "url": "https://account.aquariuslab.org/account",
       "type": "website",
       "description": "email sign-in opens httpc-airgapped internet inside computer.aquariuslab.org. everything local runs without an account.",
-      "ogImage": "https://aquariuslab.org/og/account-20261216b.png",
-      "ogImageAlt": "darkroom plate: a closed ring with one gap, crossed by a single httpc conjugate frame, on obsidian."
+      "ogImage": "https://aquariuslab.org/og/account-f5ed45d44865.png",
+      "ogImageAlt": "account / darkroom plate: a closed ring with one gap, crossed by a single httpc conjugate frame, on obsidian."
     },
     "signin": {
       "title": "sign in / aquarius♒︎lab",
       "url": "https://account.aquariuslab.org/signin",
       "type": "website",
       "description": "sign in by email to open httpc-airgapped internet in the browser Linux shell. everything local runs without an account.",
-      "ogImage": "https://aquariuslab.org/og/account-20261216b.png",
-      "ogImageAlt": "darkroom plate: a closed ring with one gap, crossed by a single httpc conjugate frame, on obsidian."
+      "ogImage": "https://aquariuslab.org/og/signin-936a3a64c133.png",
+      "ogImageAlt": "sign in / darkroom plate: a closed ring with one gap, crossed by a single httpc conjugate frame, on obsidian."
     },
     "privacy": {
       "title": "privacy / aquarius♒︎lab",
       "url": "https://aquariuslab.org/privacy",
       "type": "website",
       "description": "how aquarius♒︎lab handles data: execution stays in your browser, sign-in keeps an email record, httpc egress keeps metadata.",
-      "ogImage": "https://aquariuslab.org/og/privacy-20261216b.png",
-      "ogImageAlt": "darkroom plate of a sealed vessel: twelve points circulating inside a closed boundary with no outlet, on obsidian."
+      "ogImage": "https://aquariuslab.org/og/privacy-89fcd42427fb.png",
+      "ogImageAlt": "privacy / darkroom plate of a sealed vessel: twelve points circulating inside a closed boundary with no outlet, on obsidian."
     },
     "terms": {
       "title": "terms / aquarius♒︎lab",
       "url": "https://aquariuslab.org/terms",
       "type": "website",
       "description": "terms for aquarius♒︎lab browser instruments, email accounts, httpc-airgapped shell access and HVCP site pledges.",
-      "ogImage": "https://aquariuslab.org/og/terms-20261216b.png",
-      "ogImageAlt": "darkroom title block ruled in the proportions 1 : 1/phi : 1/phi^2, on obsidian."
+      "ogImage": "https://aquariuslab.org/og/terms-fef491e67274.png",
+      "ogImageAlt": "terms / darkroom title block ruled in the proportions 1 : 1/phi : 1/phi^2, on obsidian."
     },
     "notFound": {
       "title": "not found / aquarius♒︎lab",
       "url": "https://aquariuslab.org/404",
       "type": "website",
       "description": "this path is absent on aquarius♒︎lab.",
-      "ogImage": "https://aquariuslab.org/og/aquarius-20261216b.png",
-      "ogImageAlt": "darkroom elevation of the aquarius cup: closed streamlines circling the stagnation ring, on obsidian."
+      "ogImage": "https://aquariuslab.org/og/notfound-7edde7b4c87e.png",
+      "ogImageAlt": "not found / darkroom elevation of the aquarius cup: closed streamlines circling the stagnation ring, on obsidian."
     },
     "hvc": {
       "title": "human value contribution and prosperity / aquarius♒︎lab",
       "url": "https://hvcp.aquariuslab.org/",
       "type": "website",
       "description": "an open letter on computation, nature and common work, with a site pledge: what would you explore with the means to satisfy your curiosity?",
-      "ogImage": "https://aquariuslab.org/og/aquarius-20261216b.png",
-      "ogImageAlt": "darkroom elevation of the aquarius cup: closed streamlines circling the stagnation ring, on obsidian."
+      "ogImage": "https://aquariuslab.org/og/hvcp-b01ca94375f6.png",
+      "ogImageAlt": "minimalist black plate with hvcp and twelve-node aquarius circulation ring."
     },
     "hvcp": {
       "title": "human value contribution and prosperity / aquarius♒︎lab",
       "url": "https://hvcp.aquariuslab.org/",
       "type": "website",
       "description": "an open letter on computation, nature and common work, with a site pledge: what would you explore with the means to satisfy your curiosity?",
-      "ogImage": "https://aquariuslab.org/og/aquarius-20261216b.png",
-      "ogImageAlt": "darkroom elevation of the aquarius cup: closed streamlines circling the stagnation ring, on obsidian."
+      "ogImage": "https://aquariuslab.org/og/hvcp-b01ca94375f6.png",
+      "ogImageAlt": "minimalist black plate with hvcp and twelve-node aquarius circulation ring."
     },
     "boot": {
       "title": "boot / aquarius♒︎lab",
       "url": "https://boot.aquariuslab.org/",
       "type": "website",
       "description": "Linux 6.5.12 boots on 41,667 aquarius junctions with 16 MB of Theorem A13 memory, checked in lockstep against mini-rv32ima.",
-      "ogImage": "https://aquariuslab.org/og/boot-20261216b.png",
-      "ogImageAlt": "darkroom die plate: 41,667 junctions drawn one to one as forty 32 x 32 tiles and one partial tile of 707."
+      "ogImage": "https://aquariuslab.org/og/boot-4858565fb540.png",
+      "ogImageAlt": "boot / darkroom die plate: 41,667 junctions drawn one to one as forty 32 x 32 tiles and one partial tile of 707."
     },
     "donate": {
       "title": "donate / aquarius♒︎lab",
       "url": "https://aquariuslab.org/donate",
       "type": "website",
       "description": "support aquarius♒︎lab research directly in bitcoin and lightning.",
-      "ogImage": "https://aquariuslab.org/og/donate-20261216b.png",
-      "ogImageAlt": "darkroom plate: a copper lightning zigzag inside a milled coin edge of sixty ticks, on obsidian."
+      "ogImage": "https://aquariuslab.org/og/donate-55f6978b87e5.png",
+      "ogImageAlt": "donate / darkroom plate: a copper lightning zigzag inside a milled coin edge of sixty ticks, on obsidian."
     },
     "blog": {
       "title": "blog / aquarius♒︎lab",
       "url": "https://aquariuslab.org/blog/",
       "type": "website",
       "description": "technical monographs from aquarius♒︎lab and colony.technology: jolt v1.0.0 and Plato v3.2.0, each with its PDF and Markdown edition.",
-      "ogImage": "https://aquariuslab.org/og/blog-20261216b.png",
-      "ogImageAlt": "darkroom plate of two A-series monographs side by side, jolt and plato, each with its construction in miniature."
+      "ogImage": "https://aquariuslab.org/og/blog-c2f2cd81ca76.png",
+      "ogImageAlt": "blog / darkroom plate of two A-series monographs side by side, jolt and plato, each with its construction in miniature."
     },
     "plato": {
       "title": "Plato: From Inference to Innerface (v3.2.0) / aquarius♒︎lab",
       "url": "https://aquariuslab.org/blog/plato-from-inference-to-innerface",
       "type": "article",
       "description": "Plato v3.2.0 (42 pp.): lossless settling inside one reversible innerface, from a 419-operator founding crystal. DOI 10.5281/zenodo.25165508.",
-      "ogImage": "https://aquariuslab.org/og/plato-20261216b.png",
-      "ogImageAlt": "darkroom Plate II: twelve vessels on a ring with bridges at distance 1 and chords at distances 3 and 5, on obsidian."
+      "ogImage": "https://aquariuslab.org/og/plato-1dc3b0bac74d.png",
+      "ogImageAlt": "Plato: From Inference to Innerface / darkroom Plate II: twelve vessels on a ring with bridges at distance 1 and chords at distances 3 and 5, on obsidian."
     },
     "jolt": {
       "title": "jolt: From Warehouse to Generator (v1.0.0) / aquarius♒︎lab",
       "url": "https://aquariuslab.org/blog/jolt-from-warehouse-to-generator",
       "type": "article",
       "description": "jolt v1.0.0: one softspace harness mounts any open-weight checkpoint in a bounded Pass H cavity and distills it into a sealed offline generator.",
-      "ogImage": "https://aquariuslab.org/og/jolt-20261216b.png",
-      "ogImageAlt": "darkroom plate: a phase dial projecting sin theta into a bounded cavity of standing-wave modes, on obsidian."
+      "ogImage": "https://aquariuslab.org/og/jolt-e037cd1514dc.png",
+      "ogImageAlt": "jolt: From Warehouse to Generator / darkroom plate: a phase dial projecting sin theta into a bounded cavity of standing-wave modes, on obsidian."
     }
   }
 }

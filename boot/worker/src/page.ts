@@ -309,7 +309,8 @@ function renderTopBar(): string {
   const links = AQUARIUS_SITE.nav
     .map((item) => `<a href="${item.href}">${item.label}</a>`)
     .join('');
-  return `<nav class="bar" aria-label="Primary">${home}${links}</nav>`;
+  return `<button type="button" class="aq-open" aria-label="site index" popovertarget="aq-directory"><svg viewBox="0 0 32 32" width="25" height="25" aria-hidden="true"><path d="${glyph}" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button>
+  <div id="aq-directory" popover><button class="aq-open" type="button" aria-label="close" popovertarget="aq-directory" popovertargetaction="hide">×</button><nav aria-label="Primary">${home}${links}</nav></div>`;
 }
 
 function renderBrandMark(): string {

@@ -1,3 +1,6 @@
+import italic from '../public/fonts/newsreader-italic.woff2';
+import roman from '../public/fonts/newsreader-roman.woff2';
+import budmax from '../public/fonts/budmax-058.woff2';
 import faviconSvg from '../public/favicon.svg';
 import faviconIco from '../public/favicon.ico';
 import favicon16 from '../public/favicon-16.png';
@@ -32,6 +35,9 @@ export default {
     if (p === '/' || p === '/index.html') {
       return renderBootPage();
     }
+    if (p === '/fonts/budmax-058.woff2') return serveBinary(budmax, 'font/woff2');
+    if (p === '/fonts/newsreader-roman.woff2') return serveBinary(roman, 'font/woff2');
+    if (p === '/fonts/newsreader-italic.woff2') return serveBinary(italic, 'font/woff2');
     if (p === '/favicon.svg') {
       return new Response(faviconSvg, {
         status: 200,

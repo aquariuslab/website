@@ -148,7 +148,6 @@ def build_social_meta_block(site: dict, page_key: str, indent: str = "") -> str:
 
 
 def build_nav_html(site: dict, current_id: str | None = None, overlay: bool = False) -> str:
-    cls = "bar bar--overlay" if overlay else "bar"
     name = site["siteName"]
     glyph = site["glyphPath"]
     home = (
@@ -163,7 +162,10 @@ def build_nav_html(site: dict, current_id: str | None = None, overlay: bool = Fa
         + f'>{i["label"]}</a>'
         for i in site["nav"]
     )
-    return f'<nav class="{cls}" aria-label="Primary">{home}{links}</nav>'
+    return (f'<button type="button" class="aq-open" aria-label="site index" popovertarget="aq-directory">'
+            f'<svg viewBox="0 0 32 32" width="25" height="25" aria-hidden="true"><path d="{glyph}" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button>'
+            f'<div id="aq-directory" popover><button class="aq-open" type="button" aria-label="close" popovertarget="aq-directory" popovertargetaction="hide">×</button>'
+            f'<nav aria-label="Primary">{home}{links}</nav></div>')
 
 
 def sync_html_nav(
@@ -645,6 +647,17 @@ def main() -> None:
     if "boot" in sections and TARGETS["boot_ts"].parent.is_dir():
         TARGETS["boot_ts"].write_text(ts_src, encoding="utf-8")
 
+    # The user interface and the long reading face share local versioned
+    # assets. No external font request or render-blocking font script.
+    for key,folder in [("apex","apex/site"), ("computer","computer/public"),
+                       ("computer","computer/public-account"), ("boot","boot/worker/public"),
+                       ("bench","bench/public")]:
+        if key in sections:
+            dest=SHARED.parent / folder / "fonts"
+            dest.mkdir(parents=True,exist_ok=True)
+            for face in (SHARED/"fonts").glob("*"):
+                shutil.copyfile(face,dest/face.name)
+
     # Sync canonical icons from aquariuslab-shared/icons/ into selected section public roots
     if ICONS_DIR.is_dir():
         icon_map = {
@@ -664,6 +677,12 @@ def main() -> None:
                         src_icon = ICONS_DIR / fname
                         if src_icon.is_file():
                             shutil.copyfile(src_icon, root / fname)
+
+    # The donate body is hand-authored. Only synchronize its marked sections.
+    if "apex" in sections and not args.skip_html:
+        donate = section_path("aquariuslab-site/apex/site/donate.html")
+        sync_html_meta(donate, site, "donate", indent="")
+        sync_html_nav(donate, site, current_id="donate", indent="")
 
     # Sync static HTML meta and nav blocks if markers are present
     if "viewer" in sections:

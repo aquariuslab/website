@@ -45,3 +45,11 @@
   Content-Type: text/plain; charset=utf-8
 /releases/*
   Cache-Control: public, max-age=3600
+/apex-optical-hero.mjs
+  Cache-Control: no-cache
+/aq-plate.css
+  Cache-Control: no-cache
+/blog/*
+  Cache-Control: no-cache
+/fonts/*
+  Cache-Control: public, max-age=604800
