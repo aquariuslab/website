@@ -112,7 +112,7 @@ export const AQUARIUS_SITE = {
       "url": "https://water.aquariuslab.org/",
       "type": "website",
       "description": "lift the glass, tip it or drop it hard enough to break. run the water and the glass backward.",
-      "ogImage": "https://water.aquariuslab.org/og/water-65279d2212ab.png",
+      "ogImage": "https://water.aquariuslab.org/og/water-c9c871c589a8.png",
       "ogImageAlt": "water pours from a tilted glass and breaks into droplets on the table."
     },
     "brot": {
