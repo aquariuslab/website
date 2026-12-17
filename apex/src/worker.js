@@ -1,7 +1,18 @@
 const SOCIAL_PREVIEW_BOT_RE =
   /(Twitterbot|X-Bot|TelegramBot|facebookexternalhit|Facebot|meta-externalagent|Discordbot|Slackbot|Slack-ImgProxy|WhatsApp|LinkedInBot|Pinterestbot|Bluesky|Cardyb|Mastodon|Misskey|Pleroma|Akkoma|Applebot|iMessage|LinkPresentation|Embedly|Iframely|vkShare|SkypeUriPreview|Redditbot|Substack|Signal|Line\/|KakaoTalk)/i;
 
-const HEAD_CUT_MARKER = '<link rel="stylesheet" href="/katex/katex.min.css">';
+// The head is cut before the deferred KaTeX stylesheet (matched by prefix, since the shell loads it
+// with media/onload attributes) or, failing that, at </head>.
+const HEAD_CUT_MARKERS = ['<link rel="stylesheet" href="/katex/katex.min.css"', "</head>"];
+
+function headCutIndex(text) {
+  let best = -1;
+  for (const marker of HEAD_CUT_MARKERS) {
+    const i = text.indexOf(marker);
+    if (i > 0 && (best < 0 || i < best)) best = i;
+  }
+  return best;
+}
 
 async function readCompactHead(res) {
   const reader = res.body.getReader();
@@ -13,7 +24,7 @@ async function readCompactHead(res) {
       if (value) {
         acc += decoder.decode(value, { stream: !done });
       }
-      const cutIdx = acc.indexOf(HEAD_CUT_MARKER);
+      const cutIdx = headCutIndex(acc);
       if (cutIdx > 0) {
         await reader.cancel();
         let head = acc.slice(0, cutIdx);
@@ -88,6 +99,8 @@ export default {
             headers,
           });
         }
+        // The body was read while looking for the head: serve a fresh copy, never the consumed one.
+        return env.ASSETS.fetch(new Request(url.toString(), { method: request.method }));
       }
       return res;
     }
