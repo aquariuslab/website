@@ -2268,7 +2268,7 @@ export async function handleDwellingRequest(request: Request, env: Env): Promise
       kbModeCapable: true,
       opticalCeiling: '4K/8K tiled pure-native analytical (16 KB tile RAM)',
       engines: [
-        { id: 'softspace', role: 'Pass-H 16 B carrier vaults, SipHash-2-4 anti-splice, N2 XOR patches, N3a trits, N5 nested cavities (IETF draft-lmtlssss-softspace-03)' },
+        { id: 'softspace', role: 'Pass-H 16 B carrier vaults, SipHash-2-4 anti-splice, N2 XOR patches, N3a trits, N5 nested cavities (IETF draft-lmtlssss-softspace-04)' },
         { id: 'denserender', role: '4K/8K analytic optical ray-refraction & bijective Z_M x Z_M (M=1,474,560,000) phase manifolds' },
         { id: 'jolt', role: 'Pass-H unified fabric & accelerated silicon kernel scheduling' },
         { id: 'particleaccelerator', role: '11/11 F_2 tensor gold rank certificates (<4,4,4>=47, <5,5,5>=99) & harmonic cavity optimization' },

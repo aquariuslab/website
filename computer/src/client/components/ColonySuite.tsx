@@ -48,7 +48,7 @@ export const COMPUTER_REPO_URL = `${GH_ORIGIN}/aquariuslab/computer`;
 export const COLONY_MODULES: readonly ColonyModule[] = [
   {
     id: 'softspace',
-    spec: 'draft-lmtlssss-softspace-03 · submission 173872 · doi 10.5281/zenodo.24985270',
+    spec: 'draft-lmtlssss-softspace-04 · submission 174474 · doi 10.5281/zenodo.24985270',
     primitive: 'Pass H / softerspace reversible state space',
     summary:
       'Every interior step is a bijection: inv_err = 0, zero interior bits erased, zero history bytes. Step forward, step back past t = 0, and unwind exactly.',

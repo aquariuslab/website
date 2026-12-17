@@ -89,7 +89,7 @@
     },
     {
       "id": "softspace-ietf",
-      "title": "softspace and softerspace: draft-lmtlssss-softspace-03",
+      "title": "softspace and softerspace: draft-lmtlssss-softspace-04",
       "version": "03",
       "date": "2026-12-08",
       "status": "submitted",
@@ -97,7 +97,7 @@
       "conceptDoi": "10.5281/zenodo.24782016",
       "repoPath": "colonytech/softspace",
       "repoUrl": "https://github.com/colonytech/softspace",
-      "livePage": "https://datatracker.ietf.org/doc/html/draft-lmtlssss-softspace-03",
+      "livePage": "https://datatracker.ietf.org/doc/draft-lmtlssss-softspace/04/",
       "receiptUrl": "https://github.com/colonytech/softspace/blob/main/receipts/ietf-datatracker-receipts-03.json",
       "extraLinks": [
         {
