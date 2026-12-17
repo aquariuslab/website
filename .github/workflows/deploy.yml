@@ -98,11 +98,12 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
 
       - name: apex · aquariuslab.org
+        id: apex
         working-directory: apex
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           python3 build.py site
-          npx --yes "$WRANGLER" deploy
+          npx --yes "$WRANGLER" deploy --tag "git-$GITHUB_SHA"
 
       - name: computer · build
         working-directory: computer
@@ -113,30 +114,35 @@ jobs:
       # Deploy-time public vars (Turnstile site key, X client id) are kept from the live worker:
       # the placeholder test key line is removed and wrangler keeps existing vars.
       - name: computer · computer.aquariuslab.org
+        id: computer
         working-directory: computer
         run: |
           sed -i '/^TURNSTILE_SITE_KEY = /d' wrangler.toml wrangler.account.toml
           CI=1 npx wrangler d1 migrations apply aquariuslab-accounts --remote --config wrangler.toml
-          npx wrangler deploy --config wrangler.toml --keep-vars
+          npx wrangler deploy --tag "git-$GITHUB_SHA" --config wrangler.toml --keep-vars
 
       - name: account · account.aquariuslab.org
+        id: account
         working-directory: computer
-        run: npx wrangler deploy --config wrangler.account.toml --keep-vars
+        run: npx wrangler deploy --tag "git-$GITHUB_SHA" --config wrangler.account.toml --keep-vars
 
       - name: visualizer-redirect · visualizer.aquariuslab.org
+        id: visualizer
         working-directory: visualizer-redirect
-        run: npx --yes "$WRANGLER" deploy
+        run: npx --yes "$WRANGLER" deploy --tag "git-$GITHUB_SHA"
 
       - name: bench · bench.aquariuslab.org
+        id: bench
         working-directory: bench
         run: |
           npm ci --no-audit --no-fund
           npm run build
-          npx --yes "$WRANGLER" deploy
+          npx --yes "$WRANGLER" deploy --tag "git-$GITHUB_SHA"
 
       - name: boot · boot.aquariuslab.org
+        id: boot
         working-directory: boot/worker
-        run: npx --yes "$WRANGLER" deploy
+        run: npx --yes "$WRANGLER" deploy --tag "git-$GITHUB_SHA"
 
       - name: purge aquariuslab.org cache
         run: |
@@ -148,18 +154,21 @@ jobs:
             "https://api.cloudflare.com/client/v4/zones/${ZONE_ID}/purge_cache" \
             | python3 -c 'import json,sys; d=json.load(sys.stdin); print("purge", d["success"]); sys.exit(0 if d["success"] else 1)'
 
-      - name: live smoke checks
-        run: |
-          set -eu
-          sleep 10
-          code() { curl -s -o /dev/null -w '%{http_code}' "$1"; }
-          for url in https://aquariuslab.org/ https://computer.aquariuslab.org/ https://computer.aquariuslab.org/visualizer/ \
-                     https://computer.aquariuslab.org/sw.js https://account.aquariuslab.org/signin \
-                     https://bench.aquariuslab.org/ https://boot.aquariuslab.org/; do
-            c="$(code "$url")"; echo "$c $url"; [ "$c" = "200" ]
-          done
-          loc="$(curl -s -o /dev/null -w '%{redirect_url}' 'https://visualizer.aquariuslab.org/?vessel=sapphire')"
-          echo "visualizer -> $loc"
-          [ "$loc" = "https://computer.aquariuslab.org/?visualizer=1&vessel=sapphire" ]
-          curl -fsS https://computer.aquariuslab.org/sw.js | grep -q '"/visualizer/"'
-          curl -fsS https://aquariuslab.org/ | grep -q 'data-primary="true">computer<'
+      - name: verify production versions and smoke test each deployed site
+        if: ${{ always() && !cancelled() }}
+        env:
+          DEPLOY_APEX: ${{ steps.apex.outcome }}
+          DEPLOY_COMPUTER: ${{ steps.computer.outcome }}
+          DEPLOY_ACCOUNT: ${{ steps.account.outcome }}
+          DEPLOY_VISUALIZER: ${{ steps.visualizer.outcome }}
+          DEPLOY_BENCH: ${{ steps.bench.outcome }}
+          DEPLOY_BOOT: ${{ steps.boot.outcome }}
+        run: python3 .github/scripts/verify-deployments.py
+
+      - name: save verified production records
+        if: ${{ always() && !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-receipts-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/production-receipts/*.json
+          if-no-files-found: ignore
