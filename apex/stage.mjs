@@ -1,3 +1,4 @@
+import {display} from './display.mjs';
 import {admit} from './admission.mjs';
 import {observers} from './observer.mjs';
 // The two standalone programs import the site memory when mounted.
@@ -188,7 +189,7 @@ export function reserve(name,sources,obtain){
 export function stagePort(memory,{machine,tide},observer,observe,owns,register){
  let admitted=false;
  return {
-   memory,register,material:observe.material,
+   memory,register,display,material:observe.material,
    worker(uri){return observe.worker?observe.worker(uri):uri;},
    async machine(root,shrink){
      if(!owns())throw Error('Closed machine');

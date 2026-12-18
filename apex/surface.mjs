@@ -1,3 +1,4 @@
+import {glassSurface} from './display.mjs'
 // The browser owns the viewport. The visit owns a single painting surface
 // across navigation. Its children only observe their containing rectangle.
 export function bindSurface(plane){
@@ -19,6 +20,7 @@ export function bindSurface(plane){
    const wasAtStart=atStart()
    origin=underGlass?(extent-large)/2:0
    plane.style.setProperty('--origin',origin+'px')
+   glassSurface(plane,origin,extent)
    if((wasAtStart||plane.hasAttribute('data-world'))&&Math.round(scrollY)!==Math.round(origin))scrollTo(0,origin)
  }
  layout()

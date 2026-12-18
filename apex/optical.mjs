@@ -1,3 +1,4 @@
+import {display} from './display.mjs';
 import {bindSurface} from './surface.mjs';
 import {radiance as paint} from './radiance.mjs';
 import {Site,OpticalVisit} from './space.mjs';
@@ -231,7 +232,7 @@ function launch(){
  const cpu=gl?null:canvas.getContext('2d');
  let image;
  if(cpu)canvas.style.mixBlendMode='plus-lighter';
- function draw(stamp){
+ function draw(stamp,screen=display.read(canvas)){
    frame=0;
    if(covered() || (reduced.matches&&!dirty))return;
    if(gl){
@@ -239,7 +240,7 @@ function launch(){
      if(!linked()){schedule();return;}
    }
    dirty=false;
-   const dpr=devicePixelRatio||1,w=Math.round(canvas.clientWidth*dpr),h=Math.round(canvas.clientHeight*dpr);
+   const {width:w,height:h,dpr}=screen;
    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
    projection.at(stamp+home.offset,w,h,dpr,true,reduced.matches);
    if(gl){
@@ -258,10 +259,10 @@ function launch(){
    // The display asks for one present instant. No elapsed frames are queued.
    if(!reduced.matches)schedule();
  }
- function schedule(){if(!frame&&!covered())frame=requestAnimationFrame(draw);}
+ function schedule(){if(!frame&&!covered())frame=display.request(canvas,draw);}
  function wake(){dirty=true;schedule();}
  function settle(){
-   if(frame)cancelAnimationFrame(frame);
+   if(frame)display.cancel(frame);
    // Covering the aperture or losing its context ends the grip.
    // Keep the wave's birth. Its next observation uses absolute age.
    frame=0;visit.release();

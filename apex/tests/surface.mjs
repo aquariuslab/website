@@ -56,3 +56,5 @@ scrollY=1450
 transfer(true);scrollY=0;transfer(false)
 assert.equal(scrollY,1450)
 console.log('resident plane survived orientation, zoom, keyboard, split view and standalone')
+
+await import('./display.mjs')
