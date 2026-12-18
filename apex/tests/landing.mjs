@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs'
 const page=readFileSync(new URL('../site/index.html',import.meta.url),'utf8')
 assert.ok(page.includes(readFileSync(new URL('../site/apex-optical-hero.mjs',import.meta.url),'utf8')))
 const win=new EventTarget(),menu=new EventTarget(),canvas=new EventTarget(),doc=new EventTarget()
+let pulseAge, birth
 let open=false,clock=100,paint=0,observer,number=0
 const callbacks=new Map()
 function event(target,type,props={}){target.dispatchEvent(Object.assign(new Event(type),props))}
@@ -20,6 +21,7 @@ function quiet(){
 const noop=()=>{}
 const gl=new Proxy({
   getExtension:()=>null,getProgramParameter:()=>true,isContextLost:()=>false,
+  uniform3fv(loc,pulse){pulseAge=pulse[2]},
   drawArrays(mode,first,n){
     assert.equal(n,786432)
     assert.deepEqual([canvas.width,canvas.height],[1206,2622])
@@ -53,15 +55,34 @@ quiet()
 send('move',375,360);quiet()
 send('move',365,360);tick();assert.equal(paint,3);quiet()
 send('up',365,360);tick();quiet()
-const tap=()=>{send('down',308,360);send('up',308,360)}
+const tap=()=>{birth=clock;send('down',308,360);send('up',308,360)}
 tap();const n=paint;tick();tick()
 assert.equal(paint,n+2)
 event(menu,'beforetoggle',{newState:'open'});open=true;event(menu,'toggle');quiet()
-open=false;event(menu,'toggle');const prev=paint;tick();assert.equal(paint,prev+1);quiet()
+function observePulse(){
+  const prev=paint
+  tick()
+  assert.equal(paint,prev+1)
+  assert.equal(pulseAge,Math.fround((clock-birth)*.001))
+}
+function finish(){
+  const prev=paint
+  tick(3200)
+  assert.equal(paint,prev+1)
+  assert.equal(pulseAge,-1)
+  quiet()
+}
+open=false;event(menu,'toggle');observePulse();finish()
 tap();tick();observer([{isIntersecting:false,intersectionRatio:0}]);quiet()
-observer([{isIntersecting:true,intersectionRatio:1}]);tick();quiet()
+observer([{isIntersecting:true,intersectionRatio:1}]);observePulse();finish()
 tap();tick();event(win,'pagehide');quiet()
-event(win,'pageshow',{persisted:true});tick();quiet()
+event(win,'pageshow',{persisted:true});observePulse();finish()
+tap();tick();event(win,'scroll');observePulse();finish()
+tap();tick();event(canvas,'webglcontextlost');quiet()
+event(canvas,'webglcontextrestored');observePulse();finish()
+tap();tick();doc.hidden=true;event(doc,'visibilitychange');quiet()
+tick(3200);quiet();doc.hidden=false;event(doc,'visibilitychange')
+const clean=paint;tick();assert.equal(paint,clean+1);assert.equal(pulseAge,-1);quiet()
 tap();tick()
 send('down',103,315);send('move',252,316);tick()
 const whileHeld=paint

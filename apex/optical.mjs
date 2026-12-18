@@ -209,7 +209,9 @@ function launch(){
  function wake(){dirty=true;schedule();}
  function settle(){
    if(frame)cancelAnimationFrame(frame);
-   frame=0;pointer=null;wave=false;
+   // Covering the aperture or losing its context ends the grip.
+   // Keep the wave's birth. Its next observation uses absolute age.
+   frame=0;pointer=null;
  }
  function exposure(){
    if(covered())settle();
@@ -263,7 +265,9 @@ function launch(){
  document.addEventListener('visibilitychange',exposure);
  addEventListener('pagehide',()=>{suspended=true;settle();});
  addEventListener('pageshow',e=>{if(e.persisted){suspended=false;exposure();}});
- addEventListener('scroll',()=>{if(wave||pointer)settle();},{passive:true});
+ // Native scrolling owns the gesture. While the canvas remains visible,
+ // it must still reach the final clean projection of a prior pulse.
+ addEventListener('scroll',()=>{pointer=null;},{passive:true});
  reduced.addEventListener('change',()=>{settle();wake();});
  new IntersectionObserver(([entry])=>{
    const next=entry.isIntersecting&&entry.intersectionRatio>0;
