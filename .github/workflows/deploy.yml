@@ -83,6 +83,15 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           python3 build.py site
           python3 ../shared/check_previews.py
+          python3 release.py "$RUNNER_TEMP/edition"
+
+      - name: keep the assembled site and its direct entries together
+        uses: actions/upload-artifact@v4
+        with:
+          name: aquarius-edition
+          path: ${{ runner.temp }}/edition/
+          if-no-files-found: error
+          overwrite: true
 
   deploy:
     needs: verify
@@ -98,13 +107,29 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: aquarius-edition
+          path: ${{ runner.temp }}/edition
+
+      - name: direct entries
+        id: worlds
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP/edition"
+          for name in fluid water beach brot; do
+            npx --yes "$WRANGLER" deploy --config "$name.toml" --keep-vars --tag "git-$GITHUB_SHA"
+          done
+
       - name: apex · aquariuslab.org
         id: apex
         working-directory: apex
         run: |
+          set -eu
           npm ci --ignore-scripts --no-audit --no-fund
-          python3 build.py site
-          npx --yes "$WRANGLER" deploy --tag "git-$GITHUB_SHA"
+          mv site "$RUNNER_TEMP/previous-apex"
+          mv "$RUNNER_TEMP/edition/apex" site
+          npx --yes "$WRANGLER" deploy --keep-vars --tag "git-$GITHUB_SHA"
 
       - name: computer · build
         working-directory: computer
@@ -159,6 +184,10 @@ jobs:
         if: ${{ always() && !cancelled() }}
         env:
           DEPLOY_APEX: ${{ steps.apex.outcome }}
+          DEPLOY_FLUID: ${{ steps.worlds.outcome }}
+          DEPLOY_WATER: ${{ steps.worlds.outcome }}
+          DEPLOY_BEACH: ${{ steps.worlds.outcome }}
+          DEPLOY_BROT: ${{ steps.worlds.outcome }}
           DEPLOY_COMPUTER: ${{ steps.computer.outcome }}
           DEPLOY_ACCOUNT: ${{ steps.account.outcome }}
           DEPLOY_VISUALIZER: ${{ steps.visualizer.outcome }}

@@ -226,13 +226,13 @@ export function enterSite(site,cover) {
  function show(doc){
    document.documentElement.replaceChildren(doc.head,doc.body);
  }
- function launch(name,program,pending){
+ function launch(name,program,pending,serial){
    const shell={head:document.createElement('head'),body:document.createElement('body')};
    shell.head.innerHTML=program.head;
    if(type)shell.head.prepend(type.cloneNode(true));
    shell.body.innerHTML=program.body;
    show(shell);
-   const slot={...shell,name,port:null,app:null};
+   const slot={...shell,name,serial,port:null,app:null};
    child=slot;
    const port=slot.port=stagePort(memory,pending,observe.meta??program.observer,observe,()=>slot===child,(key,boot)=>{
      if(key!==name || programs.has(key))throw Error('Wrong stage');
@@ -255,6 +255,13 @@ export function enterSite(site,cover) {
    site.leaveStage();
    scrollTo(0,backY);
    cover(false);
+ }
+ function resume(){
+   cover(true);
+   window.__aquariusStage=child.port;
+   show(child);
+   child.app.hold(false);
+   window.dispatchEvent(new Event("resize"));
  }
  async function release(){
    if(retiring)return retiring;
@@ -283,7 +290,7 @@ export function enterSite(site,cover) {
      incoming=undefined;
      parent.body.inert=false;
      scrollTo(0,0);
-     launch(next.name,next.program,next.pending);
+     launch(next.name,next.program,next.pending,next.serial);
    }catch(error){
      if(turn!==sequence || !next.active)return;
      console.error('Stage could not start',error);
@@ -304,8 +311,19 @@ export function enterSite(site,cover) {
      }
      const program=book?book.programs.get(link.dataset.stage):await import(link.dataset.stage);
      if(!program)throw Error('Missing resident program');
-     const pending=reserve(name,book?program.sources:sources,book?.obtain??legacy);
      if(JSON.stringify(program.sources)!==JSON.stringify(sources))throw Error('Different site edition');
+     // Back parks the current writer under one serial. Selecting that
+     // world again is the inverse of that leave on the same operands,
+     // as Forward is. The new browser entry names the same admission.
+     // Only a new owner takes the next serial.
+     if(child?.name===name && !child.body.isConnected && site.resumeStage(id,child.serial)){
+       backY=scrollY;
+       history.pushState({aqStage:[id,child.serial]},'',path);
+       scrollTo(0,0);
+       resume();
+       return;
+     }
+     const pending=reserve(name,book?program.sources:sources,book?.obtain??legacy);
      if(turn!==sequence||!parent.body.isConnected)return;
      backY=scrollY;
      const serial=site.enterStage(id);
@@ -335,10 +353,6 @@ export function enterSite(site,cover) {
    if(!child || child.name!==names[id] || !site.resumeStage(id,serial)){
      location.reload();return;
    }
-   cover(true);
-   window.__aquariusStage=child.port;
-   show(child);
-   child.app.hold(false);
-   window.dispatchEvent(new Event("resize"));
+   resume();
  });
 }

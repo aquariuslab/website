@@ -127,8 +127,27 @@ try {
    A.deepEqual(resume,[true,true,true])
    await p.goBack()
    await p.locator('.aq-launch').first().waitFor({state:'visible'})
+   // Choosing the same world from the cover must return its exact
+   // writer. the same admission stays live across cover taps and forward.
+   const selected=p.locator('.aq-launch a[href="'+path+'"]')
+   await selected.tap()
+   await wait(name)
+   const again=await p.evaluate(name=>{
+     const a=window['__aquarius'+name]
+     const w=name==='Fluid'?a.frame().work:null
+     return [a===window.activeApp,window.observe()===window.before,history.state.aqStage,
+             w?.opens??1,w?.rebuild??0,window.allocations.length]
+   },name)
+   A.deepEqual(again,[true,true,data.entry,1,0,1])
+   await p.goBack()
+   await p.locator('.aq-launch').first().waitFor({state:'visible'})
+   await p.goForward()
+   await wait(name)
+   A.ok(await p.evaluate(n=>window.activeApp===window['__aquarius'+n]&&window.observe()===window.before,name))
+   await p.goBack()
+   await p.locator('.aq-launch').first().waitFor({state:'visible'})
    await p.evaluate(()=>{delete window.observe;delete window.activeApp})
  }
  A.deepEqual(docs,[url.href]);A.deepEqual(errors,[]);A.equal(requests.length,0);A.equal(editions.length,1)
- console.log('One document, one foreground memory, nine visits, nine exact returns')
+ console.log('One document, one foreground memory, nine held writers, nine cover reopens and eighteen exact history returns')
 }finally{await b.close()}

@@ -317,6 +317,7 @@ index_html = f"""<!doctype html>
   <a href="https://water.aquariuslab.org/">water</a>
   <a href="https://brot.aquariuslab.org/">brot</a>
   <a href="https://beach.aquariuslab.org/">beach</a>
+  <a href="https://fluid.aquariuslab.org/">fluid</a>
   <a href="https://computer.aquariuslab.org/">computer</a>
 </nav>
 </div>

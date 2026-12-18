@@ -225,6 +225,13 @@ def research_index_lines(research: dict, include_summaries: bool = False) -> str
             or "https://aquariuslab.org/research"
         )
         bits = [f"version {e['version']}", e["status"], e["date"]]
+        for link in e.get("extraLinks", []):
+            prefix = "https://datatracker.ietf.org/submit/status/"
+            href = link.get("href", "")
+            number = href.removeprefix(prefix).strip("/")
+            if href.startswith(prefix) and number.isdecimal():
+                bits.append(f"submission {number}")
+                break
         if e.get("doi"):
             bits.append(f"doi:{e['doi']}")
         if e.get("conceptDoi"):

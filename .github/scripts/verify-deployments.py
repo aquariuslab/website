@@ -1,6 +1,7 @@
 """Record only production Workers that serve the version tagged by this run."""
 
 from datetime import datetime, timezone
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -13,7 +14,9 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 COMMIT = os.environ["GITHUB_SHA"]
 RUN_ID = os.environ["GITHUB_RUN_ID"]
 TAG = f"git-{COMMIT}"
+WORLDS = ("fluid", "water", "beach", "brot")
 SITES = {
+    **{name.upper(): (f"{name}.aquariuslab.org", f"aquariuslab-{name}", "/") for name in WORLDS},
     "APEX": ("aquariuslab.org", "aquariuslab-apex", "/"),
     "COMPUTER": ("computer.aquariuslab.org", "aquarius-computer", "/"),
     "ACCOUNT": ("account.aquariuslab.org", "aquarius-account", "/signin"),
@@ -68,6 +71,15 @@ def smoke(host, path):
         raise ValueError(f"unexpected HTTP status {status}")
     if host == "aquariuslab.org" and b'data-primary="true">computer<' not in body:
         raise ValueError("apex navigation missing")
+    if host == "aquariuslab.org" or host.split(".", 1)[0] in WORLDS:
+        edition = json.loads((Path(os.environ["RUNNER_TEMP"]) / "edition/edition.json").read_text())
+        digest = edition["sha256"]
+        program = f"/aquarius-{digest[:20]}.aq"
+        if program.encode() not in body:
+            raise ValueError("entry points at a different edition")
+        code, _, data = live_request(host, program)
+        if code != 200 or hashlib.sha256(data).hexdigest() != digest:
+            raise ValueError("served program differs from the verified edition")
     if host == "computer.aquariuslab.org":
         if live_request(host, "/visualizer/")[0] != 200:
             raise ValueError("computer visualizer unavailable")

@@ -148,17 +148,6 @@ def assemble(out: Path, parent: Path):
         stage = Path(tmp) / "site"
         copy_release(APEX / "site", stage)
         index = stage / "index.html"
-        # Fluid is a member of this assembled edition. Standalone public
-        # pages must not advertise a private destination. Only add the
-        # navigation item when the corresponding world is actually here.
-        beach = '<a href="https://beach.aquariuslab.org/">beach</a>'
-        for page in stage.rglob("*.html"):
-            content = page.read_text()
-            if beach not in content:
-                continue
-            href = "https://fluid.aquariuslab.org/" if page == index else "/fluid/"
-            item = f'<a href="{href}">fluid</a>'
-            page.write_text(content.replace(beach, beach + item))
         html = index.read_text()
         if html.count('href="https://fluid.aquariuslab.org/"') != 2:
             raise ValueError("Missing Fluid route in the index or cover")

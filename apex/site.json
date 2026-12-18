@@ -33,6 +33,11 @@
       "href": "https://beach.aquariuslab.org/"
     },
     {
+      "id": "fluid",
+      "label": "fluid",
+      "href": "https://fluid.aquariuslab.org/"
+    },
+    {
       "id": "research",
       "label": "research",
       "href": "https://aquariuslab.org/research"
@@ -135,8 +140,8 @@
       "url": "https://fluid.aquariuslab.org/",
       "type": "website",
       "description": "drag an obstacle through the waterfall and follow the current around it.",
-      "ogImage": "https://aquariuslab.org/og/apex-95a7c5e2dcd9.png",
-      "ogImageAlt": "aquarius♒︎lab. twelve circulating modes traced in blue and copper."
+      "ogImage": "https://fluid.aquariuslab.org/og/fluid-091040e11381.png",
+      "ogImageAlt": "water breaks over a sloping stone and a round pillar."
     },
     "bench": {
       "title": "bench / aquarius♒︎lab",

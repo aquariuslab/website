@@ -61,7 +61,11 @@ async function unpack(site,tag,arrivals){
  }))
  const unpacked=performance.now()
  const worker=uri=>{
-   const path=new URL(uri,document.baseURI).pathname
+   let path=new URL(uri,document.baseURI).pathname
+   // A direct subdomain starts at / while the sealed worker names
+   // remain under their canonical world directory.
+   const root=document.querySelector('meta[name=aq-entry]')?.content
+   if(root&&!workers.has(path))path='/'+root+path
    if(!workers.has(path))throw Error('Unadmitted worker '+path)
    return workers.get(path)
  }
