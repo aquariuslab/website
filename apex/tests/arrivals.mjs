@@ -110,3 +110,36 @@ for(const [i,s] of [water.machine,beach.machine,brot.machine,tide].entries()){
 }
 assert.equal(calls.length,6)
 console.log('Verified independent output while Water arrived late, one source per admission, retry after truncation, matching fallback, address guards and all worker copies')
+
+// Admission must deliver the exact authored bytes even when the paper
+// shares its opening and the tide arrives in its own native envelope.
+const {gunzipSync}=await import('node:zlib')
+const file=html.match(/<meta name="aq-edition" content="\/([^"]+)"/)[1]
+const program=await readFile(resolve(dir,file))
+assert.equal(file,'aquarius-'+createHash('sha256').update(program).digest('hex').slice(0,20)+'.aq')
+const offset=4+program.readUInt32LE()
+const {segments}=JSON.parse(program.subarray(4,offset))
+function member(key){
+ const [start,length,raw]=segments[key]
+ const payload=program.subarray(offset+start,offset+start+length)
+ const bytes=key===tide.url ? payload : gunzipSync(payload)
+ assert.equal(bytes.length,raw)
+ return bytes
+}
+assert.deepEqual(member(tide.url),await readFile(members+tide.url))
+const body=await readFile(resolve(dir,'paper-body.html'))
+const front=await readFile(resolve(dir,'paper-start.html'))
+const original=JSON.parse(await readFile(resolve(dir,'paper-parts.json')))
+const plan=JSON.parse(member('/paper-parts.json'))
+const span=member('/paper-body.html')
+const first=original.parts[0][1]
+assert.deepEqual(member('/paper-start.html'),front)
+assert.equal(plan.bytes,span.length)
+assert.equal(plan.parts.length,original.parts.length)
+assert.deepEqual(Buffer.concat([front.subarray(0,first),span,front.subarray(first)]),body)
+for(const [i,[depth,start,end]] of plan.parts.entries()){
+ const [level,left,right]=original.parts[i]
+ assert.deepEqual([depth,start+first,end+first],[level,left,right])
+ assert.deepEqual(span.subarray(start,end),body.subarray(left,right))
+}
+console.log('verified tide and all',plan.parts.length,'paper sections')

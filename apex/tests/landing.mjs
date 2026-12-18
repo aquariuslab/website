@@ -28,18 +28,24 @@ function quiet(){
 }
 const noop=()=>{}
 const gl=new Proxy({
+  TRIANGLES:4,
+  getUniformLocation(p,n){return n},
+  get drawingBufferWidth(){return canvas.width},
+  get drawingBufferHeight(){return canvas.height},
+  clear(){assert.fail('extra clear')},
+  uniform1ui(loc,key){assert.equal(key,loc==="stride"?1206:438472293)},
   getExtension:()=>null,getProgramParameter:()=>true,isContextLost:()=>false,
   uniform4f(loc,x,y){yaw=x;pitch=y},
   uniform1fv(loc,v){flux=v.slice()},
   uniform3fv(loc,pulse){pulseAge=pulse[2]},
   drawArrays(mode,first,n){
-    assert.equal(n,786432)
+    assert.deepEqual([mode,first,n],[gl.TRIANGLES,0,3])
     assert.deepEqual([canvas.width,canvas.height],[1206,2622])
     paint++
   }
 },{get:(o,k)=>o[k]??noop})
 Object.assign(canvas,{
-  clientWidth:402,clientHeight:874,parentElement:{style:{setProperty:noop}},
+  clientWidth:402,clientHeight:874,parentElement:{style:{setProperty:noop},getBoundingClientRect:()=>canvas.getBoundingClientRect()},
   getContext:()=>gl,getBoundingClientRect:()=>({width:402,height:874,top:0,left:0}),
   setPointerCapture:noop,hasPointerCapture:()=>true
 })
@@ -57,7 +63,7 @@ Object.assign(globalThis,{
 })
 Object.defineProperty(globalThis,'performance',{value:{now:()=>clock}})
 await import('../site/apex-optical-hero.mjs')
-assert.equal(paint,1);live()
+assert.equal(paint,0);tick();assert.equal(paint,1);live()
 const send=(type,x,y)=>event(canvas,'pointer'+type,{pointerType:'touch',pointerId:1,isPrimary:true,button:0,clientX:x,clientY:y})
 const initialPitch=pitch
 send('down',196,512);tick();assert.equal(paint,12);assert.ok(pulseAge>=0)

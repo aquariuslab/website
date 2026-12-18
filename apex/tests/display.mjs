@@ -53,3 +53,21 @@ b=display.request(other,()=>assert.fail('cancelled while handing off'))
 tick(t+100)
 assert.equal(callback,undefined)
 console.log('462 unique deliveries, duplicate timestamps ignored, cancelled reader stayed quiet, native edges and visible bounds matched')
+
+// Magnification must not allocate the invisible part of the plane.
+// Re-reading the resized canvas cannot recursively shrink the camera.
+const plane={width:402,height:874,left:0,top:0}
+const port={style:{left:'',top:'',width:'',height:''},
+ parentElement:{getBoundingClientRect:()=>plane},
+ getBoundingClientRect(){return this.style.width?{left:100,top:60,width:134,height:291}:plane}}
+for(const scale of [1,1.25,2,3,5,2,1]){
+ const left=scale>1?40:0,top=scale>1?22:0
+ Object.assign(vp,{width:402/scale,height:874/scale,offsetLeft:left,offsetTop:top,scale})
+ const v=display.read(port)
+ const area=display.project(port,v)
+ assert.deepEqual(area,{x:Math.round(left*3*scale),y:Math.round(top*3*scale),width:1206,height:2622})
+ assert.deepEqual(display.rect(port),plane)
+ assert.deepEqual(sizes(display.read(port)),[Math.round(1206*scale),Math.round(2622*scale),area.x,area.y,1206,2622])
+ assert.equal(display.project(port,v),area)
+}
+assert.deepEqual(port.style,{left:'',top:'',width:'',height:''})

@@ -1,6 +1,5 @@
 """One authenticated arrival shared by the cover, reader and four instruments."""
 import base64
-import gzip
 import subprocess
 import hashlib
 import json
@@ -29,17 +28,15 @@ def bundle(stage, programs, lens, modules):
             raise ValueError('Duplicate member ' + name)
         if raw is None:
             raw = (stage / name.lstrip('/')).read_bytes()
-        if name.endswith('.woff2'):
-            # woff2 is already compressed. The reader borrows it directly.
+        if name.endswith(('.woff2', '.tide')):
+            # The tide and fonts are already compressed. The reader borrows it directly.
             packed = raw
-        elif name == '/paper-body.html' or name.endswith(('.mjs', '.wasm', '.js', '.css')):
+        else:
             # Use the same gzip reader for code and paper. Keep the search at build time.
             packed = subprocess.check_output([
                 "node", "-e", "require('@gfx/zopfli').gzipAsync(require('fs').readFileSync(0),"
-                "{numiterations:5}).then(data=>process.stdout.write(data))"
+                "{numiterations:15}).then(data=>process.stdout.write(data))"
             ], input=raw, cwd=Path(__file__).parent)
-        else:
-            packed = gzip.compress(raw, compresslevel=9, mtime=0)
         index[name] = [len(data), len(packed), len(raw)]
         data.extend(packed)
 
@@ -52,8 +49,24 @@ def bundle(stage, programs, lens, modules):
             if 'worker-' in worker.name or worker.name.startswith('step-'):
                 add('/' + str(worker.relative_to(stage)))
     add('/water/space/softspace-optics-worker.js')
-    # These immutable pages stay compressed until the reader reaches them.
-    for path in ('paper-start.html','paper-parts.json','paper-body.html','paper.css','katex/katex.min.css'):
+    # Store the opening once. Only the bundled reader uses the smaller
+    # span and its offsets. Keep the public manuscript and index intact.
+    body = (stage / 'paper-body.html').read_bytes()
+    front = (stage / 'paper-start.html').read_bytes()
+    plan = json.loads((stage / 'paper-parts.json').read_bytes())
+    first, last = plan['parts'][0][1], plan['parts'][-1][2]
+    if plan['bytes'] != len(body) or front != body[:first] + body[last:]:
+        raise ValueError('paper opening and body differ')
+    for item in plan['parts']:
+        if not first <= item[1] < item[2] <= last:
+            raise ValueError('invalid paper span')
+        item[1] -= first
+        item[2] -= first
+    plan['bytes'] = last - first
+    add('/paper-start.html', front)
+    add('/paper-parts.json', json.dumps(plan, separators=(',', ':')).encode())
+    add('/paper-body.html', body[first:last])
+    for path in ('paper.css','katex/katex.min.css'):
         add('/' + path)
     face = reader(stage)
     for folder in ['fonts','katex/fonts']:

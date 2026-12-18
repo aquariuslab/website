@@ -34,9 +34,42 @@ function observe(canvas){
  try{observer.observe(canvas,{box:'device-pixel-content-box'})}
  catch{observer.observe(canvas)}
 }
+// The stage carries the camera even when the browser can see only
+// part of it. A gesture still names the same point on that camera.
+function rect(canvas){
+ return (owners.get(canvas)?.plane||canvas).getBoundingClientRect()
+}
+function project(canvas,v){
+ const o=owner(canvas)
+ o.plane??=canvas.parentElement
+ const area=o.area??={x:0,y:0,width:0,height:0}
+ const cropped=o.zoom>1&&v.visibleWidth>0&&v.visibleHeight>0&&
+   (v.visibleWidth<v.width||v.visibleHeight<v.height)
+ const x=cropped?v.x:0,y=cropped?v.y:0
+ const width=cropped?v.visibleWidth:v.width,height=cropped?v.visibleHeight:v.height
+ if(x===area.x&&y===area.y&&width===area.width&&height===area.height&&
+    o.fullW===v.width&&o.fullH===v.height&&cropped===!!o.before)return area
+ if(cropped){
+   // Only full-stage surfaces opt in. Percentages name the part of
+   // their original plane occupied by this 1:1 device-pixel window.
+   const s=canvas.style
+   o.before??=[s.left,s.top,s.width,s.height]
+   s.left=100*x/v.width+'%'
+   s.top=100*y/v.height+'%'
+   s.width=100*width/v.width+'%'
+   s.height=100*height/v.height+'%'
+ }else if(o.before){
+   const s=canvas.style
+   ;[s.left,s.top,s.width,s.height]=o.before
+   o.before=undefined
+ }
+ area.x=x;area.y=y;area.width=width;area.height=height
+ o.fullW=v.width;o.fullH=v.height
+ return area
+}
 function read(canvas){
  const o=owner(canvas),v=o.view
- const r=canvas.getBoundingClientRect(),vp=window.visualViewport
+ const r=rect(canvas),vp=window.visualViewport
  const scale=devicePixelRatio||1,zoom=vp?.scale||1,dpr=scale*zoom
  // A fractional css edge can round to either adjacent device pixel.
  // Use the compositor's actual extent when it belongs to this layout.
@@ -47,6 +80,7 @@ function read(canvas){
    spans(o.box.inlineSize,r.width)&&spans(o.box.blockSize,r.height)&&o.box
  const width=Math.max(1,Math.round(box?box.inlineSize*zoom:r.width*dpr))
  const height=Math.max(1,Math.round(box?box.blockSize*zoom:r.height*dpr))
+ o.zoom=zoom
  const under=zoom===1&&glass?.plane.contains(canvas)
  const x=(vp?.offsetLeft||0)-r.left,y=(vp?.offsetTop||0)-r.top-(under?glass.origin:0)
  const clip=(n,max)=>Math.max(0,Math.min(max,Math.round(n*dpr)))
@@ -92,4 +126,4 @@ function cancel(handle){
  pending.delete(handle);o.handle=0;o.fn=undefined;o.last=undefined
  if(!pending.size&&clock){cancelAnimationFrame(clock);clock=0}
 }
-export const display={read,request,cancel}
+export const display={read,request,cancel,rect,project}

@@ -1,12 +1,12 @@
 import {display} from './display.mjs';
 import {bindSurface} from './surface.mjs';
 import {radiance as paint} from './radiance.mjs';
-import {Site,OpticalVisit} from './space.mjs';
+import {Site,OpticalVisit,mount} from './space.mjs';
 import {enterSite} from './stage.mjs';
 import {openPaper} from './reading.js';
 export {Site,OpticalVisit};
 // The ring drives closed meridional orbits of psi = u(1-u-w²).
-// Each vertex has a permanent address. The clock can be sampled directly
+// Each pixel has a permanent address. The clock can be sampled directly
 // at any refresh rate, including between two consecutive display frames.
 // Project the seven independent harmonics once, then share the result
 // across the twelve sectors. This is the charge/flux subset of the
@@ -49,76 +49,162 @@ export class RingModesSolver {
   }
 }
 
+// A single triangle owns the aperture. The carrier is packParticle56U32
+// with (x,y,trit=1) under the current aperture child. Its fourth word
+// supplies a fixed detector response at that address, independent of time.
+// In the camera ray basis, psi is quartic. Its stationary points split a
+// ray into at most four monotone intervals. Resolve all crossings of each
+// of the sixteen shells, with four strands per sector on each shell.
+// No prior raster, point list, sort or blend enters the projection.
 const positions = `#version 300 es
+void main(){
+ vec2 v=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
+ gl_Position=vec4(v*2.-1.,0.,1.);
+}`;
+const radiance=`#version 300 es
 precision highp float;
+precision highp int;
 uniform vec2 screen;
 uniform vec4 view;
 uniform vec3 pulse;
 uniform float q[12], flux[12];
-out vec3 light;
-const float TAU=6.28318530718;
+uniform uint key;
+uniform vec2 origin;
+uniform uint stride;
+out vec4 pixel;
+const float tau=6.28318530718;
 mat2 turn(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
-float idNoise(uint v){
+uint ro(uint x,uint n){return (x>>n)|(x<<(32u-n));}
+uint tag(uvec3 m,uint i){
+ uint a=m.x^(key+0x9e3779b9u),b=m.y^(i*2654435761u+0x85ebca6bu);
+ uint c=m.z^((key^i)*2246822519u+0xc2b2ae35u);
+ a+=b;c=ro(c^a,13u);b+=c;a=ro(a^b,7u);
+ c+=a;b=ro(b^c,17u);a+=b;c=ro(c^a,11u);
+ return (a^b^c)*0x27d4eb2fu;
+}
+uvec2 maskAt(uint i){return i*uvec2(2654435761u,2246822519u)+uvec2(0x9e3779b9u,0x85ebca6bu);}
+uvec4 particle(uvec2 xy,uint i){
+ uvec2 v=xy^maskAt(i);
+ uint p=(v.x^v.y^0x5a5u)&2047u;
+ uvec3 m=uvec3(v.x&8388607u,(v.x>>23u)|((v.y&16383u)<<9u),((v.y>>14u)&1023u)|1024u|(p<<12u));
+ return uvec4(m|0x3f000000u,tag(m,i));
+}
+uvec2 readXY(uvec4 s,uint i){
+ uvec3 m=s.xyz&8388607u;
+ uvec2 v=uvec2(m.x|(m.y<<23u),(m.y>>9u)|((m.z&1023u)<<14u))^maskAt(i);
+ return uvec2(v.x,v.y&16777215u);
+}
+float noise(uint v){
  v ^= v>>16;v*=0x7feb352du;v^=v>>15;v*=0x846ca68bu;v^=v>>16;
  return float(v>>8)/16777216.;
 }
-void main(){
- uint id=uint(gl_VertexID),line=id>>10;
- int cell=int(line%12u),sub=int(line/12u);
- float longitude=(float(cell)+.5)/12.;
- float hair=idNoise(line*401u);
- float r=idNoise(line+107u);
- float arc=TAU*(float(id&1023u)+.55*idNoise(id))/1024.;
+vec3 sampleFlow(vec3 p,float depth,float shock,float grain,float e,int layer){
+ float u=dot(p.xy,p.xy);
+ float phase=atan(2.*sqrt(u)*p.z,2.*u-1.);
+ float r=pow(max(0.,(e-.08)/.905),1./1.32);
+ float heading=atan(p.y,p.x)-.74*sin(phase+.82*e)-.92*e-view.z*.052;
+ float longitude=heading-.14*sin(phase*2.+heading+e);
+ float sector=longitude*(12./tau);
+
+ int left=int(mod(floor(sector-.5),12.)),right=(left+1)%12;
+ float m=fract(sector-.5);
+ float bend=mix(.32*q[left]+.16*flux[left],.32*q[right]+.16*flux[right],m);
+ sector-=bend*(12./tau);
+ float lane=floor(sector);
+ int cell=int(mod(lane,12.));
  float gate=q[cell],stream=flux[cell];
- float time=view.z;
- float phase=arc+time*(.34+.12*r)+gate*.75;
- // Parametrize a true constant-psi section as an ellipse in (u,sqrt(u)w).
- float ecc=.08+.905*pow(r,1.32);
- float u=.5+.5*ecc*cos(phase);
- float radius=sqrt(u);
- float z=.5*ecc*sin(phase)/max(.0001,radius);
- float az=TAU*(longitude+(hair-.5)*.046)+.74*sin(phase+ecc*.82)
-          +.92*ecc+.32*gate+.16*stream+time*.052;
- float bundle=sin(phase*2.+longitude*TAU+ecc);
- az+=.14*bundle+.025*float(sub%4);
- vec3 xyz=vec3(radius*cos(az),radius*sin(az),z*.64);
- xyz.xy=turn(view.x)*xyz.xy;
- xyz.yz=turn(view.y)*xyz.yz;
- xyz.xy=turn(-.23)*xyz.xy;
- // A touch is in projected radii. Measure the undeformed point in
- // that same camera, including perspective, before displacing it.
- float impulse=0.;
- if(pulse.z>=0.){
-   float dist=length(xyz.xy*(3.77/(3.85-xyz.z))-pulse.xy);
-   float delta=dist-1.6*pulse.z;
-   impulse=exp(-3.5*pulse.z-25.*delta*delta);
-   xyz.z+=.145*impulse*cos(19.*dist-15.*pulse.z);
- }
- float depth=3.85-xyz.z;
- vec2 sz=vec2(min(.91*screen.x,.60*screen.y));
- vec2 uv=xyz.xy*sz/screen*3.77/depth;
- gl_Position=vec4(uv+vec2(0,.172),0,1);
- float near=clamp(.49+xyz.z*.59,0.,1.);
- float fleck=idNoise(id+71u);
- float marker=pow(max(0.,cos(arc*3.+r*TAU-.32*time)),26.);
- gl_PointSize=max(1.,view.w*(1.08+.86*near+1.75*pow(fleck,31.)));
- float copper=smoothstep(.48,.89,.31+.36*sqrt(1.-ecc)+.325*sin(phase+gate+.62)+stream*.4);
+ uint line=uint(cell+layer*48);
+ vec4 hair=vec4(noise(line*401u),noise((line+12u)*401u),noise((line+24u)*401u),noise((line+36u)*401u));
+ float bundle=sin(phase*2.+(lane+.5)*(tau/12.)+e);
+ vec4 d=heading-(lane+.5)*(tau/12.)-.14*bundle-.32*gate-.16*stream-.046*tau*(hair-.5)-vec4(0.,.025,.05,.075);
+ float arc=phase-view.z*(.34+.12*r)-.75*gate;
+ float marker=pow(max(0.,cos(arc*3.+r*tau-.32*view.z)),26.);
+ float near=clamp(.49+depth*.59,0.,1.);
+ float copper=smoothstep(.48,.89,.31+.36*sqrt(1.-e)+.325*sin(phase+gate+.62)+stream*.4);
  vec3 blue=mix(vec3(.016,.079,.32),vec3(.089,.74,1.),.55+.43*bundle);
- vec3 gold=mix(vec3(.86,.175,.035),vec3(1.,.73,.32),.6+stream);
- float hot=.062+.89*pow(hair,6.)+.38*marker+.92*impulse;
- float density=clamp(sz.x*sz.x/(485000.*view.w*view.w),.25,3.5);
- light=mix(blue,gold,copper)*hot*(.084+.916*near*near)*(.3+.7*fleck)*density;
- light+=vec3(.39,.69,.95)*pow(fleck,72.)*(.084+.16*marker)*near;
-}`;
-const radiance=`#version 300 es
-precision highp float;
-in vec3 light;
-out vec4 pixel;
+ vec3 gold=mix(vec3(.86,.175,.035),vec3(1.,.73,.32),clamp(.6+stream,0.,1.));
+ float width=clamp(5.8/min(.91*screen.x,.60*screen.y),.003,.014);
+ vec4 delta=d/width;
+ vec4 light=.92*exp(-delta*delta)+.058*exp(-.07*delta*delta);
+ float glint=.66+.62*pow(.5+.5*cos(arc*196.+tau*hair.x),6.);
+ vec4 source=.079+1.27*pow(hair,vec4(6.))+.66*marker+.56*shock;
+ float hot=(.46+1.08*grain)*(.084+.916*near*near)*dot(light,source)*glint;
+ return mix(blue,gold,copper)*hot;
+}
+float psi(vec3 coeff,float x){return ((coeff.z*x+coeff.y)*x+coeff.x)*(1.-x*x);}
+float slope(vec3 u,float x){
+ return u.y+x*(2.*(u.z-u.x)-x*(3.*u.y+4.*u.z*x));
+}
+float extremum(vec3 u,float l,float h){
+ float s=l== -1.?1.:slope(u,l);
+ for(int n=0;n<10;n++){
+  float m=(l+h)*.5;
+  if(s*slope(u,m)>0.)l=m;else h=m;
+ }
+ return (l+h)*.5;
+}
+vec3 knots(vec3 u){
+ float b=3.*u.y,c=12.*u.z,d=b*b+2.*c*(u.z-u.x);
+ if(d>0.&&c>1.e-8){
+  vec2 ends=(-b+vec2(-1.,1.)*sqrt(d))/c;
+  float l=ends.x,h=ends.y;
+  if(l> -1.&&h<1.&&slope(u,l)<0.&&slope(u,h)>0.)
+    return vec3(extremum(u,-1.,l),extremum(u,l,h),extremum(u,h,1.));
+ }
+ return vec3(extremum(u,-1.,1.));
+}
 void main(){
- vec2 d=gl_PointCoord*2.-1.;
- float k=max(0.,1.-dot(d,d));
- vec3 rgb=light*k*2.02;
- pixel=vec4(rgb,max(max(rgb.r,rgb.g),rgb.b));
+ uvec2 xy=uvec2(gl_FragCoord.xy);
+ uint i=xy.y*stride+xy.x;
+ uvec4 s=particle(xy,i);
+ float grain=float(s.w>>8u)/16777216.;
+ vec2 point=vec2(readXY(s,i))+.5+origin;
+ float span=min(.91*screen.x,.6*screen.y);
+ vec2 uv=(2.*point-screen*vec2(1.,1.172))/span;
+ float wave=0.,shift=0.;
+ if(pulse.z>=0.){
+   float d=length(uv-pulse.xy),x=d-1.6*pulse.z;
+   wave=exp(-3.5*pulse.z-25.*x*x);
+   shift=.145*wave*cos(19.*d-15.*pulse.z);
+ }
+ vec3 o=vec3(0.,0.,3.85-shift),a=vec3(turn(.23)*uv/3.77,-1.);
+ mat2 pitch=turn(-view.y);
+ o.yz=pitch*o.yz;a.yz=pitch*a.yz;
+ mat2 yaw=turn(-view.x);
+ o.xy=yaw*o.xy;a.xy=yaw*a.xy;
+ o.z/=.64;a.z/=.64;
+ float k=1./dot(a,a),mid=-k*dot(o,a);
+ vec3 center=o+mid*a;
+ float cut=1.-dot(center,center);
+ vec3 light=vec3(0.);
+ if(cut>0.){
+   float halfDepth=sqrt(k*cut);
+   vec3 delta=a*halfDepth;
+   vec3 coeff=4.*cut*vec3(dot(center.xy,center.xy),2.*dot(center.xy,delta.xy),dot(delta.xy,delta.xy));
+   vec3 nodes=knots(coeff);
+   float low=psi(coeff,nodes.y),highL=psi(coeff,nodes.x),highR=psi(coeff,nodes.z);
+   for(int n=0;n<16;n++){
+     float r=(float(n)+.3+.57*noise(uint(n)*881u+107u))/16.;
+     float e=.08+.905*pow(r,1.32);
+     float target=1.-e*e;
+     if(max(highL,highR)<target)continue;
+     for(int side=0;side<4;side++){
+       if(side>=2&&(nodes.x==nodes.z||low>=target))break;
+       bool left=(side&1)==0;
+       if(target>(left?highL:highR))continue;
+       float x=side<2?(left?-1.:1.):nodes.y,end=left?nodes.x:nodes.z;
+       for(int j=0;j<9;j++){
+         float m=(x+end)*.5;
+         if(psi(coeff,m)<target)x=m;else end=m;
+       }
+       x=mix(x,end,(target-psi(coeff,x))/max(psi(coeff,end)-psi(coeff,x),1e-9));
+       light+=sampleFlow(center+x*delta,3.85-mid-halfDepth*x,wave,grain,e,n);
+     }
+   }
+   light*=2.85;
+   light=light/sqrt(1.+light*light*.62);
+ }
+ pixel=vec4(light,max(max(light.r,light.g),light.b));
 }`;
 // One projection is the complete optical output of the page state.
 // Its 33 binary32 words are reused for all points, times and input paths.
@@ -198,18 +284,18 @@ function launch(){
  const canvas=document.getElementById('aq-hero-canvas'),label=document.getElementById('aq-reading');
  const projection=new Projection(site);
  const gl=canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:true,depth:false,antialias:false});
- const count=12*64*1024;
+ let rasterW=0,rasterH=0;
  const {visit,pulse,charges,fluxes,view}=projection;
  let visible=true,frame=0,program,loc,parallel;
  const home=keepVisit(visit);
  let dirty=true, suspended=false;
  const covered=()=>site.activeStage()!==0||suspended||!visible||document.hidden||!!index?.matches(':popover-open');
- label.textContent='12 modes   ·   '+count.toLocaleString('en-US')+' points';
+ if(!gl)label.textContent='12 modes   ·   786,432 points';
  const transfer=bindSurface(canvas.parentElement);
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  function init(){
    if(!gl)return;
-   loc=null;
+   loc=null;rasterW=rasterH=0;
    parallel=gl.getExtension('KHR_parallel_shader_compile');
    program=gl.createProgram();
    for(const [type,src] of [[gl.VERTEX_SHADER,positions],[gl.FRAGMENT_SHADER,radiance]]){
@@ -225,8 +311,8 @@ function launch(){
    // the first projection. The completion check never waits for a link.
    if(parallel&&!gl.getProgramParameter(program,parallel.COMPLETION_STATUS_KHR))return false;
    if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
-   gl.useProgram(program);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
-   loc=Object.fromEntries(['screen','view','q','flux','pulse'].map(key=>[key,gl.getUniformLocation(program,key)]));
+   gl.useProgram(program);gl.disable(gl.BLEND);
+   loc=Object.fromEntries(['screen','view','q','flux','pulse','key','origin','stride'].map(key=>[key,gl.getUniformLocation(program,key)]));
    return true;
  }
  const cpu=gl?null:canvas.getContext('2d');
@@ -240,15 +326,30 @@ function launch(){
      if(!linked()){schedule();return;}
    }
    dirty=false;
-   const {width:w,height:h,dpr}=screen;
-   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-   projection.at(stamp+home.offset,w,h,dpr,true,reduced.matches);
+   const {width,height,dpr}=screen;
+   const port=gl?display.project(canvas,screen):screen;
+   const w=port.width,h=port.height;
+   if(!w||!h)return;
+   if(canvas.width!==w)canvas.width=w;
+   if(canvas.height!==h)canvas.height=h;
+   projection.at(stamp+home.offset,width,height,dpr,true,reduced.matches);
    if(gl){
-     gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
-     gl.uniform2f(loc.screen,projection.screen[0],projection.screen[1]);
+     if(w!==rasterW||h!==rasterH){
+       rasterW=w;rasterH=h;
+       gl.viewport(0,0,w,h);
+       gl.uniform1ui(loc.key,mount(site.aperture,3,w,h).key);
+       gl.uniform1ui(loc.stride,w);
+       label.textContent='12 modes   ·   '+(w*h).toLocaleString('en-US')+' points';
+     }
+     if(port.width!==width||port.height!==height){
+       const clip='circle(min(52vw,35lvh) at '+100*(width*.5-port.x)/w+'% '+100*(height*.414-port.y)/h+'%)';
+       if(canvas.style.clipPath!==clip)canvas.style.clipPath=clip;
+     }else if(canvas.style?.clipPath)canvas.style.clipPath='';
+     gl.uniform2f(loc.screen,width,height);
+     gl.uniform2f(loc.origin,port.x,height-port.y-h);
      gl.uniform4f(loc.view,view[0],view[1],view[2],view[3]);
      gl.uniform3fv(loc.pulse,pulse);gl.uniform1fv(loc.q,charges);gl.uniform1fv(loc.flux,fluxes);
-     gl.drawArrays(gl.POINTS,0,count);
+     gl.drawArrays(gl.TRIANGLES,0,3);
    }else if(cpu){
      if(!w||!h)return;
      if(!image||image.width!==w||image.height!==h)image=cpu.createImageData(w,h);
@@ -274,7 +375,7 @@ function launch(){
  canvas.addEventListener('pointerdown',e=>{
    if(e.button!==0 || !e.isPrimary)return;
    if(!visit.press(e.pointerId,e.clientX,e.clientY,e.pointerType==='touch',
-      canvas.getBoundingClientRect(),performance.now()+home.offset))return;
+      display.rect(canvas),performance.now()+home.offset))return;
    if(e.cancelable)e.preventDefault();
    canvas.setPointerCapture(e.pointerId);
    wake();
@@ -301,6 +402,8 @@ function launch(){
    const next=entry.isIntersecting&&entry.intersectionRatio>0;
    if(next!==visible){visible=next;exposure();}
  }).observe(canvas);
+ window.visualViewport?.addEventListener('resize',wake,{passive:true});
+ window.visualViewport?.addEventListener('scroll',wake,{passive:true});
  new ResizeObserver(()=>{
    const dpr=devicePixelRatio||1;
    if(canvas.width!==Math.round(canvas.clientWidth*dpr)||canvas.height!==Math.round(canvas.clientHeight*dpr))wake();
@@ -310,11 +413,11 @@ function launch(){
    transfer(active);
    if(active)settle();
    else {
-     const rect=canvas.getBoundingClientRect();
+     const rect=display.rect(canvas);
      visible=rect.bottom>0&&rect.top<innerHeight;
      exposure();
    }
  });
- init();draw(performance.now());
+ init();schedule();
 }
 if(typeof document!=="undefined")launch();
