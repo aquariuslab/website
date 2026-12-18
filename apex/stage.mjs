@@ -229,7 +229,7 @@ export function enterSite(site,cover) {
  const legacy=ready?null:arrivals(site);
  let observe=observers(site,legacy);
  if(ready)ready.then(book=>observe.attach(book)).catch(()=>{});
- let child,retiring,incoming,sequence=0;
+ let child,retiring,incoming;
  function enter(slot){
    for(let i=0;i<outside.length;i++){
      outside[i].replaceWith(markers[i]);rest.append(outside[i]);
@@ -276,8 +276,7 @@ export function enterSite(site,cover) {
      child.app.hold(true);
      delete window.__aquariusStage;
      leave(child);
-   }else if(incoming?.active){
-     incoming.active=false;
+   }else if(incoming && site.activeStage()===incoming.id){
      body.inert=false;
    }else return;
    site.leaveStage();
@@ -308,17 +307,16 @@ export function enterSite(site,cover) {
  // The new history entry owns the program while the previous workers
  // acknowledge release. Back can park that entry and Forward can mount it.
  async function present(next,turn){
-   next.active=true;
    body.inert=true;
    cover(true);
    try{
      await next.ready;
-     if(turn!==sequence || incoming!==next || !next.active)return;
+     if(!site.requested(turn,next.id) || incoming!==next || site.activeStage()!==next.id)return;
      incoming=undefined;
      body.inert=false;
      launch(next.name,next.program,next.pending,next.serial);
    }catch(error){
-     if(turn!==sequence || !next.active)return;
+     if(!site.requested(turn,next.id) || site.activeStage()!==next.id)return;
      console.error('Stage could not start',error);
      body.inert=false;
      if(child&&!child.app){
@@ -334,18 +332,18 @@ export function enterSite(site,cover) {
  }
  async function open(link){
    const path=link.getAttribute('href'),name=path.split('/')[1],id=names.indexOf(name);
-   if(incoming?.active || id<1 || path!=='/'+name+'/' || !home.isConnected)return;
-   const turn=++sequence;
+   if(site.activeStage() || id<1 || path!=='/'+name+'/' || !home.isConnected)return;
+   const turn=site.requestStage(id);
    try{
      const book=await ready;
-     if(turn!==sequence||!home.isConnected)return;
+     if(!site.requested(turn,id)||!home.isConnected)return;
      let sources=addresses.get(name);
      if(!sources){
        sources=JSON.parse(link.dataset.sources);
        addresses.set(name,sources);
      }
      const program=book?book.programs.get(link.dataset.stage):await import(link.dataset.stage);
-     if(turn!==sequence||!home.isConnected)return;
+     if(!site.requested(turn,id)||!home.isConnected)return;
      if(!program)throw Error('Missing resident program');
      if(JSON.stringify(program.sources)!==JSON.stringify(sources))throw Error('Different site edition');
      // Back parks the current writer under one serial. Selecting that
@@ -358,13 +356,13 @@ export function enterSite(site,cover) {
        return;
      }
      const pending=reserve(name,book?program.sources:sources,book?.obtain??legacy);
-     if(turn!==sequence||!home.isConnected)return;
+     if(!site.requested(turn,id)||!home.isConnected)return;
      const serial=site.enterStage(id);
      history.pushState({aqStage:[id,serial]},'',path);
-     incoming={name,program,pending,serial,path,ready:release(),active:false};
+     incoming={id,name,program,pending,serial,path,ready:release()};
      await present(incoming,turn);
    }catch(error){
-     if(turn!==sequence)return;
+     if(!site.requested(turn,id))return;
      console.error('Stage could not start',error);
      if(location.pathname===path)history.back();
    }
@@ -375,11 +373,11 @@ export function enterSite(site,cover) {
    open(link);
  });
  addEventListener('popstate',e=>{
-   sequence++;
    const [id,serial]=e.state?.aqStage||[];
+   const turn=site.requestStage(id||0);
    if(!id){suspend();return;}
    if(incoming && incoming.serial===serial && incoming.name===names[id] && site.resumeStage(id,serial)){
-     void present(incoming,sequence);
+     void present(incoming,turn);
      return;
    }
    if(!child || child.name!==names[id] || !site.resumeStage(id,serial)){

@@ -136,14 +136,17 @@ export class Projection {
     const {visit,screen,view,pulse}=this;
     visit.observe(stamp,pulse);
     const t=reduced?0:stamp*.001;
-    if(wave && 1.6*pulse[2] > Math.hypot(pulse[0],pulse[1])+3.77/(3.85-1)+1)wave=false;
-    if(!wave||visit.state[4]<0||stamp<visit.state[4])pulse[2]=-1;
+    // Reach is an observation at this date. Looking past the end
+    // of a wave cannot erase its earlier effect on the twelve modes.
+    const live=wave && visit.state[4]>=0 && stamp>=visit.state[4] &&
+      1.6*pulse[2]<=Math.hypot(pulse[0],pulse[1])+3.77/(3.85-1)+1;
+    if(!live)pulse[2]=-1;
     this.solver.flux(t*750,this.charges,this.fluxes,pulse,visit.state[0]+t*.025);
     screen[0]=w;screen[1]=h;
     view[0]=visit.state[0]+t*.025;
     view[1]=visit.state[1]+.12*Math.sin(.19*t);
     view[2]=t;view[3]=dpr;
-    return wave;
+    return live;
   }
 }
 // The clock belongs to this history entry. A fresh document has its own
@@ -161,6 +164,7 @@ function keepVisit(visit){
     tail=visit.revision;saved=true;
   }
   function save(){
+    visit.release();
     const last=visit.revision;
     // With no input, the entry still owns its original clock.
     try{
@@ -195,10 +199,10 @@ function launch(){
  const gl=canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:true,depth:false,antialias:false});
  const count=12*64*1024;
  const {visit,pulse,charges,fluxes,view}=projection;
- let pointer=null,visible=true,frame=0,program,loc,parallel;
+ let visible=true,frame=0,program,loc,parallel;
  const home=keepVisit(visit);
- let dirty=true, wave=visit.state[4]>=0, suspended=false, away=false;
- const covered=()=>away||suspended||!visible||document.hidden||!!index?.matches(':popover-open');
+ let dirty=true, suspended=false;
+ const covered=()=>site.activeStage()!==0||suspended||!visible||document.hidden||!!index?.matches(':popover-open');
  label.textContent='12 modes   ·   '+count.toLocaleString('en-US')+' points';
  const transfer=bindSurface(canvas.parentElement);
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -229,7 +233,7 @@ function launch(){
  if(cpu)canvas.style.mixBlendMode='plus-lighter';
  function draw(stamp){
    frame=0;
-   if(covered() || (reduced.matches&&!dirty&&!wave))return;
+   if(covered() || (reduced.matches&&!dirty))return;
    if(gl){
      if(gl.isContextLost())return;
      if(!linked()){schedule();return;}
@@ -237,7 +241,7 @@ function launch(){
    dirty=false;
    const dpr=devicePixelRatio||1,w=Math.round(canvas.clientWidth*dpr),h=Math.round(canvas.clientHeight*dpr);
    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-   wave=projection.at(stamp+home.offset,w,h,dpr,wave,reduced.matches);
+   projection.at(stamp+home.offset,w,h,dpr,true,reduced.matches);
    if(gl){
      gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
      gl.uniform2f(loc.screen,projection.screen[0],projection.screen[1]);
@@ -260,57 +264,33 @@ function launch(){
    if(frame)cancelAnimationFrame(frame);
    // Covering the aperture or losing its context ends the grip.
    // Keep the wave's birth. Its next observation uses absolute age.
-   frame=0;pointer=null;
+   frame=0;visit.release();
  }
  function exposure(){
    if(covered())settle();
    else wake();
  }
- function send(x,y){
-   const rect=canvas.getBoundingClientRect(),r=Math.min(.455*rect.width,.30*rect.height);
-   if(!r)return;
-   visit.pulse((x-rect.left-.5*rect.width)/r,(.414*rect.height-y+rect.top)/r,performance.now()+home.offset);
-   wave=true;
-   wake();
- }
  canvas.addEventListener('pointerdown',e=>{
-   if(pointer || e.button!==0 || !e.isPrimary)return;
-   pointer={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:visit.state[0],pitch:visit.state[1],
-     touch:e.pointerType==='touch',turning:false,drag:false};
+   if(e.button!==0 || !e.isPrimary)return;
+   if(!visit.press(e.pointerId,e.clientX,e.clientY,e.pointerType==='touch',
+      canvas.getBoundingClientRect(),performance.now()+home.offset))return;
    if(e.cancelable)e.preventDefault();
    canvas.setPointerCapture(e.pointerId);
-   send(e.clientX,e.clientY);
- });
- canvas.addEventListener('pointermove',e=>{
-   if(e.pointerId!==pointer?.id)return;
-   const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;
-   if(!pointer.turning){
-     if(Math.hypot(dx,dy)<(pointer.touch?7:2))return;
-     pointer.turning=true;
-     if(!canvas.hasPointerCapture(e.pointerId))canvas.setPointerCapture(e.pointerId);
-   }
-   // Compose from the initial grip, independent of event coalescing.
-   const yaw=pointer.yaw+dx*.009,pitch=Math.max(-1.6,Math.min(1.6,pointer.pitch+dy*.009));
-   if(Object.is(yaw,visit.state[0])&&Object.is(pitch,visit.state[1]))return;
-   if(pointer.drag)visit.rewind();
-   const depth=visit.count;
-   visit.turn(yaw,pitch);
-   pointer.drag=visit.count>depth;
    wake();
  });
- canvas.addEventListener('pointerup',e=>{
-   if(e.pointerId!==pointer?.id)return;
-   pointer=null;
+ canvas.addEventListener('pointermove',e=>{
+   if(!visit.move(e.pointerId,e.clientX,e.clientY))return;
+   if(!canvas.hasPointerCapture(e.pointerId))canvas.setPointerCapture(e.pointerId);
+   wake();
  });
- function cancel(e){if(e.pointerId===pointer?.id)pointer=null;}
- canvas.addEventListener('pointercancel',cancel);
- canvas.addEventListener('lostpointercapture',cancel);
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])
+   canvas.addEventListener(type,e=>visit.release(e.pointerId));
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();settle();});
  canvas.addEventListener('webglcontextrestored',()=>{init();wake();});
  index?.addEventListener('beforetoggle',e=>{if(e.newState==='open')settle();});
  index?.addEventListener('toggle',exposure);
- document.addEventListener('visibilitychange',()=>{if(document.hidden&&!away)home.save();exposure();});
- addEventListener('pagehide',()=>{if(!away)home.save();suspended=true;settle();});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&!site.activeStage())home.save();exposure();});
+ addEventListener('pagehide',()=>{if(!site.activeStage())home.save();suspended=true;settle();});
  addEventListener('pageshow',e=>{if(e.persisted){suspended=false;exposure();}});
  // The surrounding page still scrolls and the article remains selectable.
  for(const type of ['contextmenu','selectstart'])canvas.addEventListener(type,e=>e.preventDefault());
@@ -325,7 +305,6 @@ function launch(){
    if(canvas.width!==Math.round(canvas.clientWidth*dpr)||canvas.height!==Math.round(canvas.clientHeight*dpr))wake();
  }).observe(canvas);
  enterSite(site,active=>{
-   away=active;
    if(!active)exposePaper?.();
    transfer(active);
    if(active)settle();

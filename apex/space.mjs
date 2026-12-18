@@ -52,6 +52,7 @@ export class Site {
     const fluid=this.child(this.stage,5);
     this.programs.push(fluid);
     this.fluidSeal=this.child(fluid,1);
+    this.intent=this.child(this.stage,6);
     this.contacts=this.take(Float32Array,32*7);
     this.section=this.take(Float64Array,41);
     this.edition=this.child(this.origin,4);
@@ -116,6 +117,19 @@ export class Site {
     if(id===1 || !size || bank!==start || length!==size)throw Error('Wrong site member');
     return new Uint8Array(this.memory.buffer,start,size);
   }
+  // A request can be withdrawn before a world opens. Authenticate the
+  // request separately from the one writer already holding the stage.
+  requestStage(id){
+    const [n,old]=read(this.intent);
+    const next=(n+1)>>>0;
+    change(this.intent,n^next,old^id,6);
+    return next;
+  }
+  requested(n,id){
+    const [turn,target]=read(this.intent);
+    return n===turn && target===id;
+  }
+  activeStage(){return read(this.stage)[1];}
   // The parent retains the last issued coordinate on return. Only that
   // same child can resume through browser Forward, without a second birth.
   enterStage(id){
@@ -165,6 +179,11 @@ export class OpticalVisit {
     this.state.set([0,.43,0,0,-99000]);
     this.words=new Uint32Array(this.state.buffer,this.state.byteOffset,10);
     this.roots=Array.from(this.state,(_,i)=>site.child(i<2?camera:wave,i+1,this.words[2*i],this.words[2*i+1]));
+    // A held turn is an open child of the camera. Its two offsets
+    // are relative to the press, even after a million pointer samples.
+    this.grip=site.child(camera,3);
+    this.anchor=[1,2].map(id=>site.child(this.grip,id));
+    this.delta=this.roots.slice(0,2).map(root=>site.child(root,1));
     this.next=site.take(Float64Array,5);
     this.bits=new Uint32Array(this.next.buffer,this.next.byteOffset,10);
     // The first page owns the same 60 KiB. Only external gestures enter
@@ -227,8 +246,63 @@ export class OpticalVisit {
     yield* this.extra;
   }
   get changes(){return Array.from(this.records());}
+  // A move replaces only the two child coordinates. Opening and
+  // cancelling this branch preserves the camera's exact carrier bits.
+  set(root,lo,hi,id){
+    const [a,b]=read(root);
+    if((a^lo)|(b^hi))change(root,a^lo,b^hi,id);
+  }
+  press(id,x,y,touch,rect,ms){
+    if(read(this.grip)[1])return false;
+    this.next[0]=x;this.next[1]=y;
+    for(let i=0;i<2;i++)this.set(this.anchor[i],this.bits[2*i],this.bits[2*i+1],i+1);
+    this.set(this.grip,id,touch?1:2,3);
+    const r=Math.min(.455*rect.width,.30*rect.height);
+    if(r)this.pulse((x-rect.left-.5*rect.width)/r,(.414*rect.height-y+rect.top)/r,ms);
+    return true;
+  }
+  move(id,x,y){
+    const [owner,mode]=read(this.grip);
+    if(!mode || owner!==(id>>>0))return false;
+    for(let i=0;i<2;i++)read(this.anchor[i],this.bits,2*i);
+    const dx=x-this.next[0],dy=y-this.next[1];
+    if(mode!==3){
+      if(Math.hypot(dx,dy)<(mode===1?7:2))return false;
+      this.set(this.grip,id,3,3);
+    }
+    // Always evaluate the endpoint from the original two angles.
+    // No path integration or dependence on event coalescing.
+    for(let i=0;i<2;i++)read(this.roots[i],this.bits,2*i);
+    this.next[0]+=dx*.009;
+    this.next[1]=Math.max(-1.6,Math.min(1.6,this.next[1]+dy*.009));
+    for(let i=0;i<2;i++){
+      const [lo,hi]=read(this.roots[i]);
+      this.set(this.delta[i],lo^this.bits[2*i],hi^this.bits[2*i+1],1);
+    }
+    return true;
+  }
+  release(id,accept=true){
+    const [owner,mode]=read(this.grip);
+    if(!mode || (id!==undefined && owner!==(id>>>0)))return false;
+    if(mode===3 && accept){
+      this.decode();
+      this.next[0]=this.state[0];this.next[1]=this.state[1];
+      this.commit(0,2);
+    }
+    for(let i=0;i<2;i++){
+      this.set(this.delta[i],0,0,1);
+      this.set(this.anchor[i],0,0,i+1);
+    }
+    this.set(this.grip,0,0,3);
+    return true;
+  }
   decode(){
     for(let i=0;i<5;i++)read(this.roots[i],this.words,i*2);
+    if(read(this.grip)[1]===3)for(let i=0;i<2;i++){
+      const [lo,hi]=read(this.delta[i]);
+      this.words[2*i]^=lo;
+      this.words[2*i+1]^=hi;
+    }
     return this.state;
   }
   commit(offset,end){
