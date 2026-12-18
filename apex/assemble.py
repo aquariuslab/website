@@ -6,6 +6,7 @@ The existing standalone releases remain independently addressable.
 """
 from pathlib import Path
 from edition import bundle, symbols
+from return_link import HOME, HOME_CSS
 import argparse
 import hashlib
 import subprocess
@@ -138,16 +139,17 @@ def direct_entry(entry, code, name, sources, lens):
         args = ",".join(json.dumps(x, separators=(",", ":")) for x in (name, sources, lens))
         if "</script" in code.lower() or "</script" in args.lower():
             raise ValueError("Unsafe direct program")
-        setup = ("if (globalThis.crossOriginIsolated && typeof SharedArrayBuffer !== 'undefined') {"
-                 + "(()=>{" + code + "\nworld.enter(" + args + ")})();} else {" + m[2] + "}")
+        setup = ("(()=>{" + code + "\nworld.surface();"
+                 + "if (globalThis.crossOriginIsolated && typeof SharedArrayBuffer !== 'undefined') {"
+                 + "world.enter(" + args + ")} else {" + m[2] + "}})();")
         return m[1] + setup + "</script>"
     linked, count = re.subn(r'(<script [^>]+>)(.*?document\.currentScript.*?)</script>',
                              replace, entry, count=1, flags=re.S)
     if not count:
         raise ValueError("Missing source tag")
-    surface = (APEX / "surface.css").read_text()
+    surface = (APEX / "surface.css").read_text() + HOME_CSS
     linked = linked.replace("</head>", "<style>" + surface + "</style></head>", 1)
-    return linked.replace("<body>", f'<body><section id="aq-surface" data-world="{name}">', 1).replace("</body>", "</section></body>", 1)
+    return linked.replace("<body>", f'<body><section id="aq-surface" data-world="{name}">', 1).replace("</body>", "</section>" + HOME + "</body>", 1)
 
 
 def assemble(out: Path, parent: Path):

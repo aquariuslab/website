@@ -728,20 +728,20 @@ body.aq-flex-shell {
 code, pre, kbd, samp, .aq-code { font-family: ui-monospace, "SF Mono", monospace; }
 .aq-doc :is(p, li, blockquote), .aq-article-body { font-family:var(--aq-font-serif); font-optical-sizing:auto; }
 
-/* A single, safe-area-aware index on each reading surface. */
-.aq-open {
-  position:absolute; top:max(9px,env(safe-area-inset-top)); right:max(12px,env(safe-area-inset-right));
-  z-index:42; width:48px; height:48px; display:grid; place-items:center; background:none; border:0;
-  cursor:pointer; color:inherit; padding:0; font:normal 26px/1 var(--aq-font-sans);
+/* The site index belongs to the cover. Every other entry leads home. */
+#aq-return {
+  position:fixed;
+  top:max(9px,env(safe-area-inset-top));
+  right:max(.25rem,env(safe-area-inset-right));
+  z-index:100;
+  display:grid;
+  place-items:center;
+  width:2.75rem;
+  height:48px;
+  color:inherit;
+  touch-action:manipulation;
+  -webkit-touch-callout:none;
 }
-#aq-directory {
-  position:fixed; margin:auto; inset:0; background:var(--aq-bg); color:var(--aq-ink);
-  max-width:none; max-height:none; width:100%; height:100%; padding:0; border:0; overflow:auto;
-}
-#aq-directory:popover-open {display:grid; align-content:safe center; justify-items:center;}
-#aq-directory nav {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px 22px; padding:68px 16px;}
-#aq-directory a {
-  color:inherit; display:flex; justify-content:center; align-items:center; text-decoration:none;
-  font:normal clamp(19px,3vmin,27px)/1.3 var(--aq-font-sans); min-height:44px;
-}
-#aq-directory a:hover,#aq-directory a:focus-visible {color:var(--aq-accent);}
+#aq-return svg {display:block;width:1.5rem;height:1.5rem}
+#aq-return:hover {opacity:.82}
+#aq-return:focus-visible {outline:2px solid currentColor;outline-offset:-3px}

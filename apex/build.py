@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 from paper_parts import write_parts
+from return_link import HOME
 
 BASE = Path(__file__).resolve().parent
 W = Path(sys.argv[1]).resolve()
@@ -78,14 +79,8 @@ def render_brand_mark() -> str:
 
 
 def render_bar(current_id: str | None = None, overlay: bool = False) -> str:
-    cls = "bar bar--overlay" if overlay else "bar"
-    home_cur = ' aria-current="page"' if current_id == "home" else ""
-    home = (
-        f'<a class="home" href="https://aquariuslab.org/" aria-label="{SITE_NAME}"{home_cur}>'
-        f'<svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true">'
-        f'<path d="{GLYPH_PATH}" fill="none" stroke="currentColor" stroke-width="2.6"/>'
-        f"</svg></a>"
-    )
+    if current_id != "home":
+        return HOME
     items = []
     for item in site["nav"]:
         cur = ' aria-current="page"' if item["id"] == current_id else ""
@@ -146,7 +141,7 @@ background:radial-gradient(ellipse at 50% 44%,#122333,#040910 52%,#030508 80%)}
 .aq-launch nav a{font:normal clamp(16px,2.2vmin,25px)/1.2 BudMax,system-ui,sans-serif;
   display:flex;align-items:center;min-height:44px;color:#c4cfd6;text-decoration:none;pointer-events:auto}
 .aq-launch nav a:hover,.aq-launch nav a:focus-visible{color:#ffc386}
-#aq-reading{position:absolute;left:max(21px,env(safe-area-inset-left));top:calc(var(--origin,0px) + max(21px,env(safe-area-inset-top) + 12px));font:14px/1.5 BudMax,monospace;color:#97a9bb;pointer-events:none}
+#aq-reading{position:absolute;left:max(21px,env(safe-area-inset-left));top:calc(var(--origin,0px) + max(21px,env(safe-area-inset-top) + 12px));font:clamp(11px,3.2vw,14px)/1.55 BudMax,monospace;font-variant-numeric:tabular-nums;white-space:pre-line;color:#a0b2c4;pointer-events:none}
 /* Keep the original index reachable from the paper. The scene owns the
    entire surface while mounted. Only the reader clears the button. */
 :root{--index-width:2.75rem;--index-edge:max(.25rem,env(safe-area-inset-right));--index-clear:calc(var(--index-edge) + var(--index-width) + .875rem)}
@@ -331,6 +326,7 @@ index_html = f"""<!doctype html>
 </nav>
 </div>
 </section>
+{HOME}
 <main id="paper" class="paper" tabindex="-1" data-paper-src="/paper-body.html">
   <p><a href="/paper-body.html">paper 2.2.0</a> · <a href="/aquarius.pdf?v=220">aquarius.pdf</a></p>
 </main>

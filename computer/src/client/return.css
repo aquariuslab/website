@@ -1,0 +1,16 @@
+#aq-return {
+  position:fixed;
+  top:max(9px,env(safe-area-inset-top));
+  right:max(.25rem,env(safe-area-inset-right));
+  z-index:100;
+  display:grid;
+  place-items:center;
+  width:2.75rem;
+  height:48px;
+  color:inherit;
+  touch-action:manipulation;
+  -webkit-touch-callout:none;
+}
+#aq-return svg {display:block;width:1.5rem;height:1.5rem}
+#aq-return:hover {opacity:.82}
+#aq-return:focus-visible {outline:2px solid currentColor;outline-offset:-3px}

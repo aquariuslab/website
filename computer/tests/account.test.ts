@@ -254,13 +254,15 @@ describe('account.aquariuslab.org & cross-site SSO (email-only httpc airgap)', (
     expect(acct404Html).toContain('<title>not found / aquarius\u2652\uFE0Elab</title>');
     expect(acct404Html).toContain('that page does not exist.');
     expect(acct404Html).toContain('viewport-fit=cover');
-    expect(acct404Html).toContain('aria-current="page">account</a>');
+    expect(acct404Html).toContain('<a id="aq-return" href="https://aquariuslab.org/" aria-label="aquarius home">');
+    expect(acct404Html).not.toContain('popovertarget="aq-directory"');
 
     const comp404 = await handleComputerRequest(new Request('https://computer.aquariuslab.org/nope'), env);
     expect(comp404.status).toBe(404);
     const comp404Html = await comp404.text();
     expect(comp404Html).toContain('<title>not found / aquarius\u2652\uFE0Elab</title>');
-    expect(comp404Html).toContain('aria-current="page">computer</a>');
+    expect(comp404Html).toContain('<a id="aq-return" href="https://aquariuslab.org/" aria-label="aquarius home">');
+    expect(comp404Html).not.toContain('popovertarget="aq-directory"');
 
     const api404 = await handleComputerRequest(new Request('https://computer.aquariuslab.org/api/nope'), env);
     expect(api404.status).toBe(404);

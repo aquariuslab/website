@@ -3,9 +3,8 @@ import accountMd from '../../copy/account.md';
 import { escapeHtml, parseStructuredCopy } from '../shared/copyParser';
 import {
   AQUARIUS_ADAPTIVE_META_HTML,
-  AQUARIUS_GLYPH_PATH,
+  renderTopBarHtml,
   AQUARIUS_ICON_LINKS_HTML,
-  AQUARIUS_NAV_ITEMS,
   AQUARIUS_SHARED_DESIGN_CSS,
   CANONICAL_SITE_NAME,
   renderBrandMarkHtml,
@@ -13,19 +12,6 @@ import {
 } from '../shared/topbar';
 import type { SessionInfo } from './auth';
 import { AQUARIUS_SITE } from '../shared/aquariusCss';
-
-function renderCleanAccountTopBarHtml(): string {
-  const home = `<a class="home" href="https://aquariuslab.org/" aria-label="${CANONICAL_SITE_NAME}"><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true"><path d="${AQUARIUS_GLYPH_PATH}" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></a>`;
-  const links = AQUARIUS_NAV_ITEMS.filter((item) => item.key !== 'api' && item.key !== 'mcp')
-    .map((item) =>
-      item.key === 'account'
-        ? `<a href="${item.href}" aria-current="page">${item.label}</a>`
-        : `<a href="${item.href}">${item.label}</a>`
-    )
-    .join('');
-  return `<button type="button" class="aq-open" aria-label="site index" popovertarget="aq-directory"><svg viewBox="0 0 32 32" width="25" height="25" aria-hidden="true"><path d="${AQUARIUS_GLYPH_PATH}" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button>
-  <div id="aq-directory" popover><button class="aq-open" type="button" aria-label="close" popovertarget="aq-directory" popovertargetaction="hide">×</button><nav aria-label="Primary">${home}${links}</nav></div>`;
-}
 
 const SIGNIN_COPY = parseStructuredCopy(signinMd);
 const ACCOUNT_COPY = parseStructuredCopy(accountMd);
@@ -369,7 +355,7 @@ export function renderAccountSignInPage(opts: {
 </head>
 <body class="aq-flex-shell">
   <a class="aq-skip" href="#main">skip to sign in</a>
-  ${renderCleanAccountTopBarHtml()}
+  ${renderTopBarHtml('account')}
   <main id="main" class="aq-sheet--center" tabindex="-1">
     <section class="aq-card aq-signin-card" aria-labelledby="signin-heading">
       <p class="aq-kicker">${renderBrandMarkHtml()}</p>
@@ -780,7 +766,7 @@ export function renderAccountDashboardPage(session: SessionInfo): Response {
 </head>
 <body class="aq-flex-shell">
   <a class="aq-skip" href="#main">skip to account</a>
-  ${renderCleanAccountTopBarHtml()}
+  ${renderTopBarHtml('account')}
   <div class="aq-session-bar">
     <span class="aq-session-email" data-account-email>${escapeHtml(session.email)}</span>
     <button type="button" id="signout-btn" class="aq-btn aq-btn--compact">${escapeHtml(signOutLabel)}</button>

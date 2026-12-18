@@ -221,7 +221,15 @@ export function enterSite(site,cover) {
  const title=document.title,coverNodes=document.createDocumentFragment();
  // Keep scrollable article content dormant while the instrument owns input.
  // Only disconnect the article. The document and its viewport never move.
- const outside=[...body.children].filter(el=>el!==plane&&!el.matches('script,style,template'));
+ const back=document.getElementById('aq-return');
+ // A resident visit already has its cover in the preceding history entry.
+ // Direct entries always follow the ordinary, bookmarkable home link.
+ back?.addEventListener('click',e=>{
+   if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||!history.state?.aqStage)return;
+   e.preventDefault();
+   history.back();
+ });
+ const outside=[...body.children].filter(el=>el!==plane&&el!==back&&!el.matches('script,style,template'));
  const markers=outside.map(()=>document.createComment(''));
  const rest=document.createDocumentFragment();
  history.scrollRestoration='manual';

@@ -13,7 +13,6 @@ export function enter(name,sources,observer){
  if(ready){
    const parsed=document.readyState!=='loading'?null:new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}));
    return Promise.all([ready,parsed]).then(([book])=>{
-     bindSurface(document.getElementById("aq-surface"));
      const program=book.programs.get(book.modules[name]);
      if(!program||JSON.stringify(program.sources)!==JSON.stringify(sources))throw Error('Invalid direct member');
      const observe=observers(site,book.obtain);observe.attach(book);
@@ -29,7 +28,6 @@ export function enter(name,sources,observer){
      program.install();
    });
  }
- document.addEventListener("DOMContentLoaded",()=>bindSurface(document.getElementById("aq-surface")),{once:true});
  const obtain=arrivals(site), observe=observers(site,obtain);
  const pending=reserve(name,sources,obtain);
  site.enterStage(pending.id);
@@ -40,4 +38,11 @@ export function enter(name,sources,observer){
    boot();
  });
  window.__aquariusStage=port;
+}
+
+// The plane belongs to the document even before admission completes.
+export function surface(){
+ const attach=()=>bindSurface(document.getElementById('aq-surface'));
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',attach,{once:true});
+ else attach();
 }

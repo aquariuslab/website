@@ -1,4 +1,4 @@
-import { AQUARIUS_SHARED_CSS, AQUARIUS_SITE } from './aquariusCss';
+import { AQUARIUS_HOME_HTML, AQUARIUS_SHARED_CSS, AQUARIUS_SITE } from './aquariusCss';
 import { escapeHtml } from './copyParser';
 
 export type AquariusSiteKey =
@@ -118,14 +118,6 @@ export function renderBrandMarkHtml(): string {
   return `<span class="aq-brand">aquarius<span class="aq-sr">♒︎</span><svg class="aq-brand-glyph" viewBox="${AQUARIUS_SITE.glyphViewBox}" width="16" height="16" aria-hidden="true"><path d="${AQUARIUS_GLYPH_PATH}" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>lab</span>`;
 }
 
-export function renderTopBarHtml(current: AquariusSiteKey): string {
-  const homeCurrent = current === 'aquarius' ? ' aria-current="page"' : '';
-  const home = `<a class="home" href="https://aquariuslab.org/" aria-label="${CANONICAL_SITE_NAME}"${homeCurrent}><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true"><path d="${AQUARIUS_GLYPH_PATH}" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></a>`;
-  const links = AQUARIUS_NAV_ITEMS.map((item) =>
-    item.key === current
-      ? `<a href="${item.href}" aria-current="page">${item.label}</a>`
-      : `<a href="${item.href}">${item.label}</a>`
-  ).join('');
-  return `<button type="button" class="aq-open" aria-label="site index" popovertarget="aq-directory"><svg viewBox="0 0 32 32" width="25" height="25" aria-hidden="true"><path d="${AQUARIUS_GLYPH_PATH}" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button>
-  <div id="aq-directory" popover><button class="aq-open" type="button" aria-label="close" popovertarget="aq-directory" popovertargetaction="hide">×</button><nav aria-label="Primary">${home}${links}</nav></div>`;
+export function renderTopBarHtml(_current: AquariusSiteKey): string {
+  return AQUARIUS_HOME_HTML;
 }

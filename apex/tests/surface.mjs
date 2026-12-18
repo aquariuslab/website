@@ -28,7 +28,7 @@ for(const [width,height,bars] of [[430,932,117],[402,874,120],[390,844,0],[477,9
     for(const visible of [env.large,height*.4,0,env.large]){
       globalThis.innerHeight=visible
       vv.dispatchEvent(new Event('resize'))
-      assert.equal(style.get('--panel'),height+'px')
+      assert.equal(Math.max(env.large,parseFloat(style.get('--panel'))),height)
       assert.equal(scrollY,width<height?Math.round(bars/2):0)
     }
   }
@@ -40,6 +40,20 @@ for(const [width,height,bars] of [[430,932,117],[402,874,120],[390,844,0],[477,9
   win.dispatchEvent(new Event('resize'))
   assert.equal(style.get('--panel'),'0px')
   assert.equal(scrollY,0)
+}
+// Private Safari can expose the same screen dimensions on different phones.
+// A status-bar tap should leave the same plane beneath the system controls.
+Object.assign(area,{width:414,height:896})
+vv.scale=1
+for(const [width,large,panel] of [[402,754,871],[430,815,931]]){
+  root.clientWidth=width;env.large=large
+  win.dispatchEvent(new Event('resize'))
+  assert.equal(style.get('--panel'),panel+'px')
+  for(const type of ['scroll','scrollend']){
+    scrollY=0
+    win.dispatchEvent(new Event(type))
+    assert.equal(scrollY,Math.round((panel-large)/2))
+  }
 }
 // Leave from the cover, rotate, return, then enter again from the article.
 Object.assign(area,{width:430,height:932})

@@ -1,3 +1,4 @@
+import {loadReading} from './load.mjs';
 import {display} from './display.mjs';
 import {bindSurface} from './surface.mjs';
 import {radiance as paint} from './radiance.mjs';
@@ -290,10 +291,11 @@ function launch(){
  const home=keepVisit(visit);
  let dirty=true, suspended=false;
  const covered=()=>site.activeStage()!==0||suspended||!visible||document.hidden||!!index?.matches(':popover-open');
- if(!gl)label.textContent='12 modes   ·   786,432 points';
+ const reading=loadReading(site,label,gl);
  const transfer=bindSurface(canvas.parentElement);
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  function init(){
+   reading.context();
    if(!gl)return;
    loc=null;rasterW=rasterH=0;
    parallel=gl.getExtension('KHR_parallel_shader_compile');
@@ -332,6 +334,8 @@ function launch(){
    if(!w||!h)return;
    if(canvas.width!==w)canvas.width=w;
    if(canvas.height!==h)canvas.height=h;
+   reading.before(stamp,w,h,reduced.matches);
+   const start=performance.now();
    projection.at(stamp+home.offset,width,height,dpr,true,reduced.matches);
    if(gl){
      if(w!==rasterW||h!==rasterH){
@@ -339,7 +343,6 @@ function launch(){
        gl.viewport(0,0,w,h);
        gl.uniform1ui(loc.key,mount(site.aperture,3,w,h).key);
        gl.uniform1ui(loc.stride,w);
-       label.textContent='12 modes   ·   '+(w*h).toLocaleString('en-US')+' points';
      }
      if(port.width!==width||port.height!==height){
        const clip='circle(min(52vw,35lvh) at '+100*(width*.5-port.x)/w+'% '+100*(height*.414-port.y)/h+'%)';
@@ -356,6 +359,7 @@ function launch(){
      paint(image,projection.port);
      cpu.putImageData(image,0,0);
    }
+   reading.after(stamp,performance.now()-start,reduced.matches);
    // Sample the same closed orbit on arrival, while held and after release.
    // The display asks for one present instant. No elapsed frames are queued.
    if(!reduced.matches)schedule();
@@ -363,6 +367,7 @@ function launch(){
  function schedule(){if(!frame&&!covered())frame=display.request(canvas,draw);}
  function wake(){dirty=true;schedule();}
  function settle(){
+   reading.reset();
    if(frame)display.cancel(frame);
    // Covering the aperture or losing its context ends the grip.
    // Keep the wave's birth. Its next observation uses absolute age.

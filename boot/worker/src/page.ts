@@ -1,4 +1,4 @@
-import { AQUARIUS_SHARED_CSS, AQUARIUS_SITE } from './shared/aquariusCss';
+import { AQUARIUS_HOME_HTML, AQUARIUS_SHARED_CSS, AQUARIUS_SITE } from './shared/aquariusCss';
 
 const BOOT_PAGE_CSS = `
 ${AQUARIUS_SHARED_CSS}
@@ -302,17 +302,6 @@ ${AQUARIUS_SHARED_CSS}
 }
 `;
 
-function renderTopBar(): string {
-  const name = AQUARIUS_SITE.siteName;
-  const glyph = AQUARIUS_SITE.glyphPath;
-  const home = `<a class="home" href="https://aquariuslab.org/" aria-label="${name}"><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true"><path d="${glyph}" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></a>`;
-  const links = AQUARIUS_SITE.nav
-    .map((item) => `<a href="${item.href}">${item.label}</a>`)
-    .join('');
-  return `<button type="button" class="aq-open" aria-label="site index" popovertarget="aq-directory"><svg viewBox="0 0 32 32" width="25" height="25" aria-hidden="true"><path d="${glyph}" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button>
-  <div id="aq-directory" popover><button class="aq-open" type="button" aria-label="close" popovertarget="aq-directory" popovertargetaction="hide">×</button><nav aria-label="Primary">${home}${links}</nav></div>`;
-}
-
 function renderBrandMark(): string {
   const glyph = AQUARIUS_SITE.glyphPath;
   return `<span class="aq-brand">aquarius<span class="aq-sr">♒︎</span><svg class="aq-brand-glyph" viewBox="${AQUARIUS_SITE.glyphViewBox}" width="16" height="16" aria-hidden="true"><path d="${glyph}" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>lab</span>`;
@@ -372,7 +361,7 @@ export function renderBootPage(): Response {
 </head>
 <body class="aq-flex-shell">
   <a class="aq-skip" href="#main">skip to content</a>
-  ${renderTopBar()}
+  ${AQUARIUS_HOME_HTML}
   <main id="main" class="boot-wrap" tabindex="-1">
     <header class="boot-head">
       <div class="boot-head-row">
@@ -688,7 +677,7 @@ export function renderBootNotFoundPage(pathname: string): Response {
 </head>
 <body class="aq-flex-shell">
   <a class="aq-skip" href="#main">skip to content</a>
-  ${renderTopBar()}
+  ${AQUARIUS_HOME_HTML}
   <main id="main" class="aq-sheet aq-sheet--narrow" tabindex="-1">
     <p class="aq-kicker">404</p>
     <h1 class="aq-title">page not found</h1>
