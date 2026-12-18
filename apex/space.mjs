@@ -39,6 +39,8 @@ export class Site {
     this.cursor=this.child(this.paper,2);
     this.stage=this.child(this.origin,3);
     this.programs=[1,2,3].map(id=>this.child(this.stage,id));
+    this.sources=this.programs.map(p=>this.child(p,1));
+    this.sources.push(this.child(this.programs[1],2));
   }
   // The first page belongs to the parent even while a child owns the
   // screen. Every image places its data AND downward stack above it.
@@ -62,6 +64,23 @@ export class Site {
   }
   child(root,id,lo=0,hi=0){
     return this.bind(mount(root,id,lo,hi));
+  }
+  // Source coordinates belong to the arrival, independent of each
+  // serial number. Publish only after the complete member is resident.
+  publishSource(id,bank,length){
+    const root=this.sources[id-1], [start,size]=read(root);
+    if(start || size || !length || bank<65536 || bank+length>28*65536)
+      throw Error('Invalid site member');
+    for(const other of this.sources){
+      const [lo,n]=read(other);
+      if(n && bank<lo+n && lo<bank+length)throw Error('Overlapping site members');
+    }
+    change(root,bank,length,id);
+  }
+  source(id,bank,length){
+    const [start,size]=read(this.sources[id-1]);
+    if(!size || bank!==start || length!==size)throw Error('Wrong site member');
+    return new Uint8Array(this.memory.buffer,start,size);
   }
   // The parent retains the last issued coordinate on return. Only that
   // same child can resume through browser Forward, without a second birth.

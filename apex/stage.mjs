@@ -21,7 +21,7 @@ export function linkStage(buffer,layout={}) {
    if(kind===11){
      // LLVM places all active initializers before the zero-initialized
      // region. The linker moved both stack and data above the parent.
-     let last=65536;
+     let last=28*65536;
      for(let n=u32();n>0;n--){
        if(u32()!==0||bytes[i++]!==65)throw Error('Expected active data');
        const start=u32();
@@ -49,6 +49,80 @@ export function linkStage(buffer,layout={}) {
  return out;
 }
 
+// Only immutable images are shared across serials. Pending compilation
+// cannot write to the active world. It may publish its own source interval
+// even if Back has detached the stage that first requested it.
+export function arrivals(site){
+ const members=new Map();
+ async function read(spec){
+   for(const [delay,url] of [[0,spec.url],[0,spec.fallback],[250,spec.url],[1000,spec.url],[3000,spec.url]]){
+     if(delay)await new Promise(done=>setTimeout(done,delay));
+     try{
+       const res=await fetch(url,{priority:'high',integrity:spec.integrity});
+       if(res.ok)return res;
+     }catch{}
+   }
+   throw Error('Could not open this edition of '+spec.url);
+ }
+ async function load(id,spec){
+   const {bank,size}=spec;
+   const response=await read(spec);
+   const dst=new Uint8Array(site.memory.buffer,bank,size);
+   let mod,linked,end;
+   if(id===4){
+     // Pass the encoded tide to the producer by address. No independent
+     // heap copy survives the network read.
+     const reader=response.body.getReader();
+     let n=0;
+     try{
+       for(;;){
+         const {done,value}=await reader.read();
+         if(done)break;
+         dst.set(value,n);n+=value.byteLength;
+       }
+     }finally{reader.releaseLock()}
+     if(n!==size)throw Error('Incomplete tide');
+   }else{
+     const bytes=await response.arrayBuffer();
+     if(bytes.byteLength!==size)throw Error('Wrong program length');
+     const layout={};
+     const init=id===2?null:WebAssembly.compile(linkStage(bytes,layout));
+     [mod,linked]=await Promise.all([WebAssembly.compile(bytes),init]);
+     end=layout.end;
+     dst.set(new Uint8Array(bytes));
+   }
+   site.publishSource(id,bank,size);
+   return {mod,linked,end};
+ }
+ return async function acquire(id,spec){
+   let member=members.get(id);
+   if(!member){
+     const {bank,size}=spec, stop=bank+size;
+     if(!Number.isInteger(id) || id<1 || id>4 ||
+        !Number.isSafeInteger(bank) || !Number.isSafeInteger(size) || size<=0 ||
+        (id===4 ? bank!==65536 || stop>17*65536 : bank<17*65536 || stop>28*65536))
+       throw Error('Outside site member range');
+     // Include in-flight reads. A late response may belong to a stage
+     // already released while another stage is still admitting its data.
+     for(const {spec:x} of members.values()){
+       if(bank<x.bank+x.size && x.bank<stop)throw Error('Overlapping site members');
+     }
+     Object.freeze(spec);
+     member={spec,promise:load(id,spec)};
+     members.set(id,member);
+     member.promise.catch(()=>members.delete(id));
+   }
+   if(member.spec!==spec)throw Error('A different edition is already open');
+   const program=await member.promise;
+   const bytes=site.source(id,spec.bank,spec.size);
+   if(id===4)return {bank:bytes.byteOffset,byteLength:bytes.length};
+   // Some browsers require a byte string instead of a module when
+   // starting the cutaway worker. Copy only on that path.
+   const source={byteLength:bytes.byteLength,slice:(a,b)=>bytes.slice(a,b).buffer};
+   return {...program,bytes:source};
+ };
+}
+
 const names=['','water','beach','brot'];
 export function enterSite(site,cover) {
  const memory=site.memory;
@@ -58,6 +132,7 @@ export function enterSite(site,cover) {
  const parent={head:document.head,body:document.body};
  const type=parent.head.querySelector('#aq-shared-type');
  const programs=new Map();
+ const obtain=arrivals(site);
  let child,retiring,incoming,sequence=0,backY=0;
  function show(doc){
    document.documentElement.replaceChildren(doc.head,doc.body);
@@ -70,20 +145,28 @@ export function enterSite(site,cover) {
    show(shell);
    const slot={...shell,name,port:null,app:null};
    child=slot;
+   const id=names.indexOf(name);
+   const machine=obtain(id,program.sources.machine);
+   const tide=name==='beach'?obtain(4,program.sources.tide):null;
+   // A detached reader might never await its source. Keep the original
+   // rejection for the caller and allow a later admission to retry.
+   machine.catch(()=>{});tide?.catch(()=>{});
+   let admitted=false;
    const port=slot.port={
      memory,
      register(key,boot){
        if(key!==name || programs.has(key))throw Error('Wrong stage');
        programs.set(key,boot);
      },
-     async instantiate(bytes){
-       const layout={};
-       const compiled=await WebAssembly.compile(linkStage(bytes,layout));
-       // A stale compilation cannot initialize the next child's data.
-       if(slot!==child)return Promise.reject(Error('Stage released'));
-       const image=new WebAssembly.Instance(compiled,{env:{memory}});
-       if(!image.exports.ss_site_claim(layout.end))throw Error('Unknown program layout');
-       return image;
+     tide(){return tide;},
+     async acquire(){
+       const {mod,linked,end,bytes}=await machine;
+       if(slot!==child || admitted)throw Error('Stage released or already admitted');
+       admitted=true;
+       if(!linked)return {mod,bytes};
+       const instance=new WebAssembly.Instance(linked,{env:{memory}});
+       if(!instance.exports.ss_site_claim(end))throw Error('Unknown program layout');
+       return {mod,bytes,instance};
      }
    };
    window.__aquariusStage=port;

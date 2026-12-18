@@ -6,6 +6,7 @@ The existing standalone releases remain independently addressable.
 """
 from pathlib import Path
 import argparse
+import hashlib
 from base64 import b64encode
 import json
 import re
@@ -24,9 +25,32 @@ def copy_release(source: Path, target: Path):
     shutil.copytree(source, target)
 
 
-def link_stage(path: Path, name: str) -> str:
+def members(inputs):
+    """Fix the four source intervals before the first child can borrow memory."""
+    table = {name: {} for name in inputs}
+    start = 65536
+    for name, kind in (("beach", "arrival.tide"), ("water", "softspace_vessel12.wasm"),
+                       ("beach", "softspace_beach_shared.wasm"), ("brot", "softspace_brot.wasm")):
+        stem, ext = kind.split(".")
+        data = (inputs[name] / "space" / kind).read_bytes()
+        digest = hashlib.sha256(data)
+        asset = "assets/" + stem + "-" + digest.hexdigest()[:16] + "." + ext
+        if not data or (inputs[name] / asset).read_bytes() != data:
+            raise ValueError(f"Invalid source for {asset}")
+        key = "tide" if ext == "tide" else "machine"
+        table[name][key] = dict(bank=start, size=len(data),
+            url=f"/{name}/{asset}", fallback=f"/{name}/space/{kind}",
+            integrity="sha256-" + b64encode(digest.digest()).decode())
+        start = (start + len(data) + 15) & ~15
+        if start > (17 if ext == "tide" else 28)*65536:
+            raise ValueError(f"Parent address range exceeded by {asset}")
+        if ext == "tide":
+            start = 17*65536
+    return table
+
+
+def link_stage(path: Path, name: str, sources: dict) -> str:
     """Compile the same standalone markup and boot code into a child module."""
-    import hashlib
     entry = (path / "index.html").read_text()
     head = re.search(r"<head>(.*?)</head>", entry, re.S)[1]
     body = re.search(r"<body>(.*?)</body>", entry, re.S)[1]
@@ -39,8 +63,8 @@ def link_stage(path: Path, name: str) -> str:
     if "__aquariusStage" not in code:
         raise ValueError(f"Rebuild the {name} program before assembly")
     attrs = programs[0][0]
-    tag = re.search(r'id="([\w-]+)"', attrs)[1]
-    request = programs[0][1].replace("document.currentScript", f'document.getElementById("{tag}")')
+    if any('".' + item["url"][len(name)+1:] + '"' not in attrs for item in sources.values()):
+        raise ValueError(f"Unmatched {name} generation")
     head = re.sub(r"<script[^>]*>.*?</script>", "", head, flags=re.S)
     # The cover already carries this exact font. The child inherits the
     # same face even when the cover's head has been detached.
@@ -50,7 +74,7 @@ def link_stage(path: Path, name: str) -> str:
     head += f'<script type="application/json"{attrs}></script>'
     body = re.sub(r"<script>.*?</script>", "", body, flags=re.S)
     source = ("export function install(){\n" + code + "\n}\nexport const head=" + json.dumps(head) + ",body=" + json.dumps(body) +
-              ";\nexport function prepare(){\n" + request + "\n" + warm[0] + "\n}\n")
+              ",sources=" + json.dumps(sources, separators=(",",":")) + ";\nexport function prepare(){\n" + warm[0] + "\n}\n")
     key = hashlib.sha256(source.encode()).hexdigest()[:16]
     target = f"assets/stage-{key}.mjs"
     (path / target).write_text(source)
@@ -99,6 +123,7 @@ def assemble(out: Path, parent: Path):
             if rules.count(marker) != 1:
                 raise ValueError(f"No unique entry headers for {route}")
             rules = rules.replace(marker, marker + isolation)
+        program_sources = members(inputs)
         for name, source in inputs.items():
             path = stage / name
             copy_release(source, path)
@@ -108,7 +133,7 @@ def assemble(out: Path, parent: Path):
             href = f'href="https://{name}.aquariuslab.org/"'
             if href not in html:
                 raise ValueError(f"Missing launch link for {name}")
-            stage_module = link_stage(path, name)
+            stage_module = link_stage(path, name, program_sources[name])
             html = html.replace(href, f'href="{target}" data-stage="{stage_module}"')
             entry = (path / "index.html").read_text()
             for asset in re.findall(r'(?:src|href|data-[\w-]+)="\./([^"#?]+)', entry):

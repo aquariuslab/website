@@ -7,11 +7,15 @@ if(!['127.0.0.1','localhost'].includes(url.hostname))throw Error('Local preview 
 const b=process.env.CHROMIUM ? await chromium.launch({executablePath:process.env.CHROMIUM,args:['--use-angle=metal']}) : await webkit.launch()
 try {
  const p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:3})
- const errors=[],docs=[]
+ const errors=[],docs=[],requests=[]
+ p.on('request',r=>{if(/\.(?:wasm|tide)$/.test(r.url()))requests.push(new URL(r.url()).pathname)})
  p.on('pageerror',e=>{console.log('error',e.message);errors.push(e.message)})
  p.on('console',m=>{if(['warning','error'].includes(m.type()))console.log(m.type(),m.text().slice(0,146))})
  p.on('request',r=>{if(r.resourceType()==='document')docs.push(r.url())})
  await p.addInitScript(()=>{
+  window.compiles=[]
+  const compile=WebAssembly.compile.bind(WebAssembly)
+  WebAssembly.compile=bytes=>{window.compiles.push(bytes.byteLength);return compile(bytes)}
   const memories=window.allocations=[],NativeMemory=WebAssembly.Memory
   WebAssembly.Memory=new Proxy(NativeMemory,{construct(base,args){
     const m=Reflect.construct(base,args);memories.push(m);return m
@@ -37,10 +41,29 @@ try {
   const a=window['__aquarius'+name],s=a?.getSnapshot()
   return (s?.framesRendered||s?.opticsFramesRendered)>0
  },name,{timeout:8000})
+ let docsCount=0
  for(const name of ['Water','Beach','Brot','Water','Brot','Beach','Water']){
    const path='/'+name.toLowerCase()+'/'
-   await p.locator('.aq-launch a[href="'+path+'"]').tap()
+   const link=p.locator('.aq-launch a[href="'+path+'"]')
+   const stage=await link.getAttribute('data-stage')
+   await link.tap()
    await wait(name)
+   const signature=await p.evaluate(async stage=>{
+     const {sources}=await import(stage)
+     const entries=window.sources??=new Map()
+     for(const spec of Object.values(sources))entries.set(spec.url,spec)
+     const seen=[]
+     for(const {url,bank,size,integrity} of entries.values()){
+       const bytes=new Uint8Array(landingMemory.buffer,bank,size)
+       const sha=await crypto.subtle.digest("SHA-256",bytes.slice())
+       const token="sha256-"+btoa(String.fromCharCode(...new Uint8Array(sha)))
+       if(token!==integrity)throw Error("Overwrote "+url)
+       seen.push([url,bank,size])
+     }
+     return {seen,compiles:window.compiles}
+   },stage)
+   A.equal(signature.compiles.length,[2,3,5,5,5,5,5][docsCount++])
+   A.deepEqual(requests.slice().sort(),signature.seen.map(x=>x[0]).sort())
    const data=await p.evaluate(async name=>{
     const a=window['__aquarius'+name],m=window.__aquariusStage?.memory
     const ready=performance.now()-window.start
@@ -78,12 +101,12 @@ try {
      const a=window['__aquarius'+name]
      return [window.activeApp===a,window.observe()===window.before,window.allocations[0]===window.__aquariusStage.memory]
    },name)
-   console.log(JSON.stringify({...data,resume}))
+   console.log(JSON.stringify({...data,resume,signature}))
    A.deepEqual(resume,[true,true,true])
    await p.goBack()
    await p.locator('.aq-launch').first().waitFor({state:'visible'})
    await p.evaluate(()=>{delete window.observe;delete window.activeApp})
  }
- A.deepEqual(docs,[url.href]);A.deepEqual(errors,[])
+ A.deepEqual(docs,[url.href]);A.deepEqual(errors,[]);A.equal(requests.length,4)
  console.log('One document, one foreground memory, seven visits, seven exact returns')
 }finally{await b.close()}
