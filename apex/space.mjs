@@ -29,12 +29,61 @@ function change(root,lo,hi,id) {
 }
 
 export class Site {
-  constructor(){
-    this.origin=n5RootInitU32(0,0,0x2652);
-    this.aperture=mount(this.origin,1);
-    this.paper=mount(this.origin,2);
-    this.navigation=mount(this.paper,1);
-    this.cursor=mount(this.paper,2);
+  constructor(memory=null){
+    this.memory=memory;
+    this.top=64;
+    this.origin=this.bind(n5RootInitU32(0,0,0x2652));
+    this.aperture=this.child(this.origin,1);
+    this.paper=this.child(this.origin,2);
+    this.navigation=this.child(this.paper,1);
+    this.cursor=this.child(this.paper,2);
+    this.stage=this.child(this.origin,3);
+    this.programs=[1,2,3].map(id=>this.child(this.stage,id));
+  }
+  // The first page belongs to the parent even while a child owns the
+  // screen. Every image places its data AND downward stack above it.
+  take(Type,n){
+    if(!this.memory)return new Type(n);
+    const start=(this.top+7)&~7;
+    const end=start+n*Type.BYTES_PER_ELEMENT;
+    if(end>65536)throw Error('Site page overflow');
+    this.top=end;
+    return new Type(this.memory.buffer,start,n);
+  }
+  bind(root){
+    if(this.memory)for(let i=0;i<2;i++){
+      const words=this.take(Uint32Array,4);
+      words.set(root.p[i]);
+      // n5Commit writes a new four-word tuple for each carrier. Keep
+      // the tuple at its birth address on every commit and inverse.
+      Object.defineProperty(root.p,i,{get:()=>words,set:value=>words.set(value)});
+    }
+    return root;
+  }
+  child(root,id,lo=0,hi=0){
+    return this.bind(mount(root,id,lo,hi));
+  }
+  // The parent retains the last issued coordinate on return. Only that
+  // same child can resume through browser Forward, without a second birth.
+  enterStage(id){
+    const [serial,active]=read(this.stage);
+    if(active || !this.programs[id-1])throw Error('Stage already open');
+    const next=(serial+1)>>>0;
+    change(this.stage,serial^next,id,3);
+    const ticket=this.programs[id-1];
+    const [old]=read(ticket);
+    change(ticket,old^next,0,id);
+    return next;
+  }
+  leaveStage(){
+    const active=read(this.stage)[1];
+    if(active)change(this.stage,0,active,3);
+  }
+  resumeStage(id,serial){
+    const [current,active]=read(this.stage),ticket=this.programs[id-1];
+    if(!ticket || active || current!==serial || read(ticket)[0]!==serial)return false;
+    change(this.stage,0,id,3);
+    return true;
   }
   // The reader owns its request generation, anchor and the exact cut in
   // the immutable edition. A late asynchronous completion must still own
@@ -58,13 +107,26 @@ export class Site {
 
 export class OpticalVisit {
   constructor(site=new Site()){
-    const camera=mount(site.aperture,1), wave=mount(site.aperture,2);
-    this.state=new Float64Array([0,.43,0,0,-99000]);
-    this.words=new Uint32Array(this.state.buffer);
-    this.roots=Array.from(this.state,(_,i)=>mount(i<2?camera:wave,i+1,this.words[2*i],this.words[2*i+1]));
+    const camera=site.child(site.aperture,1), wave=site.child(site.aperture,2);
+    this.state=site.take(Float64Array,5);
+    this.state.set([0,.43,0,0,-99000]);
+    this.words=new Uint32Array(this.state.buffer,this.state.byteOffset,10);
+    this.roots=Array.from(this.state,(_,i)=>site.child(i<2?camera:wave,i+1,this.words[2*i],this.words[2*i+1]));
     this.changes=[];
-    this.next=new Float64Array(5);
-    this.bits=new Uint32Array(this.next.buffer);
+    this.next=site.take(Float64Array,5);
+    this.bits=new Uint32Array(this.next.buffer,this.next.byteOffset,10);
+    this.journal=site.memory?site.take(Uint32Array,15360):null;
+    this.used=0;
+  }
+  append(patch){
+    // Only independent touches consume space. Preserve a longer history
+    // beyond the first page, without bounding the user's gesture.
+    if(this.journal && this.used+patch.length<=this.journal.length){
+      const event=this.journal.subarray(this.used,this.used+patch.length);
+      event.set(patch);
+      this.used+=patch.length;
+      this.changes.push(event);
+    }else this.changes.push(patch);
   }
   decode(){
     for(let i=0;i<5;i++)read(this.roots[i],this.words,i*2);
@@ -80,7 +142,7 @@ export class OpticalVisit {
     if(!delta.length)return;
     const patch=Uint32Array.from(delta);
     this.apply(patch);
-    this.changes.push(patch);
+    this.append(patch);
   }
   apply(patch){
     for(let j=0;j<patch.length;j+=3){
@@ -123,10 +185,15 @@ export class OpticalVisit {
       patches.push(Uint32Array.from(p));
     }
     // A truncated last event must leave all earlier coordinates alone.
-    for(const p of patches){this.apply(p);this.changes.push(p);}
+    for(const p of patches){this.apply(p);this.append(p);}
     return true;
   }
-  rewind(){if(this.changes.length)this.apply(this.changes.pop());}
+  rewind(){
+    const p=this.changes.pop();
+    if(!p)return;
+    this.apply(p);
+    if(this.journal && p.buffer===this.journal.buffer)this.used-=p.length;
+  }
   pulse(x,y,ms){
     this.next[2]=x;this.next[3]=y;this.next[4]=ms;
     this.commit(2,5);

@@ -14,6 +14,10 @@ try{
   p.on("request",r=>requests.push(new URL(r.url())))
   p.on("worker",w=>workers.push(new URL(w.url())))
   await p.goto(url.href,{waitUntil:"domcontentloaded"})
+  // With one live document, Brave may finish the cover's SVG icon
+  // request after a tap. Only accept the exact declared home icons.
+  const homeIcons=await p.locator('head link[rel="icon"]').evaluateAll(nodes=>nodes.map(n=>n.href))
+  assert.ok(homeIcons.some(s=>new URL(s).pathname==="/favicon.svg"))
   for(const name of ["Water","Beach","Brot"]){
     const dir="/"+name.toLowerCase()+"/"
     const link=p.locator('.aq-launch a[href="'+dir+'"]')
@@ -69,7 +73,7 @@ try{
     const assets=requests.slice(from).filter(x=>x.protocol!=="data:" && x.protocol!=="blob:")
     const children=workers.slice(workerFrom)
     console.log(name,JSON.stringify({...result,workers:children.map(x=>x.pathname),paths:assets.map(x=>x.pathname),errors}))
-    assert.ok(assets.every(x=>x.origin===url.origin && (x.pathname.startsWith(dir)||x.pathname==="/favicon.ico")))
+    assert.ok(assets.every(x=>x.origin===url.origin && (x.pathname.startsWith(dir)||x.pathname==="/favicon.ico"||homeIcons.includes(x.href))))
     assert.ok(children.length && children.every(x=>x.pathname.startsWith(dir)))
     const wasm=assets.filter(x=>x.pathname.endsWith(".wasm"))
     assert.equal(wasm.length,1)

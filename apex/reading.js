@@ -4,14 +4,31 @@ export function openPaper(site) {
   const paper = document.getElementById('paper');
   if (!paper) return;
   let front, reading, resume, demand, nearTop = scrollY<=80;
+  // Pending responses share the same exposure. The article's parent
+  // stack stays at the exact part and byte already held by the site.
+  const covered=()=>!paper.isConnected || document.hidden;
+  let waiting,release;
+  const park=()=>waiting??=new Promise(done=>{release=done;});
+  function expose(){
+    if(covered() || !release)return;
+    nearTop=scrollY<=80;
+    const wake=release;
+    waiting=release=null;
+    wake();
+  }
+  document.addEventListener('visibilitychange',expose);
+  addEventListener('pageshow',expose);
   const transfer = new AbortController();
   const {signal} = transfer;
   async function asset(path) {
     const response = await fetch(path,{signal});
     if (!response.ok) throw Error(path);
+    while(covered())await park();
     return response;
   }
   async function start() {
+    const faces=document.getElementById('aq-paper-type');
+    if(faces)faces.replaceWith(faces.content);
     for (const href of ['/paper.css?v=20261216', '/katex/katex.min.css']) {
       if (document.querySelector('link[href="'+href+'"]')) continue;
       const style = document.createElement('link');
@@ -21,6 +38,7 @@ export function openPaper(site) {
     }
     const text = await (await asset('/paper-start.html')).text();
     if (signal.aborted) return;
+    while(covered())await park();
     if (!text.startsWith('<article')) throw Error('paper opening');
     paper.innerHTML = text;
     return paper.firstElementChild;
@@ -45,7 +63,7 @@ export function openPaper(site) {
     align();
   }
   for (const event of ['pointerdown','wheel','keydown'])
-    addEventListener(event,()=>site.navigate(0),{passive:true});
+    addEventListener(event,()=>{if(paper.isConnected)site.navigate(0);},{passive:true});
   async function read() {
     const [article, plan, bytes] = await Promise.all([
       opening(), asset('/paper-parts.json').then(r=>r.json()),
@@ -57,9 +75,15 @@ export function openPaper(site) {
     const parents = [article];
     let deadline = performance.now()+4;
     while (site.position()<plan.parts.length) {
+      if(covered()){
+        await park();
+        deadline=performance.now()+4;
+        continue;
+      }
       if (nearTop && !demand()) {
         await new Promise(resolve=>{resume=resolve;});
         deadline=performance.now()+4;
+        continue;
       }
       const i=site.position();
       const [depth,from,to]=plan.parts[i];
@@ -90,12 +114,14 @@ export function openPaper(site) {
     else if (paper.dataset.complete) target();
   }
   function progress() {
+    if(!paper.isConnected)return;
     nearTop=scrollY<=80;
     if (signal.aborted || (reading && !resume) || nearTop) return;
     if (paper.getBoundingClientRect().top < .5*innerHeight) full();
     else opening().catch(fallback);
   }
   function navigate() {
+    if(!paper.isConnected)return;
     const linked=location.hash.length>1 && location.hash!=='#pdf';
     destination=site.navigate(+linked);
     if (linked) full(destination,1);
@@ -105,7 +131,9 @@ export function openPaper(site) {
   addEventListener('pageshow',progress);
   paper.addEventListener('focusin',()=>{if (!reading || resume) full();});
   addEventListener('keydown',e=>{
+    if(!paper.isConnected)return;
     if (['PageDown','End',' '].includes(e.key) || ((e.ctrlKey||e.metaKey)&&e.key==='f')) full();
   });
   navigate();
+  return expose;
 }

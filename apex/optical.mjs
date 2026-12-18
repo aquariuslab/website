@@ -1,5 +1,6 @@
 import {radiance as paint} from './radiance.mjs';
 import {Site,OpticalVisit} from './space.mjs';
+import {enterSite} from './stage.mjs';
 import {openPaper} from './reading.js';
 export {Site,OpticalVisit};
 // The ring drives closed meridional orbits of psi = u(1-u-w²).
@@ -9,9 +10,9 @@ export {Site,OpticalVisit};
 // across the twelve sectors. This is the charge/flux subset of the
 // optical engine. Keep its binary64 summation order and binary32 port.
 export class RingModesSolver {
-  basis=new Float64Array(12*7);
-  modes=new Float64Array(7);
-  constructor(){
+  constructor(site){
+    this.basis=site?site.take(Float64Array,12*7):new Float64Array(12*7);
+    this.modes=site?site.take(Float64Array,7):new Float64Array(7);
     for(let cell=0;cell<12;cell++)for(let k=0;k<7;k++)
       this.basis[cell*7+k]=Math.cos(2*Math.PI*(cell-10)*k/12);
   }
@@ -102,14 +103,16 @@ void main(){
 // One projection is the complete optical output of the page state.
 // Its 33 binary32 words are reused for all points, times and input paths.
 export class Projection {
-  port=new Float32Array(33);
-  screen=this.port.subarray(0,2);
-  view=this.port.subarray(2,6);
-  pulse=this.port.subarray(6,9);
-  charges=this.port.subarray(9,21);
-  fluxes=this.port.subarray(21,33);
-  solver=new RingModesSolver();
-  constructor(site){this.visit=new OpticalVisit(site);}
+  constructor(site=new Site()){
+    const p=this.port=site.take(Float32Array,33);
+    this.screen=p.subarray(0,2);
+    this.view=p.subarray(2,6);
+    this.pulse=p.subarray(6,9);
+    this.charges=p.subarray(9,21);
+    this.fluxes=p.subarray(21,33);
+    this.solver=new RingModesSolver(site);
+    this.visit=new OpticalVisit(site);
+  }
   at(stamp,w,h,dpr,wave,reduced){
     const {visit,screen,view,pulse}=this;
     visit.observe(stamp,pulse);
@@ -160,8 +163,10 @@ function keepVisit(visit){
 }
 
 function launch(){
- const site=new Site();
- openPaper(site);
+ const integrated=globalThis.crossOriginIsolated && typeof SharedArrayBuffer!=='undefined' &&
+   document.querySelector?.('.aq-launch a[data-stage]');
+ const site=new Site(integrated ? new WebAssembly.Memory({initial:768,maximum:4096,shared:true}):null);
+ const exposePaper=openPaper(site);
  const index=document.getElementById('aq-index');
  index?.addEventListener('click',e=>{
    if(e.target.closest('a') && index.matches(':popover-open'))index.hidePopover();
@@ -173,8 +178,8 @@ function launch(){
  const {visit,pulse,charges,fluxes,view}=projection;
  let pointer=null,visible=true,frame=0,program,loc,parallel;
  const home=keepVisit(visit);
- let dirty=true, wave=visit.state[4]>=0, suspended=false;
- const covered=()=>suspended||!visible||document.hidden||!!index?.matches(':popover-open');
+ let dirty=true, wave=visit.state[4]>=0, suspended=false, away=false;
+ const covered=()=>away||suspended||!visible||document.hidden||!!index?.matches(':popover-open');
  label.textContent='12 modes   ·   '+count.toLocaleString('en-US')+' points';
  function sizePage(){
    const page=canvas.parentElement,w=document.documentElement.clientWidth;
@@ -298,8 +303,8 @@ function launch(){
  canvas.addEventListener('webglcontextrestored',()=>{init();wake();});
  index?.addEventListener('beforetoggle',e=>{if(e.newState==='open')settle();});
  index?.addEventListener('toggle',exposure);
- document.addEventListener('visibilitychange',()=>{if(document.hidden)home.save();exposure();});
- addEventListener('pagehide',()=>{home.save();suspended=true;settle();});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&!away)home.save();exposure();});
+ addEventListener('pagehide',()=>{if(!away)home.save();suspended=true;settle();});
  addEventListener('pageshow',e=>{if(e.persisted){suspended=false;exposure();}});
  // Native scrolling owns the gesture. While the canvas remains visible,
  // it must still reach the final clean projection of a prior pulse.
@@ -313,6 +318,12 @@ function launch(){
    const dpr=devicePixelRatio||1;
    if(canvas.width!==Math.round(canvas.clientWidth*dpr)||canvas.height!==Math.round(canvas.clientHeight*dpr))wake();
  }).observe(canvas);
+ enterSite(site,active=>{
+   away=active;
+   if(!active)exposePaper?.();
+   if(active)settle();
+   else {sizePage();visible=true;wake();}
+ });
  init();draw(performance.now());
 }
 if(typeof document!=="undefined")launch();

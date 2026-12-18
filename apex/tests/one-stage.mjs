@@ -1,0 +1,89 @@
+// Trace a real stage in the assembled release. A navigation fallback or
+// allocating the same number of bytes again must both fail this test.
+import {webkit,chromium} from 'playwright-core'
+import A from 'node:assert/strict'
+const url=new URL(process.env.AQ_URL||'http://127.0.0.1:4934/')
+if(!['127.0.0.1','localhost'].includes(url.hostname))throw Error('Local preview only')
+const b=process.env.CHROMIUM ? await chromium.launch({executablePath:process.env.CHROMIUM,args:['--use-angle=metal']}) : await webkit.launch()
+try {
+ const p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:3})
+ const errors=[],docs=[]
+ p.on('pageerror',e=>{console.log('error',e.message);errors.push(e.message)})
+ p.on('console',m=>{if(['warning','error'].includes(m.type()))console.log(m.type(),m.text().slice(0,146))})
+ p.on('request',r=>{if(r.resourceType()==='document')docs.push(r.url())})
+ await p.addInitScript(()=>{
+  const memories=window.allocations=[],NativeMemory=WebAssembly.Memory
+  WebAssembly.Memory=new Proxy(NativeMemory,{construct(base,args){
+    const m=Reflect.construct(base,args);memories.push(m);return m
+  }})
+  document.addEventListener('click',e=>{
+    if(e.target.closest('a[data-stage]'))window.start=performance.now()
+  },true)
+ })
+ await p.goto(url.href)
+ A.equal(await p.evaluate(()=>{
+   window.firstDocument=document
+   window.landingMemory=window.allocations[0]
+   if(!landingMemory||window.allocations.length!==1)return false
+   const first=new Uint8Array(landingMemory.buffer,0,65536)
+   if(!first.subarray(64,96).some(x=>x))return false
+   window.homeRoot=first.slice(64,96)
+   first.fill(0xbc,65000)
+   // Pre-existing output is not an initialized world.
+   new Uint8Array(landingMemory.buffer,65536).fill(0xbd)
+   return true
+ }),true)
+ const wait=async name=>p.waitForFunction(name=>{
+  const a=window['__aquarius'+name],s=a?.getSnapshot()
+  return (s?.framesRendered||s?.opticsFramesRendered)>0
+ },name,{timeout:8000})
+ for(const name of ['Water','Beach','Brot','Water','Brot','Beach','Water']){
+   const path='/'+name.toLowerCase()+'/'
+   await p.locator('.aq-launch a[href="'+path+'"]').tap()
+   await wait(name)
+   const data=await p.evaluate(async name=>{
+    const a=window['__aquarius'+name],m=window.__aquariusStage?.memory
+    const ready=performance.now()-window.start
+    const live=a.fluid?.wasmSim||a.pool?.mainEx||a.pool?.queryEx
+    const c=document.querySelector('#'+name.toLowerCase()+'-viewport')
+    if(window.firstDocument!==document || !m || live?.memory!==m || m!==window.allocations[0])throw Error('Lost stage '+name)
+    if(m!==window.landingMemory)throw Error('Lost page memory')
+    const first=new Uint8Array(m.buffer,0,65536)
+    if(!homeRoot.every((x,i)=>first[i+64]===x)||!first.subarray(65000).every(x=>x===0xbc))throw Error('Site page overwritten')
+    a.setPaused(true)
+    if(name==='Water'){
+      a.triggerPourImpulse(1.26);a.setPaused(true);a.stepExact(16)
+      if(!a.setContact(10n**24n-2n,17))throw Error('Missing material contact')
+      a.stepExact(8)
+    }else if(name==='Beach'){
+      await a.seekTime(637/120);a.pressFootprint(2,-3.55);await a.seekTime(860/120)
+    }else{
+      a.setFamily('julia');a.stepExact(32768)
+    }
+    const digest=()=>name==='Beach'?a.getSnapshot().latticeDigest:a.stateDigest()
+    window.activeApp=a
+    window.before=digest()
+    window.observe=digest
+    return {name,ready,born:performance.timeOrigin,bytes:m.buffer.byteLength,
+      dims:[c.width,c.height],count:window.allocations.length,before:window.before,
+      entry:history.state.aqStage}
+   },name)
+   A.equal(data.bytes,768*65536);A.equal(data.count,1);A.deepEqual(data.dims,[1170,2532])
+   await p.goBack()
+   await p.locator('.aq-launch').first().waitFor({state:'visible'})
+   A.equal(await p.evaluate(()=>!window.__aquariusStage&&!window.activeApp.running),true)
+   await p.goForward()
+   await wait(name)
+   const resume=await p.evaluate(name=>{
+     const a=window['__aquarius'+name]
+     return [window.activeApp===a,window.observe()===window.before,window.allocations[0]===window.__aquariusStage.memory]
+   },name)
+   console.log(JSON.stringify({...data,resume}))
+   A.deepEqual(resume,[true,true,true])
+   await p.goBack()
+   await p.locator('.aq-launch').first().waitFor({state:'visible'})
+   await p.evaluate(()=>{delete window.observe;delete window.activeApp})
+ }
+ A.deepEqual(docs,[url.href]);A.deepEqual(errors,[])
+ console.log('One document, one foreground memory, seven visits, seven exact returns')
+}finally{await b.close()}

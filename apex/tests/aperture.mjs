@@ -100,3 +100,37 @@ console.log('Software radiance, changed contact and restored projection passed')
  assert.ok(entry.reopen(new Uint32Array(0)))
  console.log('Reconstructed the optical visit, reversed each change and rejected partial and nonfinite records')
 }
+
+// One real shared page, including the two carriers, lens, journal and
+// forward/inverse apertures. A sibling may use every byte of the rest.
+{
+ const memory=new WebAssembly.Memory({initial:2,maximum:4,shared:true})
+ const parent=new Site(memory),camera=new Projection(parent),v=camera.visit
+ assert.ok(parent.top<65536)
+ const a=parent.stage.p[1],b=v.roots[1].p[0]
+ for(const p of [a,b,v.next,v.state,v.words,v.journal,camera.port,camera.solver.basis,camera.solver.modes]){
+  assert.equal(p.buffer,memory.buffer)
+  assert.ok(p.byteOffset+p.byteLength<65536)
+ }
+ camera.at(800,...args)
+ const before=camera.port.slice()
+ const n=parent.enterStage(1)
+ new Uint8Array(memory.buffer,65536).fill(93)
+ v.turn(.25,.5)
+ assert.equal(v.changes[0].buffer,memory.buffer)
+ v.pulse(.25,.4,520)
+ parent.leaveStage()
+ assert.equal(parent.resumeStage(1,n),true)
+ assert.equal(parent.stage.p[1],a)
+ assert.equal(v.roots[1].p[0],b)
+ camera.at(800,...args);assert.notDeepEqual(camera.port,before)
+ v.rewind();v.rewind()
+ camera.at(800,...args);assert.deepEqual(camera.port,before)
+ for(let i=0;i<3200;i++)v.pulse(i/100,i*.25,100+i)
+ assert.equal(v.changes.length,3200)
+ for(let i=0;i<3200;i++)v.rewind()
+ camera.at(800,...args);assert.deepEqual(camera.port,before)
+ assert.equal(v.used,0)
+ assert.ok(new Uint8Array(memory.buffer,65536).every(x=>x===93))
+ console.log('First page, stable carriers, 3200 exact gesture inverses and unchanged sibling page',parent.top)
+}
