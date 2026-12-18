@@ -1,6 +1,7 @@
 """One authenticated arrival shared by the cover, reader and four instruments."""
 import base64
 import gzip
+import subprocess
 import hashlib
 import json
 from pathlib import Path
@@ -26,7 +27,14 @@ def bundle(stage, programs, lens, modules):
             raise ValueError('Duplicate member ' + name)
         if raw is None:
             raw = (stage / name.lstrip('/')).read_bytes()
-        packed = gzip.compress(raw, compresslevel=9, mtime=0)
+        if name == '/paper-body.html':
+            # The decoder and original paper bytes stay identical.
+            packed = subprocess.check_output([
+                "node", "-e", "require('@gfx/zopfli').gzipAsync(require('fs').readFileSync(0),"
+                "{numiterations:5}).then(data=>process.stdout.write(data))"
+            ], input=raw, cwd=Path(__file__).parent)
+        else:
+            packed = gzip.compress(raw, compresslevel=9, mtime=0)
         index[name] = [len(data), len(packed), len(raw)]
         data.extend(packed)
 
@@ -44,7 +52,10 @@ def bundle(stage, programs, lens, modules):
         add('/' + path)
     for folder in ['fonts','katex/fonts']:
         for font in sorted((stage / folder).glob('*.woff2')):
-            add('/' + str(font.relative_to(stage)))
+            # The cover carries these faces inline. The direct entry
+            # carries its own BudMax. Neither requires a book copy.
+            if font.name not in {'budmax-058.woff2','aq-mono-regular.woff2'}:
+                add('/' + str(font.relative_to(stage)))
     directory = json.dumps(dict(segments=index, modules=modules), separators=(',', ':')).encode()
     payload = struct.pack('<I',len(directory)) + directory + data
     digest = hashlib.sha256(payload)

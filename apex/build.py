@@ -131,7 +131,7 @@ html,body{margin:0;padding:0;border:0;color:#ecf0f3;background:#030508;overscrol
 background:radial-gradient(ellipse at 50% 44%,#122333,#040910 52%,#030508 80%)}
 .top #aq-hero-canvas{
   display:block;position:absolute;inset:0;width:100%;height:100%;opacity:1;transform:none;
-  mask-image:none;-webkit-mask-image:none;cursor:grab;touch-action:pinch-zoom;transition:none;
+  mask-image:none;-webkit-mask-image:none;cursor:grab;touch-action:none;transition:none;
   clip-path:circle(min(52vw,35lvh) at 50% 41.4%);
 }
 .top #aq-hero-canvas:active{cursor:grabbing}

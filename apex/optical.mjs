@@ -228,7 +228,7 @@ function launch(){
  if(cpu)canvas.style.mixBlendMode='plus-lighter';
  function draw(stamp){
    frame=0;
-   if(covered()||(!dirty&&!wave))return;
+   if(covered() || (reduced.matches&&!dirty&&!wave))return;
    if(gl){
      if(gl.isContextLost())return;
      if(!linked()){schedule();return;}
@@ -249,12 +249,10 @@ function launch(){
      paint(image,projection.port);
      cpu.putImageData(image,0,0);
    }
-   // The grip holds the last requested projection. A travelling wave
-   // owns its own clock and continues even when the grip is stationary.
-   if(!reduced.matches && wave)schedule();
+   // Sample the same closed orbit on arrival, while held and after release.
+   // The display asks for one present instant. No elapsed frames are queued.
+   if(!reduced.matches)schedule();
  }
- // Keep the last full-resolution projection in the canvas at rest.
- // Read the orbit at the requested time on wake. No missed frames accrue.
  function schedule(){if(!frame&&!covered())frame=requestAnimationFrame(draw);}
  function wake(){dirty=true;schedule();}
  function settle(){

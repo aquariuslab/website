@@ -62,7 +62,7 @@ def members(inputs, stage):
     code = (inputs["water"] / "space/observer.wasm").read_bytes()
     def observer_source(name, fmt):
         return subprocess.check_output([
-            str(APEX / "node_modules/.bin/esbuild"), name, "--minify", "--legal-comments=none",
+            str(APEX / "node_modules/.bin/esbuild"), name, "--bundle", "--minify", "--legal-comments=none",
             "--target=es2022", "--platform=browser", "--format=" + fmt], cwd=APEX)
 
     worker = observer_source("observer.js", "iife")
@@ -86,6 +86,8 @@ def members(inputs, stage):
         size=len(fluid), url="/fluid/" + file, fallback="/fluid/space/fluid.wasm",
         integrity="sha256-" + b64encode(seal.digest()).decode())
     view = observer_source("machine.mjs", "esm")
+    license_text = (APEX / "node_modules/@chenglou/pretext/LICENSE").read_bytes()
+    view += b"\n/*!\n" + license_text + b"\n*/\n"
     path = "/machine-" + hashlib.sha256(view).hexdigest()[:16] + ".mjs"
     (stage / path[1:]).write_bytes(view)
     return table, dict(spec=spec, worker=script, view=path)

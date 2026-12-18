@@ -1,3 +1,4 @@
+import './type.mjs'
 // The observer reads the same twelve cell tuples as the small lens.
 // Charge expands the circulating volume. The sign of the measured flux
 // selects the path between neighbours. The sector reading excites its lead.
