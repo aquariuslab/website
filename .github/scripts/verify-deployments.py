@@ -56,6 +56,17 @@ def active_version(worker):
     return versions[0]["version_id"]
 
 
+def verified_entry(host, path, body):
+    # The deployment moves the apex tree to its worker before this check.
+    # Match every byte, including any scripts appended by an edge service.
+    if host == "aquariuslab.org":
+        root = Path(__file__).resolve().parents[2] / "apex/site"
+    else:
+        root = Path(os.environ["RUNNER_TEMP"]) / "edition" / host.split(".", 1)[0]
+    if body != (root / path.lstrip("/") / "index.html").read_bytes():
+        raise ValueError(f"served html differs from the assembled entry at {host}{path}")
+
+
 def smoke(host, path):
     status, location, body = live_request(host, path)
     if host == "visualizer.aquariuslab.org":
@@ -73,6 +84,14 @@ def smoke(host, path):
         raise ValueError("apex navigation missing")
     if host == "aquariuslab.org" or host.split(".", 1)[0] in WORLDS:
         edition = json.loads((Path(os.environ["RUNNER_TEMP"]) / "edition/edition.json").read_text())
+        verified_entry(host, path, body)
+        if host == "aquariuslab.org":
+            for world in WORLDS:
+                entry = f"/{world}/"
+                status, _, page = live_request(host, entry)
+                if status != 200:
+                    raise ValueError(f"entry {entry} returned {status}")
+                verified_entry(host, entry, page)
         digest = edition["sha256"]
         program = f"/aquarius-{digest[:20]}.aq"
         if program.encode() not in body:
