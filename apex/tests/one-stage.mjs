@@ -119,7 +119,7 @@ try {
      }
      return {seen,compiles:window.compiles}
    })
-   A.equal(signature.compiles.length,5)
+   A.equal(signature.compiles.length,4) // one for each published world
    A.equal(signature.seen.length,3)
    A.deepEqual(requests,[])
    A.equal(editions.length,1)

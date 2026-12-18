@@ -3,13 +3,18 @@ import {display} from './display.mjs'
 // arguments. Only a serial and the band bounds travel to each attached lane.
 // The display owns a separate native raster, shared among those lanes.
 export function observers(site,obtain){
- const command=site.take(Float64Array,47),generation=site.take(Int32Array,1);
+ let command,generation,surface;
+ function reserve(){
+   if(command)return;
+   command=site.take(Float64Array,47);generation=site.take(Int32Array,1);
+   surface=site.take(Float32Array,48);
+ }
  let spec,worker,serial=0;
  const lanes=[];
- const surface=site.take(Float32Array,48);
  let full;
  function open(meta,index,receive){
    if(!Number.isInteger(index) || index<0 || index>=3)throw Error('Invalid lens lane');
+   reserve();
    if(!spec){spec=meta.spec;worker=meta.worker;}
    if(worker!==meta.worker || spec.integrity!==meta.spec.integrity ||
       spec.bank!==meta.spec.bank || spec.size!==meta.spec.size)throw Error('Wrong site lens');
@@ -54,6 +59,7 @@ export function observers(site,obtain){
    open.meta=book.observer;open.material=book.material;full=book.screen;
  };
  open.screen=async(meta,root)=>{
+   reserve();
    const {machine}=full??await import(meta.view)
    const canvas=document.createElement('canvas');
    canvas.hidden=true;

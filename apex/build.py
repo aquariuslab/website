@@ -322,7 +322,6 @@ index_html = f"""<!doctype html>
   <a href="https://brot.aquariuslab.org/">brot</a>
   <a href="https://beach.aquariuslab.org/">beach</a>
   <a href="https://fluid.aquariuslab.org/">fluid</a>
-  <a href="https://computer.aquariuslab.org/">computer</a>
 </nav>
 </div>
 </section>
@@ -1859,7 +1858,6 @@ def render_blog_pages(out_dir: Path) -> None:
     word_count = len(article_md.split())
     # Strip leading title/subtitle/byline block already rendered in <header class="aq-article-head">
     body_md = re.sub(r"\A# Plato:[^\n]*\n+(?:\*[^\n]*\*\n+)*---\n+", "", article_md)
-    comp_href = "https://computer.aquariuslab.org/"
     concept_doi_href = "https://doi.org/10.5281/zenodo.25165508"
     plato_repo_href = "https://github.com/colonytech/plato"
     plato_body_html = render_blog_markdown(body_md)
@@ -1869,7 +1867,7 @@ def render_blog_pages(out_dir: Path) -> None:
         '  <h1>Plato: From Inference to Innerface</h1>\n'
         '  <p class="aq-article-sub">Lossless Settling, Reversible Matter, Commuting Monads, and the Equatorial Horizon of Sophia</p>\n'
         f'  <p class="aq-article-meta">15 december 2026 · version 3.2.0 · {word_count:,} words · 🜘lmtlssss🜐</p>\n'
-        f'  <p class="aq-article-links"><a href="/plato.pdf">plato.pdf (42 pp.)</a><a href="{concept_doi_href}">concept doi 10.5281/zenodo.25165508</a><a href="{plato_repo_href}">colonytech/plato</a><a href="{comp_href}">open plato live</a></p>\n'
+        f'  <p class="aq-article-links"><a href="/plato.pdf">plato.pdf (42 pp.)</a><a href="{concept_doi_href}">concept doi 10.5281/zenodo.25165508</a><a href="{plato_repo_href}">colonytech/plato</a></p>\n'
         '</header>\n'
         + plato_body_html
     )

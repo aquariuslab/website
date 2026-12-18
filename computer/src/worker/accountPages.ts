@@ -744,9 +744,6 @@ function fmtDate(ms: number | null): string {
 
 export function renderAccountDashboardPage(session: SessionInfo): Response {
   const signOutLabel = ACCOUNT_COPY.fields['Sign out button'] || 'sign out';
-  const computerLinkLabel = ACCOUNT_COPY.fields['Computer link'] || 'open computer.aquariuslab.org';
-  const visualizerLinkLabel =
-    ACCOUNT_COPY.fields['Visualizer link'] || 'open visualizer.aquariuslab.org';
   const airgapCopy =
     ACCOUNT_COPY.sections['shell airgap'] ||
     'local particle execution, Linux 6.5.12 boot, and BIOS OS sideloading run locally without an account. while signed in, outbound shell requests use blind single-use httpc credentials with private-network IP blocking and content-hash verification.';
@@ -801,10 +798,6 @@ export function renderAccountDashboardPage(session: SessionInfo): Response {
             <strong>egress policy</strong>
             <span>GET / HEAD · RFC1918 blocked · content proof</span>
           </div>
-        </div>
-        <div class="aq-airgap-actions">
-          <a class="aq-btn aq-btn--primary" href="https://computer.aquariuslab.org/">${escapeHtml(computerLinkLabel)}</a>
-          <a class="aq-btn" href="https://visualizer.aquariuslab.org/">${escapeHtml(visualizerLinkLabel)}</a>
         </div>
       </div>
     </section>

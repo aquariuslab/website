@@ -813,8 +813,6 @@ export function App() {
         </span>
         <span>
           <a href="https://research.aquariuslab.org/">research</a> ·{' '}
-          <a href="https://visualizer.aquariuslab.org/">visualizer</a> ·{' '}
-          <a href="https://computer.aquariuslab.org/">computer</a> ·{' '}
           <a href="https://boot.aquariuslab.org/">boot</a> ·{' '}
           <a href="https://donate.aquariuslab.org/">donate</a>
         <a href="https://terms.aquariuslab.org/">terms</a> ·{' '}

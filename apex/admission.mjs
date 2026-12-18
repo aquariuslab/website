@@ -74,7 +74,7 @@ async function unpack(site,tag,arrivals){
  const script=bytes=>URL.createObjectURL(new Blob([bytes],{type:'text/javascript'}))
  // Each worker is issued the same immutable script. A reopen or another
  // lane may use the URL without a new read from the server.
- let screen
+ let type
  await Promise.all([...parts].map(async([path,inflate])=>{
    if(!/\.(m?js|wasm|tide)$/.test(path))return
    const src=await inflate()
@@ -84,7 +84,7 @@ async function unpack(site,tag,arrivals){
      const blob=script(src)
      try{
        const member=await import(blob)
-       if(path.startsWith('/machine-'))screen=member
+       if(path.startsWith('/type-'))type=path
        else programs.set(path,member)
      }finally{URL.revokeObjectURL(blob)}
    }else sources.set(path,src)
@@ -112,8 +112,7 @@ async function unpack(site,tag,arrivals){
    pending.push(member)
    if(p.sources.tide)pending.push(obtain(4,p.sources.tide))
  }
- if(programs.size!==4||!screen?.machine)throw Error('Missing site member')
- pending.push(obtain(5,observer.spec))
+ if(programs.size!==4||!type||type!==observer?.type)throw Error('Missing site member')
  await Promise.all(pending)
  if(sources.size)throw Error('Unclaimed source')
  // First and only draw per document. This is before ownership. The
@@ -134,5 +133,5 @@ async function unpack(site,tag,arrivals){
  material.set(new Uint32Array(site.memory.buffer,m.ss_material_words(),material.length))
  const seal=Number.parseInt(url.slice(10,18),16)
  site.sealEdition(seal,size)
- return {obtain,programs,modules,observer,screen,worker,parts,material}
+ return {obtain,programs,modules,observer,worker,parts,material}
 }

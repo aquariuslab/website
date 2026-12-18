@@ -58,24 +58,11 @@ def members(inputs, stage):
             if start > 17*65536 - 3*9216:
                 raise ValueError("Tide overlaps optical lanes")
             start = 17*65536 + 8192*4+16
-    # The observer is a fifth, lazy member of the same arrival. Only its
-    # validated module and three fixed working intervals survive a handoff.
-    code = (inputs["water"] / "space/observer.wasm").read_bytes()
     def observer_source(name, fmt):
         return subprocess.check_output([
             str(APEX / "node_modules/.bin/esbuild"), name, "--bundle", "--minify", "--legal-comments=none",
             "--target=es2022", "--platform=browser", "--format=" + fmt], cwd=APEX)
 
-    worker = observer_source("observer.js", "iife")
-    if start + len(code) > 28*65536:
-        raise ValueError("No room for the observer")
-    key = hashlib.sha256(code)
-    url = "/observer-" + key.hexdigest()[:16] + ".wasm"
-    script = "/observer-" + hashlib.sha256(worker).hexdigest()[:16] + ".js"
-    (stage / url[1:]).write_bytes(code)
-    (stage / script[1:]).write_bytes(worker)
-    spec = dict(bank=start, size=len(code), url=url, fallback="/water/space/observer.wasm",
-                integrity="sha256-" + b64encode(key.digest()).decode())
     # The Fluid worker takes the compiled module directly. No second
     # byte bank is needed for a linker or an additional observer.
     fluid = (inputs["fluid"] / "space/fluid.wasm").read_bytes()
@@ -86,12 +73,14 @@ def members(inputs, stage):
     table["fluid"]["machine"] = dict(word=int.from_bytes(seal.digest()[:4], "little"),
         size=len(fluid), url="/fluid/" + file, fallback="/fluid/space/fluid.wasm",
         integrity="sha256-" + b64encode(seal.digest()).decode())
-    view = observer_source("machine.mjs", "esm")
+    # Keep shared type metrics and gesture handling in the arrival.
+    # Leave the computer renderer, lens workers and observer wasm out.
+    view = observer_source("type.mjs", "esm")
     license_text = (APEX / "node_modules/@chenglou/pretext/LICENSE").read_bytes()
     view += b"\n/*!\n" + license_text + b"\n*/\n"
-    path = "/machine-" + hashlib.sha256(view).hexdigest()[:16] + ".mjs"
+    path = "/type-" + hashlib.sha256(view).hexdigest()[:16] + ".mjs"
     (stage / path[1:]).write_bytes(view)
-    return table, dict(spec=spec, worker=script, view=path)
+    return table, dict(type=path)
 
 
 def link_stage(path: Path, name: str, sources: dict, observer: dict) -> str:

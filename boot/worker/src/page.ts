@@ -440,9 +440,6 @@ export function renderBootPage(): Response {
       <span>${renderBrandMark()}</span>
       <span class="aq-footer-links">
         <a href="https://aquariuslab.org/">paper</a>
-        <a href="https://visualizer.aquariuslab.org/">visualizer</a>
-        <a href="https://computer.aquariuslab.org/">computer</a>
-        <a href="https://github.com/aquariuslab/computer">computer</a>
         <a href="https://donate.aquariuslab.org/">donate</a>
         <a href="https://terms.aquariuslab.org/">terms</a>
         <a href="https://privacy.aquariuslab.org/">privacy</a>

@@ -40,7 +40,7 @@ def bundle(stage, programs, lens, modules):
         index[name] = [len(data), len(packed), len(raw)]
         data.extend(packed)
 
-    for src in [*modules.values(), lens['worker'], lens['view'], lens['spec']['url']]:
+    for src in [*modules.values(), lens['type']]:
         add(src)
     for name, specs in programs.items():
         for spec in specs.values():

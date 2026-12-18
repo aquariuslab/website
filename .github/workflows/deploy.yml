@@ -67,8 +67,8 @@ jobs:
           node --input-type=module -e "
             const { redirectTarget } = await import('./src/index.js');
             const cases = [
-              ['https://visualizer.aquariuslab.org/', 'https://computer.aquariuslab.org/?visualizer=1'],
-              ['https://visualizer.aquariuslab.org/?vessel=sapphire', 'https://computer.aquariuslab.org/?visualizer=1&vessel=sapphire'],
+              ['https://visualizer.aquariuslab.org/', 'https://aquariuslab.org/'],
+              ['https://visualizer.aquariuslab.org/?vessel=sapphire', 'https://aquariuslab.org/'],
             ];
             for (const [from, to] of cases) {
               const got = redirectTarget(from);

@@ -1,3 +1,4 @@
+import { paused } from './paused';
 import type { Env } from './env';
 import {
   handleAuthCallback,
@@ -129,6 +130,6 @@ export async function handleComputerRequest(
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    return handleComputerRequest(request, env);
+    return paused(request) ?? handleComputerRequest(request, env);
   },
 };

@@ -21,6 +21,7 @@ export function pageRoute(url) {
   const asset = hosts.get(hostname)
   const key = path.replace(/\/$/, '').replace(/\/index(?:\.html)?$|\.html$/i, '').toLowerCase()
   const page = former.get(key)
+  if (page === 'computer' || page === 'visualizer') return {location:'https://' + apex + '/', temporary:true}
   if (page) return {location: 'https://' + page + '.' + apex + '/' + search}
   if (!key) {
     const host = asset ? hostname : apex

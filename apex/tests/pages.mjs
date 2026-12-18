@@ -11,7 +11,7 @@ for(const [name,asset] of paths){
  const host=name+'.'+root
  for(const site of [root,'www.'+root]){
    for(const suffix of ['', '/', '.html', '/index.html']){
-    assert.deepEqual(route(asset.replace(/\/$/,'')+suffix,site),{location:'https://'+host+'/?keep=1&k=x%2Fy'})
+    assert.deepEqual(route(asset.replace(/\/$/,'')+suffix,site),['computer','visualizer'].includes(name)?{location:'https://'+root+'/',temporary:true}:{location:'https://'+host+'/?keep=1&k=x%2Fy'})
    }
  }
  if(pages.has(name)){

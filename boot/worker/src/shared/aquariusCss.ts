@@ -13,12 +13,6 @@ export const AQUARIUS_SITE = {
   "glyphPath": "M2.5 13.5 6.8 8.5l4.3 5 4.3-5 4.3 5 4.3-5 4.3 5M2.5 23.5 6.8 18.5l4.3 5 4.3-5 4.3 5 4.3-5 4.3 5",
   "nav": [
     {
-      "id": "computer",
-      "label": "computer",
-      "href": "https://computer.aquariuslab.org/",
-      "primary": true
-    },
-    {
       "id": "water",
       "label": "water",
       "href": "https://water.aquariuslab.org/"

@@ -112,19 +112,22 @@ def verify_program(path, digest):
 
 def smoke(host, path):
     status, location, body = live_request(host, path)
-    if host == "visualizer.aquariuslab.org":
-        target = urlsplit(location or "")
-        query = parse_qs(target.query)
-        query.pop("__verify", None)
-        if (status not in (301, 302, 307, 308) or target.scheme != "https"
-                or target.netloc != "computer.aquariuslab.org" or target.path != "/"
-                or query != {"visualizer": ["1"], "vessel": ["sapphire"]}):
-            raise ValueError("unexpected visualizer redirect")
+    if host in {"computer.aquariuslab.org", "visualizer.aquariuslab.org"}:
+        if status != 302 or location != "https://aquariuslab.org/":
+            raise ValueError("paused instrument must return home")
+        if host == "computer.aquariuslab.org":
+            for address in ("/index.html", "/visualizer/", "/?visualizer=1", "/components/"):
+                if live_request(host, address)[:2] != (302, "https://aquariuslab.org/"):
+                    raise ValueError("paused entry still available")
+            code, _, worker = live_request(host, "/sw.js")
+            if code != 200 or b"registration.unregister()" not in worker:
+                raise ValueError("old offline entry was not retired")
         return
     if status != 200:
         raise ValueError(f"unexpected HTTP status {status}")
-    if host == "aquariuslab.org" and b'data-primary="true">computer<' not in body:
-        raise ValueError("apex navigation missing")
+    for name in (b"computer", b"visualizer"):
+        if b'href="https://' + name + b'.aquariuslab.org/' in body:
+            raise ValueError("paused instrument in navigation")
     if host == "aquariuslab.org" or host.split(".", 1)[0] in WORLDS:
         edition = json.loads((Path(os.environ["RUNNER_TEMP"]) / "edition/edition.json").read_text())
         verified_entry(host, path, body)
@@ -142,12 +145,6 @@ def smoke(host, path):
         code, _, data = live_request(host, program)
         if code != 200 or hashlib.sha256(data).hexdigest() != digest:
             raise ValueError("served program differs from the verified edition")
-    if host == "computer.aquariuslab.org":
-        if live_request(host, "/visualizer/")[0] != 200:
-            raise ValueError("computer visualizer unavailable")
-        code, _, service_worker = live_request(host, "/sw.js")
-        if code != 200 or b'"/visualizer/"' not in service_worker:
-            raise ValueError("computer service worker missing the visualizer")
 
 
 def main():

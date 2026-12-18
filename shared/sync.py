@@ -370,8 +370,6 @@ def generate_llms_and_sitemaps(site: dict, research: dict, sections: set[str]) -
             f"> version {paper_ver} of Aquarius: Exact Reading and Writing in a Closed Circulation, by {site['author']}.\n\n"
             f"- paper (version {paper_ver}): https://aquariuslab.org/ (PDF: https://aquariuslab.org/aquarius.pdf?v={paper_ver.replace('.', '')}, doi:{paper_doi}, concept doi:{paper_concept})\n"
             f"- research index: https://research.aquariuslab.org/ (JSON: https://aquariuslab.org/research.json)\n"
-            f"- visualizer: https://visualizer.aquariuslab.org/\n"
-            f"- computer: https://computer.aquariuslab.org/\n"
             f"- bench (AquariusMark): https://bench.aquariuslab.org/\n"
             f"- live RISC-V Linux boot: https://boot.aquariuslab.org/\n"
             f"- account (email sign-in for httpc-airgapped shell internet): https://account.aquariuslab.org/\n"

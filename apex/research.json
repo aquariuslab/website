@@ -54,10 +54,6 @@
           "href": "https://aquariuslab.org/plato.pdf"
         },
         {
-          "label": "open plato live",
-          "href": "https://computer.aquariuslab.org/"
-        },
-        {
           "label": "colony.technology",
           "href": "https://colony.technology/"
         }
@@ -238,7 +234,7 @@
       "conceptDoi": null,
       "repoPath": "aquariuslab/computer",
       "repoUrl": "https://github.com/aquariuslab/computer",
-      "livePage": "https://computer.aquariuslab.org/",
+      "livePage": null,
       "receiptUrl": null,
       "summary": "Unified native softspace virtual computer at computer.aquariuslab.org and aquariuslab/computer: runs completely offline once loaded (Service Worker PWA + WebGPU Pass H + Linux 6.5.12 RV32IMA + AQ-8R) with an instant internet on/off airgap toggle for httpc network access, designed as one shared interface across browser and Linux/macOS/Windows local installs."
     },

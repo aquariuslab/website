@@ -191,7 +191,7 @@ export function stagePort(memory,{id,machine,tide},observer,observe,owns,registe
  return {
    memory,register,display,material:observe.material,
    worker(uri){return observe.worker?observe.worker(uri,names[id]):uri;},
-   async machine(root,shrink){
+   machine:!observer?.spec?undefined:async(root,shrink)=>{
      if(!owns())throw Error('Closed machine');
      const view=await observe.screen(observer,root,shrink);
      if(!owns()){view.close();throw Error('Released observer');}
@@ -202,7 +202,7 @@ export function stagePort(memory,{id,machine,tide},observer,observe,owns,registe
      const {mod,linked,end,bytes,initialize}=await machine;
      if(!owns() || admitted)throw Error('Stage released or already admitted');
      admitted=true;
-     bytes.observe=(i,receive)=>observe(observer,i,receive);
+     if(observer?.spec)bytes.observe=(i,receive)=>observe(observer,i,receive);
      if(!linked)return {mod,bytes};
      const instance=new WebAssembly.Instance(linked,{env:{memory}});
      initialize();
