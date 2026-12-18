@@ -287,8 +287,8 @@ describe('account.aquariuslab.org & cross-site SSO (email-only httpc airgap)', (
     expect(signinHtml).not.toContain('api.aquariuslab.org');
     expect(signinHtml).not.toContain('mcp.aquariuslab.org');
     expect(signinHtml).not.toContain('API and MCP keys');
-    expect(signinHtml).toContain('https://aquariuslab.org/terms');
-    expect(signinHtml).toContain('https://aquariuslab.org/privacy');
+    expect(signinHtml).toContain('https://terms.aquariuslab.org/');
+    expect(signinHtml).toContain('https://privacy.aquariuslab.org/');
 
     const compSigninHtml = await (
       await handleAccountRequest(
@@ -305,28 +305,28 @@ describe('account.aquariuslab.org & cross-site SSO (email-only httpc airgap)', (
       env
     );
     expect(privacyRes.status).toBe(301);
-    expect(privacyRes.headers.get('location')).toBe('https://aquariuslab.org/privacy');
+    expect(privacyRes.headers.get('location')).toBe('https://privacy.aquariuslab.org/');
 
     const termsRes = await handleAccountRequest(
       new Request('https://account.aquariuslab.org/terms'),
       env
     );
     expect(termsRes.status).toBe(301);
-    expect(termsRes.headers.get('location')).toBe('https://aquariuslab.org/terms');
+    expect(termsRes.headers.get('location')).toBe('https://terms.aquariuslab.org/');
 
     const compPrivacyRes = await handleComputerRequest(
       new Request('https://computer.aquariuslab.org/privacy'),
       env
     );
     expect(compPrivacyRes.status).toBe(301);
-    expect(compPrivacyRes.headers.get('location')).toBe('https://aquariuslab.org/privacy');
+    expect(compPrivacyRes.headers.get('location')).toBe('https://privacy.aquariuslab.org/');
 
     const compTermsRes = await handleComputerRequest(
       new Request('https://computer.aquariuslab.org/terms'),
       env
     );
     expect(compTermsRes.status).toBe(301);
-    expect(compTermsRes.headers.get('location')).toBe('https://aquariuslab.org/terms');
+    expect(compTermsRes.headers.get('location')).toBe('https://terms.aquariuslab.org/');
 
     const nfHtml = await (
       await handleAccountRequest(new Request('https://account.aquariuslab.org/missing'), env)

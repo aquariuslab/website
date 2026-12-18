@@ -14,6 +14,8 @@ try{
    loaded.resolve();await allow.promise;await r.fulfill({response});sent.resolve()
  })
  await p.goto(url.href)
+ await p.evaluate(()=>__aquariusAdmission)
+ await p.context().setOffline(true)
  await p.waitForFunction(()=>document.fonts.check('14px BudMax'))
  A.ok(!resources.some(s=>s.includes('newsreader-')||s.includes('aq-text-')))
  await p.evaluate(()=>{
@@ -29,7 +31,7 @@ try{
  })
  await loaded.promise
  const y=await p.evaluate(()=>scrollY)
- await p.locator('.aq-launch a[href="/water/"]').tap()
+ await p.locator('.aq-launch a[href="https://water.aquariuslab.org/"]').tap()
  await p.waitForFunction(()=>window.__aquariusWater?.optics?.plate?.submitted>0)
  await p.evaluate(()=>{window.app=window.__aquariusWater;app.setPaused(true);window.start=app.stateDigest()})
  allow.resolve();await sent.promise;await p.waitForTimeout(500)

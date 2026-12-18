@@ -34,14 +34,19 @@ export const AQUARIUS_SITE = {
       "href": "https://beach.aquariuslab.org/"
     },
     {
+      "id": "fluid",
+      "label": "fluid",
+      "href": "https://fluid.aquariuslab.org/"
+    },
+    {
       "id": "research",
       "label": "research",
-      "href": "https://aquariuslab.org/research"
+      "href": "https://research.aquariuslab.org/"
     },
     {
       "id": "blog",
       "label": "blog",
-      "href": "https://aquariuslab.org/blog/"
+      "href": "https://blog.aquariuslab.org/"
     },
     {
       "id": "bench",
@@ -61,7 +66,7 @@ export const AQUARIUS_SITE = {
     {
       "id": "donate",
       "label": "donate",
-      "href": "https://aquariuslab.org/donate"
+      "href": "https://donate.aquariuslab.org/"
     },
     {
       "id": "colony",
@@ -85,7 +90,7 @@ export const AQUARIUS_SITE = {
     },
     "research": {
       "title": "research / aquarius♒︎lab",
-      "url": "https://aquariuslab.org/research",
+      "url": "https://research.aquariuslab.org/",
       "type": "website",
       "description": "the aquarius♒︎lab research ledger: Paper 2.2.0 and its 290 Lean proofs, the softspace Internet-Draft, Plato v3.2.0 and jolt v1.0.0.",
       "ogImage": "https://aquariuslab.org/og/research-973db4f8b460.png",
@@ -131,6 +136,14 @@ export const AQUARIUS_SITE = {
       "ogImage": "https://beach.aquariuslab.org/og/beach-8c7415921737.png",
       "ogImageAlt": "low sun reflected in a breaking wave and wet sand."
     },
+    "fluid": {
+      "title": "aquarius fluid / aquarius♒︎lab",
+      "url": "https://fluid.aquariuslab.org/",
+      "type": "website",
+      "description": "drag an obstacle through the waterfall and follow the current around it.",
+      "ogImage": "https://fluid.aquariuslab.org/og/fluid-091040e11381.png",
+      "ogImageAlt": "water breaks over a sloping stone and a round pillar."
+    },
     "bench": {
       "title": "bench / aquarius♒︎lab",
       "url": "https://bench.aquariuslab.org/",
@@ -157,7 +170,7 @@ export const AQUARIUS_SITE = {
     },
     "privacy": {
       "title": "privacy / aquarius♒︎lab",
-      "url": "https://aquariuslab.org/privacy",
+      "url": "https://privacy.aquariuslab.org/",
       "type": "website",
       "description": "how aquarius♒︎lab handles data: execution stays in your browser, sign-in keeps an email record, httpc egress keeps metadata.",
       "ogImage": "https://aquariuslab.org/og/privacy-89fcd42427fb.png",
@@ -165,7 +178,7 @@ export const AQUARIUS_SITE = {
     },
     "terms": {
       "title": "terms / aquarius♒︎lab",
-      "url": "https://aquariuslab.org/terms",
+      "url": "https://terms.aquariuslab.org/",
       "type": "website",
       "description": "terms for aquarius♒︎lab browser instruments, email accounts, httpc-airgapped shell access and HVCP site pledges.",
       "ogImage": "https://aquariuslab.org/og/terms-fef491e67274.png",
@@ -205,7 +218,7 @@ export const AQUARIUS_SITE = {
     },
     "donate": {
       "title": "donate / aquarius♒︎lab",
-      "url": "https://aquariuslab.org/donate",
+      "url": "https://donate.aquariuslab.org/",
       "type": "website",
       "description": "support aquarius♒︎lab research directly in bitcoin and lightning.",
       "ogImage": "https://aquariuslab.org/og/donate-55f6978b87e5.png",
@@ -213,7 +226,7 @@ export const AQUARIUS_SITE = {
     },
     "blog": {
       "title": "blog / aquarius♒︎lab",
-      "url": "https://aquariuslab.org/blog/",
+      "url": "https://blog.aquariuslab.org/",
       "type": "website",
       "description": "technical monographs from aquarius♒︎lab and colony.technology: jolt v1.0.0 and Plato v3.2.0, each with its PDF and Markdown edition.",
       "ogImage": "https://aquariuslab.org/og/blog-c2f2cd81ca76.png",
@@ -221,7 +234,7 @@ export const AQUARIUS_SITE = {
     },
     "plato": {
       "title": "Plato: From Inference to Innerface (v3.2.0) / aquarius♒︎lab",
-      "url": "https://aquariuslab.org/blog/plato-from-inference-to-innerface",
+      "url": "https://plato.aquariuslab.org/",
       "type": "article",
       "description": "Plato v3.2.0 (42 pp.): lossless settling inside one reversible innerface, from a 419-operator founding crystal. DOI 10.5281/zenodo.25165508.",
       "ogImage": "https://aquariuslab.org/og/plato-1dc3b0bac74d.png",
@@ -229,7 +242,7 @@ export const AQUARIUS_SITE = {
     },
     "jolt": {
       "title": "jolt: From Warehouse to Generator (v1.0.0) / aquarius♒︎lab",
-      "url": "https://aquariuslab.org/blog/jolt-from-warehouse-to-generator",
+      "url": "https://jolt.aquariuslab.org/",
       "type": "article",
       "description": "jolt v1.0.0: one softspace harness mounts any open-weight checkpoint in a bounded Pass H cavity and distills it into a sealed offline generator.",
       "ogImage": "https://aquariuslab.org/og/jolt-e037cd1514dc.png",

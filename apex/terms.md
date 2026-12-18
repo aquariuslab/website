@@ -34,4 +34,4 @@ embedding `https://hvcp.aquariuslab.org/embed.js` requires control of the host. 
 
 ## privacy
 
-what we store is documented at [privacy](/privacy).
+what we store is documented at [privacy](https://privacy.aquariuslab.org/).

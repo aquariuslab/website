@@ -55,14 +55,16 @@ def publish_tree(out, parent):
     for name in WORLDS:
         src = parent / ("aquarius-" + name) / "dist"
         dest = out / name
-        # Retain standalone icon and manifest scopes, and use the same
-        # linked entry, machine and observer as the site at /<name>/.
-        shutil.copytree(src, dest)
-        page = (site / name / "index.html").read_text()
+        # The temporary world directories were inputs to the sealed
+        # program. Publish each as its own host only, never below apex.
+        (site / name).rename(dest)
+        page = (dest / "index.html").read_text()
         if program.name not in page or 'name="aq-edition"' not in page:
             raise ValueError(f"Unlinked entry for {name}")
         page = page.replace("<head>", f'<head><meta name="aq-entry" content="{name}">', 1)
         (dest / "index.html").write_text(page)
+        # Retain the local fallback during a rolling deployment. Every
+        # ordinary visit uses the same immutable address on the apex.
         shutil.copyfile(program, dest / program.name)
         if name == "fluid" and not (dest / "space/fluid.wasm").is_file():
             raise ValueError("Missing Fluid program")
@@ -74,6 +76,12 @@ def publish_tree(out, parent):
             f'name = "aquariuslab-{name}"\ncompatibility_date = "2026-12-16"\n'
             f'routes = [{{ pattern = "{name}.aquariuslab.org", custom_domain = true }}]\n'
             f'[assets]\ndirectory = "./{name}"\n')
+    cover = (site / "index.html").read_text()
+    for name in WORLDS:
+        if (site / name).exists() or f'href="/{name}' in cover:
+            raise ValueError(f"Duplicate apex route for {name}")
+        if cover.count(f'href="https://{name}.aquariuslab.org/" data-stage=') != 2:
+            raise ValueError(f"Missing canonical launch or directory link for {name}")
     (out / "edition.json").write_text(json.dumps(dict(sha256=digest, worlds=revisions), indent=2))
     print("Verified public package", program.name, program.stat().st_size, flush=True)
 

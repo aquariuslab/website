@@ -764,9 +764,9 @@ export function App() {
         <span className="aq-quiet-legal">
           <code>curl -fsSL https://aquariuslab.org/install.sh | sh</code>
           <a href={COMPUTER_REPO_URL}>install on macOS / Linux / Windows</a>
-          <a href="https://aquariuslab.org/donate">donate</a>
-        <a href="https://aquariuslab.org/terms">terms</a>
-          <a href="https://aquariuslab.org/privacy">privacy</a>
+          <a href="https://donate.aquariuslab.org/">donate</a>
+        <a href="https://terms.aquariuslab.org/">terms</a>
+          <a href="https://privacy.aquariuslab.org/">privacy</a>
         </span>
       </footer>
       </div>

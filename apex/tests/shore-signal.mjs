@@ -11,10 +11,12 @@ try{
  const errors=[]
  p.on('pageerror',e=>errors.push(e.message))
  await p.goto(url.href)
+ await p.evaluate(()=>__aquariusAdmission)
+ await p.context().setOffline(true)
  const runs=[]
  for(const press of [false,true]){
    if(press)await p.goBack()
-   await p.locator('.aq-launch a[href="/beach/"]').tap()
+   await p.locator('.aq-launch a[href="https://beach.aquariuslab.org/"]').tap()
    await p.waitForFunction(()=>window.__aquariusBeach?.getSnapshot()?.framesRendered>0)
    const result=await p.evaluate(async press=>{
      const a=window.__aquariusBeach,p=a.pool,w=p.simWorker,mem=window.__aquariusStage.memory

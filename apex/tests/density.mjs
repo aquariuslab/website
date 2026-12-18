@@ -163,7 +163,9 @@ for(const cores of [3,6]){
    if(make)globalThis.SharedArrayBuffer=new Proxy(make,{construct(t,args){const val=Reflect.construct(t,args);claims.push(val.byteLength);return val}})
  },cores)
  await p.goto(url.href)
- await p.locator('.aq-launch a[href="/brot/"]').tap()
+ await p.evaluate(()=>__aquariusAdmission)
+ await p.context().setOffline(true)
+ await p.locator('.aq-launch a[href="https://brot.aquariuslab.org/"]').tap()
  await p.waitForFunction(()=>window.__aquariusBrot?.pool?.framesRendered>0)
  const data=await p.evaluate(async family=>{
    const app=window.__aquariusBrot,pool=app.pool

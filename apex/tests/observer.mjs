@@ -53,7 +53,7 @@ try {
        const {memory,at,serial}=lane
        if(msg.lens || Atomics.load(new Int32Array(memory.buffer,serial,1),0)!==msg.serial)
          throw Error('Command was not resident')
-       current={key:location.pathname,grant:msg.serial,command:Array.from(new Float64Array(memory.buffer,at,47))}
+       current={key:history.state.aqStage[1],grant:msg.serial,command:Array.from(new Float64Array(memory.buffer,at,47))}
        starts.push(msg.serial)
      }
      return send.call(this,msg,...args)
@@ -61,7 +61,7 @@ try {
    CanvasRenderingContext2D.prototype.putImageData=function(img,...args){
      if(this.canvas.id==='computer-viewport' && current && physical.length<4){
        const q=current
-       if(q.key!==location.pathname)throw Error('Late image for prior visitor')
+       if(q.key!==history.state?.aqStage?.[1])throw Error('Late image for prior visitor')
        if(q.command[41]!==img.width || q.command[42]!==img.height)throw Error('Wrong projection')
        physical.push(q)
        crypto.subtle.digest('SHA-256',img.data).then(b=>q.hash=Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join(''))
@@ -70,10 +70,12 @@ try {
    }
  })
  await p.goto(url.href)
+ await p.evaluate(()=>__aquariusAdmission)
+ await p.context().setOffline(true)
  const views=['Water','Beach','Brot','Water']
  let last=0
  for(const name of views){
-   await p.locator('.aq-launch a[href="/'+name.toLowerCase()+'/"]').tap()
+   await p.locator('.aq-launch a[href="https://'+name.toLowerCase()+'.aquariuslab.org/"]').tap()
    await p.waitForFunction(n=>{
      const s=window['__aquarius'+n]?.getSnapshot()
      return (s?.framesRendered||s?.opticsFramesRendered)>0

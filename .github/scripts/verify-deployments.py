@@ -1,6 +1,7 @@
 """Record only production Workers that serve the version tagged by this run."""
 
 from datetime import datetime, timezone
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -67,6 +68,48 @@ def verified_entry(host, path, body):
         raise ValueError(f"served html differs from the assembled entry at {host}{path}")
 
 
+PAGES = {
+    "research": "research.html", "donate": "donate.html", "terms": "terms.html",
+    "privacy": "privacy.html", "blog": "blog/index.html",
+    "plato": "blog/plato-from-inference-to-innerface/index.html",
+    "jolt": "blog/jolt-from-warehouse-to-generator/index.html",
+}
+
+
+def verify_pages():
+    root = Path(__file__).resolve().parents[2] / "apex/site"
+
+    def verify(name):
+        host = f"{name}.aquariuslab.org"
+        if name in PAGES:
+            file = PAGES[name]
+            old = "/" + file.removesuffix("/index.html").removesuffix(".html")
+            status, _, page = live_request(host, "/")
+            if status != 200 or page != (root / file).read_bytes():
+                raise ValueError(f"served page differs from the assembled document at {host}")
+        else:
+            old = "/" + name
+        for suffix in ("", "/", "/index.html"):
+            status, location, _ = live_request("aquariuslab.org", old + suffix)
+            if status != 308 or location != f"https://{host}/?__verify={RUN_ID}":
+                raise ValueError(f"alias {old}{suffix} returned {status} instead of its canonical host")
+
+    with ThreadPoolExecutor(6) as pool:
+        list(pool.map(verify, [*WORLDS, *PAGES]))
+
+
+def verify_program(path, digest):
+    # Check the unmodified shared URL. Browsers reuse it across all five hosts.
+    req = Request("https://aquariuslab.org" + path, headers={"Origin":"https://fluid.aquariuslab.org"})
+    with build_opener(NoRedirect()).open(req, timeout=30) as rsp:
+        if rsp.status != 200 or hashlib.sha256(rsp.read()).hexdigest() != digest:
+            raise ValueError("shared edition differs from the verified program")
+        if (rsp.headers.get("Access-Control-Allow-Origin") != "*"
+                or "immutable" not in rsp.headers.get("Cache-Control", "")
+                or "origin" in rsp.headers.get("Vary", "").lower().split(", ")):
+            raise ValueError("edition cannot be reused across first-party hosts")
+
+
 def smoke(host, path):
     status, location, body = live_request(host, path)
     if host == "visualizer.aquariuslab.org":
@@ -86,16 +129,16 @@ def smoke(host, path):
         edition = json.loads((Path(os.environ["RUNNER_TEMP"]) / "edition/edition.json").read_text())
         verified_entry(host, path, body)
         if host == "aquariuslab.org":
-            for world in WORLDS:
-                entry = f"/{world}/"
-                status, _, page = live_request(host, entry)
-                if status != 200:
-                    raise ValueError(f"entry {entry} returned {status}")
-                verified_entry(host, entry, page)
+            verify_pages()
+            for name in WORLDS:
+                if body.count(f'href="https://{name}.aquariuslab.org/" data-stage='.encode()) != 2:
+                    raise ValueError(f"missing canonical navigation for {name}")
         digest = edition["sha256"]
         program = f"/aquarius-{digest[:20]}.aq"
         if program.encode() not in body:
             raise ValueError("entry points at a different edition")
+        if host == "aquariuslab.org":
+            verify_program(program, digest)
         code, _, data = live_request(host, program)
         if code != 200 or hashlib.sha256(data).hexdigest() != digest:
             raise ValueError("served program differs from the verified edition")

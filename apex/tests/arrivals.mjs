@@ -8,11 +8,12 @@ import {createHash} from 'node:crypto'
 import {Site} from '../site/apex-optical-hero.mjs'
 import {arrivals} from '../stage.mjs'
 const dir=resolve(process.argv[2])
+const members=resolve(dir,'..')
 const html=await readFile(dir+'/index.html','utf8')
 const entries=['water','beach','brot']
 const sources=await Promise.all(entries.map(async name=>{
  const file=html.match(new RegExp('data-stage="(/'+name+'/assets/stage-[a-f0-9]+.mjs)"'))[1]
- return (await import(pathToFileURL(dir+file).href)).sources
+ return (await import(pathToFileURL(members+file).href)).sources
 }))
 const [water,beach,brot]=sources
 const tide=beach.tide
@@ -27,7 +28,7 @@ globalThis.fetch=async (url,{integrity})=>{
  calls.push(url)
  if(url===water.machine.url)await gate.promise
  if(url===brot.machine.url)return new Response(null,{status:404})
- const data=await readFile(dir+url)
+ const data=await readFile(members+url)
  assert.equal('sha256-'+createHash('sha256').update(data).digest('base64'),integrity)
  if(url===tide.url && truncated)return new Response(data.subarray(0,data.length-1))
  return new Response(data)
@@ -87,7 +88,7 @@ assert.equal(calls.filter(x=>x===water.machine.url).length,1)
 assert.equal(calls.length,6)
 await assert.rejects(get(1,{...water.machine}),/different edition/)
 for(const [i,s] of [water.machine,beach.machine,brot.machine,tide].entries()){
- const original=await readFile(dir+s.url)
+ const original=await readFile(members+s.url)
  if(i===0){
    assert.equal(s.bank,undefined)
    assert.equal(a.bytes.slice,undefined)

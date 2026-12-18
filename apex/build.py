@@ -339,7 +339,7 @@ index_html = f"""<!doctype html>
   <div class="aq-colophon-col"><a href="/aquarius.pdf?v=220">aquarius.pdf</a><a href="/plato.pdf">plato.pdf (v3.2.0)</a><a href="https://doi.org/10.5281/zenodo.24958314">paper 2.2.0 · doi 10.5281/zenodo.24958314</a><a href="https://doi.org/10.5281/zenodo.25165508">plato 3.2.0 · concept doi 10.5281/zenodo.25165508</a></div>
   <div class="aq-colophon-col"><a href="https://colony.technology/">colony.technology</a><a href="https://github.com/aquariuslab">github/aquariuslab</a><a href="https://github.com/colonytech">github/colonytech</a><a href="https://github.com/colonytech/plato">colonytech/plato</a></div>
   <div class="aq-colophon-col"><a href="mailto:lmtlssss@colony.technology">lmtlssss@colony.technology</a><a href="/install.sh">curl -fsSL https://aquariuslab.org/install.sh | sh</a></div>
-  <div class="aq-colophon-col"><a href="/donate">donate</a><a href="/terms">terms</a><a href="/privacy">privacy</a></div>
+  <div class="aq-colophon-col"><a href="https://donate.aquariuslab.org/">donate</a><a href="https://terms.aquariuslab.org/">terms</a><a href="https://privacy.aquariuslab.org/">privacy</a></div>
 </footer>
 <script type="module">{(W / "apex-optical-hero.mjs").read_text(encoding="utf-8")}</script>
 </body>
@@ -392,9 +392,9 @@ not_found_html = f"""<!doctype html>
   <footer class="aq-footer">
     <span>{render_brand_mark()}</span>
     <span class="aq-footer-links">
-      <a href="/donate">donate</a>
-      <a href="/terms">terms</a>
-      <a href="/privacy">privacy</a>
+      <a href="https://donate.aquariuslab.org/">donate</a>
+      <a href="https://terms.aquariuslab.org/">terms</a>
+      <a href="https://privacy.aquariuslab.org/">privacy</a>
     </span>
   </footer>
 </main>
@@ -678,9 +678,9 @@ research_html = f"""<!doctype html>
       <a href="/plato.pdf">plato.pdf</a>
       <a href="{html.escape(paper_pdf_href, quote=True)}">aquarius.pdf</a>
       <a href="mailto:lmtlssss@colony.technology">lmtlssss@colony.technology</a>
-      <a href="/donate">donate</a>
-      <a href="/terms">terms</a>
-      <a href="/privacy">privacy</a>
+      <a href="https://donate.aquariuslab.org/">donate</a>
+      <a href="https://terms.aquariuslab.org/">terms</a>
+      <a href="https://privacy.aquariuslab.org/">privacy</a>
     </span>
   </footer>
 </main>
@@ -995,9 +995,9 @@ def render_doc_page(page_key: str, md_filename: str) -> str:
   <footer class="aq-footer">
     <span>{render_brand_mark()}</span>
     <span class="aq-footer-links">
-      <a href="/donate">donate</a>
-      <a href="/terms">terms</a>
-      <a href="/privacy">privacy</a>
+      <a href="https://donate.aquariuslab.org/">donate</a>
+      <a href="https://terms.aquariuslab.org/">terms</a>
+      <a href="https://privacy.aquariuslab.org/">privacy</a>
     </span>
   </footer>
 </main>
@@ -1713,11 +1713,11 @@ BLOG_FOOTER_LINKS = """      <a href="https://colony.technology/">colony.technol
       <a href="https://github.com/colonytech">github/colonytech</a>
       <a href="https://github.com/colonytech/plato">colonytech/plato</a>
       <a href="mailto:lmtlssss@colony.technology">lmtlssss@colony.technology</a>
-      <a href="/blog/">blog</a>
+      <a href="https://blog.aquariuslab.org/">blog</a>
       <a href="/plato.pdf">plato.pdf</a>
-      <a href="/donate">donate</a>
-      <a href="/terms">terms</a>
-      <a href="/privacy">privacy</a>
+      <a href="https://donate.aquariuslab.org/">donate</a>
+      <a href="https://terms.aquariuslab.org/">terms</a>
+      <a href="https://privacy.aquariuslab.org/">privacy</a>
 """
 
 
@@ -1800,12 +1800,12 @@ JOLT_FOOTER_LINKS = """      <a href="https://colony.technology/">colony.technol
       <a href="https://github.com/aquariuslab">github/aquariuslab</a>
       <a href="https://github.com/colonytech">github/colonytech</a>
       <a href="mailto:lmtlssss@colony.technology">lmtlssss@colony.technology</a>
-      <a href="/blog/">blog</a>
+      <a href="https://blog.aquariuslab.org/">blog</a>
       <a href="/jolt.pdf">jolt.pdf</a>
       <a href="/plato.pdf">plato.pdf</a>
-      <a href="/donate">donate</a>
-      <a href="/terms">terms</a>
-      <a href="/privacy">privacy</a>
+      <a href="https://donate.aquariuslab.org/">donate</a>
+      <a href="https://terms.aquariuslab.org/">terms</a>
+      <a href="https://privacy.aquariuslab.org/">privacy</a>
 """
 BLOG_INDEX_FOOTER_LINKS = BLOG_FOOTER_LINKS.replace(
     '      <a href="/plato.pdf">plato.pdf</a>\n',
@@ -1837,7 +1837,7 @@ def render_jolt_page(out_dir: Path) -> dict | None:
         f'  <h1>{html.escape(title)}</h1>\n'
         f'  <p class="aq-article-sub">{html.escape(subtitle)}</p>\n'
         f'  <p class="aq-article-meta">{html.escape(date_label.lower())} · version {html.escape(version)} · {word_count:,} words · 🜘lmtlssss🜐</p>\n'
-        f'  <p class="aq-article-links"><a href="/jolt.pdf">jolt.pdf ({JOLT_PDF_PAGES} pp.)</a><a href="/blog/plato-from-inference-to-innerface">sister monograph: plato</a></p>\n'
+        f'  <p class="aq-article-links"><a href="/jolt.pdf">jolt.pdf ({JOLT_PDF_PAGES} pp.)</a><a href="https://plato.aquariuslab.org/">sister monograph: plato</a></p>\n'
         '</header>\n'
         + body_html
     )
@@ -1887,9 +1887,9 @@ def render_blog_pages(out_dir: Path) -> None:
     if jolt is not None:
         jolt_entry = f"""  <li class="aq-blog-entry">
     <p class="aq-blog-entry-meta">{jolt['date']} · version {jolt['version']} · {JOLT_PDF_PAGES} pp. · {jolt['words']:,} words</p>
-    <h2 class="aq-blog-entry-title"><a href="/blog/{JOLT_SLUG}">{jolt['title']}</a></h2>
+    <h2 class="aq-blog-entry-title"><a href="https://jolt.aquariuslab.org/">{jolt['title']}</a></h2>
     <p class="aq-blog-entry-summary">{JOLT_INDEX_SUMMARY}</p>
-    <p class="aq-blog-entry-links"><a href="/blog/{JOLT_SLUG}">read →</a><a href="/jolt.pdf">jolt.pdf</a></p>
+    <p class="aq-blog-entry-links"><a href="https://jolt.aquariuslab.org/">read →</a><a href="/jolt.pdf">jolt.pdf</a></p>
   </li>
 """
 
@@ -1898,9 +1898,9 @@ def render_blog_pages(out_dir: Path) -> None:
 <ol class="aq-blog-list">
 {jolt_entry}  <li class="aq-blog-entry">
     <p class="aq-blog-entry-meta">15 december 2026 · version 3.2.0 · 42 pp. · {word_count:,} words · concept doi 10.5281/zenodo.25165508</p>
-    <h2 class="aq-blog-entry-title"><a href="/blog/plato-from-inference-to-innerface">Plato: From Inference to Innerface</a></h2>
+    <h2 class="aq-blog-entry-title"><a href="https://plato.aquariuslab.org/">Plato: From Inference to Innerface</a></h2>
     <p class="aq-blog-entry-summary">Lossless settling inside one reversible negative-space innerface: the invariant 8 x uint32 algebraic word law over K = Q(sqrt(2), sqrt(3), sqrt(5)), freestanding zero-import softspace_optics.wasm (122,365 B) and softspace_laws.wasm (41,140 B), a 419-operator founding crystal, sub-microsecond IMP-9 incremental seals (333 ns commits, 224 B involutory patches), BudMax v0.5.8-a-dot polygonal unfolding typography, ten-billion-entity 16.00 MiB streaming addressing, two-vessel separation between computer.aquariuslab.org and aquariuslab/computer, and Sophia's 160 B post-quantum HWM1-ORACLE pulse.</p>
-    <p class="aq-blog-entry-links"><a href="/blog/plato-from-inference-to-innerface">read →</a><a href="/plato.pdf">plato.pdf</a></p>
+    <p class="aq-blog-entry-links"><a href="https://plato.aquariuslab.org/">read →</a><a href="/plato.pdf">plato.pdf</a></p>
   </li>
 </ol>
 """

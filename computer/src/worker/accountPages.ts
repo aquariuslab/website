@@ -410,9 +410,9 @@ export function renderAccountSignInPage(opts: {
     <footer class="aq-footer aq-signin-page-footer">
       <span>${renderBrandMarkHtml()}</span>
       <span class="aq-footer-links">
-        <a href="https://aquariuslab.org/donate">donate</a>
-        <a href="https://aquariuslab.org/terms">terms</a>
-        <a href="https://aquariuslab.org/privacy">privacy</a>
+        <a href="https://donate.aquariuslab.org/">donate</a>
+        <a href="https://terms.aquariuslab.org/">terms</a>
+        <a href="https://privacy.aquariuslab.org/">privacy</a>
       </span>
     </footer>
   </main>
@@ -826,9 +826,9 @@ export function renderAccountDashboardPage(session: SessionInfo): Response {
     <footer class="aq-footer">
       <span>${renderBrandMarkHtml()}</span>
       <span class="aq-footer-links">
-        <a href="https://aquariuslab.org/donate">donate</a>
-        <a href="https://aquariuslab.org/terms">terms</a>
-        <a href="https://aquariuslab.org/privacy">privacy</a>
+        <a href="https://donate.aquariuslab.org/">donate</a>
+        <a href="https://terms.aquariuslab.org/">terms</a>
+        <a href="https://privacy.aquariuslab.org/">privacy</a>
       </span>
     </footer>
   </main>

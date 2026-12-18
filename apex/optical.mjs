@@ -181,7 +181,7 @@ function keepVisit(visit){
   // Capture before a native link can deactivate the leaving document.
   document.addEventListener('click',event=>{
     const link=event.target.closest?.('a[href]');
-    if(link && link.origin===location.origin && link.pathname!==location.pathname)save();
+    if(link && (link.origin!==location.origin || link.pathname!==location.pathname))save();
   },true);
   return {offset:epoch-origin,save};
 }

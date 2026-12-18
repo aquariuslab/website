@@ -264,8 +264,8 @@ describe('Sign-in magic link flow', () => {
     expect(terms).toContain('httpc-airgapped shell internet');
     expect(terms).toContain('raw TCP and UDP sockets are never exposed');
     expect(terms).toContain('relay_connections');
-    expect(terms).toContain('https://aquariuslab.org/terms');
-    expect(terms).toContain('https://aquariuslab.org/privacy');
+    expect(terms).toContain('https://terms.aquariuslab.org/');
+    expect(terms).toContain('https://privacy.aquariuslab.org/');
     expect(terms).not.toContain('api.aquariuslab.org');
     expect(terms).not.toContain('mcp.aquariuslab.org');
     expect(terms.slice(terms.indexOf('<main'))).not.toContain('colony');

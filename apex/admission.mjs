@@ -16,7 +16,22 @@ async function unpack(site,tag,arrivals){
  if(!/^sha256-[a-zA-Z0-9+/]{43}=$/.test(integrity)||!/^\/aquarius-[a-f0-9]{20}\.aq$/.test(url))
    throw Error('Invalid edition descriptor')
  const begin=performance.now()
- const response=await fetch(url,{integrity,priority:'high'})
+ // All first-party pages ask for exactly the same content-addressed
+ // program. Use anonymous requests on the cover too, so its cache entry
+ // can satisfy a subsequent top-level visit to any of the four hosts.
+ const direct=location.hostname.endsWith('.aquariuslab.org')
+ const source=direct?'https://aquariuslab.org'+url:url
+ const options={integrity,priority:'high',credentials:'omit',mode:'cors'}
+ let response
+ try{
+   response=await fetch(source,options)
+   if(!response.ok)throw Error('Unavailable edition')
+ }catch(error){
+   // A new digest may be between worker versions during publication.
+   // Only accept the same sealed bytes from the visitor's direct host.
+   if(!direct)throw error
+   response=await fetch(url,options)
+ }
  if(!response.ok)throw Error('Unavailable edition')
  const data=await response.blob()
  const received=performance.now()
@@ -68,11 +83,11 @@ async function unpack(site,tag,arrivals){
    }else sources.set(path,src)
  }))
  const unpacked=performance.now()
- const worker=uri=>{
+ const worker=(uri,owner)=>{
    let path=new URL(uri,document.baseURI).pathname
    // A direct subdomain starts at / while the sealed worker names
    // remain under their canonical world directory.
-   const root=document.querySelector('meta[name=aq-entry]')?.content
+   const root=owner||document.querySelector('meta[name=aq-entry]')?.content
    if(root&&!workers.has(path))path='/'+root+path
    if(!workers.has(path))throw Error('Unadmitted worker '+path)
    return workers.get(path)

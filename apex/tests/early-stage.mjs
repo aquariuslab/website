@@ -10,13 +10,14 @@ try {
    p.on('pageerror',e=>errors.push(e.message))
    p.on('request',r=>{if(r.resourceType()==='document')docs.push(r.url())})
    await p.addInitScript(()=>{
+     Object.defineProperty(navigator,'onLine',{value:false})
      window.seeds=0
      const get=crypto.getRandomValues.bind(crypto)
      crypto.getRandomValues=a=>{if(a instanceof Uint32Array && a.length===8192)window.seeds++;return get(a)}
    })
    const gate=Promise.withResolvers(),seen=Promise.withResolvers()
    const key=name.toLowerCase()
-   const tap=key=>p.locator('.aq-launch a[href="/'+key.toLowerCase()+'/"]').tap()
+   const tap=key=>p.locator('.aq-launch a[href="https://'+key.toLowerCase()+'.aquariuslab.org/"]').tap()
    const ready=key=>p.waitForFunction(n=>{
     const s=window['__aquarius'+n]?.getSnapshot()
     return (s?.framesRendered||s?.opticsFramesRendered)>0
@@ -40,7 +41,8 @@ try {
    gate.resolve()
    await ready(selected)
    if(selected!==name)A.ok(await p.evaluate(n=>!window['__aquarius'+n],name))
-   A.equal(new URL(p.url()).pathname,'/'+selected.toLowerCase()+'/')
+   A.equal(new URL(p.url()).pathname,'/')
+   A.equal(await p.evaluate(()=>document.getElementById('aq-surface').dataset.world),selected.toLowerCase())
    await p.evaluate(n=>{
      const a=window['__aquarius'+n]
      a.setPaused(true)

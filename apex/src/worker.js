@@ -1,3 +1,5 @@
+import {pageRoute} from './pages.mjs';
+
 const SOCIAL_PREVIEW_BOT_RE =
   /(Twitterbot|X-Bot|TelegramBot|facebookexternalhit|Facebot|meta-externalagent|Discordbot|Slackbot|Slack-ImgProxy|WhatsApp|LinkedInBot|Pinterestbot|Bluesky|Cardyb|Mastodon|Misskey|Pleroma|Akkoma|Applebot|iMessage|LinkPresentation|Embedly|Iframely|vkShare|SkypeUriPreview|Redditbot|Substack|Signal|Line\/|KakaoTalk)/i;
 
@@ -53,11 +55,19 @@ async function readCompactHead(res) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const route = pageRoute(url);
+    if (route.status) return new Response(null, {status:route.status});
+    if (route.location) return Response.redirect(route.location, 308);
+    if (route.asset) {
+      url.pathname = route.asset;
+      return env.ASSETS.fetch(new Request(url, request));
+    }
     if (
       url.pathname === "/.well-known/lnurlp/donate" ||
       url.pathname === "/api/lnurlp/callback"
     ) {
-      const originHost = "lnurl-origin." + url.hostname.replace(/^www\./, "");
+      if (url.hostname !== "aquariuslab.org") return new Response(null, {status:404});
+      const originHost = "lnurl-origin.aquariuslab.org";
       const upstream = new URL(url.pathname + url.search, "https://" + originHost);
       const res = await fetch(upstream.toString(), {
         method: request.method,

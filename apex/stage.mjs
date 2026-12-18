@@ -186,11 +186,11 @@ export function reserve(name,sources,obtain){
  machine.catch(()=>{});tide?.catch(()=>{});
  return {id,machine,tide};
 }
-export function stagePort(memory,{machine,tide},observer,observe,owns,register){
+export function stagePort(memory,{id,machine,tide},observer,observe,owns,register){
  let admitted=false;
  return {
    memory,register,display,material:observe.material,
-   worker(uri){return observe.worker?observe.worker(uri):uri;},
+   worker(uri){return observe.worker?observe.worker(uri,names[id]):uri;},
    async machine(root,shrink){
      if(!owns())throw Error('Closed machine');
      const view=await observe.screen(observer,root,shrink);
@@ -332,8 +332,8 @@ export function enterSite(site,cover) {
    }
  }
  async function open(link){
-   const path=link.getAttribute('href'),name=path.split('/')[1],id=names.indexOf(name);
-   if(site.activeStage() || id<1 || path!=='/'+name+'/' || !home.isConnected)return;
+   const name=link.hostname.split('.')[0],id=names.indexOf(name);
+   if(site.activeStage() || id<1 || link.href!=='https://'+name+'.aquariuslab.org/' || !home.isConnected)return;
    const turn=site.requestStage(id);
    try{
      const book=await ready;
@@ -352,24 +352,28 @@ export function enterSite(site,cover) {
      // as Forward is. The new browser entry names the same admission.
      // Only a new owner takes the next serial.
      if(child?.name===name && home.isConnected && site.resumeStage(id,child.serial)){
-       history.pushState({aqStage:[id,child.serial]},'',path);
+       history.pushState({aqStage:[id,child.serial]},'');
        resume();
        return;
      }
      const pending=reserve(name,book?program.sources:sources,book?.obtain??legacy);
      if(!site.requested(turn,id)||!home.isConnected)return;
      const serial=site.enterStage(id);
-     history.pushState({aqStage:[id,serial]},'',path);
-     incoming={id,name,program,pending,serial,path,ready:release()};
+     history.pushState({aqStage:[id,serial]},'');
+     incoming={id,name,program,pending,serial,ready:release()};
      await present(incoming,turn);
    }catch(error){
      if(!site.requested(turn,id))return;
      console.error('Stage could not start',error);
-     if(location.pathname===path)history.back();
+     if(history.state?.aqStage?.[0]===id)history.back();
    }
  }
  for(const link of links)link.addEventListener('click',e=>{
    if(e.defaultPrevented || e.button!==0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || link.target || link.hasAttribute('download'))return;
+   // A normal visit follows the real host, including the address bar,
+   // bookmarks and Back. A disconnected visit can still use the program
+   // already here, with a history state and no invented path.
+   if(navigator.onLine||!ready)return;
    e.preventDefault();
    open(link);
  });

@@ -29,6 +29,7 @@ try {
  })
  await p.goto(url.href)
  await p.evaluate(()=>__aquariusAdmission)
+ await p.context().setOffline(true)
  // Check the composited page. Submitted draws alone cannot distinguish
  // moving light from a transparent canvas on WebKit.
  const cover=await p.locator('#aq-hero-canvas').boundingBox()
@@ -97,7 +98,7 @@ try {
  },name,{timeout:8000})
 
  for(const name of ['Water','Beach','Brot','Fluid','Water','Brot','Beach','Fluid','Water']){
-   const path='/'+name.toLowerCase()+'/'
+   const path='https://'+name.toLowerCase()+'.aquariuslab.org/'
    const menu=name==='Fluid'
    if(menu)await p.locator('.top > .aq-index-toggle').tap()
    const link=p.locator((menu?'#aq-index':'.aq-launch')+' a[href="'+path+'"]')

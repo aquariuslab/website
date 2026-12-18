@@ -12,6 +12,7 @@ try{
  })
  await p.goto(url.href)
  await p.evaluate(()=>__aquariusAdmission)
+ await p.context().setOffline(true)
  await p.waitForFunction(()=>window.draws>0&&!!document.querySelector('#paper p'))
  const article=async k=>p.evaluate(async k=>{
    scrollTo(0,document.getElementById('aq-surface').offsetHeight+innerHeight*k)
@@ -44,7 +45,7 @@ try{
  }))
  await toggle.tap()
  assert.equal(await p.evaluate(()=>scrollY),a.y)
- await p.locator('#aq-index a[href="/fluid/"]').tap()
+ await p.locator('#aq-index a[href="https://fluid.aquariuslab.org/"]').tap()
  assert(await open())
  const r=await back()
  const c=await article(1.5)

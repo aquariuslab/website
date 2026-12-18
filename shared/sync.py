@@ -215,14 +215,14 @@ def research_index_lines(research: dict, include_summaries: bool = False) -> str
     lines = [
         "## research",
         "",
-        f"- [research index](https://aquariuslab.org/research) (manifest: https://aquariuslab.org/research.json, updated {research['updated']}): published papers, engines, simulations, benchmarks, live computers, and benchmark pull requests.",
+        f"- [research index](https://research.aquariuslab.org/) (manifest: https://aquariuslab.org/research.json, updated {research['updated']}): published papers, engines, simulations, benchmarks, live computers, and benchmark pull requests.",
     ]
     for e in research["entries"]:
         primary = (
             e.get("livePage")
             or (f"https://doi.org/{e['doi']}" if e.get("doi") else None)
             or e.get("repoUrl")
-            or "https://aquariuslab.org/research"
+            or "https://research.aquariuslab.org/"
         )
         bits = [f"version {e['version']}", e["status"], e["date"]]
         for link in e.get("extraLinks", []):
@@ -265,7 +265,7 @@ def render_sitemap_xml(urls: list[str], research: dict) -> str:
     )
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
-        f"<!-- aquariuslab.org/research ({banner}, updated {lastmod}) -->\n"
+        f"<!-- research.aquariuslab.org/ ({banner}, updated {lastmod}) -->\n"
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         f"{entries}\n"
         "</urlset>\n"
@@ -355,8 +355,8 @@ def render_not_found_html(
         f'  <footer class="aq-footer">\n'
         f'    <span>{brand_mark}</span>\n'
         f'    <span class="aq-footer-links">\n'
-        f'      <a href="https://aquariuslab.org/terms">terms</a>\n'
-        f'      <a href="https://aquariuslab.org/privacy">privacy</a>\n'
+        f'      <a href="https://terms.aquariuslab.org/">terms</a>\n'
+        f'      <a href="https://privacy.aquariuslab.org/">privacy</a>\n'
         f'    </span>\n'
         f'  </footer>\n'
         f'</main>\n</body>\n</html>\n'
@@ -377,15 +377,15 @@ def generate_llms_and_sitemaps(site: dict, research: dict, sections: set[str]) -
             f"# {site_name}\n\n"
             f"> version {paper_ver} of Aquarius: Exact Reading and Writing in a Closed Circulation, by {site['author']}.\n\n"
             f"- paper (version {paper_ver}): https://aquariuslab.org/ (PDF: https://aquariuslab.org/aquarius.pdf?v={paper_ver.replace('.', '')}, doi:{paper_doi}, concept doi:{paper_concept})\n"
-            f"- research index: https://aquariuslab.org/research (JSON: https://aquariuslab.org/research.json)\n"
+            f"- research index: https://research.aquariuslab.org/ (JSON: https://aquariuslab.org/research.json)\n"
             f"- visualizer: https://visualizer.aquariuslab.org/\n"
             f"- computer: https://computer.aquariuslab.org/\n"
             f"- bench (AquariusMark): https://bench.aquariuslab.org/\n"
             f"- live RISC-V Linux boot: https://boot.aquariuslab.org/\n"
             f"- account (email sign-in for httpc-airgapped shell internet): https://account.aquariuslab.org/\n"
             f"- human value contribution & prosperity: https://hvcp.aquariuslab.org/\n"
-            f"- terms: https://aquariuslab.org/terms\n"
-            f"- privacy: https://aquariuslab.org/privacy\n"
+            f"- terms: https://terms.aquariuslab.org/\n"
+            f"- privacy: https://privacy.aquariuslab.org/\n"
             f"- computer repository (engine + desktop app): https://github.com/aquariuslab/computer\n\n"
             f"{research_index_lines(research, include_summaries=True)}\n"
         )
@@ -395,9 +395,9 @@ def generate_llms_and_sitemaps(site: dict, research: dict, sections: set[str]) -
             render_sitemap_xml(
                 [
                     "https://aquariuslab.org/",
-                    "https://aquariuslab.org/research",
-                    "https://aquariuslab.org/terms",
-                    "https://aquariuslab.org/privacy",
+                    "https://research.aquariuslab.org/",
+                    "https://terms.aquariuslab.org/",
+                    "https://privacy.aquariuslab.org/",
                 ],
                 research,
             ),
@@ -411,17 +411,17 @@ def generate_llms_and_sitemaps(site: dict, research: dict, sections: set[str]) -
             "> an open letter on computation, nature, and common work.\n\n"
             "- https://hvcp.aquariuslab.org/\n"
             f"- https://aquariuslab.org/ ({site_name}, paper {paper_ver})\n"
-            "- https://aquariuslab.org/research (published research index)\n"
+            "- https://research.aquariuslab.org/ (published research index)\n"
             "- https://bench.aquariuslab.org/ (AquariusMark)\n"
-            "- https://aquariuslab.org/terms\n"
-            "- https://aquariuslab.org/privacy\n\n"
+            "- https://terms.aquariuslab.org/\n"
+            "- https://privacy.aquariuslab.org/\n\n"
             "## pledge\n"
             '- embed: <div data-hvc-pledge></div><script src="https://hvcp.aquariuslab.org/embed.js" async></script>\n'
             "- badge: https://hvcp.aquariuslab.org/badge.svg\n"
             "- wordpress: https://hvcp.aquariuslab.org/wordpress/hvc-pledge.zip\n"
             "- cloudflare template: https://github.com/aquariuslab/hvc-pledge\n\n"
             "## links\n"
-            "- https://aquariuslab.org/research : published research\n"
+            "- https://research.aquariuslab.org/ : published research\n"
             "- https://github.com/lmtlssss/math : mathematics\n"
             "- https://github.com/lsils/benchmarks/pull/97 : engineering\n"
             "- https://agmai.org/ : academic dialogue\n"
@@ -471,10 +471,10 @@ def generate_llms_and_sitemaps(site: dict, research: dict, sections: set[str]) -
             f"# computer / {site_name}\n\n"
             "> substrate-first headless WebGPU particle computer: probes live Pass H device capacity, presents the Aquarius BIOS splash with custom OS sideloading, boots Linux 6.5.12 RV32IMA directly on GPU particle engines, and scales elastically with OS load. no account required for local execution.\n\n"
             "- https://computer.aquariuslab.org/\n"
-            "- terms: https://aquariuslab.org/terms\n"
-            "- privacy: https://aquariuslab.org/privacy\n"
+            "- terms: https://terms.aquariuslab.org/\n"
+            "- privacy: https://privacy.aquariuslab.org/\n"
             f"- paper ({paper_ver}): https://aquariuslab.org/ (doi:{paper_doi})\n"
-            "- research index: https://aquariuslab.org/research\n\n"
+            "- research index: https://research.aquariuslab.org/\n\n"
             f"{research_index_lines(research)}\n"
         )
         computer_public = section_path("aquarius-computer/public")
@@ -493,10 +493,10 @@ def generate_llms_and_sitemaps(site: dict, research: dict, sections: set[str]) -
             "> email sign-in to unlock httpc-airgapped internet access inside the browser Linux shell. the visualizer, bench, local particle computer, and BIOS OS sideloading need no account.\n\n"
             "- https://account.aquariuslab.org/signin\n"
             "- https://account.aquariuslab.org/account\n"
-            "- terms: https://aquariuslab.org/terms\n"
-            "- privacy: https://aquariuslab.org/privacy\n"
+            "- terms: https://terms.aquariuslab.org/\n"
+            "- privacy: https://privacy.aquariuslab.org/\n"
             f"- paper ({paper_ver}): https://aquariuslab.org/ (doi:{paper_doi})\n"
-            "- research index: https://aquariuslab.org/research\n\n"
+            "- research index: https://research.aquariuslab.org/\n\n"
             f"{research_index_lines(research)}\n"
         )
         account_public = section_path("aquarius-computer/public-account")
@@ -519,10 +519,10 @@ def generate_llms_and_sitemaps(site: dict, research: dict, sections: set[str]) -
             "- https://boot.aquariuslab.org/\n"
             "- receipt JSON: https://boot.aquariuslab.org/receipt.json\n"
             "- reference provenance: https://boot.aquariuslab.org/vendor.md\n"
-            "- terms: https://aquariuslab.org/terms\n"
-            "- privacy: https://aquariuslab.org/privacy\n"
+            "- terms: https://terms.aquariuslab.org/\n"
+            "- privacy: https://privacy.aquariuslab.org/\n"
             f"- paper ({paper_ver}): https://aquariuslab.org/ (doi:{paper_doi})\n"
-            "- research index: https://aquariuslab.org/research\n\n"
+            "- research index: https://research.aquariuslab.org/\n\n"
             f"{research_index_lines(research)}\n"
         )
         boot_sitemap = render_sitemap_xml(
@@ -557,10 +557,10 @@ def generate_llms_and_sitemaps(site: dict, research: dict, sections: set[str]) -
                 "- standalone CUDA/NVML CLI harness: https://bench.aquariuslab.org/aquarius-mark.py\n"
                 "- Apple M1 Metal 20-bit swirl depth kernel: https://bench.aquariuslab.org/repro/swirl_capacity.mm\n"
                 "- Pass H Reversible Capacity note: https://bench.aquariuslab.org/repro/Pass-H-Reversible-Capacity.pdf\n"
-                "- terms: https://aquariuslab.org/terms\n"
-                "- privacy: https://aquariuslab.org/privacy\n"
+                "- terms: https://terms.aquariuslab.org/\n"
+                "- privacy: https://privacy.aquariuslab.org/\n"
                 f"- paper ({paper_ver}): https://aquariuslab.org/ (doi:{paper_doi})\n"
-                "- research index: https://aquariuslab.org/research\n\n"
+                "- research index: https://research.aquariuslab.org/\n\n"
                 f"{research_index_lines(research)}\n"
             )
             (bench_public / "llms.txt").write_text(bench_llms, encoding="utf-8")

@@ -202,7 +202,6 @@ def assemble(out: Path, parent: Path):
         for name, source in inputs.items():
             path = stage / name
             copy_release(source, path)
-            target = f"/{name}/"
             # Limit the substitution to navigation, preserving publication
             # citations, canonical metadata, and the standalone addresses.
             href = f'href="https://{name}.aquariuslab.org/"'
@@ -213,28 +212,15 @@ def assemble(out: Path, parent: Path):
             desc = json.dumps(program_sources[name], separators=(",", ":"))
             if "'" in desc or "<" in desc:
                 raise ValueError("Invalid link descriptor")
-            html = html.replace(href, f'href="{target}" data-stage="{stage_module}"' + f" data-sources='{desc}'")
+            html = html.replace(href, f'{href} data-stage="{stage_module}"' + f" data-sources='{desc}'")
             entry = symbols((path / "index.html").read_text(),path.parent)
             (path / "index.html").write_text(direct_entry(
                 entry, direct, name, program_sources[name], observer))
             for asset in re.findall(r'(?:src|href|data-[\w-]+)="\./([^"#?]+)', entry):
                 if not (path / asset).is_file():
                     raise ValueError(f"Missing {name} asset {asset}")
-            manifest = path / "manifest.webmanifest"
-            app = json.loads(manifest.read_text())
-            app.update(id=target, start_url=target, scope=target)
-            for icon in app["icons"]:
-                icon["src"] = target + icon["src"].lstrip("/")
-                if not (stage / icon["src"].lstrip("/").split("?")[0]).is_file():
-                    raise ValueError(f"Missing {name} icon")
-            manifest.write_text(json.dumps(app, ensure_ascii=False, indent=2) + "\n")
-            # Static hosting reads only the root header file.
-            child = path / "_headers"
-            policy = child.read_text()
-            if isolation not in policy:
+            if isolation not in (path / "_headers").read_text():
                 raise ValueError(f"Missing cross-origin isolation for {name}")
-            rules += "\n" + re.sub(r"^/", target, policy, flags=re.M)
-            child.unlink()
         meta=bundle(stage,program_sources,observer,modules)
         html=symbols(html,stage).replace('<head>', '<head>'+meta, 1)
         for name in inputs:
@@ -247,6 +233,14 @@ def assemble(out: Path, parent: Path):
                 lambda m: '<script type="module">if(!globalThis.crossOriginIsolated || typeof SharedArrayBuffer==="undefined")import("'+m[1]+'")</script>',entry)
             if n!=1:raise ValueError('Missing direct bootstrap')
             target.write_text(entry)
+        # This exact digest is the browser cache key on every host. Only
+        # the public, immutable edition can be read across origins.
+        program, = stage.glob("aquarius-*.aq")
+        rules += (f"\n/{program.name}\n"
+                  "  Access-Control-Allow-Origin: *\n"
+                  "  Timing-Allow-Origin: *\n"
+                  "  Cross-Origin-Resource-Policy: same-site\n"
+                  "  Cache-Control: public, max-age=31536000, immutable\n")
         headers.write_text(rules)
         index.write_text(html)
         stage.rename(out)

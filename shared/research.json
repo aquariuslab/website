@@ -47,7 +47,7 @@
       "conceptDoi": "10.5281/zenodo.25165508",
       "repoPath": "colonytech/plato",
       "repoUrl": "https://github.com/colonytech/plato",
-      "livePage": "https://aquariuslab.org/blog/plato-from-inference-to-innerface",
+      "livePage": "https://plato.aquariuslab.org/",
       "extraLinks": [
         {
           "label": "plato.pdf (42 pp.)",
@@ -70,7 +70,7 @@
       "version": "1.0.0",
       "date": "2026-12-16",
       "status": "measured",
-      "livePage": "https://aquariuslab.org/blog/jolt-from-warehouse-to-generator",
+      "livePage": "https://jolt.aquariuslab.org/",
       "extraLinks": [
         {
           "label": "jolt.pdf",
@@ -78,7 +78,7 @@
         },
         {
           "label": "sister monograph: plato",
-          "href": "https://aquariuslab.org/blog/plato-from-inference-to-innerface"
+          "href": "https://plato.aquariuslab.org/"
         },
         {
           "label": "colony.technology",
@@ -147,7 +147,7 @@
       "conceptDoi": null,
       "repoPath": "colonytech/denserender",
       "repoUrl": "https://github.com/colonytech/denserender",
-      "livePage": "https://aquariuslab.org/research",
+      "livePage": "https://research.aquariuslab.org/",
       "receiptUrl": "https://github.com/colonytech/denserender",
       "extraLinks": [],
       "summary": "Native Apple Metal and Rust wgpu 4K render engine over the bijective integer phase lattice Z_M x Z_M (M = 1,474,560,000), expanding a 5.16 MB pack 11,577x into 59.7 GB of bit-identical 4K video in 7.1–7.2 s on 4 GPUs (845x–859x faster and 538x–565x less GPU energy than Unreal Engine 5.8.4). Extended by denserender-hybrid with paired 32 B Pass-H v2 MAC-sealed phase records, 75.458 dB N4 Full-H32 LUTs (0.99999954 correlation in 1.00x PH_HOLO Scout mode), and a 10,000-round IPR champion scene."

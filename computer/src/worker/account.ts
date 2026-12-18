@@ -103,11 +103,11 @@ export async function handleAccountRequest(request: Request, env: Env): Promise<
   }
 
   if (pathname === '/privacy') {
-    return Response.redirect('https://aquariuslab.org/privacy', 301);
+    return Response.redirect('https://privacy.aquariuslab.org/', 301);
   }
 
   if (pathname === '/terms') {
-    return Response.redirect('https://aquariuslab.org/terms', 301);
+    return Response.redirect('https://terms.aquariuslab.org/', 301);
   }
 
   if (env.ASSETS) {

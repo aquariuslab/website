@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate 1200x630 Open Graph preview image for https://aquariuslab.org/research from research.json."""
+"""Generate 1200x630 Open Graph preview image for https://research.aquariuslab.org/ from research.json."""
 from __future__ import annotations
 
 import html

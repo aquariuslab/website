@@ -37,11 +37,11 @@ export async function handleComputerRequest(
   const pathname = url.pathname;
 
   if (pathname === '/privacy') {
-    return Response.redirect('https://aquariuslab.org/privacy', 301);
+    return Response.redirect('https://privacy.aquariuslab.org/', 301);
   }
 
   if (pathname === '/terms') {
-    return Response.redirect('https://aquariuslab.org/terms', 301);
+    return Response.redirect('https://terms.aquariuslab.org/', 301);
   }
 
   if (pathname === '/signout') {

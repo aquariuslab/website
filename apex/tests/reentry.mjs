@@ -17,7 +17,7 @@ try{
      history.replaceState=(...args)=>{save(...args);report('save')}
      report('init');addEventListener('pageshow',()=>report('show'));addEventListener('pagehide',()=>report('hide'))
    }
-   if(location.pathname!=='/')return
+   if(location.hostname.endsWith('.aquariuslab.org'))return
    const proto=WebGL2RenderingContext.prototype
    window.views=[]
    const view=proto.uniform4f,pulse=proto.uniform3fv
@@ -37,8 +37,8 @@ try{
  const observe=()=>p.evaluate(()=>({view:views.at(-1),clock:performance.timeOrigin,cache:window.cacheHit,step:performance.now()}))
  const t0=(await observe()).clock
  // An untouched root has a clock. A first jump carries no input words.
- await p.locator('.aq-launch a[href="/brot/"]').tap()
- await p.waitForURL(new URL('/brot/',url).href)
+ await p.locator('.aq-launch a[href="https://brot.aquariuslab.org/"]').tap()
+ await p.waitForURL('https://brot.aquariuslab.org/')
  await p.waitForFunction(()=>window.__aquariusBrot?.getSnapshot().computerTicks>0)
  await p.goBack({waitUntil:'domcontentloaded'})
  await p.waitForURL(url.href)
@@ -61,8 +61,8 @@ try{
    const n=await p.evaluate(()=>views.length)
    await p.waitForFunction(n=>views.length>n && views.at(-1)[6]>=0&&views.at(-1)[6]<.35,n)
    const original=await observe()
-   await p.locator('.aq-launch a[href="/'+dir+'/"]').tap()
-   await p.waitForURL(new URL('/'+dir+'/',url).href)
+   await p.locator('.aq-launch a[href="https://'+dir+'.aquariuslab.org/"]').tap()
+   await p.waitForURL('https://'+dir+'.aquariuslab.org/')
    await p.waitForFunction(()=>!!(window.__aquariusWater||window.__aquariusBrot||window.__aquariusBeach))
    if(dir==='beach')await p.waitForTimeout(3300)
    await p.goBack({waitUntil:'domcontentloaded'})

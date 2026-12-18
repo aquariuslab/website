@@ -44,7 +44,9 @@ try{
    }
   },{name,fail})
   await p.goto(url.href)
-  await p.locator('.aq-launch a[href="/'+name.toLowerCase()+'/"]').tap()
+  await p.evaluate(()=>__aquariusAdmission)
+  await p.context().setOffline(true)
+  await p.locator('.aq-launch a[href="https://'+name.toLowerCase()+'.aquariuslab.org/"]').tap()
   await p.waitForFunction(()=>window.firstDraw.restored>0,null,{timeout:12000})
   // Ask for another observation after a static camera loses its surface.
   const first=await p.evaluate(n=>{

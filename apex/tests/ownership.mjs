@@ -25,7 +25,9 @@ try{
   })
  })
  await p.goto(url.href)
- const press=async key=>p.locator('.aq-launch a[href="/'+key+'/"]').tap()
+ await p.evaluate(()=>__aquariusAdmission)
+ await p.context().setOffline(true)
+ const press=async key=>p.locator('.aq-launch a[href="https://'+key+'.aquariuslab.org/"]').tap()
  const ready=async key=>p.waitForFunction(key=>{
   const s=window['__aquarius'+key]?.getSnapshot()
   return (s?.framesRendered||s?.opticsFramesRendered)>0
@@ -58,9 +60,9 @@ try{
  await press('beach')
  await p.waitForFunction(()=>window.closing)
  await p.goBack()
- await p.waitForFunction(()=>location.pathname==='/'&&!document.body.inert)
+ await p.waitForFunction(()=>!history.state?.aqStage&&!document.body.inert)
  await p.goForward()
- await p.waitForFunction(()=>location.pathname==='/beach/'&&document.body.inert)
+ await p.waitForFunction(()=>history.state?.aqStage?.[0]===2&&document.body.inert)
  await p.evaluate(()=>endClose());await ready('Beach')
  const next=await p.evaluate(()=>[document===own,mem===window.__aquariusStage.memory,history.state.aqStage])
  A.deepEqual(next,[true,true,[2,2]])

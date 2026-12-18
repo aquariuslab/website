@@ -6,21 +6,21 @@
 - standalone CUDA/NVML CLI harness: https://bench.aquariuslab.org/aquarius-mark.py
 - Apple M1 Metal 20-bit swirl depth kernel: https://bench.aquariuslab.org/repro/swirl_capacity.mm
 - Pass H Reversible Capacity note: https://bench.aquariuslab.org/repro/Pass-H-Reversible-Capacity.pdf
-- terms: https://aquariuslab.org/terms
-- privacy: https://aquariuslab.org/privacy
+- terms: https://terms.aquariuslab.org/
+- privacy: https://privacy.aquariuslab.org/
 - paper (2.2.0): https://aquariuslab.org/ (doi:10.5281/zenodo.24958314)
-- research index: https://aquariuslab.org/research
+- research index: https://research.aquariuslab.org/
 
 ## research
 
-- [research index](https://aquariuslab.org/research) (manifest: https://aquariuslab.org/research.json, updated 2026-12-17): published papers, engines, simulations, benchmarks, live computers, and benchmark pull requests.
+- [research index](https://research.aquariuslab.org/) (manifest: https://aquariuslab.org/research.json, updated 2026-12-17): published papers, engines, simulations, benchmarks, live computers, and benchmark pull requests.
 - [aquarius: Exact Reading and Writing in a Closed Circulation](https://aquariuslab.org/) (version 2.2.0, proved, 2026-12-07, doi:10.5281/zenodo.24958314, concept:10.5281/zenodo.24620018, https://github.com/aquariuslab/computer/tree/main/paper, receipt: https://github.com/aquariuslab/computer/blob/main/paper/evidence/lean_receipt.json)
-- [Plato: From Inference to Innerface (Version 3.2.0): Lossless Settling, Reversible Matter, Commuting Monads, and Sophia](https://aquariuslab.org/blog/plato-from-inference-to-innerface) (version 3.2.0, measured, 2026-12-15, concept:10.5281/zenodo.25165508, https://github.com/colonytech/plato)
-- [jolt: From Warehouse to Generator (Version 1.0.0): Bounded Pass H Cavities, Trigonometric Weight Expansion, Petabit Manifold Addressing, and the Autonomous Offline Harness](https://aquariuslab.org/blog/jolt-from-warehouse-to-generator) (version 1.0.0, measured, 2026-12-16)
+- [Plato: From Inference to Innerface (Version 3.2.0): Lossless Settling, Reversible Matter, Commuting Monads, and Sophia](https://plato.aquariuslab.org/) (version 3.2.0, measured, 2026-12-15, concept:10.5281/zenodo.25165508, https://github.com/colonytech/plato)
+- [jolt: From Warehouse to Generator (Version 1.0.0): Bounded Pass H Cavities, Trigonometric Weight Expansion, Petabit Manifold Addressing, and the Autonomous Offline Harness](https://jolt.aquariuslab.org/) (version 1.0.0, measured, 2026-12-16)
 - [softspace and softerspace: draft-lmtlssss-softspace-04](https://datatracker.ietf.org/doc/draft-lmtlssss-softspace/04/) (version 04, submitted, 2026-12-17, submission 174474, doi:10.5281/zenodo.24985270, concept:10.5281/zenodo.24782016, https://github.com/colonytech/softspace, receipt: https://github.com/colonytech/softspace/blob/main/receipts/ietf-post-status-04.json)
 - [certified math discovery over a pure-softspace (N2+N5) IPR hybrid swarm](https://datatracker.ietf.org/doc/html/draft-lmtlssss-softspace-02) (version 1.0, proved, 2026-12-07, https://github.com/libdense/softspace-ipr-math, receipt: https://github.com/libdense/softspace-ipr-math/blob/main/docs/CLAIMS.md)
 - [nested softspace (softerspace): recurrent latent cavities and N2+N5 reversible adaptation (0 B disk)](https://datatracker.ietf.org/doc/html/draft-lmtlssss-softspace-02) (version 2.0, measured, 2026-12-07, https://github.com/libdense/pure-softspace-ai-training, receipt: https://github.com/libdense/pure-softspace-ai-training/blob/main/benchmarks/neonmath_softspace2_report.json)
-- [denserender & denserender-hybrid: 859× 4K analytic reversible phase rendering](https://aquariuslab.org/research) (version 2.0, measured, 2026-12-07, https://github.com/colonytech/denserender)
+- [denserender & denserender-hybrid: 859× 4K analytic reversible phase rendering](https://research.aquariuslab.org/) (version 2.0, measured, 2026-12-07, https://github.com/colonytech/denserender)
 - [Theorem A0 curved-target synthesis past 10¹⁵ junctions/J and compiled LUT-3 silicon](https://bench.aquariuslab.org/) (version 1.4.0, measured, 2026-12-01, https://github.com/aquariuslab/computer/tree/main/bench/engine-opt, receipt: https://bench.aquariuslab.org/repro/bench_epfl_twenty_10p15_results.json)
 - [multi-channel particle engine: Pass G/H state density & M1 encoded depth](https://bench.aquariuslab.org/) (version pass-h, measured, 2026-12-01, https://github.com/aquariuslab/computer/tree/main/bench/engine-opt, receipt: https://github.com/aquariuslab/computer/blob/main/bench/engine-opt/REPORT.md)
 - [aquarius computer: offline/online native softspace virtual computer (browser PWA + local app)](https://computer.aquariuslab.org/) (version 2.0.0, measured, 2026-12-08, https://github.com/aquariuslab/computer)

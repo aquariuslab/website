@@ -812,13 +812,13 @@ export function App() {
           aquarius♒︎lab · 🜘lmtlssss🜐 · Paper 1.7.0 (147 Lean 4 proofs, 0 sorry) · Prototype 1.5.0
         </span>
         <span>
-          <a href="https://aquariuslab.org/research">research</a> ·{' '}
+          <a href="https://research.aquariuslab.org/">research</a> ·{' '}
           <a href="https://visualizer.aquariuslab.org/">visualizer</a> ·{' '}
           <a href="https://computer.aquariuslab.org/">computer</a> ·{' '}
           <a href="https://boot.aquariuslab.org/">boot</a> ·{' '}
-          <a href="https://aquariuslab.org/donate">donate</a>
-        <a href="https://aquariuslab.org/terms">terms</a> ·{' '}
-          <a href="https://aquariuslab.org/privacy">privacy</a>
+          <a href="https://donate.aquariuslab.org/">donate</a>
+        <a href="https://terms.aquariuslab.org/">terms</a> ·{' '}
+          <a href="https://privacy.aquariuslab.org/">privacy</a>
         </span>
       </footer>
     </main>

@@ -128,9 +128,9 @@ all sections build and deploy through Cloudflare Workers (`wrangler@4` with `CLO
 worker                  public surface
 ──────────────────────────────────────────────────────────────
 aquariuslab-apex        https://aquariuslab.org/
-                        https://aquariuslab.org/research
-                        https://aquariuslab.org/terms
-                        https://aquariuslab.org/privacy
+                        https://research.aquariuslab.org/
+                        https://terms.aquariuslab.org/
+                        https://privacy.aquariuslab.org/
                         /research.json
                         /llms.txt
                         /sitemap.xml
@@ -149,7 +149,7 @@ aquarius-boot           https://boot.aquariuslab.org/
 the final pass checks HTTP 200 and content against:
 
 ```text
-https://aquariuslab.org/research
+https://research.aquariuslab.org/
 https://aquariuslab.org/research.json
 https://aquariuslab.org/og/research.jpg
 every section's /llms.txt

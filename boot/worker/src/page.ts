@@ -454,9 +454,9 @@ export function renderBootPage(): Response {
         <a href="https://visualizer.aquariuslab.org/">visualizer</a>
         <a href="https://computer.aquariuslab.org/">computer</a>
         <a href="https://github.com/aquariuslab/computer">computer</a>
-        <a href="https://aquariuslab.org/donate">donate</a>
-        <a href="https://aquariuslab.org/terms">terms</a>
-        <a href="https://aquariuslab.org/privacy">privacy</a>
+        <a href="https://donate.aquariuslab.org/">donate</a>
+        <a href="https://terms.aquariuslab.org/">terms</a>
+        <a href="https://privacy.aquariuslab.org/">privacy</a>
       </span>
     </footer>
   </main>
@@ -700,9 +700,9 @@ export function renderBootNotFoundPage(pathname: string): Response {
     <footer class="aq-footer">
       <span>${renderBrandMark()}</span>
       <span class="aq-footer-links">
-        <a href="https://aquariuslab.org/donate">donate</a>
-        <a href="https://aquariuslab.org/terms">terms</a>
-        <a href="https://aquariuslab.org/privacy">privacy</a>
+        <a href="https://donate.aquariuslab.org/">donate</a>
+        <a href="https://terms.aquariuslab.org/">terms</a>
+        <a href="https://privacy.aquariuslab.org/">privacy</a>
       </span>
     </footer>
   </main>
