@@ -90,22 +90,22 @@
     {
       "id": "softspace-ietf",
       "title": "softspace and softerspace: draft-lmtlssss-softspace-04",
-      "version": "03",
-      "date": "2026-12-08",
+      "version": "04",
+      "date": "2026-12-17",
       "status": "submitted",
       "doi": "10.5281/zenodo.24985270",
       "conceptDoi": "10.5281/zenodo.24782016",
       "repoPath": "colonytech/softspace",
       "repoUrl": "https://github.com/colonytech/softspace",
       "livePage": "https://datatracker.ietf.org/doc/draft-lmtlssss-softspace/04/",
-      "receiptUrl": "https://github.com/colonytech/softspace/blob/main/receipts/ietf-datatracker-receipts-03.json",
+      "receiptUrl": "https://github.com/colonytech/softspace/blob/main/receipts/ietf-post-status-04.json",
       "extraLinks": [
         {
           "label": "revision 04 submission",
           "href": "https://datatracker.ietf.org/submit/status/174474/"
         }
       ],
-      "summary": "the IETF archive carries revision 03. revision 04 in the source repository adds IMP-9 incremental seals and dual carriers."
+      "summary": "ietf internet-draft revision 04 (submission 174474) specifying boundary-locked and nested reversible state, IMP-9 incremental seals, and dual carriers."
     },
     {
       "id": "softspace-ipr-math",
