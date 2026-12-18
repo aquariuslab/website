@@ -27,8 +27,8 @@ def bundle(stage, programs, lens, modules):
             raise ValueError('Duplicate member ' + name)
         if raw is None:
             raw = (stage / name.lstrip('/')).read_bytes()
-        if name == '/paper-body.html':
-            # The decoder and original paper bytes stay identical.
+        if name == '/paper-body.html' or name.endswith(('.mjs', '.wasm', '.js', '.css')):
+            # Use the same gzip reader for code and paper. Keep the search at build time.
             packed = subprocess.check_output([
                 "node", "-e", "require('@gfx/zopfli').gzipAsync(require('fs').readFileSync(0),"
                 "{numiterations:5}).then(data=>process.stdout.write(data))"

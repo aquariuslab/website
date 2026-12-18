@@ -29,6 +29,38 @@ try {
  })
  await p.goto(url.href)
  await p.evaluate(()=>__aquariusAdmission)
+ // Check the composited page. Submitted draws alone cannot distinguish
+ // moving light from a transparent canvas on WebKit.
+ const cover=await p.locator('#aq-hero-canvas').boundingBox()
+ const clip={x:cover.x+cover.width*.3,y:cover.y+cover.height*.3,width:cover.width*.4,height:cover.height*.4}
+ const capture=async()=> (await p.screenshot({clip,scale:'css'})).toString('base64')
+ const before=await capture()
+ await p.evaluate(()=>new Promise(done=>{
+   let n=12
+   const tick=()=>--n?requestAnimationFrame(tick):done()
+   requestAnimationFrame(tick)
+ }))
+ const change=await p.evaluate(async frames=>{
+   const canvas=document.createElement('canvas')
+   const ctx=canvas.getContext('2d',{willReadFrequently:true})
+   const images=[]
+   for(const frame of frames){
+     const image=new Image()
+     image.src='data:image/png;base64,'+frame
+     await image.decode()
+     canvas.width=image.width;canvas.height=image.height
+     ctx.drawImage(image,0,0)
+     images.push(ctx.getImageData(0,0,image.width,image.height).data)
+   }
+   const [a,b]=images
+   let changed=0
+   for(let i=0;i<a.length;i+=4){
+     if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>12)changed++
+   }
+   return changed/(a.length/4)
+ },[before,await capture()])
+ A.ok(change>.01,'cover did not visibly evolve before touch')
+ console.log('visible cover change',change)
  A.equal(await p.evaluate(()=>{
    window.shell=()=>[document,document.head,document.body,document.querySelector('meta[name="viewport"]'),document.querySelector('#aq-surface')]
    window.resident=shell()

@@ -116,7 +116,8 @@ out vec4 pixel;
 void main(){
  vec2 d=gl_PointCoord*2.-1.;
  float k=max(0.,1.-dot(d,d));
- pixel=vec4(light*k*2.02,0.);
+ vec3 rgb=light*k*2.02;
+ pixel=vec4(rgb,max(max(rgb.r,rgb.g),rgb.b));
 }`;
 // One projection is the complete optical output of the page state.
 // Its 33 binary32 words are reused for all points, times and input paths.
