@@ -47,15 +47,35 @@ assert.equal(arrival.bank,65536)
 assert.equal(arrival.byteLength,tide.size)
 assert.equal(coast.linked,null)
 assert.equal(orbit.mod,orbit.linked)
-assert.equal(orbit.bytes.lanePages,128)
-const lane=new WebAssembly.Memory({initial:orbit.bytes.lanePages,maximum:4096,shared:true})
-const renderer=new WebAssembly.Instance(orbit.mod,{env:{memory:lane}})
-assert.equal(renderer.exports.memory,lane)
-assert.equal(lane.buffer.byteLength,8388608)
 const instance=new WebAssembly.Instance(orbit.linked,{env:{memory}})
+assert.equal(orbit.bytes.attached,true)
+orbit.initialize()
 assert.ok(instance.exports.ss_site_claim(orbit.end))
+const sort=instance.exports.br_site_open()
+assert.ok(sort && sort+280000*4+288*4 <= 124*65536)
 instance.exports.ss_v12_init()
+const bank=instance.exports.ss_v12_rgba_ptr()
+const locations=new Set([instance.exports.ss_brot_uniforms_ptr()])
+for(let i=0;i<6;i++){
+ const renderer=new WebAssembly.Instance(orbit.linked,{env:{memory}}).exports
+ assert.equal(renderer.memory,memory)
+ renderer.__stack_pointer.value=bank+(10*i+1)*65536
+ const size=renderer.br_lane_bind(i),at=renderer.ss_brot_uniforms_ptr()
+ assert.ok(size && size<=9*65536-66560)
+ assert.ok(at>=renderer.__stack_pointer.value && at<bank+(10*i+10)*65536)
+ assert.ok(!locations.has(at))
+ locations.add(at)
+ new Float64Array(memory.buffer,at,64)[0]=i+.5
+}
+assert.equal(locations.size,7)
+assert.equal(memory.buffer.byteLength,50331648)
 const active=parent.slice(28*65536)
+// A late attached instance must be incapable of replaying initializers.
+for(const {start} of orbit.data)parent[start]^=0x55
+const modified=parent.slice(28*65536)
+new WebAssembly.Instance(orbit.linked,{env:{memory}})
+assert.deepEqual(parent.subarray(28*65536),modified)
+for(const {start} of orbit.data)parent[start]^=0x55
 gate.resolve()
 const [a,b]=await Promise.all([w1,w2])
 assert.equal(a.linked,b.linked)

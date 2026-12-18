@@ -1,9 +1,10 @@
 import {observers} from './observer.mjs';
-// Link the standalone zero-import Water and Brot images into the site's
-// memory. Only the declaration of memory changes. Keep the entire type,
-// function, data, export and code sections byte-for-byte. Beach already
-// imports this memory in its row workers and projection.
+// The two standalone programs import the site memory when mounted.
+// The parent also installs Brot's active data once, so opening a lane
+// cannot overwrite the active visit. Beach already imports its memory.
 export function linkStage(buffer,layout={}) {
+ const pending=layout.attach?[]:null;
+ let omit=0,after=0;
  const bytes=new Uint8Array(buffer);
  let i=8,insert=0,from=0,end=0;
  function u32(){
@@ -19,7 +20,10 @@ export function linkStage(buffer,layout={}) {
    const at=i,kind=bytes[i++],length=u32(),next=i+length;
    if(next>bytes.length||kind===2)throw Error('Unexpected program imports');
    if(kind===1)insert=next;
+   if(pending&&(kind===8||kind===12))throw Error('Active lane initialization');
    if(kind===11){
+     if(omit)throw Error('Duplicate data');
+     if(pending){omit=at;after=next;}
      // LLVM places all active initializers before the zero-initialized
      // region. The linker moved both stack and data above the parent.
      let last=28*65536;
@@ -28,6 +32,8 @@ export function linkStage(buffer,layout={}) {
        const start=u32();
        if(start<last||bytes[i++]!==11)throw Error('Unexpected data address');
        const size=u32();
+       if(i+size>next || start+size>65536*layout.pages)throw Error('Data outside machine');
+       pending?.push({start,from:i,size});
        i+=size;
        last=start+size;
      }
@@ -45,10 +51,18 @@ export function linkStage(buffer,layout={}) {
  // declared minimum, so creating a lane never replicates the whole site.
  if(layout.pages<128)throw Error('Unexpected lane minimum');
  const section=Uint8Array.of(2,18,1,3,101,110,118,6,109,101,109,111,114,121,2,3,128|(layout.pages&127),layout.pages>>>7,128,32);
- const out=new Uint8Array(bytes.length-end+from+section.length);
+ // A second active initialization can reset the first writer. Keep
+ // the original data ranges in the signed site bank. Only the admitting
+ // parent installs them. Every attached instance starts without stores.
+ const out=new Uint8Array(bytes.length-end+from+section.length-(after-omit));
  out.set(bytes.subarray(0,insert));out.set(section,insert);
  out.set(bytes.subarray(insert,from),insert+section.length);
- out.set(bytes.subarray(end),from+section.length);
+ if(pending){
+   if(omit<=end)throw Error('Missing lane initializers');
+   layout.data=pending;
+   out.set(bytes.subarray(end,omit),from+section.length);
+   out.set(bytes.subarray(after),from+section.length+omit-end);
+ }else out.set(bytes.subarray(end),from+section.length);
  return out;
 }
 
@@ -71,7 +85,7 @@ export function arrivals(site){
    const {bank,size}=spec;
    const response=await read(spec);
    const dst=new Uint8Array(site.memory.buffer,bank,size);
-   let mod,linked,end,lanePages;
+   let mod,linked,end,data;
    if(id===4){
      // Pass the encoded tide to the producer by address. No independent
      // heap copy survives the network read.
@@ -88,16 +102,15 @@ export function arrivals(site){
    }else{
      const bytes=await response.arrayBuffer();
      if(bytes.byteLength!==size)throw Error('Wrong program length');
-     const layout={};
+     const layout={attach:id===3};
      const init=id===2||id===5?null:WebAssembly.compile(linkStage(bytes,layout));
      linked=await init;
      mod=linked??await WebAssembly.compile(bytes);
-     if(id===3)lanePages=layout.pages;
-     end=layout.end;
+     end=layout.end;data=layout.data;
      dst.set(new Uint8Array(bytes));
    }
    site.publishSource(id,bank,size);
-   return {mod,linked,end,lanePages};
+   return {mod,linked,end,data};
  }
  return async function acquire(id,spec){
    let member=members.get(id);
@@ -123,8 +136,12 @@ export function arrivals(site){
    if(id===4)return {bank:bytes.byteOffset,byteLength:bytes.length};
    // Some browsers require a byte string instead of a module when
    // starting the cutaway worker. Copy only on that path.
-   const source={lanePages:program.lanePages,byteLength:bytes.byteLength,slice:(a,b)=>bytes.slice(a,b).buffer};
-   return {...program,bytes:source};
+   const source={attached:!!program.data,byteLength:bytes.byteLength,slice:(a,b)=>bytes.slice(a,b).buffer};
+   const initialize=()=>{
+     for(const {start,from,size} of program.data??[])
+       new Uint8Array(site.memory.buffer,start,size).set(bytes.subarray(from,from+size));
+   };
+   return {...program,bytes:source,initialize};
  };
 }
 
@@ -166,12 +183,13 @@ export function enterSite(site,cover) {
      },
      tide(){return tide;},
      async acquire(){
-       const {mod,linked,end,bytes}=await machine;
+       const {mod,linked,end,bytes,initialize}=await machine;
        if(slot!==child || admitted)throw Error('Stage released or already admitted');
        admitted=true;
        bytes.observe=(i,receive)=>observe(program.observer,i,receive);
        if(!linked)return {mod,bytes};
        const instance=new WebAssembly.Instance(linked,{env:{memory}});
+       initialize();
        if(!instance.exports.ss_site_claim(end))throw Error('Unknown program layout');
        return {mod,bytes,instance};
      }
