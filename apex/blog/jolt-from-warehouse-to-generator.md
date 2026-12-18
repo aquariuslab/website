@@ -38,7 +38,7 @@ COMPANION ARCHITECTURE · AQUARIUS & COLONY.TECHNOLOGY STACK
   └─ commuting U(32) Monads & Sophia       └─ OpenAI & Anthropic wire streams
                │                                          │
                └──────────────► SHARED SUBSTRATE ◄────────┘
-                    IETF draft-lmtlssss-softspace-04 (ID 174368)
+                    IETF draft-lmtlssss-softspace-04 (ID 174474)
                  Paper 2.2.0 (290 Lean 4.35.0 proofs, Theorems A0–A26)
                    IMP-1..IMP-9 · Pass H · N2/N3a/N4/N5 · Ren Merkle
 ```
@@ -489,7 +489,7 @@ The warehouse model of artificial intelligence ran against that grain, equating 
 `jolt` stands as the open-weight inference companion to *Plato: From Inference to Innerface* (Version `3.2.0`, Concept DOI `10.5281/zenodo.25165508`) within one unified formal lineage:
 
 - **Mathematical Foundation:** *aquarius: Exact Reading and Writing in a Closed Circulation* (Version `2.2.0`, `290` Lean `4.35.0` declarations across `22` modules, Theorems `A0–A26`, DOI `10.5281/zenodo.24958314`) establishes Theorem `A0` exact state contraction, Theorem `A1` closed circulation, Theorem `A17` multi-channel CRT lifting, Theorem `A18(c)` vessel-independent quotient equivalence, and Theorem `A20` (*The Monad in the Cup*) immutable Hilbert-addressed base state with zero-drift reversible overlays.
-- **Protocol Specification:** IETF Internet-Draft `draft-lmtlssss-softspace-04` (Submission `174368`, extending `-03` DOI `10.5281/zenodo.24985270`) formalizes `IMP-1` through `IMP-9`, Obstruction Theorem 1, `N2/N3a/N3b/N4/N5` `softerspace` topologies, `Da'at-20` separator frames, `144`-sphere Mordell–Zeckendorf carriers, `224 B` additive-PRF incremental vault seals, and Regime 4 verifiable cavity memory.
+- **Protocol Specification:** IETF Internet-Draft `draft-lmtlssss-softspace-04` (Submission `174474`, extending `-03` DOI `10.5281/zenodo.24985270`) formalizes `IMP-1` through `IMP-9`, Obstruction Theorem 1, `N2/N3a/N3b/N4/N5` `softerspace` topologies, `Da'at-20` separator frames, `144`-sphere Mordell–Zeckendorf carriers, `224 B` additive-PRF incremental vault seals, and Regime 4 verifiable cavity memory.
 - **Connected Open-Source Stack:** `jolt` shares its reversible integer phase lattice and `N4 Full-H32` spectral LUT discipline with `denserender` (`11,577x` 4K expansion, `859x` faster than UE5), its `10^15` Skilling 3D Hilbert / Zeckendorf manifold with `frac` (bare-metal Linux on `softspace`), its uniform conjugate framing with `httpc`, its `224 B` `IMP-9` incremental seals with `particleaccelerator` and `minefield`, and its exact native verification discipline with `speedrunpapi`.
 
 Anyone holding a standard macOS, Linux, or Windows machine can clone `colony-technology/jolt` and verify every live bare-silicon gate from source:
@@ -522,7 +522,7 @@ Nothing in `jolt` asks for trust in opaque cloud endpoints or unverified claims.
 
 [1] 🜘 lmtlssss 🜐, *aquarius: Exact Reading and Writing in a Closed Circulation*, Version 2.2.0 (`290` Lean `4.35.0` declarations across `22` modules, Theorems `A0–A26`), Zenodo, December 2026. `doi:10.5281/zenodo.24958314`.
 
-[2] 🜘 lmtlssss 🜐, *softspace and softerspace: Boundary-Locked Reversible Computation and Intentional Programming*, IETF Internet-Draft `draft-lmtlssss-softspace-04` (Submission `174368`, extending `-03` `doi:10.5281/zenodo.24985270`), December 2026.
+[2] 🜘 lmtlssss 🜐, *softspace and softerspace: Boundary-Locked Reversible Computation and Intentional Programming*, IETF Internet-Draft `draft-lmtlssss-softspace-04` (Submission `174474`, extending `-03` `doi:10.5281/zenodo.24985270`), December 2026.
 
 [3] 🜘 lmtlssss 🜐, *Plato: From Inference to Innerface*, Version 3.2.0 (`42` pp. A4 monograph, `colonytech/plato`), Zenodo, December 2026. Concept DOI `10.5281/zenodo.25165508`.
 
