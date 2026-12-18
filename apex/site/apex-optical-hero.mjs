@@ -1,7 +1,53 @@
 // The ring drives closed meridional orbits of psi = u(1-u-w²).
 // Each vertex has a permanent address. The clock can be sampled directly
 // at any refresh rate, including between two consecutive display frames.
-import {RingModesSolver} from './colony-optical-engine.mjs';
+// Project the seven independent harmonics once, then share the result
+// across the twelve sectors. This is the charge/flux subset of the
+// optical engine. Keep its binary64 summation order and binary32 port.
+export class RingModesSolver {
+  basis=new Float64Array(12*7);
+  modes=new Float64Array(7);
+  constructor(){
+    for(let cell=0;cell<12;cell++)for(let k=0;k<7;k++)
+      this.basis[cell*7+k]=Math.cos(2*Math.PI*(cell-10)*k/12);
+  }
+  flux(t,q,f){
+    for(let k=0;k<7;k++){
+      const h=2*k+1, r=(h*(t-3300))%22500;
+      this.modes[k]=(1/(h*h))*Math.sin(2*Math.PI*(r<0?r+22500:r)/22500);
+    }
+    for(let cell=0;cell<12;cell++){
+      let sum=0;
+      for(let k=0;k<7;k++)sum+=this.basis[cell*7+k]*this.modes[k];
+      q[cell]=sum/1.198046575961994;
+    }
+    for(let cell=0;cell<12;cell++)f[cell]=2.488033871712585*(q[cell]-q[(cell+1)%12]);
+  }
+}
+
+// Independent camera and pulse overlays. Every time query is a direct
+// evaluation from the same origin, including after a closed aperture.
+// The address is a gesture, never a display frame. The inverse is XOR.
+export class OpticalVisit {
+  state=new Float64Array([0,.43,0,0,-99000]);
+  words=new Uint32Array(this.state.buffer);
+  changes=[];
+  commit(values){
+    const next=new Uint32Array(new Float64Array(values).buffer);
+    const patch=[];
+    for(let i=0;i<next.length;i++)if(next[i]!==this.words[i])patch.push(i,next[i]^this.words[i]);
+    if(patch.length){this.apply(patch);this.changes.push(patch);}
+  }
+  apply(patch){
+    for(let i=0;i<patch.length;i+=2)this.words[patch[i]]^=patch[i+1];
+  }
+  rewind(){if(this.changes.length)this.apply(this.changes.pop());}
+  pulse(x,y,ms){this.commit([this.state[0],this.state[1],x,y,ms]);}
+  turn(x,y){this.commit([x,Math.max(-1.6,Math.min(1.6,y))]);}
+  observe(ms,out){
+    out[0]=this.state[2];out[1]=this.state[3];out[2]=Math.max(0,(ms-this.state[4])*.001);
+  }
+}
 
 const positions = `#version 300 es
 precision highp float;
@@ -76,7 +122,19 @@ function launch(){
  const solver=new RingModesSolver(),charges=new Float32Array(12),fluxes=new Float32Array(12);
  const gl=canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:true,depth:false,antialias:false});
  const count=12*64*1024;
- let yaw=0,pitch=.43,pointer=null,pulse=[0,0,99],last=0,visible=true,frame=0,program,loc;
+ const visit=new OpticalVisit(),pulse=new Float32Array(3);
+ let pointer=null,visible=true,frame=0,program,loc;
+ label.textContent=gl?'12 modes   ·   '+count.toLocaleString('en-US')+' points':'12 modes';
+ function sizePage(){
+   const page=canvas.parentElement,w=document.documentElement.clientWidth;
+   const panel=Math.abs(w-screen.width)<=1?screen.height:Math.abs(w-screen.height)<=1?screen.width:0;
+   const full=matchMedia('(pointer: coarse)').matches && panel && innerHeight>=panel*.6 &&
+     innerHeight<=panel+1 && (window.visualViewport?.scale??1)===1;
+   page.style.setProperty('--panel', full?panel+'px':'0px');
+ }
+ sizePage();
+ addEventListener('resize',sizePage,{passive:true});
+ window.visualViewport?.addEventListener('resize',sizePage,{passive:true});
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  function init(){
    if(!gl)return;
@@ -97,6 +155,8 @@ function launch(){
    const dpr=devicePixelRatio||1,w=Math.round(canvas.clientWidth*dpr),h=Math.round(canvas.clientHeight*dpr);
    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
    const time=reduced.matches?0:stamp*.001;
+   const [yaw,pitch]=visit.state;
+   visit.observe(stamp,pulse);
    solver.flux(time*750,charges,fluxes);
    if(gl){
      if(gl.isContextLost())return;
@@ -116,27 +176,28 @@ function launch(){
      }
      cpu.restore();
    }
-   if(!last||stamp-last>400){
-     label.textContent=gl?'12 modes   ·   '+count.toLocaleString('en-US')+' points':'12 modes';
-     last=stamp;
-   }
-   pulse[2]=Math.max(0,pulse[2]+.001*(stamp-(draw.last||stamp)));
-   draw.last=stamp;
    if(!reduced.matches)wake();
  }
  function wake(){if(!frame&&visible&&!document.hidden)frame=requestAnimationFrame(draw);}
  canvas.addEventListener('pointerdown',e=>{
    const rect=canvas.getBoundingClientRect(),r=Math.min(.455*rect.width,.30*rect.height);
-   pointer={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);
-   pulse=[(e.clientX-rect.left-.5*rect.width)/r,(.414*rect.height-e.clientY+rect.top)/r,0];
+   if(pointer)return;
+   pointer={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:visit.state[0],pitch:visit.state[1],drag:false};
+   canvas.setPointerCapture(e.pointerId);
+   visit.pulse((e.clientX-rect.left-.5*rect.width)/r,(.414*rect.height-e.clientY+rect.top)/r,performance.now());
    wake();
  });
  canvas.addEventListener('pointermove',e=>{
    if(e.pointerId!==pointer?.id)return;
-   yaw+=(e.clientX-pointer.x)*.009;pitch=Math.max(-1.6,Math.min(1.6,pitch+(e.clientY-pointer.y)*.009));
-   pointer.x=e.clientX;pointer.y=e.clientY;wake();
+   // Compose the displacement from the original grip. Replace the
+   // in-progress camera overlay so coalesced touches trace the same path.
+   if(pointer.drag)visit.rewind();
+   const depth=visit.changes.length;
+   visit.turn(pointer.yaw+(e.clientX-pointer.x)*.009,pointer.pitch+(e.clientY-pointer.y)*.009);
+   pointer.drag=visit.changes.length>depth;
+   wake();
  });
- canvas.addEventListener('lostpointercapture',()=>{pointer=null;});
+ canvas.addEventListener('lostpointercapture',e=>{if(e.pointerId===pointer?.id)pointer=null;});
  canvas.addEventListener('webglcontextlost',e=>e.preventDefault());
  canvas.addEventListener('webglcontextrestored',()=>{init();wake();});
  document.addEventListener('visibilitychange',wake);reduced.addEventListener('change',wake);
@@ -144,4 +205,4 @@ function launch(){
  new ResizeObserver(wake).observe(canvas);
  init();draw(performance.now());
 }
-launch();
+if(typeof document!=="undefined")launch();

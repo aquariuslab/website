@@ -53,6 +53,7 @@ ICON_V = site["iconVersion"]
 def render_icons() -> str:
     v = ICON_V
     return "\n".join([
+        '<link rel="manifest" href="/manifest.webmanifest">',
         f'<link rel="icon" href="/favicon.ico?v={v}" sizes="48x48">',
         f'<link rel="icon" type="image/svg+xml" href="/favicon.svg?v={v}">',
         f'<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v={v}">',
@@ -104,9 +105,14 @@ if (
     raise SystemExit("paper_fragment.html failed structural sanity check (missing eq 50, bib 76, A20, or Version 1.9.0)")
 
 
+# The landing needs the fonts, navigation and glyph. Paper furniture,
+# article grids and donation styles have no role on the first screen.
+aq_launch_css = (aq_plate_css[:aq_plate_css.index("/* ===", aq_plate_css.index("* Navigation"))]
+                 + aq_plate_css[aq_plate_css.index("/* Keep navigation"):])
+
 APEX_CSS = """
 html,body{margin:0;padding:0;border:0;color:#ecf0f3;background:#030508;overscroll-behavior:none}
-.top{position:relative;isolation:isolate;width:100%;height:100vh;height:100lvh;overflow:clip;
+.top{position:relative;isolation:isolate;width:100%;height:100vh;height:max(100lvh,var(--panel,0px));
 background:radial-gradient(ellipse at 50% 44%,#122333,#040910 52%,#030508 80%)}
 .top #aq-hero-canvas{
   display:block;position:absolute;inset:0;width:100%;height:100%;opacity:1;transform:none;
@@ -114,7 +120,7 @@ background:radial-gradient(ellipse at 50% 44%,#122333,#040910 52%,#030508 80%)}
 }
 .top #aq-hero-canvas:active{cursor:grabbing}
 .top .aq-launch{
-  position:absolute;z-index:2;left:0;right:0;bottom:max(6svh,calc(100lvh - 100svh + env(safe-area-inset-bottom) + 12px));
+  position:absolute;z-index:2;left:0;right:0;bottom:max(6svh,calc(max(100lvh,var(--panel,0px)) - 100svh + env(safe-area-inset-bottom) + 12px));
   text-align:center;color:#f5f6f6;pointer-events:none;
 }
 .aq-launch h1{display:flex;align-items:baseline;justify-content:center;margin:0;font:normal clamp(32px,5.5vmin,64px)/1.1 BudMax,system-ui,sans-serif;letter-spacing:0}
@@ -128,7 +134,7 @@ background:radial-gradient(ellipse at 50% 44%,#122333,#040910 52%,#030508 80%)}
 #paper{position:relative;min-height:12em;background:var(--aq-bg)}
 #paper>p{max-width:64ch;margin:0 auto;padding:3em 1em;font:18px/1.5 Newsreader,Georgia,serif}
 @media (max-height:520px){
-  .top .aq-launch {bottom:max(8px,calc(100lvh - 100svh + env(safe-area-inset-bottom))); }
+  .top .aq-launch {bottom:max(8px,calc(max(100lvh,var(--panel,0px)) - 100svh + env(safe-area-inset-bottom))); }
   .top .aq-launch h1{font-size:23px}
   .top .aq-launch nav{margin:0}
 }
@@ -265,13 +271,10 @@ index_html = f"""<!doctype html>
 <meta name="twitter:image:alt" content="{OG_ALT}">
 <script type="application/ld+json">{{"@context":"https://schema.org","@type":"ScholarlyArticle","name":"Aquarius: Exact Reading and Writing in a Closed Circulation","author":{{"@type":"Person","name":"{AUTHOR}"}},"datePublished":"2026-11-27","dateModified":"2026-12-07","version":"2.2.0","identifier":"https://doi.org/10.5281/zenodo.24620018","url":"https://aquariuslab.org/","publisher":{{"@type":"Organization","name":"{SITE_NAME}","url":"https://aquariuslab.org/"}},"encoding":{{"@type":"MediaObject","contentUrl":"https://aquariuslab.org/aquarius.pdf","encodingFormat":"application/pdf"}}}}</script>
 <link rel="preload" as="font" type="font/woff2" href="/fonts/budmax-058.woff2" crossorigin>
-<link rel="modulepreload" href="/apex-optical-hero.mjs?v=20261217f">
-<link rel="modulepreload" href="/colony-optical-engine.mjs">
-<link rel="stylesheet" href="/aquarius.css?v=20261217f">
-<link rel="stylesheet" href="/aq-plate.css?v=20261217f">
-<link rel="stylesheet" href="/paper.css?v=20261216" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="/katex/katex.min.css" media="print" onload="this.media='all'">
+
 <style>
+{shared_css}
+{aq_launch_css}
 {APEX_CSS}
 </style>
 </head>
@@ -302,10 +305,16 @@ index_html = f"""<!doctype html>
   const load = () => {{
     if (loaded) return;
     loaded = true;
+    for (const href of ['/paper.css?v=20261216','/aq-plate.css?v=20261217','/katex/katex.min.css']) {{
+      if (document.querySelector('link[href="'+href+'"]')) continue;
+      const sheet = document.createElement('link');
+      sheet.rel = 'stylesheet'; sheet.href = href;
+      document.head.appendChild(sheet);
+    }}
     fetch(m.dataset.paperSrc || '/paper-body.html')
       .then((r) => (r.ok ? r.text() : ''))
       .then((h) => {{
-        if (!h) return;
+        if (!h) {{ loaded=false; return; }}
         m.innerHTML = h;
         if (location.hash) {{
           const t = document.getElementById(location.hash.slice(1));
@@ -318,8 +327,8 @@ index_html = f"""<!doctype html>
   if (location.hash && location.hash.length > 1) {{ load(); return; }}
   const trigger = () => {{ if (scrollY > 80) {{ load(); removeEventListener('scroll', trigger); }} }};
   addEventListener('scroll', trigger, {{ passive: true }});
-  if ('requestIdleCallback' in window) requestIdleCallback(load, {{ timeout: 1200 }});
-  else setTimeout(load, 500);
+  m.addEventListener('focusin',load);
+  addEventListener('keydown',e=>{{ if (['PageDown','End',' '].includes(e.key)) load(); }});
 }})();
 </script>
 <footer id="pdf" class="pdf aq-colophon">
@@ -328,7 +337,7 @@ index_html = f"""<!doctype html>
   <div class="aq-colophon-col"><a href="mailto:lmtlssss@colony.technology">lmtlssss@colony.technology</a><a href="/install.sh">curl -fsSL https://aquariuslab.org/install.sh | sh</a></div>
   <div class="aq-colophon-col"><a href="/donate">donate</a><a href="/terms">terms</a><a href="/privacy">privacy</a></div>
 </footer>
-<script type="module" src="/apex-optical-hero.mjs?v=20261217f"></script>
+<script type="module">{(W / "apex-optical-hero.mjs").read_text(encoding="utf-8")}</script>
 </body>
 </html>
 """

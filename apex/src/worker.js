@@ -3,7 +3,7 @@ const SOCIAL_PREVIEW_BOT_RE =
 
 // The head is cut before the deferred KaTeX stylesheet (matched by prefix, since the shell loads it
 // with media/onload attributes) or, failing that, at </head>.
-const HEAD_CUT_MARKERS = ['<link rel="stylesheet" href="/katex/katex.min.css"', "</head>"];
+const HEAD_CUT_MARKERS = ['<link rel="stylesheet" href="/katex/katex.min.css"', '<style>', '</head>'];
 
 function headCutIndex(text) {
   let best = -1;
