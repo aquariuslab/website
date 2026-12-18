@@ -1,0 +1,17 @@
+/* One full-bleed plane. Only the controls use safe-area insets. */
+#aq-surface {
+  position:relative;
+  width:100%;
+  height:100vh;
+  min-height:100lvh;
+  height:max(100lvh,var(--panel,0px));
+  margin:0;
+  padding:0;
+  border:0;
+  overflow-anchor:none;
+  -webkit-touch-callout:none;
+  -webkit-user-select:none;
+  user-select:none;
+}
+#aq-surface > #stage {width:100%;height:100%;min-height:0}
+#aq-surface[data-world] {background:none;isolation:auto;touch-action:none}

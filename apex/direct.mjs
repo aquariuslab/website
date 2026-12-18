@@ -1,3 +1,4 @@
+import {bindSurface} from './surface.mjs';
 import {admit} from './admission.mjs';
 // A bookmark, reload or standalone web app enters the same site at a
 // different coordinate. The browser already owns the right document.
@@ -12,6 +13,7 @@ export function enter(name,sources,observer){
  if(ready){
    const parsed=document.readyState!=='loading'?null:new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}));
    return Promise.all([ready,parsed]).then(([book])=>{
+     bindSurface(document.getElementById("aq-surface"));
      const program=book.programs.get(book.modules[name]);
      if(!program||JSON.stringify(program.sources)!==JSON.stringify(sources))throw Error('Invalid direct member');
      const observe=observers(site,book.obtain);observe.attach(book);
@@ -27,6 +29,7 @@ export function enter(name,sources,observer){
      program.install();
    });
  }
+ document.addEventListener("DOMContentLoaded",()=>bindSurface(document.getElementById("aq-surface")),{once:true});
  const obtain=arrivals(site), observe=observers(site,obtain);
  const pending=reserve(name,sources,obtain);
  site.enterStage(pending.id);

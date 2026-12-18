@@ -1,3 +1,4 @@
+import {bindSurface} from './surface.mjs';
 import {radiance as paint} from './radiance.mjs';
 import {Site,OpticalVisit} from './space.mjs';
 import {enterSite} from './stage.mjs';
@@ -16,7 +17,7 @@ export class RingModesSolver {
     for(let cell=0;cell<12;cell++)for(let k=0;k<7;k++)
       this.basis[cell*7+k]=Math.cos(2*Math.PI*(cell-10)*k/12);
   }
-  flux(t,q,f){
+  flux(t,q,f,pulse,angle){
     for(let k=0;k<7;k++){
       const h=2*k+1, r=(h*(t-3300))%22500;
       this.modes[k]=(1/(h*h))*Math.sin(2*Math.PI*(r<0?r+22500:r)/22500);
@@ -25,6 +26,23 @@ export class RingModesSolver {
       let sum=0;
       for(let k=0;k<7;k++)sum+=this.basis[cell*7+k]*this.modes[k];
       q[cell]=sum/1.198046575961994;
+    }
+    // Project the contact into the six nonconstant frequencies of the
+    // cyclic Laplacian. The two travelling components share a birth time.
+    // Omitting the constant mode keeps total charge unchanged. Sampling
+    // at an earlier time needs only the existing optical input.
+    if(pulse && pulse[2]>=0){
+      const age=pulse[2],phase=Math.atan2(pulse[1],pulse[0])+.23-angle;
+      const r=Math.min(1,Math.hypot(pulse[0],pulse[1]));
+      const gain=(.12+.065*r)*Math.exp(-2.35*age);
+      for(let k=1;k<=6;k++)
+        this.modes[k]=gain*(k===6?.5:1)*Math.cos(2*Math.sin(Math.PI*k/12)*age*9);
+      for(let cell=0;cell<12;cell++){
+        const theta=(cell+.5)*Math.PI/6-phase;
+        let sum=0;
+        for(let k=1;k<=6;k++)sum+=this.modes[k]*Math.cos(k*theta);
+        q[cell]+=sum;
+      }
     }
     for(let cell=0;cell<12;cell++)f[cell]=2.488033871712585*(q[cell]-q[(cell+1)%12]);
   }
@@ -118,8 +136,8 @@ export class Projection {
     visit.observe(stamp,pulse);
     const t=reduced?0:stamp*.001;
     if(wave && 1.6*pulse[2] > Math.hypot(pulse[0],pulse[1])+3.77/(3.85-1)+1)wave=false;
-    if(!wave)pulse[2]=-1;
-    this.solver.flux(t*750,this.charges,this.fluxes);
+    if(!wave||visit.state[4]<0||stamp<visit.state[4])pulse[2]=-1;
+    this.solver.flux(t*750,this.charges,this.fluxes,pulse,visit.state[0]+t*.025);
     screen[0]=w;screen[1]=h;
     view[0]=visit.state[0]+t*.025;
     view[1]=visit.state[1]+.12*Math.sin(.19*t);
@@ -181,25 +199,7 @@ function launch(){
  let dirty=true, wave=visit.state[4]>=0, suspended=false, away=false;
  const covered=()=>away||suspended||!visible||document.hidden||!!index?.matches(':popover-open');
  label.textContent='12 modes   ·   '+count.toLocaleString('en-US')+' points';
- function sizePage(){
-   const page=canvas.parentElement,w=document.documentElement.clientWidth;
-   const panel=Math.abs(w-screen.width)<=1?screen.height:Math.abs(w-screen.height)<=1?screen.width:0;
-   const full=matchMedia('(pointer: coarse)').matches && panel && innerHeight>=panel*.6 &&
-     innerHeight<=panel+1 && (window.visualViewport?.scale??1)===1;
-   page.style.setProperty('--panel', full?panel+'px':'0px');
-   if(!page.isConnected)return;
-   let top=0;
-   if(full && panel>w && panel>innerHeight && CSS.supports('-webkit-touch-callout','none') &&
-      !matchMedia('(display-mode: standalone)').matches){
-     const large=parseFloat(getComputedStyle(page).minHeight);
-     if(large>0)top=Math.max(0,Math.min(64,panel-large-58));
-   }
-   page.style.setProperty('--origin', top+'px');
-   if(top && !scrollY && !location.hash)scrollTo(0,top);
- }
- sizePage();
- addEventListener('resize',sizePage,{passive:true});
- window.visualViewport?.addEventListener('resize',sizePage,{passive:true});
+ const layout=bindSurface(canvas.parentElement);
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  function init(){
    if(!gl)return;
@@ -278,15 +278,15 @@ function launch(){
    if(pointer || e.button!==0 || !e.isPrimary)return;
    pointer={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:visit.state[0],pitch:visit.state[1],
      touch:e.pointerType==='touch',turning:false,drag:false};
-   if(!pointer.touch)canvas.setPointerCapture(e.pointerId);
+   if(e.cancelable)e.preventDefault();
+   canvas.setPointerCapture(e.pointerId);
+   send(e.clientX,e.clientY);
  });
  canvas.addEventListener('pointermove',e=>{
    if(e.pointerId!==pointer?.id)return;
    const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;
    if(!pointer.turning){
      if(Math.hypot(dx,dy)<(pointer.touch?7:2))return;
-     // Leave vertical travel and pinch zoom to the page. Neither is a pulse.
-     if(pointer.touch && Math.abs(dy)>=Math.abs(dx)){pointer=null;return;}
      pointer.turning=true;
      if(!canvas.hasPointerCapture(e.pointerId))canvas.setPointerCapture(e.pointerId);
    }
@@ -301,9 +301,7 @@ function launch(){
  });
  canvas.addEventListener('pointerup',e=>{
    if(e.pointerId!==pointer?.id)return;
-   const tap=!pointer.turning;
    pointer=null;
-   if(tap)send(e.clientX,e.clientY);
  });
  function cancel(e){if(e.pointerId===pointer?.id)pointer=null;}
  canvas.addEventListener('pointercancel',cancel);
@@ -315,9 +313,8 @@ function launch(){
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&!away)home.save();exposure();});
  addEventListener('pagehide',()=>{if(!away)home.save();suspended=true;settle();});
  addEventListener('pageshow',e=>{if(e.persisted){suspended=false;exposure();}});
- // Native scrolling owns the gesture. While the canvas remains visible,
- // it must still reach the final clean projection of a prior pulse.
- addEventListener('scroll',()=>{pointer=null;},{passive:true});
+ // The surrounding page still scrolls and the article remains selectable.
+ for(const type of ['contextmenu','selectstart'])canvas.addEventListener(type,e=>e.preventDefault());
  reduced.addEventListener('change',()=>{settle();wake();});
  new IntersectionObserver(([entry])=>{
    const next=entry.isIntersecting&&entry.intersectionRatio>0;
@@ -331,7 +328,7 @@ function launch(){
    away=active;
    if(!active)exposePaper?.();
    if(active)settle();
-   else {sizePage();visible=true;wake();}
+   else {layout();visible=true;wake();}
  });
  init();draw(performance.now());
 }

@@ -144,6 +144,19 @@ export function machine(canvas,words,shrink) {
  let yaw=.16,pitch=.175,zoom=1,changed=true,date,active=false,ready=false
  let width=0,height=0,dpr=0,ratio=1
  const ports=words.subarray(0,48)
+ // Orbit the last committed section without waking a parked writer.
+ let pending=0,section
+ function invalidate(){
+   changed=true
+   if(active&&section&&!pending)pending=requestAnimationFrame(()=>{
+     pending=0
+     if(changed&&section)view.read(section)
+   })
+ }
+ function cancel(){
+   if(pending)cancelAnimationFrame(pending)
+   pending=0;section=undefined
+ }
  const pointers=new Map()
  const span=()=>{const [a,b]=pointers.values();return Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))}
  let moved=false
@@ -159,40 +172,43 @@ export function machine(canvas,words,shrink) {
    const d=pointers.size>1?span():0
    const x=e.clientX-p.clientX,y=e.clientY-p.clientY
    if(!moved && Math.hypot(x,y)<4)return
-   moved=changed=true;pointers.set(e.pointerId,e)
+   moved=true;pointers.set(e.pointerId,e)
    if(d)zoom=clamp(zoom*span()/d,.5,4)
    else {yaw+=x*.009;pitch=clamp(pitch+y*.007,-1.55,1.55)}
+   invalidate()
  }
  canvas.onpointercancel=()=>{moved=true;pointers.clear()}
  canvas.onpointerup=e=>{
    if(pointers.delete(e.pointerId)&&!moved)shrink()
  }
- canvas.onwheel=e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-.001*e.deltaY),.5,4);changed=true}
+ canvas.onwheel=e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-.001*e.deltaY),.5,4);invalidate()}
  canvas.setAttribute('role','img')
- canvas.setAttribute('aria-label','Live Aquarius computer. Drag to orbit, pinch to zoom or tap to see it beside the scene.')
+ canvas.setAttribute('aria-label','live aquarius computer. drag to orbit, pinch to zoom or tap to see it beside the scene.')
  canvas.id='machine-viewport'
  Object.assign(canvas.style,{position:'absolute',inset:0,width:'100%',height:'100%',touchAction:'none',zIndex:3,cursor:'grab'})
  function resize(){
    const r=canvas.getBoundingClientRect()
    if(!r.width||!r.height)return
-   dpr=devicePixelRatio
-   width=Math.round(r.width*dpr);height=Math.round(r.height*dpr)
+   const scale=devicePixelRatio,w=Math.round(r.width*scale),h=Math.round(r.height*scale)
+   if(w===width&&h===height&&dpr===scale)return
+   dpr=scale;width=w;height=h
    canvas.width=width;canvas.height=height;gl.viewport(0,0,width,height)
    ratio=Math.min(.465*width,.282*height)
-   changed=true
+   invalidate()
  }
  const size=new ResizeObserver(resize)
- return {
+ const view={
    get open(){return active},
    show(on){
      active=on
      if(on){canvas.hidden=false;resize();size.observe(canvas);changed=true}
-     else{canvas.hidden=true;size.disconnect();pointers.clear()}
+     else{cancel();canvas.hidden=true;size.disconnect();pointers.clear()}
    },
    read(lens){
      if(!active||!canvas.isConnected||document.hidden)return
      if(!width||dpr!==devicePixelRatio)resize()
      if(!width)return
+     section=lens
      // One 192-byte band on the parent page. No image or particle
      // state comes back from the display. The clock belongs to the child.
      let fresh=changed||date!==lens[0]
@@ -211,6 +227,7 @@ export function machine(canvas,words,shrink) {
      }
      if(!ready){ready=true;canvas.dataset.ready='true'}
    },
-   close(){size.disconnect();gl.deleteProgram(prog);canvas.remove()}
+   close(){cancel();active=false;size.disconnect();gl.deleteProgram(prog);canvas.remove()}
  }
+ return view
 }

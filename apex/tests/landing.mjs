@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 const page=readFileSync(new URL('../site/index.html',import.meta.url),'utf8')
 assert.ok(page.includes(readFileSync(new URL('../site/apex-optical-hero.mjs',import.meta.url),'utf8')))
 const win=new EventTarget(),menu=new EventTarget(),canvas=new EventTarget(),doc=new EventTarget()
-let pulseAge, birth
+let pulseAge, birth, yaw, pitch
 let open=false,clock=100,paint=0,observer,number=0
 const callbacks=new Map()
 function event(target,type,props={}){target.dispatchEvent(Object.assign(new Event(type),props))}
@@ -21,6 +21,7 @@ function quiet(){
 const noop=()=>{}
 const gl=new Proxy({
   getExtension:()=>null,getProgramParameter:()=>true,isContextLost:()=>false,
+  uniform4f(loc,x,y){yaw=x;pitch=y},
   uniform3fv(loc,pulse){pulseAge=pulse[2]},
   drawArrays(mode,first,n){
     assert.equal(n,786432)
@@ -49,11 +50,18 @@ Object.defineProperty(globalThis,'performance',{value:{now:()=>clock}})
 await import('../site/apex-optical-hero.mjs')
 assert.equal(paint,1);quiet()
 const send=(type,x,y)=>event(canvas,'pointer'+type,{pointerType:'touch',pointerId:1,isPrimary:true,button:0,clientX:x,clientY:y})
-send('down',196,512);send('move',196,486);send('cancel',196,485);quiet()
-send('down',26,360);send('move',375,360);tick();assert.equal(paint,2)
-quiet()
+const initialPitch=pitch
+send('down',196,512);tick();assert.equal(paint,2);assert.ok(pulseAge>=0)
+send('move',196,486);tick();assert.ok(pitch<initialPitch-.18)
+const grip=yaw
+send('move',336,486);tick();assert.ok(yaw>grip+1)
+send('cancel',336,485);finish()
+send('move',115,485);quiet()
+send('down',26,360);send('move',375,360);tick();assert.ok(yaw>grip+4)
+finish()
 send('move',375,360);quiet()
-send('move',365,360);tick();assert.equal(paint,3);quiet()
+const prev=paint
+send('move',365,360);tick();assert.equal(paint,prev+1);quiet()
 send('up',365,360);tick();quiet()
 const tap=()=>{birth=clock;send('down',308,360);send('up',308,360)}
 tap();const n=paint;tick();tick()

@@ -215,42 +215,66 @@ export function enterSite(site,cover) {
  if(!memory)return;
  const links=[...document.querySelectorAll('.aq-launch a[data-stage],#aq-index a[data-stage]')];
  if(!links.length)return;
- const parent={head:document.head,body:document.body};
- const type=parent.head.querySelector('#aq-shared-type');
+ const plane=document.getElementById('aq-surface');
+ const body=document.body,home=document.getElementById('aq-hero-canvas');
+ const title=document.title,coverNodes=document.createDocumentFragment();
+ // Keep scrollable article content dormant while the instrument owns input.
+ // Only disconnect the article. The document and its viewport never move.
+ const outside=[...body.children].filter(el=>el!==plane&&!el.matches('script,style,template'));
+ const markers=outside.map(()=>document.createComment(''));
+ const rest=document.createDocumentFragment();
+ history.scrollRestoration='manual';
  const programs=new Map(),addresses=new Map();
  const ready=admit(site,arrivals);
  const legacy=ready?null:arrivals(site);
  let observe=observers(site,legacy);
  if(ready)ready.then(book=>observe.attach(book)).catch(()=>{});
  let child,retiring,incoming,sequence=0,backY=0;
- function show(doc){
-   document.documentElement.replaceChildren(doc.head,doc.body);
+ function enter(slot){
+   for(let i=0;i<outside.length;i++){
+     outside[i].replaceWith(markers[i]);rest.append(outside[i]);
+   }
+   while(plane.firstChild)coverNodes.append(plane.firstChild);
+   plane.dataset.world=slot.name;
+   document.title=slot.title;
+   document.head.append(...slot.assets);
+   plane.append(slot.scene);
+ }
+ function leave(slot){
+   for(const asset of slot.assets)asset.remove();
+   while(plane.firstChild)slot.scene.append(plane.firstChild);
+   delete plane.dataset.world;
+   plane.append(coverNodes);
+   document.title=title;
+   for(let i=0;i<outside.length;i++)markers[i].replaceWith(outside[i]);
  }
  function launch(name,program,pending,serial){
-   const shell={head:document.createElement('head'),body:document.createElement('body')};
-   shell.head.innerHTML=program.head;
-   if(type)shell.head.prepend(type.cloneNode(true));
-   shell.body.innerHTML=program.body;
-   show(shell);
-   const slot={...shell,name,serial,port:null,app:null};
+   const source=document.createElement('template');
+   source.innerHTML=program.assets;
+   const assets=Array.from(source.content.children);
+   if(assets.some(el=>!el.matches('style,script[type="application/json"]')))throw Error('Unexpected scene asset');
+   source.innerHTML=program.body;
+   const slot={scene:source.content,assets,title:program.title,name,serial,port:null,app:null};
+   enter(slot);
    child=slot;
    const port=slot.port=stagePort(memory,pending,observe.meta??program.observer,observe,()=>slot===child,(key,boot)=>{
      if(key!==name || programs.has(key))throw Error('Wrong stage');
      programs.set(key,boot);
    });
    window.__aquariusStage=port;
+   window.dispatchEvent(new Event("resize"));
    program.prepare();
    if(!programs.has(name))program.install();
    slot.app=programs.get(name)();
  }
  function suspend(){
-   if(child?.body.isConnected){
+   if(child&&!home.isConnected){
      child.app.hold(true);
      delete window.__aquariusStage;
-     show(parent);
+     leave(child);
    }else if(incoming?.active){
      incoming.active=false;
-     parent.body.inert=false;
+     body.inert=false;
    }else return;
    site.leaveStage();
    scrollTo(0,backY);
@@ -259,7 +283,7 @@ export function enterSite(site,cover) {
  function resume(){
    cover(true);
    window.__aquariusStage=child.port;
-   show(child);
+   enter(child);
    child.app.hold(false);
    window.dispatchEvent(new Event("resize"));
  }
@@ -282,28 +306,36 @@ export function enterSite(site,cover) {
  // acknowledge release. Back can park that entry and Forward can mount it.
  async function present(next,turn){
    next.active=true;
-   parent.body.inert=true;
+   body.inert=true;
    cover(true);
    try{
      await next.ready;
      if(turn!==sequence || incoming!==next || !next.active)return;
      incoming=undefined;
-     parent.body.inert=false;
-     scrollTo(0,0);
+     body.inert=false;
      launch(next.name,next.program,next.pending,next.serial);
    }catch(error){
      if(turn!==sequence || !next.active)return;
      console.error('Stage could not start',error);
-     location.replace(next.path);
+     body.inert=false;
+     if(child&&!child.app){
+       delete window.__aquariusStage;
+       leave(child);
+       child=undefined;
+     }
+     incoming=undefined;
+     site.leaveStage();
+     cover(false);
+     history.back();
    }
  }
  async function open(link){
    const path=link.getAttribute('href'),name=path.split('/')[1],id=names.indexOf(name);
-   if(incoming?.active || id<1 || path!=='/'+name+'/' || !parent.body.isConnected)return;
+   if(incoming?.active || id<1 || path!=='/'+name+'/' || !home.isConnected)return;
    const turn=++sequence;
    try{
      const book=await ready;
-     if(turn!==sequence||!parent.body.isConnected)return;
+     if(turn!==sequence||!home.isConnected)return;
      let sources=addresses.get(name);
      if(!sources){
        sources=JSON.parse(link.dataset.sources);
@@ -316,15 +348,14 @@ export function enterSite(site,cover) {
      // world again is the inverse of that leave on the same operands,
      // as Forward is. The new browser entry names the same admission.
      // Only a new owner takes the next serial.
-     if(child?.name===name && !child.body.isConnected && site.resumeStage(id,child.serial)){
+     if(child?.name===name && home.isConnected && site.resumeStage(id,child.serial)){
        backY=scrollY;
        history.pushState({aqStage:[id,child.serial]},'',path);
-       scrollTo(0,0);
        resume();
        return;
      }
      const pending=reserve(name,book?program.sources:sources,book?.obtain??legacy);
-     if(turn!==sequence||!parent.body.isConnected)return;
+     if(turn!==sequence||!home.isConnected)return;
      backY=scrollY;
      const serial=site.enterStage(id);
      history.pushState({aqStage:[id,serial]},'',path);
@@ -333,8 +364,7 @@ export function enterSite(site,cover) {
    }catch(error){
      if(turn!==sequence)return;
      console.error('Stage could not start',error);
-     if(location.pathname===path)location.replace(path);
-     else location.assign(path);
+     if(location.pathname===path)history.back();
    }
  }
  for(const link of links)link.addEventListener('click',e=>{
@@ -351,7 +381,11 @@ export function enterSite(site,cover) {
      return;
    }
    if(!child || child.name!==names[id] || !site.resumeStage(id,serial)){
-     location.reload();return;
+     // An old browser entry cannot claim an unrelated live writer.
+     // A fresh choice is made on the same resident cover.
+     if(!home.isConnected)suspend();
+     history.replaceState(null,'','/');
+     return;
    }
    resume();
  });

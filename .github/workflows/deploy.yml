@@ -82,6 +82,9 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           python3 build.py site
+          node tests/surface.mjs
+          node tests/landing.mjs
+          node tests/aperture.mjs
           python3 ../shared/check_previews.py
           python3 release.py "$RUNNER_TEMP/edition"
 

@@ -60,7 +60,12 @@ def members(inputs, stage):
     # The observer is a fifth, lazy member of the same arrival. Only its
     # validated module and three fixed working intervals survive a handoff.
     code = (inputs["water"] / "space/observer.wasm").read_bytes()
-    worker = (APEX / "observer.js").read_bytes()
+    def observer_source(name, fmt):
+        return subprocess.check_output([
+            str(APEX / "node_modules/.bin/esbuild"), name, "--minify", "--legal-comments=none",
+            "--target=es2022", "--platform=browser", "--format=" + fmt], cwd=APEX)
+
+    worker = observer_source("observer.js", "iife")
     if start + len(code) > 28*65536:
         raise ValueError("No room for the observer")
     key = hashlib.sha256(code)
@@ -80,7 +85,7 @@ def members(inputs, stage):
     table["fluid"]["machine"] = dict(word=int.from_bytes(seal.digest()[:4], "little"),
         size=len(fluid), url="/fluid/" + file, fallback="/fluid/space/fluid.wasm",
         integrity="sha256-" + b64encode(seal.digest()).decode())
-    view = (APEX / "machine.mjs").read_bytes()
+    view = observer_source("machine.mjs", "esm")
     path = "/machine-" + hashlib.sha256(view).hexdigest()[:16] + ".mjs"
     (stage / path[1:]).write_bytes(view)
     return table, dict(spec=spec, worker=script, view=path)
@@ -93,6 +98,8 @@ def link_stage(path: Path, name: str, sources: dict, observer: dict) -> str:
     body = re.search(r"<body>(.*?)</body>", entry, re.S)[1]
     programs = re.findall(r"<script([^>]*)>(.*?)</script>", head, re.S)
     warm = re.findall(r"<script>(.*?)</script>", body, re.S)
+    if name == "fluid" and not warm:
+        warm = [""]
     if len(programs) != 2 or len(warm) != 1 or "document.currentScript" not in programs[0][1]:
         raise ValueError(f"Unexpected {name} boot sequence")
     module = re.search(r'src="\./(assets/index-[\w-]+\.js)"', programs[1][0])[1]
@@ -103,14 +110,18 @@ def link_stage(path: Path, name: str, sources: dict, observer: dict) -> str:
     if any('".' + item["url"][len(name)+1:] + '"' not in attrs for item in sources.values()):
         raise ValueError(f"Unmatched {name} generation")
     head = re.sub(r"<script[^>]*>.*?</script>", "", head, flags=re.S)
-    # The cover already carries this exact font. The child inherits the
-    # same face even when the cover's head has been detached.
+    # Only the scene style and source descriptor travel with an instrument.
+    # Preserve the active viewport, fonts, icons and metadata throughout.
+    title = re.search(r"<title>(.*?)</title>", head, re.S)[1]
+    head = "".join(re.findall(r"<style>.*?</style>", head, re.S))
+    if not head:
+        raise ValueError("Missing scene style")
     face = "budmax-058.woff2"
     if (path / "fonts" / face).read_bytes() == (path.parent / "fonts" / face).read_bytes():
         head = re.sub(r'@font-face\{font-family:BudMax;src:url\(\./fonts/budmax-058\.woff2\)[^}]*\}', '', head)
     head += f'<script type="application/json"{attrs}></script>'
     body = re.sub(r"<script>.*?</script>", "", body, flags=re.S)
-    source = ("export function install(){\n" + code + "\n}\nexport const head=" + json.dumps(head) + ",body=" + json.dumps(body) +
+    source = ("export function install(){\n" + code + "\n}\nexport const title=" + json.dumps(title) + ",assets=" + json.dumps(head) + ",body=" + json.dumps(body) +
               ",observer=" + json.dumps(observer,separators=(",",":")) + ",sources=" + json.dumps(sources, separators=(",",":")) + ";\nexport function prepare(){\n" + warm[0] + "\n}\n")
     key = hashlib.sha256(source.encode()).hexdigest()[:16]
     target = f"assets/stage-{key}.mjs"
@@ -132,7 +143,9 @@ def direct_entry(entry, code, name, sources, lens):
                              replace, entry, count=1, flags=re.S)
     if not count:
         raise ValueError("Missing source tag")
-    return linked
+    surface = (APEX / "surface.css").read_text()
+    linked = linked.replace("</head>", "<style>" + surface + "</style></head>", 1)
+    return linked.replace("<body>", f'<body><section id="aq-surface" data-world="{name}">', 1).replace("</body>", "</section></body>", 1)
 
 
 def assemble(out: Path, parent: Path):

@@ -6,7 +6,7 @@ const url=new URL(process.env.AQ_URL||'http://127.0.0.1:4934/')
 if(!['127.0.0.1','localhost'].includes(url.hostname))throw Error('Local preview only')
 const b=process.env.CHROMIUM ? await chromium.launch({executablePath:process.env.CHROMIUM,args:['--use-angle=metal']}) : await webkit.launch()
 try {
- const p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:3})
+ const p=await b.newPage({viewport:{width:430,height:815},screen:{width:430,height:932},isMobile:true,hasTouch:true,deviceScaleFactor:3})
  const errors=[],docs=[],requests=[],editions=[]
  p.on('request',r=>{if(r.url().endsWith('.aq'))editions.push(r.url())})
  p.on('request',r=>{if(/\.(?:wasm|tide)$/.test(r.url()))requests.push(new URL(r.url()).pathname)})
@@ -14,6 +14,7 @@ try {
  p.on('console',m=>{if(['warning','error'].includes(m.type()))console.log(m.type(),m.text().slice(0,146))})
  p.on('request',r=>{if(r.resourceType()==='document')docs.push(r.url())})
  await p.addInitScript(()=>{
+  Object.defineProperty(visualViewport,'scale',{configurable:true,get:()=>.99999994})
   window.compiles=[]
   const compile=WebAssembly.compile.bind(WebAssembly)
   WebAssembly.compile=bytes=>{window.compiles.push(bytes.byteLength);return compile(bytes)}
@@ -29,6 +30,18 @@ try {
  await p.goto(url.href)
  await p.evaluate(()=>__aquariusAdmission)
  A.equal(await p.evaluate(()=>{
+   window.shell=()=>[document,document.head,document.body,document.querySelector('meta[name="viewport"]'),document.querySelector('#aq-surface')]
+   window.resident=shell()
+   window.checkSurface=()=>{
+     if(!shell().every((node,i)=>node&&node===resident[i]))throw Error('Replaced surface')
+     const plane=resident.at(-1),c=plane.querySelector('canvas')
+     const r=plane.getBoundingClientRect(),q=c.getBoundingClientRect()
+     if(q.top!==r.top||q.bottom!==r.bottom||q.left!==r.left||q.right!==r.right||
+        r.width!==screen.width||r.height!==screen.height)throw Error('Uncovered edge')
+     const read=plane.querySelector('#reading,#aq-reading').getBoundingClientRect()
+     if(read.height<=0||read.top<0||read.bottom>innerHeight)throw Error('Hidden reading')
+   }
+   checkSurface()
    window.firstDocument=document
    window.landingMemory=window.allocations[0]
    if(!landingMemory||window.allocations.length!==1)return false
@@ -79,6 +92,7 @@ try {
    A.equal(editions.length,1)
    const data=await p.evaluate(async name=>{
     const a=window['__aquarius'+name],m=window.__aquariusStage?.memory
+    checkSurface()
     const ready=performance.now()-window.start
     const live=name==='Fluid'?a:a.fluid?.wasmSim||a.pool?.mainEx||a.pool?.queryEx
     const c=document.querySelector('#'+name.toLowerCase()+'-viewport')
@@ -113,7 +127,7 @@ try {
       dims:[c.width,c.height],count:window.allocations.length,before:window.before,
       entry:history.state.aqStage}
    },name)
-   A.equal(data.bytes,768*65536);A.equal(data.count,1);A.deepEqual(data.dims,[1170,2532])
+   A.equal(data.bytes,768*65536);A.equal(data.count,1);A.deepEqual(data.dims,[1290,2796])
    await p.goBack()
    await p.locator('.aq-launch').first().waitFor({state:'visible'})
    A.equal(await p.evaluate(()=>!window.__aquariusStage&&!window.activeApp.running),true)
@@ -121,6 +135,7 @@ try {
    await wait(name)
    const resume=await p.evaluate(name=>{
      const a=window['__aquarius'+name]
+     checkSurface()
      return [window.activeApp===a,window.observe()===window.before,window.allocations[0]===window.__aquariusStage.memory]
    },name)
    console.log(JSON.stringify({...data,resume,signature}))
@@ -146,7 +161,7 @@ try {
    A.ok(await p.evaluate(n=>window.activeApp===window['__aquarius'+n]&&window.observe()===window.before,name))
    await p.goBack()
    await p.locator('.aq-launch').first().waitFor({state:'visible'})
-   await p.evaluate(()=>{delete window.observe;delete window.activeApp})
+   await p.evaluate(()=>{checkSurface();delete window.observe;delete window.activeApp})
  }
  A.deepEqual(docs,[url.href]);A.deepEqual(errors,[]);A.equal(requests.length,0);A.equal(editions.length,1)
  console.log('One document, one foreground memory, nine held writers, nine cover reopens and eighteen exact history returns')

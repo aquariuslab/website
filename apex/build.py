@@ -125,13 +125,14 @@ colophon = aq_plate_css.index("* Home: colophon")
 aq_launch_css += aq_plate_css[aq_plate_css.index(".pdf.aq-colophon", colophon):
                                aq_plate_css.index("/* ===", colophon)]
 
-APEX_CSS = """
+APEX_CSS = (BASE / "surface.css").read_text() + """
 html,body{margin:0;padding:0;border:0;color:#ecf0f3;background:#030508;overscroll-behavior:none}
-.top{position:relative;isolation:isolate;width:100%;height:100vh;min-height:100lvh;height:max(100lvh,var(--panel,0px));
+.top{isolation:isolate;
 background:radial-gradient(ellipse at 50% 44%,#122333,#040910 52%,#030508 80%)}
 .top #aq-hero-canvas{
   display:block;position:absolute;inset:0;width:100%;height:100%;opacity:1;transform:none;
-  mask-image:none;-webkit-mask-image:none;cursor:grab;touch-action:pan-y pinch-zoom;transition:none;
+  mask-image:none;-webkit-mask-image:none;cursor:grab;touch-action:pinch-zoom;transition:none;
+  clip-path:circle(min(52vw,35lvh) at 50% 41.4%);
 }
 .top #aq-hero-canvas:active{cursor:grabbing}
 .top .aq-launch{
@@ -307,7 +308,7 @@ index_html = f"""<!doctype html>
 </head>
 <body>
 <a class="aq-skip" href="#paper">skip to paper</a>
-<section class="top" aria-label="{SITE_NAME}">
+<section class="top" id="aq-surface" aria-label="{SITE_NAME}">
 <canvas id="aq-hero-canvas" aria-label="twelve coupled modes of the aquarius circulation. drag to turn, tap to send a pulse."></canvas>
 <div id="aq-reading" aria-live="off"></div>
 {render_bar(current_id="home", overlay=True)}
