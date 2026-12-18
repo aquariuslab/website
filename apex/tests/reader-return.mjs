@@ -33,7 +33,18 @@ try{
  await article(.7)
  await p.waitForFunction(()=>document.documentElement.scrollHeight>innerHeight*4)
  const a=await article(.7)
- await p.evaluate(()=>document.querySelector('#aq-index a[href="/fluid/"]').click())
+ // Do not let a synthetic click reach a hidden link. Both actions must be
+ // reachable by touch from the current reading position without scrolling.
+ const toggle=p.locator('.top > .aq-index-toggle')
+ const button=await toggle.boundingBox()
+ assert.ok(button&&button.y>=0&&button.y+button.height<=p.viewportSize().height)
+ assert.ok(await toggle.evaluate(el=>{
+   const r=el.getBoundingClientRect()
+   return el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))
+ }))
+ await toggle.tap()
+ assert.equal(await p.evaluate(()=>scrollY),a.y)
+ await p.locator('#aq-index a[href="/fluid/"]').tap()
  assert(await open())
  const r=await back()
  const c=await article(1.5)

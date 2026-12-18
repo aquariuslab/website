@@ -146,7 +146,15 @@ background:radial-gradient(ellipse at 50% 44%,#122333,#040910 52%,#030508 80%)}
   display:flex;align-items:center;min-height:44px;color:#c4cfd6;text-decoration:none;pointer-events:auto}
 .aq-launch nav a:hover,.aq-launch nav a:focus-visible{color:#ffc386}
 #aq-reading{position:absolute;left:max(21px,env(safe-area-inset-left));top:calc(var(--origin,0px) + max(21px,env(safe-area-inset-top) + 12px));font:14px/1.5 BudMax,monospace;color:#97a9bb;pointer-events:none}
-.top .aq-index-toggle{position:absolute;top:calc(var(--origin,0px) + max(9px,env(safe-area-inset-top)));right:max(12px,env(safe-area-inset-right))}
+/* Keep the original index reachable from the paper. The scene owns the
+   entire surface while mounted. Only the reader clears the button. */
+:root{--index-width:2.75rem;--index-edge:max(.25rem,env(safe-area-inset-right));--index-clear:calc(var(--index-edge) + var(--index-width) + .875rem)}
+#aq-surface.top:not([data-world]){z-index:1}
+.top > .aq-index-toggle{position:fixed;top:max(9px,env(safe-area-inset-top));right:var(--index-edge);width:var(--index-width)}
+.top > .aq-index-toggle svg{width:1.5rem;height:1.5rem}
+@media(prefers-color-scheme:light){.top > .aq-index-toggle{color:#798697}}
+@media(max-width:54rem){#paper .aq-paper{padding-inline-end:var(--index-clear)}}
+#pdf.aq-colophon{padding-inline-end:max(var(--index-clear),var(--aq-margin))}
 #paper .aq-paper-sec:not(.aq-paper-front){content-visibility:auto;contain-intrinsic-block-size:auto 72rem}
 #paper{position:relative;min-height:12em;background:var(--aq-bg)}
 #paper>p{max-width:64ch;margin:0 auto;padding:3em 1em;font:18px/1.5 Newsreader,Georgia,serif}
