@@ -124,6 +124,41 @@ export class Projection {
     return wave;
   }
 }
+// The clock belongs to this history entry. A fresh document has its own
+// performance time origin. Take their difference before adding the local
+// high-resolution timestamp. The visit itself keeps its original numbers.
+function keepVisit(visit){
+  const epoch=performance.timeOrigin, history=window.history;
+  if(!history||!Number.isFinite(epoch))return {offset:0,save(){}};
+  const key='aqOpticalVisit1';
+  let origin=epoch,tail,saved=false;
+  const entry=history.state?.[key];
+  if(entry && Number.isFinite(entry.origin) && entry.origin>0 && entry.origin<=epoch &&
+     visit.reopen(entry.words)){
+    origin=entry.origin;
+    tail=visit.changes.at(-1);saved=true;
+  }
+  function save(){
+    const last=visit.changes.at(-1);
+    // With no input, the entry still owns its original clock.
+    try{
+      const state=history.state;
+      // WebKit can have switched to the arriving entry by pagehide.
+      if(saved && (state?.[key]?.origin!==origin || last===tail))return;
+      if(state!==null && Object.getPrototypeOf(state)!==Object.prototype)return;
+      history.replaceState({...state,[key]:{origin,words:visit.pack()}},'');
+      tail=last;saved=true;
+    }catch(e){console.warn('Visit entry unavailable',e.name);}
+  }
+  if(!saved)save();
+  // Capture before a native link can deactivate the leaving document.
+  document.addEventListener('click',event=>{
+    const link=event.target.closest?.('a[href]');
+    if(link && link.origin===location.origin && link.pathname!==location.pathname)save();
+  },true);
+  return {offset:epoch-origin,save};
+}
+
 function launch(){
  const site=new Site();
  openPaper(site);
@@ -137,7 +172,8 @@ function launch(){
  const count=12*64*1024;
  const {visit,pulse,charges,fluxes,view}=projection;
  let pointer=null,visible=true,frame=0,program,loc,parallel;
- let dirty=true, wave=false, suspended=false;
+ const home=keepVisit(visit);
+ let dirty=true, wave=visit.state[4]>=0, suspended=false;
  const covered=()=>suspended||!visible||document.hidden||!!index?.matches(':popover-open');
  label.textContent='12 modes   ·   '+count.toLocaleString('en-US')+' points';
  function sizePage(){
@@ -186,7 +222,7 @@ function launch(){
    dirty=false;
    const dpr=devicePixelRatio||1,w=Math.round(canvas.clientWidth*dpr),h=Math.round(canvas.clientHeight*dpr);
    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-   wave=projection.at(stamp,w,h,dpr,wave,reduced.matches);
+   wave=projection.at(stamp+home.offset,w,h,dpr,wave,reduced.matches);
    if(gl){
      gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
      gl.uniform2f(loc.screen,projection.screen[0],projection.screen[1]);
@@ -220,7 +256,7 @@ function launch(){
  function send(x,y){
    const rect=canvas.getBoundingClientRect(),r=Math.min(.455*rect.width,.30*rect.height);
    if(!r)return;
-   visit.pulse((x-rect.left-.5*rect.width)/r,(.414*rect.height-y+rect.top)/r,performance.now());
+   visit.pulse((x-rect.left-.5*rect.width)/r,(.414*rect.height-y+rect.top)/r,performance.now()+home.offset);
    wave=true;
    wake();
  }
@@ -262,8 +298,8 @@ function launch(){
  canvas.addEventListener('webglcontextrestored',()=>{init();wake();});
  index?.addEventListener('beforetoggle',e=>{if(e.newState==='open')settle();});
  index?.addEventListener('toggle',exposure);
- document.addEventListener('visibilitychange',exposure);
- addEventListener('pagehide',()=>{suspended=true;settle();});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)home.save();exposure();});
+ addEventListener('pagehide',()=>{home.save();suspended=true;settle();});
  addEventListener('pageshow',e=>{if(e.persisted){suspended=false;exposure();}});
  // Native scrolling owns the gesture. While the canvas remains visible,
  // it must still reach the final clean projection of a prior pulse.

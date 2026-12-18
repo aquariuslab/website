@@ -89,6 +89,43 @@ export class OpticalVisit {
       read(this.roots[i],this.words,2*i);
     }
   }
+  // Each input selects a subset of the five double words. Silent
+  // intervals of any duration have no representation in this stream.
+  pack(){
+    let size=0;
+    for(const p of this.changes)size+=1+2*(p.length/3);
+    const words=new Uint32Array(size);
+    let n=0;
+    for(const p of this.changes){
+      const header=n++;
+      for(let j=0;j<p.length;j+=3){
+        words[header]|=1<<p[j];
+        words[n++]=p[j+1];words[n++]=p[j+2];
+      }
+    }
+    return words;
+  }
+  reopen(words){
+    if(this.changes.length)return false;
+    const candidate=this.words.slice(),values=new Float64Array(candidate.buffer);
+    if(!(words instanceof Uint32Array))return false;
+    const patches=[];
+    for(let n=0;n<words.length;){
+      const mask=words[n++],p=[];
+      if(!mask||mask>31||((mask&3)&&(mask&28)))return false;
+      for(let i=0;i<5;i++)if(mask&(1<<i)){
+        if(n+2>words.length)return false;
+        if(!(words[n]|words[n+1]))return false;
+        candidate[i*2]^=words[n];candidate[i*2+1]^=words[n+1];
+        if(!Number.isFinite(values[i]) || (i===1 && Math.abs(values[i])>1.6))return false;
+        p.push(i,words[n++],words[n++]);
+      }
+      patches.push(Uint32Array.from(p));
+    }
+    // A truncated last event must leave all earlier coordinates alone.
+    for(const p of patches){this.apply(p);this.changes.push(p);}
+    return true;
+  }
   rewind(){if(this.changes.length)this.apply(this.changes.pop());}
   pulse(x,y,ms){
     this.next[2]=x;this.next[3]=y;this.next[4]=ms;

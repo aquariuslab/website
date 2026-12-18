@@ -74,3 +74,29 @@ assert.deepEqual(capture(),hit)
 lens.visit.rewind()
 assert.deepEqual(capture(),view)
 console.log('Software radiance, changed contact and restored projection passed')
+
+// A document recreated by Forward or Back must reopen the input stream
+// at the same coordinate, then invert all the way to its arrival.
+{
+ const source=new OpticalVisit(),entry=new OpticalVisit()
+ source.turn(.12,.065)
+ source.pulse(-.082,.19,143.6)
+ source.turn(-1.19,.4)
+ const words=source.pack()
+ assert.ok(entry.reopen(words))
+ assert.deepEqual(entry.words,source.words)
+ assert.deepEqual(entry.pack(),words)
+ assert.ok(!entry.reopen(words))
+ while(source.changes.length){
+   source.rewind();entry.rewind()
+   assert.deepEqual(entry.decode(),source.decode())
+ }
+ assert.deepEqual(entry.words,initial)
+ for(const bad of [null,[],words.slice(0,-1),[1,0,0],[0],[32],[5],[1,0,0x7ff00000],[2,0,0x7ff00000]]){
+   assert.ok(!entry.reopen(Array.isArray(bad)?Uint32Array.from(bad.length?bad:[7]):bad))
+   assert.equal(entry.changes.length,0)
+   assert.deepEqual(entry.decode(),source.decode())
+ }
+ assert.ok(entry.reopen(new Uint32Array(0)))
+ console.log('Reconstructed the optical visit, reversed each change and rejected partial and nonfinite records')
+}
