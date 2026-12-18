@@ -229,7 +229,7 @@ export function enterSite(site,cover) {
  const legacy=ready?null:arrivals(site);
  let observe=observers(site,legacy);
  if(ready)ready.then(book=>observe.attach(book)).catch(()=>{});
- let child,retiring,incoming,sequence=0,backY=0;
+ let child,retiring,incoming,sequence=0;
  function enter(slot){
    for(let i=0;i<outside.length;i++){
      outside[i].replaceWith(markers[i]);rest.append(outside[i]);
@@ -254,7 +254,11 @@ export function enterSite(site,cover) {
    const assets=Array.from(source.content.children);
    if(assets.some(el=>!el.matches('style,script[type="application/json"]')))throw Error('Unexpected scene asset');
    source.innerHTML=program.body;
-   const slot={scene:source.content,assets,title:program.title,name,serial,port:null,app:null};
+   // A template owns an inert document. Adopt once at admission. A held
+   // canvas keeps its original window, including while the reader is open.
+   const scene=document.createDocumentFragment();
+   scene.append(source.content);
+   const slot={scene,assets,title:program.title,name,serial,port:null,app:null};
    enter(slot);
    child=slot;
    const port=slot.port=stagePort(memory,pending,observe.meta??program.observer,observe,()=>slot===child,(key,boot)=>{
@@ -277,7 +281,6 @@ export function enterSite(site,cover) {
      body.inert=false;
    }else return;
    site.leaveStage();
-   scrollTo(0,backY);
    cover(false);
  }
  function resume(){
@@ -342,6 +345,7 @@ export function enterSite(site,cover) {
        addresses.set(name,sources);
      }
      const program=book?book.programs.get(link.dataset.stage):await import(link.dataset.stage);
+     if(turn!==sequence||!home.isConnected)return;
      if(!program)throw Error('Missing resident program');
      if(JSON.stringify(program.sources)!==JSON.stringify(sources))throw Error('Different site edition');
      // Back parks the current writer under one serial. Selecting that
@@ -349,14 +353,12 @@ export function enterSite(site,cover) {
      // as Forward is. The new browser entry names the same admission.
      // Only a new owner takes the next serial.
      if(child?.name===name && home.isConnected && site.resumeStage(id,child.serial)){
-       backY=scrollY;
        history.pushState({aqStage:[id,child.serial]},'',path);
        resume();
        return;
      }
      const pending=reserve(name,book?program.sources:sources,book?.obtain??legacy);
      if(turn!==sequence||!home.isConnected)return;
-     backY=scrollY;
      const serial=site.enterStage(id);
      history.pushState({aqStage:[id,serial]},'',path);
      incoming={name,program,pending,serial,path,ready:release(),active:false};

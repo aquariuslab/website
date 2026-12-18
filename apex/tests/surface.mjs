@@ -13,12 +13,12 @@ const root={clientWidth:0},area={},env={large:0,standalone:false}
 Object.assign(globalThis,{
   window:win,document:{documentElement:root},screen:area,location:{hash:''},
   innerHeight:0,scrollY:0,CSS:{supports:()=>true},addEventListener:win.addEventListener.bind(win),
-  matchMedia:q=>({matches:q.includes('coarse')||env.standalone}),
+  matchMedia:q=>({get matches(){return q.includes('coarse')||env.standalone}}),
   scrollTo:(_,y)=>{globalThis.scrollY=Math.round(y)},
   getComputedStyle:()=>({minHeight:env.large+'px'})
 })
 win.visualViewport=vv
-bindSurface(plane)
+const transfer=bindSurface(plane)
 for(const [width,height,bars] of [[430,932,117],[402,874,120],[390,844,0],[477,961,126],[932,430,42]]){
   Object.assign(area,{width,height})
   root.clientWidth=width
@@ -41,4 +41,18 @@ for(const [width,height,bars] of [[430,932,117],[402,874,120],[390,844,0],[477,9
   assert.equal(style.get('--panel'),'0px')
   assert.equal(scrollY,0)
 }
+// Leave from the cover, rotate, return, then enter again from the article.
+Object.assign(area,{width:430,height:932})
+root.clientWidth=430;env.large=815;scrollY=0
+win.dispatchEvent(new Event('resize'))
+assert.ok(scrollY>0)
+transfer(true)
+root.clientWidth=932;env.large=430
+win.dispatchEvent(new Event('resize'))
+plane.hasAttribute=()=>false
+transfer(false)
+assert.equal(scrollY,0)
+scrollY=1450
+transfer(true);scrollY=0;transfer(false)
+assert.equal(scrollY,1450)
 console.log('resident plane survived orientation, zoom, keyboard, split view and standalone')

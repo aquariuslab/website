@@ -200,7 +200,7 @@ function launch(){
  let dirty=true, wave=visit.state[4]>=0, suspended=false, away=false;
  const covered=()=>away||suspended||!visible||document.hidden||!!index?.matches(':popover-open');
  label.textContent='12 modes   ·   '+count.toLocaleString('en-US')+' points';
- const layout=bindSurface(canvas.parentElement);
+ const transfer=bindSurface(canvas.parentElement);
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  function init(){
    if(!gl)return;
@@ -315,7 +315,8 @@ function launch(){
  // The surrounding page still scrolls and the article remains selectable.
  for(const type of ['contextmenu','selectstart'])canvas.addEventListener(type,e=>e.preventDefault());
  reduced.addEventListener('change',()=>{settle();wake();});
- new IntersectionObserver(([entry])=>{
+ new IntersectionObserver(entries=>{
+   const entry=entries.at(-1);
    const next=entry.isIntersecting&&entry.intersectionRatio>0;
    if(next!==visible){visible=next;exposure();}
  }).observe(canvas);
@@ -326,8 +327,13 @@ function launch(){
  enterSite(site,active=>{
    away=active;
    if(!active)exposePaper?.();
+   transfer(active);
    if(active)settle();
-   else {layout();visible=true;wake();}
+   else {
+     const rect=canvas.getBoundingClientRect();
+     visible=rect.bottom>0&&rect.top<innerHeight;
+     exposure();
+   }
  });
  init();draw(performance.now());
 }
