@@ -1,0 +1,114 @@
+{
+  "paper": {
+    "paper-start.html": "6a545cc4541c04e180de01eb1ab18fe9d7d5d43257c8f531558784e8760d6574",
+    "paper-body.html": "7989d251fbf746f1bbc54e847d9b3c3565fa3d196d64345ea33f594084f6b49b",
+    "paper.css": "4b73016f0db1bf21ed540c8b97f4512821e9d98fa18bd8693b5f51e1a84d07cf",
+    "katex/katex.min.css": "4e3a6e6fb574474b10d99ee6aa5ed7274ab883ccebec99a88346a243340b8be2"
+  },
+  "faces": {
+    "fonts/aq-drafting.woff2": [
+      "e0c2cfb6214d5f7f37aa02cf37ca1b9afdc84b5d06424fc665cf1b918b237959",
+      "c1a3712185a38f70d2400660475436f52343fc37dcdf5f7407f83ecaa37bdc33"
+    ],
+    "fonts/aq-mono-medium.woff2": [
+      "da77ea309c667b6cb83d07bf7d2aff012aab998928661d385354ea65cdfca115",
+      "7b0345ac5cf9bc923df8e9c3d325817b285d995b028f0b8e8f4bda7de7221832"
+    ],
+    "fonts/aq-text-italic.woff2": [
+      "7472ec48ef1e1591d3eb3d462d4645c4482e3da3cb34c8c5c2b0b746e9bd5073",
+      "9b9714069373d1535219d4876fd89bf473074196f5891409e76b3eb9bb1c6953"
+    ],
+    "fonts/aq-text-roman.woff2": [
+      "805e69975686014d60c2af9c163f3c032cd56d409a5ecc525141bb123caa78e9",
+      "de2921c07431966510bcbb6798fb11b5f5cc128705eb2454fa5634e5da6582dd"
+    ],
+    "fonts/newsreader-italic.woff2": [
+      "5dfcd10d24af8c82927ba57f7983dd997f7b200594c09c35a1b1ed9fc4597506",
+      "d038a32a62e06d1a64584356ae38709d07167cb098eef00795c80fbe2d82e5f2"
+    ],
+    "fonts/newsreader-roman.woff2": [
+      "6e4f2958c3a7c4a80acde4e5a679abe7e01bc1e30b92be3c7a8b696ef401d101",
+      "104e9493775853438a3ed92d96c6f625241ee030bd87ab283346130e8bc11db1"
+    ],
+    "katex/fonts/KaTeX_AMS-Regular.woff2": [
+      "0cdd387c9590a1a9f9794560022dbb59654a7d86f187aa0c81495ad42d3a7308",
+      "bc0b78bcecb1797ea06918fa03577280555a6e3a0ae2544b844121e8a259c6ae"
+    ],
+    "katex/fonts/KaTeX_Caligraphic-Bold.woff2": [
+      "de7701e42cf1f4cf0b766c03fb27977207eee2f4fd5d76fa82188406da43ea4c",
+      "7c94db9f130757aef22b001d57360050d51ec210716a8d9837026b6792c1e8e0"
+    ],
+    "katex/fonts/KaTeX_Caligraphic-Regular.woff2": [
+      "5d53e70ad607c2352162dec9e0923fb54ecdafaccbf604cd8dcf7d00facb989b",
+      "986fa59837112c2eb10bae7855dbf428aa6837531be6ec608a5f04d3235d5a6a"
+    ],
+    "katex/fonts/KaTeX_Fraktur-Bold.woff2": [
+      "74444efd593c005e3f4573b44524704c0af0a937fe911cca9e94068d0d140d3f",
+      "dccccfba9b31b9c2086fef78758e6566041b16df2e1a38d7fab868a20e63a788"
+    ],
+    "katex/fonts/KaTeX_Fraktur-Regular.woff2": [
+      "51814d270d06ff0255dba0799994fa4d8c84d11f09951d47595f4abb1f3602dc",
+      "29b647486cced374f9d3ec29aedc1211fa83cc4c180ca3043b305a484db3317f"
+    ],
+    "katex/fonts/KaTeX_Main-Bold.woff2": [
+      "0f60d1b897938ec918c8ce073092411baf9438f6739465693ff18b0f9d20b021",
+      "f6a13c50e5afc132067fc6ae624fdbe6bbbfaade417f50cd80eeb2344691ee75"
+    ],
+    "katex/fonts/KaTeX_Main-BoldItalic.woff2": [
+      "99cd42a3c072d918f2f44984a807cf7aa16e13545fd0875fc07c6c65f99e715b",
+      "4c49b65cd2995d570d4dc2fc9f2b6666388baa5b62a86ee49581d014249974a1"
+    ],
+    "katex/fonts/KaTeX_Main-Italic.woff2": [
+      "97479ca6cce906abc961ecac96faa5f9ca2e61b8e7670d475826bcdee9a7c267",
+      "a14ff797ae436d826fc344e691348c6e7b4e74502a086bf8f29ddc61941ebcd9"
+    ],
+    "katex/fonts/KaTeX_Main-Regular.woff2": [
+      "c2342cd8b869e01752a9321dc17213fc40d4d04c79688c1d43f2cf316abd7866",
+      "f5bdb1ef736198b7326b5e32979457ade163bc818594fc16a2ecc33e1b662a3d"
+    ],
+    "katex/fonts/KaTeX_Math-BoldItalic.woff2": [
+      "dc47344dbb6cb5b655c8460d561f4df5f501b90c804ad3c6cec65fe322351ab1",
+      "32494adc32febc92300ef6a222db5e21bfff69f75a8c9cdb3b7de08f7cf691df"
+    ],
+    "katex/fonts/KaTeX_Math-Italic.woff2": [
+      "7af58c5ec8f132a2ddde9027c6d7814decce4d3b822a11192a42a20e2e973264",
+      "ba399419a3c4633b458b02bd6e753aaf1cafb6119d3f7ea8a7031882bc6a83ac"
+    ],
+    "katex/fonts/KaTeX_SansSerif-Bold.woff2": [
+      "e99ae51144bf1232efcc1bfe5add36262c6866b0faab24fa75740e1b98577a62",
+      "67fabc02656f2d2ac6938024071097528a6d5e13539089819336043cf1ff4657"
+    ],
+    "katex/fonts/KaTeX_SansSerif-Italic.woff2": [
+      "00b26ac825e2095056396e0553b8ac26d3f8ad158c3826e28b4c45b385c4714a",
+      "b20fbe0d427fb93c9c9ed7f84fdf9d3866ef726fbc0eb86eba757b2bafa2e323"
+    ],
+    "katex/fonts/KaTeX_SansSerif-Regular.woff2": [
+      "68e8c73ef42afd3ccec58bf0fba302cce448938e7fc020a5e31f8a952eee1342",
+      "64ca445788101c0d17e68189a5e9e64797f1c63f5c4c8bf24d9ee59ac0a3cb15"
+    ],
+    "katex/fonts/KaTeX_Script-Regular.woff2": [
+      "036d4e95149b69ff9bcc0cd55771efeb25ffa3947293e69acd78d5ac328c684b",
+      "7be9281d4c2ac8aadb2128254a10e539b05aee4998e0573d6a84c6b68c83cd39"
+    ],
+    "katex/fonts/KaTeX_Size1-Regular.woff2": [
+      "6b47c40166b6dbe21a5dfca7718413f2147fd2399be1ba605d8ad39cedf25dfe",
+      "01a3dbf439bb06c69b6869c759d3f38bba43ad2e40a79a02bc3bee5cc247a84d"
+    ],
+    "katex/fonts/KaTeX_Size2-Regular.woff2": [
+      "d04c54219f9eaec6d4d4fd42dfb28785975a4794d6b2fc71e566b9cd6db842dd",
+      "540b32039ecbc42ec109f61097a9ab3baf91672ba55402fcf5dbd2ed159d13d3"
+    ],
+    "katex/fonts/KaTeX_Size3-Regular.woff2": [
+      "73d591271b1604960cb10bb90fee021670af7297017e0e98480b332d11f51995",
+      "6c651210e8bc9dcf180e54018a18afb2fb1a5ec610ac366a0f49f841029b79ab"
+    ],
+    "katex/fonts/KaTeX_Size4-Regular.woff2": [
+      "a4af7d414440a1c1790825cfb700cf9cf43b0f2c4b04f0ebc523011ad9853ec0",
+      "50f576ebac502a4cb8e74436dce09330d3540869b028ae2efca04fa26e07454c"
+    ],
+    "katex/fonts/KaTeX_Typewriter-Regular.woff2": [
+      "71d517d67827787cfabdf186914cc3358eda539e37931941f2b2fd4a21f68c0b",
+      "c8b2d1ce4462af7b22e556b045462f71c59549a094a2c1bab82206ff9c50026e"
+    ]
+  }
+}

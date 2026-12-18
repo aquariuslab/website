@@ -8,6 +8,8 @@ from pathlib import Path
 import re
 import struct
 
+from paper_faces import reader
+
 
 def symbols(html, stage):
     # Browser icon selection follows document.baseURI on every Back. Keep
@@ -27,7 +29,10 @@ def bundle(stage, programs, lens, modules):
             raise ValueError('Duplicate member ' + name)
         if raw is None:
             raw = (stage / name.lstrip('/')).read_bytes()
-        if name == '/paper-body.html' or name.endswith(('.mjs', '.wasm', '.js', '.css')):
+        if name.endswith('.woff2'):
+            # woff2 is already compressed. The reader borrows it directly.
+            packed = raw
+        elif name == '/paper-body.html' or name.endswith(('.mjs', '.wasm', '.js', '.css')):
             # Use the same gzip reader for code and paper. Keep the search at build time.
             packed = subprocess.check_output([
                 "node", "-e", "require('@gfx/zopfli').gzipAsync(require('fs').readFileSync(0),"
@@ -50,12 +55,13 @@ def bundle(stage, programs, lens, modules):
     # These immutable pages stay compressed until the reader reaches them.
     for path in ('paper-start.html','paper-parts.json','paper-body.html','paper.css','katex/katex.min.css'):
         add('/' + path)
+    face = reader(stage)
     for folder in ['fonts','katex/fonts']:
         for font in sorted((stage / folder).glob('*.woff2')):
             # The cover carries these faces inline. The direct entry
             # carries its own BudMax. Neither requires a book copy.
             if font.name not in {'budmax-058.woff2','aq-mono-regular.woff2'}:
-                add('/' + str(font.relative_to(stage)))
+                add('/' + str(font.relative_to(stage)), face(font))
     directory = json.dumps(dict(segments=index, modules=modules), separators=(',', ':')).encode()
     payload = struct.pack('<I',len(directory)) + directory + data
     digest = hashlib.sha256(payload)

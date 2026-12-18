@@ -18,21 +18,29 @@ async function unpack(site,tag,arrivals){
  const begin=performance.now()
  const response=await fetch(url,{integrity,priority:'high'})
  if(!response.ok)throw Error('Unavailable edition')
- const data=await response.arrayBuffer()
+ const data=await response.blob()
  const received=performance.now()
  // Private Mac diagnostics can supply the class from ProcessInfo in
  // the same response. Mobile Safari has no attached sensor here.
  const local=location.hostname==='127.0.0.1'||location.hostname==='localhost'
  const thermal=local?response.headers.get('AQ-Local-Thermal'):null
  const heat=thermal!=null&&/^[0-3]$/.test(thermal)?Number(thermal)+1:0
- if(data.byteLength!==size||size<4)throw Error('Truncated edition')
- const start=new DataView(data).getUint32(0,true)+4
- const {segments,modules}=JSON.parse(new TextDecoder().decode(new Uint8Array(data,4,start-4)))
+ if(data.size!==size||size<4)throw Error('Truncated edition')
+ const start=new DataView(await data.slice(0,4).arrayBuffer()).getUint32(0,true)+4
+ if(start>size)throw Error('Truncated source directory')
+ const {segments,modules}=JSON.parse(await data.slice(4,start).text())
  const parts=new Map(),workers=new Map(),programs=new Map(),sources=new Map()
  let at=start
  for(const [path,[off,n,len]] of Object.entries(segments)){
    if(start+off!==at||n<=0||len<=0||at+n>size)throw Error('Bad source extent')
-   const block=new Blob([new Uint8Array(data,at,n)])
+   // The browser can lend the same immutable backing to workers,
+   // article fonts and code. Only a member being read is expanded.
+   const block=data.slice(at,at+n)
+   if(path.endsWith('.woff2') && n===len){
+     parts.set(path,()=>block.slice(0,n,'font/woff2'))
+     at+=n
+     continue
+   }
    parts.set(path,async()=>{
      const raw=await new Response(block.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
      if(raw.byteLength!==len)throw Error('Incomplete source '+path)

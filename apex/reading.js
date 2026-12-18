@@ -32,19 +32,19 @@ export function openPaper(site) {
     const faces=document.getElementById('aq-paper-type');
     if(site.ready){
       const {parts}=await site.ready;
+      // Hand the browser an immutable slice. It can open the faces used by
+      // this passage without inflating a second copy of the whole library.
       const facesByPath=new Map();
-      // The browser receives in-memory font URLs only when the paper is
-      // actually opened. No additional remote font or stylesheet reads.
-      await Promise.all([...parts].map(async([path,bytes])=>{
-        if(!path.endsWith('.woff2'))return;
-        facesByPath.set(path,URL.createObjectURL(new Blob([await bytes()],{type:'font/woff2'})));
-      }));
       const css=document.createElement('style');
       const article=await (await asset('/paper.css')).text();
       const math=await (await asset('/katex/katex.min.css')).text();
       const text=(faces?.content.textContent??'')+article+math.replaceAll('url(fonts/','url(/katex/fonts/');
       css.textContent=text.replace(/url\(["']?(\/[^)"']+\.woff2)["']?\)/g,(_,path)=>{
-        if(!facesByPath.has(path))throw Error('Unknown book face '+path);
+        if(!facesByPath.has(path)){
+          const font=parts.get(path)?.();
+          if(!(font instanceof Blob))throw Error('Unknown book face '+path);
+          facesByPath.set(path,URL.createObjectURL(font));
+        }
         return 'url('+facesByPath.get(path)+')';
       });
       while(covered())await park();
