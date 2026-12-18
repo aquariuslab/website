@@ -5,7 +5,9 @@ export function observers(site,obtain){
  const command=site.take(Float64Array,47),generation=site.take(Int32Array,1);
  let spec,worker,serial=0;
  const lanes=[];
- return function open(meta,index,receive){
+ const surface=site.take(Float32Array,48);
+ let full;
+ function open(meta,index,receive){
    if(!Number.isInteger(index) || index<0 || index>=3)throw Error('Invalid lens lane');
    if(!spec){spec=meta.spec;worker=meta.worker;}
    if(worker!==meta.worker || spec.integrity!==meta.spec.integrity ||
@@ -14,7 +16,7 @@ export function observers(site,obtain){
    if(!slot){
      slot=lanes[index]={ready:false};
      obtain(5,spec).then(({mod})=>{
-       const w=slot.worker=new Worker(worker);
+       const w=slot.worker=new Worker(open.worker?open.worker(worker):worker);
        w.onmessage=({data})=>{
          if(data.type==='ready')slot.ready=true;
          else if(data.serial!==slot.owner?.serial)return;
@@ -45,5 +47,18 @@ export function observers(site,obtain){
      },
      terminate(){if(slot.owner===owner)slot.owner=undefined;}
    };
+ }
+ open.attach=book=>{
+   obtain=book.obtain;open.worker=book.worker;
+   open.meta=book.observer;open.material=book.material;full=book.screen;
  };
+ open.screen=async(meta,root,shrink)=>{
+   const {machine}=full??await import(meta.view)
+   const canvas=document.createElement('canvas');
+   canvas.hidden=true;
+   const result=machine(canvas,surface,shrink);
+   root.append(canvas);
+   return result;
+ };
+ return open;
 }

@@ -29,6 +29,11 @@ function change(root,lo,hi,id) {
 }
 
 export class Site {
+  static resident(){
+    // A child may import this address space but cannot enlarge it.
+    const pages=768;
+    return new Site(new WebAssembly.Memory({initial:pages,maximum:pages,shared:true}));
+  }
   constructor(memory=null){
     this.memory=memory;
     this.top=64;
@@ -41,6 +46,19 @@ export class Site {
     this.programs=[1,2,3].map(id=>this.child(this.stage,id));
     this.sources=this.programs.map(p=>this.child(p,1));
     this.sources.push(this.child(this.programs[1],2),this.child(this.stage,4));
+    // Stage path 4 already belongs to the shared observer. The fourth
+    // world takes the next free path. It imports the site directly, so
+    // only the admitted module and its seal need survive a return.
+    const fluid=this.child(this.stage,5);
+    this.programs.push(fluid);
+    this.fluidSeal=this.child(fluid,1);
+    this.contacts=this.take(Float32Array,32*7);
+    this.section=this.take(Float64Array,41);
+    this.edition=this.child(this.origin,4);
+  }
+  sealEdition(seal,bytes){
+    if(read(this.edition)[1]||!bytes)throw Error('Duplicate edition');
+    change(this.edition,seal,bytes,4);
   }
   // The first page belongs to the parent even while a child owns the
   // screen. Every image places its data AND downward stack above it.
@@ -67,11 +85,27 @@ export class Site {
   }
   // Source coordinates belong to the arrival, independent of each
   // serial number. Publish only after the complete member is resident.
+  imageRoot(id){
+    if(id===1)return this.sources[0];
+    if(id===6)return this.fluidSeal;
+    throw Error('Unknown compiled member');
+  }
+  admitImage(id,word,size){
+    const root=this.imageRoot(id),[old,n]=read(root);
+    if(old || n || !size)throw Error('Image already admitted');
+    change(root,word,size,id);
+  }
+  checkImage(id,word,size){
+    const [key,n]=read(this.imageRoot(id));
+    if(!n || n!==size || key!==word)throw Error('Wrong compiled edition');
+    return this.contacts;
+  }
   publishSource(id,bank,length){
     const root=this.sources[id-1], [start,size]=read(root);
-    if(start || size || !length || bank<65536 || bank+length>28*65536)
+    if(id===1 || start || size || !length || bank<65536 || bank+length>28*65536)
       throw Error('Invalid site member');
     for(const other of this.sources){
+      if(other===this.sources[0])continue;
       const [lo,n]=read(other);
       if(n && bank<lo+n && lo<bank+length)throw Error('Overlapping site members');
     }
@@ -79,7 +113,7 @@ export class Site {
   }
   source(id,bank,length){
     const [start,size]=read(this.sources[id-1]);
-    if(!size || bank!==start || length!==size)throw Error('Wrong site member');
+    if(id===1 || !size || bank!==start || length!==size)throw Error('Wrong site member');
     return new Uint8Array(this.memory.buffer,start,size);
   }
   // The parent retains the last issued coordinate on return. Only that
@@ -131,35 +165,81 @@ export class OpticalVisit {
     this.state.set([0,.43,0,0,-99000]);
     this.words=new Uint32Array(this.state.buffer,this.state.byteOffset,10);
     this.roots=Array.from(this.state,(_,i)=>site.child(i<2?camera:wave,i+1,this.words[2*i],this.words[2*i+1]));
-    this.changes=[];
     this.next=site.take(Float64Array,5);
     this.bits=new Uint32Array(this.next.buffer,this.next.byteOffset,10);
-    this.journal=site.memory?site.take(Uint32Array,15360):null;
-    this.used=0;
+    // The first page owns the same 60 KiB. Only external gestures enter
+    // here. Store a mask of changed axes and a byte mask per changed
+    // double. A trailing extent makes the preceding edit addressable
+    // without a JS index, a forward walk or an array of per-event views.
+    this.journal=site.memory?site.take(Uint8Array,61440):null;
+    this.patch=site.take(Uint32Array,9);
+    this.payload=site.take(Uint8Array,29);
+    this.used=this.count=this.revision=this.wordCount=0;
+    this.extra=[];
   }
   append(patch){
-    // Only independent touches consume space. Preserve a longer history
-    // beyond the first page, without bounding the user's gesture.
-    if(this.journal && this.used+patch.length<=this.journal.length){
-      const event=this.journal.subarray(this.used,this.used+patch.length);
-      event.set(patch);
-      this.used+=patch.length;
-      this.changes.push(event);
-    }else this.changes.push(patch);
+    const b=this.payload;
+    let n=1;b[0]=0;
+    for(let j=0;j<patch.length;j+=3){
+      b[0]|=1<<patch[j];
+      const at=n++;b[at]=0;
+      for(let k=0;k<8;k++){
+        const x=(patch[j+1+(k>>2)]>>>(8*(k&3)))&255;
+        if(x){b[at]|=1<<k;b[n++]=x;}
+      }
+    }
+    b[n]=n+1;n++;
+    if(this.journal && !this.extra.length && this.used+n<=this.journal.length){
+      this.journal.set(b.subarray(0,n),this.used);
+      this.used+=n;
+    }else{
+      // Standalone readers and excess external input retain the original
+      // controls. Never evict an earlier touch or grow the site memory.
+      this.extra.push(b.slice(0,n));
+    }
+    this.count++;this.revision++;this.wordCount+=1+2*(patch.length/3);
   }
+  unpack(b,start){
+    let at=start,j=0;
+    const mask=b[at++];
+    for(let i=0;i<5;i++)if(mask&(1<<i)){
+      const lanes=b[at++];
+      this.patch[j++]=i;
+      this.patch[j]=this.patch[j+1]=0;
+      for(let k=0;k<8;k++)if(lanes&(1<<k))
+        this.patch[j+(k>>2)]|=b[at++]<<(8*(k&3));
+      j+=2;
+    }
+    if(b[at]!==at-start+1)throw Error('Damaged optical input');
+    return this.patch.subarray(0,j);
+  }
+  // Walk controls in order only for a browser hand-off or inspection.
+  *records(){
+    for(let i=0;i<this.used;){
+      const start=i,mask=this.journal[i++];
+      for(let j=0;j<5;j++)if(mask&(1<<j)){
+        let used=this.journal[i++];
+        while(used){used&=used-1;i++;}
+      }
+      if(this.journal[i++]!==i-start)throw Error('Damaged gesture');
+      yield this.journal.subarray(start,i);
+    }
+    yield* this.extra;
+  }
+  get changes(){return Array.from(this.records());}
   decode(){
     for(let i=0;i<5;i++)read(this.roots[i],this.words,i*2);
     return this.state;
   }
   commit(offset,end){
-    const delta=[];
+    let n=0;
     for(let i=offset;i<end;i++){
       const [lo,hi]=read(this.roots[i]);
       const x=lo^this.bits[2*i],y=hi^this.bits[2*i+1];
-      if(x||y)delta.push(i,x,y);
+      if(x||y){this.patch[n++]=i;this.patch[n++]=x;this.patch[n++]=y;}
     }
-    if(!delta.length)return;
-    const patch=Uint32Array.from(delta);
+    if(!n)return;
+    const patch=this.patch.subarray(0,n);
     this.apply(patch);
     this.append(patch);
   }
@@ -173,11 +253,10 @@ export class OpticalVisit {
   // Each input selects a subset of the five double words. Silent
   // intervals of any duration have no representation in this stream.
   pack(){
-    let size=0;
-    for(const p of this.changes)size+=1+2*(p.length/3);
-    const words=new Uint32Array(size);
+    const words=new Uint32Array(this.wordCount);
     let n=0;
-    for(const p of this.changes){
+    for(const bytes of this.records()){
+      const p=this.unpack(bytes,0);
       const header=n++;
       for(let j=0;j<p.length;j+=3){
         words[header]|=1<<p[j];
@@ -187,7 +266,7 @@ export class OpticalVisit {
     return words;
   }
   reopen(words){
-    if(this.changes.length)return false;
+    if(this.count)return false;
     const candidate=this.words.slice(),values=new Float64Array(candidate.buffer);
     if(!(words instanceof Uint32Array))return false;
     const patches=[];
@@ -208,10 +287,16 @@ export class OpticalVisit {
     return true;
   }
   rewind(){
-    const p=this.changes.pop();
-    if(!p)return;
+    if(!this.count)return;
+    let p;
+    if(this.extra.length)p=this.unpack(this.extra.pop(),0);
+    else{
+      const start=this.used-this.journal[this.used-1];
+      p=this.unpack(this.journal,start);
+      this.used=start;
+    }
     this.apply(p);
-    if(this.journal && p.buffer===this.journal.buffer)this.used-=p.length;
+    this.count--;this.revision++;this.wordCount-=1+2*(p.length/3);
   }
   pulse(x,y,ms){
     this.next[2]=x;this.next[3]=y;this.next[4]=ms;

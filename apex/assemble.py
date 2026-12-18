@@ -1,10 +1,11 @@
-"""Build a self-contained static site from four clean release outputs.
+"""Build a self-contained static site from five clean release outputs.
 
 Run python3 apex/assemble.py OUTPUT --worlds PARENT where PARENT contains the
-three aquarius-* directories after npm run build. OUTPUT must be new.
+four aquarius-* directories after their builds. OUTPUT must be new.
 The existing standalone releases remain independently addressable.
 """
 from pathlib import Path
+from edition import bundle, symbols
 import argparse
 import hashlib
 import subprocess
@@ -15,7 +16,7 @@ import shutil
 from tempfile import TemporaryDirectory
 
 APEX = Path(__file__).resolve().parent
-WORLDS = ("water", "brot", "beach")
+WORLDS = ("water", "brot", "beach", "fluid")
 
 
 def copy_release(source: Path, target: Path):
@@ -42,13 +43,20 @@ def members(inputs, stage):
         table[name][key] = dict(bank=start, size=len(data),
             url=f"/{name}/{asset}", fallback=f"/{name}/space/{kind}",
             integrity="sha256-" + b64encode(digest.digest()).decode())
+        # Water is linked once and takes its observer from the parent.
+        # Its original binary is never sent to a worker. Reuse its interval
+        # for the material common to all the children.
+        if name == "water":
+            del table[name][key]["bank"]
+            table[name][key]["word"] = int.from_bytes(digest.digest()[:4], "little")
+            continue
         start = (start + len(data) + 15) & ~15
         if start > (17 if ext == "tide" else 28)*65536:
             raise ValueError(f"Parent address range exceeded by {asset}")
         if ext == "tide":
             if start > 17*65536 - 3*9216:
                 raise ValueError("Tide overlaps optical lanes")
-            start = 17*65536
+            start = 17*65536 + 8192*4+16
     # The observer is a fifth, lazy member of the same arrival. Only its
     # validated module and three fixed working intervals survive a handoff.
     code = (inputs["water"] / "space/observer.wasm").read_bytes()
@@ -62,12 +70,25 @@ def members(inputs, stage):
     (stage / script[1:]).write_bytes(worker)
     spec = dict(bank=start, size=len(code), url=url, fallback="/water/space/observer.wasm",
                 integrity="sha256-" + b64encode(key.digest()).decode())
-    return table, dict(spec=spec, worker=script)
+    # The Fluid worker takes the compiled module directly. No second
+    # byte bank is needed for a linker or an additional observer.
+    fluid = (inputs["fluid"] / "space/fluid.wasm").read_bytes()
+    seal = hashlib.sha256(fluid)
+    file = "assets/fluid-" + seal.hexdigest()[:16] + ".wasm"
+    if not fluid or fluid != (inputs["fluid"] / file).read_bytes():
+        raise ValueError("Mismatched fluid source")
+    table["fluid"]["machine"] = dict(word=int.from_bytes(seal.digest()[:4], "little"),
+        size=len(fluid), url="/fluid/" + file, fallback="/fluid/space/fluid.wasm",
+        integrity="sha256-" + b64encode(seal.digest()).decode())
+    view = (APEX / "machine.mjs").read_bytes()
+    path = "/machine-" + hashlib.sha256(view).hexdigest()[:16] + ".mjs"
+    (stage / path[1:]).write_bytes(view)
+    return table, dict(spec=spec, worker=script, view=path)
 
 
 def link_stage(path: Path, name: str, sources: dict, observer: dict) -> str:
     """Compile the same standalone markup and boot code into a child module."""
-    entry = (path / "index.html").read_text()
+    entry = symbols((path / "index.html").read_text(),path.parent)
     head = re.search(r"<head>(.*?)</head>", entry, re.S)[1]
     body = re.search(r"<body>(.*?)</body>", entry, re.S)[1]
     programs = re.findall(r"<script([^>]*)>(.*?)</script>", head, re.S)
@@ -127,7 +148,20 @@ def assemble(out: Path, parent: Path):
         stage = Path(tmp) / "site"
         copy_release(APEX / "site", stage)
         index = stage / "index.html"
+        # Fluid is a member of this assembled edition. Standalone public
+        # pages must not advertise a private destination. Only add the
+        # navigation item when the corresponding world is actually here.
+        beach = '<a href="https://beach.aquariuslab.org/">beach</a>'
+        for page in stage.rglob("*.html"):
+            content = page.read_text()
+            if beach not in content:
+                continue
+            href = "https://fluid.aquariuslab.org/" if page == index else "/fluid/"
+            item = f'<a href="{href}">fluid</a>'
+            page.write_text(content.replace(beach, beach + item))
         html = index.read_text()
+        if html.count('href="https://fluid.aquariuslab.org/"') != 2:
+            raise ValueError("Missing Fluid route in the index or cover")
         # Retain the paper's type in an inert template until its first
         # opening. Reattaching the cover should never fetch the book font.
         face_rule = r'@font-face\s*\{[^}]*(?:Newsreader|AQ Text)[^}]*\}'
@@ -145,7 +179,7 @@ def assemble(out: Path, parent: Path):
         if not faces:
             raise ValueError("Missing cover type")
         html = re.sub(bud, "", html).replace("</head>", f'<style id="aq-shared-type">{faces}</style></head>', 1)
-        # The root and all three optical apertures must have matching
+        # The root and all four optical apertures must have matching
         # isolation policies. A cross-document jump can reuse its context.
         isolation = ("  Cross-Origin-Opener-Policy: same-origin\n"
                      "  Cross-Origin-Embedder-Policy: require-corp\n")
@@ -160,6 +194,7 @@ def assemble(out: Path, parent: Path):
         direct = subprocess.check_output([str(APEX / "node_modules/.bin/esbuild"), "direct.mjs",
             "--bundle", "--minify", "--format=iife", "--global-name=world", "--platform=browser",
             "--target=es2022", "--legal-comments=none"], cwd=APEX, text=True)
+        modules={}
         for name, source in inputs.items():
             path = stage / name
             copy_release(source, path)
@@ -170,11 +205,12 @@ def assemble(out: Path, parent: Path):
             if href not in html:
                 raise ValueError(f"Missing launch link for {name}")
             stage_module = link_stage(path, name, program_sources[name], observer)
+            modules[name]=stage_module
             desc = json.dumps(program_sources[name], separators=(",", ":"))
             if "'" in desc or "<" in desc:
                 raise ValueError("Invalid link descriptor")
             html = html.replace(href, f'href="{target}" data-stage="{stage_module}"' + f" data-sources='{desc}'")
-            entry = (path / "index.html").read_text()
+            entry = symbols((path / "index.html").read_text(),path.parent)
             (path / "index.html").write_text(direct_entry(
                 entry, direct, name, program_sources[name], observer))
             for asset in re.findall(r'(?:src|href|data-[\w-]+)="\./([^"#?]+)', entry):
@@ -195,6 +231,18 @@ def assemble(out: Path, parent: Path):
                 raise ValueError(f"Missing cross-origin isolation for {name}")
             rules += "\n" + re.sub(r"^/", target, policy, flags=re.M)
             child.unlink()
+        meta=bundle(stage,program_sources,observer,modules)
+        html=symbols(html,stage).replace('<head>', '<head>'+meta, 1)
+        for name in inputs:
+            target=stage / name / 'index.html'
+            entry=symbols(target.read_text(),stage).replace('<head>','<head>'+meta,1)
+            # The existing standalone boot remains available without isolation.
+            inline=b64encode((stage / 'fonts/budmax-058.woff2').read_bytes()).decode()
+            entry=entry.replace('url(./fonts/budmax-058.woff2)','url(data:font/woff2;base64,'+inline+')')
+            entry,n=re.subn(r'<script type="module"[^>]*?src="(\./assets/index-[\w-]+\.js)"[^>]*></script>',
+                lambda m: '<script type="module">if(!globalThis.crossOriginIsolated || typeof SharedArrayBuffer==="undefined")import("'+m[1]+'")</script>',entry)
+            if n!=1:raise ValueError('Missing direct bootstrap')
+            target.write_text(entry)
         headers.write_text(rules)
         index.write_text(html)
         stage.rename(out)

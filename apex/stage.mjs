@@ -1,3 +1,4 @@
+import {admit} from './admission.mjs';
 import {observers} from './observer.mjs';
 // The two standalone programs import the site memory when mounted.
 // The parent also installs Brot's active data once, so opening a lane
@@ -69,7 +70,7 @@ export function linkStage(buffer,layout={}) {
 // Only immutable images are shared across serials. Pending compilation
 // cannot write to the active world. It may publish its own source interval
 // even if Back has detached the stage that first requested it.
-export function arrivals(site){
+export function arrivals(site,source){
  const members=new Map();
  async function read(spec){
    for(const [delay,url] of [[0,spec.url],[0,spec.fallback],[250,spec.url],[1000,spec.url],[3000,spec.url]]){
@@ -83,10 +84,27 @@ export function arrivals(site){
  }
  async function load(id,spec){
    const {bank,size}=spec;
-   const response=await read(spec);
+   const src=source?.get(spec.url);
+   if(source&&(!src||src.byteLength!==size))throw Error('Missing admitted source '+spec.url);
+   source?.delete(spec.url);
+   const response=src?null:await read(spec);
+   if(id===1||id===6){
+     // Fetch has verified the entire SHA-256 digest. Bind this compiled
+     // image to the parent and discard the transient network bytes.
+     const encoded=src??await response.arrayBuffer();
+     if(encoded.byteLength!==size)throw Error('Wrong program length');
+     const layout={};
+     const mod=await WebAssembly.compile(id===1?linkStage(encoded,layout):encoded);
+     const deps=WebAssembly.Module.imports(mod);
+     if(deps.length!==1 || deps[0].module!=='env' || deps[0].name!=='memory' || deps[0].kind!=='memory')
+       throw Error('Compiled member must import only site memory');
+     site.admitImage(id,spec.word,size);
+     return id===1?{mod,linked:mod,end:layout.end,initialize(){}}:{mod};
+   }
    const dst=new Uint8Array(site.memory.buffer,bank,size);
    let mod,linked,end,data;
-   if(id===4){
+   if(id===4 && src){dst.set(new Uint8Array(src));}
+   else if(id===4){
      // Pass the encoded tide to the producer by address. No independent
      // heap copy survives the network read.
      const reader=response.body.getReader();
@@ -100,7 +118,7 @@ export function arrivals(site){
      }finally{reader.releaseLock()}
      if(n!==size)throw Error('Incomplete tide');
    }else{
-     const bytes=await response.arrayBuffer();
+     const bytes=src??await response.arrayBuffer();
      if(bytes.byteLength!==size)throw Error('Wrong program length');
      const layout={attach:id===3};
      const init=id===2||id===5?null:WebAssembly.compile(linkStage(bytes,layout));
@@ -116,13 +134,17 @@ export function arrivals(site){
    let member=members.get(id);
    if(!member){
      const {bank,size}=spec, stop=bank+size;
-     if(!Number.isInteger(id) || id<1 || id>5 ||
+     if(id===1||id===6){
+       if(bank!==undefined || !(size>0) || (size>>>0)!==size || (spec.word>>>0)!==spec.word ||
+          !/^sha256-[a-zA-Z0-9+/]{43}=$/.test(spec.integrity))throw Error('Invalid image seal');
+     }else if(!Number.isInteger(id) || id<1 || id>5 ||
         !Number.isSafeInteger(bank) || !Number.isSafeInteger(size) || size<=0 ||
-        (id===4 ? bank!==65536 || stop>17*65536-3*9216 : bank<17*65536 || stop>28*65536))
+        (id===4 ? bank!==65536 || stop>17*65536-3*9216 : bank<17*65536+8192*4+16 || stop>28*65536))
        throw Error('Outside site member range');
      // Include in-flight reads. A late response may belong to a stage
      // already released while another stage is still admitting its data.
-     for(const {spec:x} of members.values()){
+     if(id!==1&&id!==6)for(const {spec:x} of members.values()){
+       if(x.bank===undefined)continue;
        if(bank<x.bank+x.size && x.bank<stop)throw Error('Overlapping site members');
      }
      Object.freeze(spec);
@@ -132,6 +154,12 @@ export function arrivals(site){
    }
    if(member.spec!==spec)throw Error('A different edition is already open');
    const program=await member.promise;
+   if(id===1||id===6){
+     const contacts=site.checkImage(id,spec.word,spec.size);
+     const bytes={byteLength:spec.size};
+     if(id===6)Object.assign(bytes,{contacts,section:site.section});
+     return {...program,bytes};
+   }
    const bytes=site.source(id,spec.bank,spec.size);
    if(id===4)return {bank:bytes.byteOffset,byteLength:bytes.length};
    // Some browsers require a byte string instead of a module when
@@ -145,14 +173,14 @@ export function arrivals(site){
  };
 }
 
-const names=['','water','beach','brot'];
+const names=['','water','beach','brot','fluid'];
 // Only the two immutable source ranges can arrive before ownership.
 // Casting the first live view, initializing its memory and opening a
 // writer must all wait for the previous owner's last acknowledgement.
 export function reserve(name,sources,obtain){
  const id=names.indexOf(name);
  if(id<1)throw Error('Unknown world');
- const machine=obtain(id,sources.machine);
+ const machine=obtain(id===4?6:id,sources.machine);
  const tide=id===2?obtain(4,sources.tide):null;
  machine.catch(()=>{});tide?.catch(()=>{});
  return {id,machine,tide};
@@ -160,7 +188,14 @@ export function reserve(name,sources,obtain){
 export function stagePort(memory,{machine,tide},observer,observe,owns,register){
  let admitted=false;
  return {
-   memory,register,
+   memory,register,material:observe.material,
+   worker(uri){return observe.worker?observe.worker(uri):uri;},
+   async machine(root,shrink){
+     if(!owns())throw Error('Closed machine');
+     const view=await observe.screen(observer,root,shrink);
+     if(!owns()){view.close();throw Error('Released observer');}
+     return view;
+   },
    tide(){return tide;},
    async acquire(){
      const {mod,linked,end,bytes,initialize}=await machine;
@@ -178,13 +213,15 @@ export function stagePort(memory,{machine,tide},observer,observe,owns,register){
 export function enterSite(site,cover) {
  const memory=site.memory;
  if(!memory)return;
- const links=[...document.querySelectorAll('.aq-launch a[data-stage]')];
+ const links=[...document.querySelectorAll('.aq-launch a[data-stage],#aq-index a[data-stage]')];
  if(!links.length)return;
  const parent={head:document.head,body:document.body};
  const type=parent.head.querySelector('#aq-shared-type');
  const programs=new Map(),addresses=new Map();
- const obtain=arrivals(site);
- const observe=observers(site,obtain);
+ const ready=admit(site,arrivals);
+ const legacy=ready?null:arrivals(site);
+ let observe=observers(site,legacy);
+ if(ready)ready.then(book=>observe.attach(book)).catch(()=>{});
  let child,retiring,incoming,sequence=0,backY=0;
  function show(doc){
    document.documentElement.replaceChildren(doc.head,doc.body);
@@ -197,7 +234,7 @@ export function enterSite(site,cover) {
    show(shell);
    const slot={...shell,name,port:null,app:null};
    child=slot;
-   const port=slot.port=stagePort(memory,pending,program.observer,observe,()=>slot===child,(key,boot)=>{
+   const port=slot.port=stagePort(memory,pending,observe.meta??program.observer,observe,()=>slot===child,(key,boot)=>{
      if(key!==name || programs.has(key))throw Error('Wrong stage');
      programs.set(key,boot);
    });
@@ -245,8 +282,8 @@ export function enterSite(site,cover) {
      if(turn!==sequence || incoming!==next || !next.active)return;
      incoming=undefined;
      parent.body.inert=false;
-     launch(next.name,next.program,next.pending);
      scrollTo(0,0);
+     launch(next.name,next.program,next.pending);
    }catch(error){
      if(turn!==sequence || !next.active)return;
      console.error('Stage could not start',error);
@@ -258,16 +295,16 @@ export function enterSite(site,cover) {
    if(incoming?.active || id<1 || path!=='/'+name+'/' || !parent.body.isConnected)return;
    const turn=++sequence;
    try{
-     // Until admission, Forward still belongs to the previous visit.
-     // The user's selection identifies the whole immutable child before
-     // the browser has decoded any of its JS. Start both reads together.
+     const book=await ready;
+     if(turn!==sequence||!parent.body.isConnected)return;
      let sources=addresses.get(name);
      if(!sources){
        sources=JSON.parse(link.dataset.sources);
        addresses.set(name,sources);
      }
-     const loading=import(link.dataset.stage),pending=reserve(name,sources,obtain);
-     const program=await loading;
+     const program=book?book.programs.get(link.dataset.stage):await import(link.dataset.stage);
+     if(!program)throw Error('Missing resident program');
+     const pending=reserve(name,book?program.sources:sources,book?.obtain??legacy);
      if(JSON.stringify(program.sources)!==JSON.stringify(sources))throw Error('Different site edition');
      if(turn!==sequence||!parent.body.isConnected)return;
      backY=scrollY;
@@ -302,5 +339,6 @@ export function enterSite(site,cover) {
    window.__aquariusStage=child.port;
    show(child);
    child.app.hold(false);
+   window.dispatchEvent(new Event("resize"));
  });
 }

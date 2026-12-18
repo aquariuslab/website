@@ -7,7 +7,8 @@ if(!['127.0.0.1','localhost'].includes(url.hostname))throw Error('Local preview 
 const b=process.env.CHROMIUM ? await chromium.launch({executablePath:process.env.CHROMIUM,args:['--use-angle=metal']}) : await webkit.launch()
 try {
  const p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:3})
- const errors=[],docs=[],requests=[]
+ const errors=[],docs=[],requests=[],editions=[]
+ p.on('request',r=>{if(r.url().endsWith('.aq'))editions.push(r.url())})
  p.on('request',r=>{if(/\.(?:wasm|tide)$/.test(r.url()))requests.push(new URL(r.url()).pathname)})
  p.on('pageerror',e=>{console.log('error',e.message);errors.push(e.message)})
  p.on('console',m=>{if(['warning','error'].includes(m.type()))console.log(m.type(),m.text().slice(0,146))})
@@ -18,6 +19,7 @@ try {
   WebAssembly.compile=bytes=>{window.compiles.push(bytes.byteLength);return compile(bytes)}
   const memories=window.allocations=[],NativeMemory=WebAssembly.Memory
   WebAssembly.Memory=new Proxy(NativeMemory,{construct(base,args){
+    if(args[0].initial!==768||args[0].maximum!==768||!args[0].shared)throw Error('Expandable parent')
     const m=Reflect.construct(base,args);memories.push(m);return m
   }})
   document.addEventListener('click',e=>{
@@ -25,6 +27,7 @@ try {
   },true)
  })
  await p.goto(url.href)
+ await p.evaluate(()=>__aquariusAdmission)
  A.equal(await p.evaluate(()=>{
    window.firstDocument=document
    window.landingMemory=window.allocations[0]
@@ -32,28 +35,36 @@ try {
    const first=new Uint8Array(landingMemory.buffer,0,65536)
    if(!first.subarray(64,96).some(x=>x))return false
    window.homeRoot=first.slice(64,96)
-   first.fill(0xbc,65000)
+   first.fill(0xbc,65100)
    // Pre-existing output is not an initialized world.
-   new Uint8Array(landingMemory.buffer,65536).fill(0xbd)
+   new Uint8Array(landingMemory.buffer,28*65536).fill(0xbd)
+   const entries=new Map()
+   for(const link of document.querySelectorAll('.aq-launch a[data-sources]')){
+     for(const src of Object.values(JSON.parse(link.dataset.sources)))entries.set(src.url,src)
+   }
+   window.sources=entries
+   window.inlet=new Uint32Array(landingMemory.buffer,17*65536,8192).slice()
    return true
  }),true)
  const wait=async name=>p.waitForFunction(name=>{
   const a=window['__aquarius'+name],s=a?.getSnapshot()
   return (s?.framesRendered||s?.opticsFramesRendered)>0
  },name,{timeout:8000})
- let docsCount=0
- for(const name of ['Water','Beach','Brot','Water','Brot','Beach','Water']){
+
+ for(const name of ['Water','Beach','Brot','Fluid','Water','Brot','Beach','Fluid','Water']){
    const path='/'+name.toLowerCase()+'/'
-   const link=p.locator('.aq-launch a[href="'+path+'"]')
-   const stage=await link.getAttribute('data-stage')
+   const menu=name==='Fluid'
+   if(menu)await p.locator('.top > .aq-index-toggle').tap()
+   const link=p.locator((menu?'#aq-index':'.aq-launch')+' a[href="'+path+'"]')
    await link.tap()
    await wait(name)
-   const signature=await p.evaluate(async stage=>{
-     const {sources}=await import(stage)
-     const entries=window.sources??=new Map()
-     for(const spec of Object.values(sources))entries.set(spec.url,spec)
+   const signature=await p.evaluate(async()=>{
+     const entries=window.sources
+     const material=new Uint32Array(landingMemory.buffer,17*65536,8192)
+     if(!material.every((x,i)=>inlet[i]===x))throw Error('Material changed')
      const seen=[]
      for(const {url,bank,size,integrity} of entries.values()){
+       if(bank===undefined)continue
        const bytes=new Uint8Array(landingMemory.buffer,bank,size)
        const sha=await crypto.subtle.digest("SHA-256",bytes.slice())
        const token="sha256-"+btoa(String.fromCharCode(...new Uint8Array(sha)))
@@ -61,18 +72,20 @@ try {
        seen.push([url,bank,size])
      }
      return {seen,compiles:window.compiles}
-   },stage)
-   A.equal(signature.compiles.length,[1,2,3,3,3,3,3][docsCount++])
-   A.deepEqual(requests.slice().sort(),signature.seen.map(x=>x[0]).sort())
+   })
+   A.equal(signature.compiles.length,5)
+   A.equal(signature.seen.length,3)
+   A.deepEqual(requests,[])
+   A.equal(editions.length,1)
    const data=await p.evaluate(async name=>{
     const a=window['__aquarius'+name],m=window.__aquariusStage?.memory
     const ready=performance.now()-window.start
-    const live=a.fluid?.wasmSim||a.pool?.mainEx||a.pool?.queryEx
+    const live=name==='Fluid'?a:a.fluid?.wasmSim||a.pool?.mainEx||a.pool?.queryEx
     const c=document.querySelector('#'+name.toLowerCase()+'-viewport')
     if(window.firstDocument!==document || !m || live?.memory!==m || m!==window.allocations[0])throw Error('Lost stage '+name)
     if(m!==window.landingMemory)throw Error('Lost page memory')
     const first=new Uint8Array(m.buffer,0,65536)
-    if(!homeRoot.every((x,i)=>first[i+64]===x)||!first.subarray(65000).every(x=>x===0xbc))throw Error('Site page overwritten')
+    if(!homeRoot.every((x,i)=>first[i+64]===x)||!first.subarray(65100).every(x=>x===0xbc))throw Error('Site page overwritten')
     a.setPaused(true)
     if(name==='Water'){
       a.triggerPourImpulse(1.26);a.setPaused(true);a.stepExact(16)
@@ -80,10 +93,19 @@ try {
       a.stepExact(8)
     }else if(name==='Beach'){
       await a.seekTime(637/120);a.pressFootprint(2,-3.55);await a.seekTime(860/120)
+    }else if(name==='Fluid'){
+      await a.seekStep(24)
     }else{
       a.setFamily('julia');a.stepExact(32768)
     }
-    const digest=()=>name==='Beach'?a.getSnapshot().latticeDigest:a.stateDigest()
+    const digest=()=>{
+      if(name==='Fluid'){
+        const {state,stateBytes}=a.frame().work
+        const field=new Uint8Array(m.buffer,state,stateBytes)
+        return field.reduce((h,x)=>Math.imul(h^x,16777619)>>>0,2166136261)
+      }
+      return name==='Beach'?a.getSnapshot().latticeDigest:a.stateDigest()
+    }
     window.activeApp=a
     window.before=digest()
     window.observe=digest
@@ -107,6 +129,6 @@ try {
    await p.locator('.aq-launch').first().waitFor({state:'visible'})
    await p.evaluate(()=>{delete window.observe;delete window.activeApp})
  }
- A.deepEqual(docs,[url.href]);A.deepEqual(errors,[]);A.equal(requests.length,4)
- console.log('One document, one foreground memory, seven visits, seven exact returns')
+ A.deepEqual(docs,[url.href]);A.deepEqual(errors,[]);A.equal(requests.length,0);A.equal(editions.length,1)
+ console.log('One document, one foreground memory, nine visits, nine exact returns')
 }finally{await b.close()}

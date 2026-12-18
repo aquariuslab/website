@@ -128,9 +128,44 @@ console.log('Software radiance, changed contact and restored projection passed')
  camera.at(800,...args);assert.deepEqual(camera.port,before)
  for(let i=0;i<3200;i++)v.pulse(i/100,i*.25,100+i)
  assert.equal(v.changes.length,3200)
+ assert.equal(v.extra.length,0)
+ assert.ok(v.changes.every(p=>p.buffer===memory.buffer))
+ const history=v.pack(),copy=new OpticalVisit()
+ assert.equal(copy.reopen(history),true)
+ assert.deepEqual(copy.pack(),history)
+ assert.deepEqual(copy.words,v.words)
+ console.log('3200 pulse inputs in parent',v.used,'bytes, wire',history.byteLength)
+
  for(let i=0;i<3200;i++)v.rewind()
  camera.at(800,...args);assert.deepEqual(camera.port,before)
  assert.equal(v.used,0)
  assert.ok(new Uint8Array(memory.buffer,65536).every(x=>x===93))
  console.log('First page, stable carriers, 3200 exact gesture inverses and unchanged sibling page',parent.top)
+}
+
+// Explicit controls retain all 64 bits. Include finite values with
+// sparse and dense fractions, outgrown first-page inputs and a fork.
+{
+ const site=Site.resident()
+ assert.throws(()=>site.memory.grow(1),RangeError)
+ const v=new OpticalVisit(site),expected=new OpticalVisit()
+ let a=1868353
+ const rand=()=>((a=Math.imul(1664525,a)+1013904223>>>0)/4294967296)
+ const apply=(which,...args)=>{v[which](...args);expected[which](...args)}
+ for(let i=0;i<5200;i++){
+  if(i%3===0)apply('turn',rand()-rand(),rand()*3-1.5)
+  else apply('pulse',rand(),-rand(),i+rand())
+ }
+ assert.ok(v.extra.length>0)
+ assert.equal(site.memory.buffer.byteLength,50331648)
+ const restored=new OpticalVisit(Site.resident())
+ assert.ok(restored.reopen(v.pack()))
+ assert.deepEqual(restored.pack(),expected.pack())
+ while(v.count){
+  v.rewind();expected.rewind();restored.rewind()
+  assert.deepEqual(v.words,expected.words)
+  assert.deepEqual(v.words,restored.words)
+ }
+ assert.equal(v.used,0);assert.equal(v.wordCount,0);assert.equal(v.extra.length,0)
+ console.log('5200 ordered external inputs through first-page exhaustion, exact return and fixed site memory')
 }

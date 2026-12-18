@@ -1,3 +1,4 @@
+import {admit} from './admission.mjs';
 // A bookmark, reload or standalone web app enters the same site at a
 // different coordinate. The browser already owns the right document.
 // No cover draw, history rewrite or second boot is necessary.
@@ -6,7 +7,26 @@ import {arrivals,reserve,stagePort} from './stage.mjs';
 import {observers} from './observer.mjs';
 
 export function enter(name,sources,observer){
- const site=new Site(new WebAssembly.Memory({initial:768,maximum:4096,shared:true}));
+ const site=Site.resident();
+ const ready=admit(site,arrivals);
+ if(ready){
+   const parsed=document.readyState!=='loading'?null:new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}));
+   return Promise.all([ready,parsed]).then(([book])=>{
+     const program=book.programs.get(book.modules[name]);
+     if(!program||JSON.stringify(program.sources)!==JSON.stringify(sources))throw Error('Invalid direct member');
+     const observe=observers(site,book.obtain);observe.attach(book);
+     const pending=reserve(name,program.sources,book.obtain);
+     site.enterStage(pending.id);
+     let started=false;
+     const port=stagePort(site.memory,pending,book.observer,observe,()=>window.__aquariusStage===port,(key,boot)=>{
+       if(key!==name||started)throw Error('Invalid launch');
+       started=true;
+       boot();
+     });
+     window.__aquariusStage=port;
+     program.install();
+   });
+ }
  const obtain=arrivals(site), observe=observers(site,obtain);
  const pending=reserve(name,sources,obtain);
  site.enterStage(pending.id);

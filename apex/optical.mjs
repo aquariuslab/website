@@ -139,10 +139,10 @@ function keepVisit(visit){
   if(entry && Number.isFinite(entry.origin) && entry.origin>0 && entry.origin<=epoch &&
      visit.reopen(entry.words)){
     origin=entry.origin;
-    tail=visit.changes.at(-1);saved=true;
+    tail=visit.revision;saved=true;
   }
   function save(){
-    const last=visit.changes.at(-1);
+    const last=visit.revision;
     // With no input, the entry still owns its original clock.
     try{
       const state=history.state;
@@ -165,7 +165,7 @@ function keepVisit(visit){
 function launch(){
  const integrated=globalThis.crossOriginIsolated && typeof SharedArrayBuffer!=='undefined' &&
    document.querySelector?.('.aq-launch a[data-stage]');
- const site=new Site(integrated ? new WebAssembly.Memory({initial:768,maximum:4096,shared:true}):null);
+ const site=integrated?Site.resident():new Site();
  const exposePaper=openPaper(site);
  const index=document.getElementById('aq-index');
  index?.addEventListener('click',e=>{
@@ -187,6 +187,15 @@ function launch(){
    const full=matchMedia('(pointer: coarse)').matches && panel && innerHeight>=panel*.6 &&
      innerHeight<=panel+1 && (window.visualViewport?.scale??1)===1;
    page.style.setProperty('--panel', full?panel+'px':'0px');
+   if(!page.isConnected)return;
+   let top=0;
+   if(full && panel>w && panel>innerHeight && CSS.supports('-webkit-touch-callout','none') &&
+      !matchMedia('(display-mode: standalone)').matches){
+     const large=parseFloat(getComputedStyle(page).minHeight);
+     if(large>0)top=Math.max(0,Math.min(64,panel-large-58));
+   }
+   page.style.setProperty('--origin', top+'px');
+   if(top && !scrollY && !location.hash)scrollTo(0,top);
  }
  sizePage();
  addEventListener('resize',sizePage,{passive:true});
@@ -285,9 +294,9 @@ function launch(){
    const yaw=pointer.yaw+dx*.009,pitch=Math.max(-1.6,Math.min(1.6,pointer.pitch+dy*.009));
    if(Object.is(yaw,visit.state[0])&&Object.is(pitch,visit.state[1]))return;
    if(pointer.drag)visit.rewind();
-   const depth=visit.changes.length;
+   const depth=visit.count;
    visit.turn(yaw,pitch);
-   pointer.drag=visit.changes.length>depth;
+   pointer.drag=visit.count>depth;
    wake();
  });
  canvas.addEventListener('pointerup',e=>{

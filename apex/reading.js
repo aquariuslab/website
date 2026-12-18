@@ -21,13 +21,36 @@ export function openPaper(site) {
   const transfer = new AbortController();
   const {signal} = transfer;
   async function asset(path) {
-    const response = await fetch(path,{signal});
+    const member=(await site.ready)?.parts.get(path);
+    if(site.ready&&!member)throw Error('Unknown article part '+path);
+    const response = member ? new Response(await member()) : await fetch(path,{signal});
     if (!response.ok) throw Error(path);
     while(covered())await park();
     return response;
   }
   async function start() {
     const faces=document.getElementById('aq-paper-type');
+    if(site.ready){
+      const {parts}=await site.ready;
+      const facesByPath=new Map();
+      // The browser receives in-memory font URLs only when the paper is
+      // actually opened. No additional remote font or stylesheet reads.
+      await Promise.all([...parts].map(async([path,bytes])=>{
+        if(!path.endsWith('.woff2'))return;
+        facesByPath.set(path,URL.createObjectURL(new Blob([await bytes()],{type:'font/woff2'})));
+      }));
+      const css=document.createElement('style');
+      const article=await (await asset('/paper.css')).text();
+      const math=await (await asset('/katex/katex.min.css')).text();
+      const text=(faces?.content.textContent??'')+article+math.replaceAll('url(fonts/','url(/katex/fonts/');
+      css.textContent=text.replace(/url\(["']?(\/[^)"']+\.woff2)["']?\)/g,(_,path)=>{
+        if(!facesByPath.has(path))throw Error('Unknown book face '+path);
+        return 'url('+facesByPath.get(path)+')';
+      });
+      while(covered())await park();
+      document.head.append(css);
+      faces?.remove();
+    } else {
     if(faces)faces.replaceWith(faces.content);
     for (const href of ['/paper.css?v=20261216', '/katex/katex.min.css']) {
       if (document.querySelector('link[href="'+href+'"]')) continue;
@@ -35,6 +58,7 @@ export function openPaper(site) {
       style.rel = 'stylesheet';
       style.href = href;
       document.head.appendChild(style);
+    }
     }
     const text = await (await asset('/paper-start.html')).text();
     if (signal.aborted) return;

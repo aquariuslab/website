@@ -33,7 +33,8 @@ globalThis.fetch=async (url,{integrity})=>{
  return new Response(data)
 }
 const w1=get(1,water.machine),w2=get(1,water.machine)
-await assert.rejects(get(2,{...water.machine}),/Overlapping/)
+await assert.rejects(get(2,{...water.machine}),/Outside/)
+await assert.rejects(get(2,{...beach.machine,bank:17*65536}),/Outside/)
 await assert.rejects(get(3,{...brot.machine,bank:0}),/Outside/)
 await assert.rejects(get(3,{...brot.machine,bank:28*65536-3}),/Outside/)
 await assert.rejects(get(4,{...tide,bank:65537}),/Outside/)
@@ -41,6 +42,7 @@ await assert.rejects(get(4,tide),/Incomplete tide/)
 assert.throws(()=>site.source(4,tide.bank,tide.size),/Wrong site member/)
 truncated=false
 const coast=await get(2,beach.machine)
+await assert.rejects(get(3,{...brot.machine,bank:beach.machine.bank}),/Overlapping/)
 const arrival=await get(4,tide)
 const orbit=await get(3,brot.machine)
 assert.equal(arrival.bank,65536)
@@ -86,6 +88,15 @@ assert.equal(calls.length,6)
 await assert.rejects(get(1,{...water.machine}),/different edition/)
 for(const [i,s] of [water.machine,beach.machine,brot.machine,tide].entries()){
  const original=await readFile(dir+s.url)
+ if(i===0){
+   assert.equal(s.bank,undefined)
+   assert.equal(a.bytes.slice,undefined)
+   assert.equal(s.word,createHash('sha256').update(original).digest().readUInt32LE())
+   assert.throws(()=>site.checkImage(1,(s.word+1)>>>0,s.size),/Wrong compiled/)
+   assert.equal((await get(1,s)).linked,a.linked)
+   assert.throws(()=>site.source(1,s.word,s.size),/Wrong site member/)
+   continue
+ }
  const bytes=site.source(i+1,s.bank,s.size)
  assert.equal(Buffer.compare(bytes,original),0)
  if(i<3){

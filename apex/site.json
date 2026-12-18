@@ -130,6 +130,14 @@
       "ogImage": "https://beach.aquariuslab.org/og/beach-8c7415921737.png",
       "ogImageAlt": "low sun reflected in a breaking wave and wet sand."
     },
+    "fluid": {
+      "title": "aquarius fluid / aquarius♒︎lab",
+      "url": "https://fluid.aquariuslab.org/",
+      "type": "website",
+      "description": "drag an obstacle through the waterfall and follow the current around it.",
+      "ogImage": "https://aquariuslab.org/og/apex-95a7c5e2dcd9.png",
+      "ogImageAlt": "aquarius♒︎lab. twelve circulating modes traced in blue and copper."
+    },
     "bench": {
       "title": "bench / aquarius♒︎lab",
       "url": "https://bench.aquariuslab.org/",
