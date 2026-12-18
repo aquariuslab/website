@@ -18,10 +18,12 @@ try{
   // request after a tap. Only accept the exact declared home icons.
   const homeIcons=await p.locator('head link[rel="icon"]').evaluateAll(nodes=>nodes.map(n=>n.href))
   assert.ok(homeIcons.some(s=>new URL(s).pathname==="/favicon.svg"))
+  let lens
   for(const name of ["Water","Beach","Brot"]){
     const dir="/"+name.toLowerCase()+"/"
     const link=p.locator('.aq-launch a[href="'+dir+'"]')
     await link.waitFor()
+    const file=await link.getAttribute("data-stage")
     const from=requests.length, workerFrom=workers.length
     await link.tap()
     await p.waitForURL(new URL(dir,url).href)
@@ -73,10 +75,18 @@ try{
     const assets=requests.slice(from).filter(x=>x.protocol!=="data:" && x.protocol!=="blob:")
     const children=workers.slice(workerFrom)
     console.log(name,JSON.stringify({...result,workers:children.map(x=>x.pathname),paths:assets.map(x=>x.pathname),errors}))
-    assert.ok(assets.every(x=>x.origin===url.origin && (x.pathname.startsWith(dir)||x.pathname==="/favicon.ico"||homeIcons.includes(x.href))))
-    assert.ok(children.length && children.every(x=>x.pathname.startsWith(dir)))
-    const wasm=assets.filter(x=>x.pathname.endsWith(".wasm"))
-    assert.equal(wasm.length,1)
+    const current=await p.evaluate(async file=>(await import(file)).observer,file)
+    if(!lens)lens=current
+    assert.deepEqual(current,lens)
+    const visible=[lens.worker,lens.spec.url]
+    assert.match(lens.worker,/^\/observer-[0-9a-f]{16}\.js$/)
+    assert.match(lens.spec.url,/^\/observer-[0-9a-f]{16}\.wasm$/)
+    assert.ok(assets.every(x=>x.origin===url.origin && (x.pathname.startsWith(dir)||visible.includes(x.pathname)||x.pathname==="/favicon.ico"||homeIcons.includes(x.href))))
+    assert.ok(children.every(x=>x.origin===url.origin && (x.pathname.startsWith(dir)||x.pathname===lens.worker)))
+    assert.ok(!children.some(x=>x.pathname.includes("vessel12")))
+    assert.equal(workers.filter(x=>x.pathname===lens.worker).length,await p.evaluate(()=>navigator.hardwareConcurrency>=8?3:2))
+    assert.equal(requests.filter(x=>x.pathname===lens.spec.url).length,1)
+    assert.equal(assets.filter(x=>x.pathname.endsWith(".wasm")&&x.pathname.startsWith(dir)).length,1)
     assert.deepEqual(errors,[])
     await p.goBack({waitUntil:"domcontentloaded"})
     assert.equal(p.url(),url.href)

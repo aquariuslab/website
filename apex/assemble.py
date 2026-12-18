@@ -25,7 +25,7 @@ def copy_release(source: Path, target: Path):
     shutil.copytree(source, target)
 
 
-def members(inputs):
+def members(inputs, stage):
     """Fix the four source intervals before the first child can borrow memory."""
     table = {name: {} for name in inputs}
     start = 65536
@@ -45,11 +45,26 @@ def members(inputs):
         if start > (17 if ext == "tide" else 28)*65536:
             raise ValueError(f"Parent address range exceeded by {asset}")
         if ext == "tide":
+            if start > 17*65536 - 3*9216:
+                raise ValueError("Tide overlaps optical lanes")
             start = 17*65536
-    return table
+    # The observer is a fifth, lazy member of the same arrival. Only its
+    # validated module and three fixed working intervals survive a handoff.
+    code = (inputs["water"] / "space/observer.wasm").read_bytes()
+    worker = (APEX / "observer.js").read_bytes()
+    if start + len(code) > 28*65536:
+        raise ValueError("No room for the observer")
+    key = hashlib.sha256(code)
+    url = "/observer-" + key.hexdigest()[:16] + ".wasm"
+    script = "/observer-" + hashlib.sha256(worker).hexdigest()[:16] + ".js"
+    (stage / url[1:]).write_bytes(code)
+    (stage / script[1:]).write_bytes(worker)
+    spec = dict(bank=start, size=len(code), url=url, fallback="/water/space/observer.wasm",
+                integrity="sha256-" + b64encode(key.digest()).decode())
+    return table, dict(spec=spec, worker=script)
 
 
-def link_stage(path: Path, name: str, sources: dict) -> str:
+def link_stage(path: Path, name: str, sources: dict, observer: dict) -> str:
     """Compile the same standalone markup and boot code into a child module."""
     entry = (path / "index.html").read_text()
     head = re.search(r"<head>(.*?)</head>", entry, re.S)[1]
@@ -74,7 +89,7 @@ def link_stage(path: Path, name: str, sources: dict) -> str:
     head += f'<script type="application/json"{attrs}></script>'
     body = re.sub(r"<script>.*?</script>", "", body, flags=re.S)
     source = ("export function install(){\n" + code + "\n}\nexport const head=" + json.dumps(head) + ",body=" + json.dumps(body) +
-              ",sources=" + json.dumps(sources, separators=(",",":")) + ";\nexport function prepare(){\n" + warm[0] + "\n}\n")
+              ",observer=" + json.dumps(observer,separators=(",",":")) + ",sources=" + json.dumps(sources, separators=(",",":")) + ";\nexport function prepare(){\n" + warm[0] + "\n}\n")
     key = hashlib.sha256(source.encode()).hexdigest()[:16]
     target = f"assets/stage-{key}.mjs"
     (path / target).write_text(source)
@@ -123,7 +138,7 @@ def assemble(out: Path, parent: Path):
             if rules.count(marker) != 1:
                 raise ValueError(f"No unique entry headers for {route}")
             rules = rules.replace(marker, marker + isolation)
-        program_sources = members(inputs)
+        program_sources, observer = members(inputs, stage)
         for name, source in inputs.items():
             path = stage / name
             copy_release(source, path)
@@ -133,7 +148,7 @@ def assemble(out: Path, parent: Path):
             href = f'href="https://{name}.aquariuslab.org/"'
             if href not in html:
                 raise ValueError(f"Missing launch link for {name}")
-            stage_module = link_stage(path, name, program_sources[name])
+            stage_module = link_stage(path, name, program_sources[name], observer)
             html = html.replace(href, f'href="{target}" data-stage="{stage_module}"')
             entry = (path / "index.html").read_text()
             for asset in re.findall(r'(?:src|href|data-[\w-]+)="\./([^"#?]+)', entry):

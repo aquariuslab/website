@@ -1,3 +1,4 @@
+import {observers} from './observer.mjs';
 // Link the standalone zero-import Water and Brot images into the site's
 // memory. Only the declaration of memory changes. Keep the entire type,
 // function, data, export and code sections byte-for-byte. Beach already
@@ -86,8 +87,10 @@ export function arrivals(site){
      const bytes=await response.arrayBuffer();
      if(bytes.byteLength!==size)throw Error('Wrong program length');
      const layout={};
-     const init=id===2?null:WebAssembly.compile(linkStage(bytes,layout));
-     [mod,linked]=await Promise.all([WebAssembly.compile(bytes),init]);
+     const init=id===2||id===5?null:WebAssembly.compile(linkStage(bytes,layout));
+     // Water now needs only the parent form. Brot still has an
+     // independent renderer for the Nebulabrot escape bands.
+     [mod,linked]=await Promise.all([id===1?init:WebAssembly.compile(bytes),init]);
      end=layout.end;
      dst.set(new Uint8Array(bytes));
    }
@@ -98,9 +101,9 @@ export function arrivals(site){
    let member=members.get(id);
    if(!member){
      const {bank,size}=spec, stop=bank+size;
-     if(!Number.isInteger(id) || id<1 || id>4 ||
+     if(!Number.isInteger(id) || id<1 || id>5 ||
         !Number.isSafeInteger(bank) || !Number.isSafeInteger(size) || size<=0 ||
-        (id===4 ? bank!==65536 || stop>17*65536 : bank<17*65536 || stop>28*65536))
+        (id===4 ? bank!==65536 || stop>17*65536-3*9216 : bank<17*65536 || stop>28*65536))
        throw Error('Outside site member range');
      // Include in-flight reads. A late response may belong to a stage
      // already released while another stage is still admitting its data.
@@ -133,6 +136,7 @@ export function enterSite(site,cover) {
  const type=parent.head.querySelector('#aq-shared-type');
  const programs=new Map();
  const obtain=arrivals(site);
+ const observe=observers(site,obtain);
  let child,retiring,incoming,sequence=0,backY=0;
  function show(doc){
    document.documentElement.replaceChildren(doc.head,doc.body);
@@ -163,6 +167,7 @@ export function enterSite(site,cover) {
        const {mod,linked,end,bytes}=await machine;
        if(slot!==child || admitted)throw Error('Stage released or already admitted');
        admitted=true;
+       bytes.observe=(i,receive)=>observe(program.observer,i,receive);
        if(!linked)return {mod,bytes};
        const instance=new WebAssembly.Instance(linked,{env:{memory}});
        if(!instance.exports.ss_site_claim(end))throw Error('Unknown program layout');

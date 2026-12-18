@@ -40,7 +40,7 @@ export class Site {
     this.stage=this.child(this.origin,3);
     this.programs=[1,2,3].map(id=>this.child(this.stage,id));
     this.sources=this.programs.map(p=>this.child(p,1));
-    this.sources.push(this.child(this.programs[1],2));
+    this.sources.push(this.child(this.programs[1],2),this.child(this.stage,4));
   }
   // The first page belongs to the parent even while a child owns the
   // screen. Every image places its data AND downward stack above it.
