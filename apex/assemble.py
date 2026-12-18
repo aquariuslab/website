@@ -7,6 +7,7 @@ The existing standalone releases remain independently addressable.
 from pathlib import Path
 import argparse
 import hashlib
+import subprocess
 from base64 import b64encode
 import json
 import re
@@ -96,6 +97,23 @@ def link_stage(path: Path, name: str, sources: dict, observer: dict) -> str:
     return f"/{name}/{target}"
 
 
+def direct_entry(entry, code, name, sources, lens):
+    # Keep the original warm-up on file previews or without isolation.
+    # In the isolated edition the original tag itself opens the parent.
+    def replace(m):
+        args = ",".join(json.dumps(x, separators=(",", ":")) for x in (name, sources, lens))
+        if "</script" in code.lower() or "</script" in args.lower():
+            raise ValueError("Unsafe direct program")
+        setup = ("if (globalThis.crossOriginIsolated && typeof SharedArrayBuffer !== 'undefined') {"
+                 + "(()=>{" + code + "\nworld.enter(" + args + ")})();} else {" + m[2] + "}")
+        return m[1] + setup + "</script>"
+    linked, count = re.subn(r'(<script [^>]+>)(.*?document\.currentScript.*?)</script>',
+                             replace, entry, count=1, flags=re.S)
+    if not count:
+        raise ValueError("Missing source tag")
+    return linked
+
+
 def assemble(out: Path, parent: Path):
     out = out.absolute()
     if out.exists() or out.is_symlink():
@@ -139,6 +157,9 @@ def assemble(out: Path, parent: Path):
                 raise ValueError(f"No unique entry headers for {route}")
             rules = rules.replace(marker, marker + isolation)
         program_sources, observer = members(inputs, stage)
+        direct = subprocess.check_output([str(APEX / "node_modules/.bin/esbuild"), "direct.mjs",
+            "--bundle", "--minify", "--format=iife", "--global-name=world", "--platform=browser",
+            "--target=es2022", "--legal-comments=none"], cwd=APEX, text=True)
         for name, source in inputs.items():
             path = stage / name
             copy_release(source, path)
@@ -149,8 +170,13 @@ def assemble(out: Path, parent: Path):
             if href not in html:
                 raise ValueError(f"Missing launch link for {name}")
             stage_module = link_stage(path, name, program_sources[name], observer)
-            html = html.replace(href, f'href="{target}" data-stage="{stage_module}"')
+            desc = json.dumps(program_sources[name], separators=(",", ":"))
+            if "'" in desc or "<" in desc:
+                raise ValueError("Invalid link descriptor")
+            html = html.replace(href, f'href="{target}" data-stage="{stage_module}"' + f" data-sources='{desc}'")
             entry = (path / "index.html").read_text()
+            (path / "index.html").write_text(direct_entry(
+                entry, direct, name, program_sources[name], observer))
             for asset in re.findall(r'(?:src|href|data-[\w-]+)="\./([^"#?]+)', entry):
                 if not (path / asset).is_file():
                     raise ValueError(f"Missing {name} asset {asset}")

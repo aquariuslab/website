@@ -146,6 +146,35 @@ export function arrivals(site){
 }
 
 const names=['','water','beach','brot'];
+// Only the two immutable source ranges can arrive before ownership.
+// Casting the first live view, initializing its memory and opening a
+// writer must all wait for the previous owner's last acknowledgement.
+export function reserve(name,sources,obtain){
+ const id=names.indexOf(name);
+ if(id<1)throw Error('Unknown world');
+ const machine=obtain(id,sources.machine);
+ const tide=id===2?obtain(4,sources.tide):null;
+ machine.catch(()=>{});tide?.catch(()=>{});
+ return {id,machine,tide};
+}
+export function stagePort(memory,{machine,tide},observer,observe,owns,register){
+ let admitted=false;
+ return {
+   memory,register,
+   tide(){return tide;},
+   async acquire(){
+     const {mod,linked,end,bytes,initialize}=await machine;
+     if(!owns() || admitted)throw Error('Stage released or already admitted');
+     admitted=true;
+     bytes.observe=(i,receive)=>observe(observer,i,receive);
+     if(!linked)return {mod,bytes};
+     const instance=new WebAssembly.Instance(linked,{env:{memory}});
+     initialize();
+     if(!instance.exports.ss_site_claim(end))throw Error('Unknown program layout');
+     return {mod,bytes,instance};
+   }
+ };
+}
 export function enterSite(site,cover) {
  const memory=site.memory;
  if(!memory)return;
@@ -153,14 +182,14 @@ export function enterSite(site,cover) {
  if(!links.length)return;
  const parent={head:document.head,body:document.body};
  const type=parent.head.querySelector('#aq-shared-type');
- const programs=new Map();
+ const programs=new Map(),addresses=new Map();
  const obtain=arrivals(site);
  const observe=observers(site,obtain);
  let child,retiring,incoming,sequence=0,backY=0;
  function show(doc){
    document.documentElement.replaceChildren(doc.head,doc.body);
  }
- function launch(name,program){
+ function launch(name,program,pending){
    const shell={head:document.createElement('head'),body:document.createElement('body')};
    shell.head.innerHTML=program.head;
    if(type)shell.head.prepend(type.cloneNode(true));
@@ -168,32 +197,10 @@ export function enterSite(site,cover) {
    show(shell);
    const slot={...shell,name,port:null,app:null};
    child=slot;
-   const id=names.indexOf(name);
-   const machine=obtain(id,program.sources.machine);
-   const tide=name==='beach'?obtain(4,program.sources.tide):null;
-   // A detached reader might never await its source. Keep the original
-   // rejection for the caller and allow a later admission to retry.
-   machine.catch(()=>{});tide?.catch(()=>{});
-   let admitted=false;
-   const port=slot.port={
-     memory,
-     register(key,boot){
-       if(key!==name || programs.has(key))throw Error('Wrong stage');
-       programs.set(key,boot);
-     },
-     tide(){return tide;},
-     async acquire(){
-       const {mod,linked,end,bytes,initialize}=await machine;
-       if(slot!==child || admitted)throw Error('Stage released or already admitted');
-       admitted=true;
-       bytes.observe=(i,receive)=>observe(program.observer,i,receive);
-       if(!linked)return {mod,bytes};
-       const instance=new WebAssembly.Instance(linked,{env:{memory}});
-       initialize();
-       if(!instance.exports.ss_site_claim(end))throw Error('Unknown program layout');
-       return {mod,bytes,instance};
-     }
-   };
+   const port=slot.port=stagePort(memory,pending,program.observer,observe,()=>slot===child,(key,boot)=>{
+     if(key!==name || programs.has(key))throw Error('Wrong stage');
+     programs.set(key,boot);
+   });
    window.__aquariusStage=port;
    program.prepare();
    if(!programs.has(name))program.install();
@@ -238,7 +245,7 @@ export function enterSite(site,cover) {
      if(turn!==sequence || incoming!==next || !next.active)return;
      incoming=undefined;
      parent.body.inert=false;
-     launch(next.name,next.program);
+     launch(next.name,next.program,next.pending);
      scrollTo(0,0);
    }catch(error){
      if(turn!==sequence || !next.active)return;
@@ -252,12 +259,21 @@ export function enterSite(site,cover) {
    const turn=++sequence;
    try{
      // Until admission, Forward still belongs to the previous visit.
-     const program=await import(link.dataset.stage);
+     // The user's selection identifies the whole immutable child before
+     // the browser has decoded any of its JS. Start both reads together.
+     let sources=addresses.get(name);
+     if(!sources){
+       sources=JSON.parse(link.dataset.sources);
+       addresses.set(name,sources);
+     }
+     const loading=import(link.dataset.stage),pending=reserve(name,sources,obtain);
+     const program=await loading;
+     if(JSON.stringify(program.sources)!==JSON.stringify(sources))throw Error('Different site edition');
      if(turn!==sequence||!parent.body.isConnected)return;
      backY=scrollY;
      const serial=site.enterStage(id);
      history.pushState({aqStage:[id,serial]},'',path);
-     incoming={name,program,serial,path,ready:release(),active:false};
+     incoming={name,program,pending,serial,path,ready:release(),active:false};
      await present(incoming,turn);
    }catch(error){
      if(turn!==sequence)return;

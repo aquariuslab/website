@@ -1,0 +1,79 @@
+// A direct world launch (including an icon or refresh) must enter the
+// shared parent once. A partial landing launch may only fill source banks.
+import {webkit, chromium} from 'playwright-core'
+import A from 'node:assert/strict'
+const url=new URL(process.env.AQ_URL||'http://127.0.0.1:4574/')
+A.ok(['localhost','127.0.0.1'].includes(url.hostname))
+const br=process.env.CHROMIUM
+const b=br?await chromium.launch({executablePath:br}):await webkit.launch()
+const shape={isMobile:true,hasTouch:true,deviceScaleFactor:3,viewport:{width:402,height:874}}
+try{
+ for(const direct of [true,false])for(const key of ['Water','Brot','Beach']){
+  const path='/'+key.toLowerCase()+'/',p=await b.newPage(shape)
+  const errors=[],files=[],documents=[]
+  p.on('pageerror',e=>errors.push(e.message))
+  p.on('request',r=>{
+    if(r.resourceType()==='document')documents.push(r.url())
+    if(/\.(wasm|tide)$/.test(r.url()))files.push(new URL(r.url()).pathname)
+  })
+  await p.addInitScript(()=>{
+   const M=WebAssembly.Memory
+   window.alloc=[]
+   WebAssembly.Memory=new Proxy(M,{construct(base,args){
+    const m=Reflect.construct(base,args);alloc.push(m);return m
+   }})
+  })
+  if(direct)await p.goto(new URL(path+'?visit=1',url).href)
+  else{
+   const freeze=Promise.withResolvers(),waiting=Promise.withResolvers()
+   await p.route('**/assets/stage-*.mjs',async r=>{waiting.resolve();await freeze.promise;await r.continue()})
+   await p.goto(url.href)
+   A.deepEqual(files,[])
+   await p.locator('.aq-launch a[href="'+path+'"]').tap()
+   await waiting.promise
+   try{
+    // Neither the interpreter nor the document is available yet.
+    // Verify the complete selected source has already arrived.
+    await p.waitForFunction(path=>{
+      const s=JSON.parse(document.querySelector('a[href="'+path+'"][data-sources]').dataset.sources)
+      if(!alloc.length||window.__aquariusStage)return false
+      return Object.values(s).every(({bank,size})=>new Uint8Array(alloc[0].buffer,bank+size-256,256).some(Boolean))
+    },path,{timeout:4500})
+    A.equal(new URL(p.url()).pathname,'/')
+   }finally{freeze.resolve()}
+  }
+  await p.waitForFunction(k=>window['__aquarius'+k]?.getSnapshot()?.framesRendered||
+                            window['__aquarius'+k]?.getSnapshot()?.opticsFramesRendered,key,{timeout:10000})
+  const info=await p.evaluate(async key=>{
+   const a=window['__aquarius'+key],e=a.fluid?.wasmSim||a.pool?.mainEx||a.pool?.queryEx
+   const m=alloc[0],canvas=document.getElementById(key.toLowerCase()+'-viewport')
+   if(!m || !window.__aquariusStage || window.__aquariusStage.memory!==m || e?.memory!==m)throw Error('missing parent '+key)
+   const first=new Uint8Array(m.buffer,64,32)
+   if(!first.some(Boolean))throw Error('uninitialized parent')
+   a.setPaused(true)
+   if(key==='Beach'){
+    await a.seekTime(637/120);a.pressFootprint(2,-3.55)
+    await a.seekTime(659/120)
+    const before=a.getSnapshot().latticeDigest
+    await a.seekTime(657/120);await a.seekTime(659/120)
+    if(before!==a.getSnapshot().latticeDigest || a.pool.issued[4])throw Error('coast')
+   }else{
+    if(key==='Water')a.triggerPourImpulse(1.29)
+    else a.setFamily('julia')
+    a.stepExact(24)
+    const before=a.stateDigest()
+    a.stepExact(-16);a.stepExact(16)
+    if(before!==a.stateDigest())throw Error('inverse')
+   }
+   const icon=document.querySelector('link[rel=apple-touch-icon]')
+   const img=new Image();img.src=icon.href;await img.decode()
+   return {allocation:alloc.length,bytes:m.buffer.byteLength,icon:img.naturalWidth,plate:[canvas.width,canvas.height]}
+  },key)
+  A.deepEqual(info,{allocation:1,bytes:50331648,icon:180,plate:[1206,2622]})
+  A.equal(documents.length,1);A.equal(new URL(p.url()).pathname,path)
+  A.equal(files.length,key==='Beach'?2:1)
+  A.deepEqual(errors,[])
+  console.log(JSON.stringify({direct,key,files,info}))
+  await p.close()
+ }
+}finally{await b.close()}
