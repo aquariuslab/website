@@ -90,14 +90,23 @@ function read(canvas){
  v.visibleHeight=clip(y+(under?glass.extent:vp?.height??window.innerHeight??r.height),height)-v.y
  return v
 }
+// Stage observers consume the most recent committed field, after all
+// world writers for this delivery. A resting scene can also be turned.
+const sections=new Map()
+let delivering=false
+function section(canvas,fn){sections.set(canvas,fn);issue()}
+function forget(canvas){
+ sections.delete(canvas)
+ if(!sections.size&&!pending.size&&clock){cancelAnimationFrame(clock);clock=0}
+}
 function issue(){
- if(!clock&&pending.size)clock=requestAnimationFrame(deliver)
+ if(!delivering&&!clock&&(pending.size||sections.size))clock=requestAnimationFrame(deliver)
 }
 function deliver(time){
  clock=0
  if(time===previous){issue();return}
  const last=sequence,interval=previous===undefined?0:time-previous
- previous=time;serial++
+ previous=time;serial++;delivering=true
  // Map iteration can see entries appended by a callback. Only consume
  // handles which existed on entry, respecting intervening cancellations.
  for(const [handle,o] of pending){
@@ -109,6 +118,13 @@ function deliver(time){
    v.serial=serial;v.interval=o.last===serial-1?interval:0;o.last=serial
    try{fn(time,v)}catch(error){queueMicrotask(()=>{throw error})}
  }
+ if(sections.size){
+   for(const [canvas,fn] of Array.from(sections)){
+     if(!sections.delete(canvas))continue
+     try{fn(time)}catch(error){queueMicrotask(()=>{throw error})}
+   }
+ }
+ delivering=false
  issue()
 }
 function request(canvas,fn){
@@ -124,6 +140,6 @@ function cancel(handle){
  const o=pending.get(handle)
  if(!o)return
  pending.delete(handle);o.handle=0;o.fn=undefined;o.last=undefined
- if(!pending.size&&clock){cancelAnimationFrame(clock);clock=0}
+ if(!pending.size&&!sections.size&&clock){cancelAnimationFrame(clock);clock=0}
 }
-export const display={read,request,cancel,rect,project}
+export const display={read,request,cancel,rect,project,observe:section,forget}

@@ -71,3 +71,22 @@ for(const scale of [1,1.25,2,3,5,2,1]){
  assert.equal(display.project(port,v),area)
 }
 assert.deepEqual(port.style,{left:'',top:'',width:'',height:''})
+
+// Every writer can change its mind. The section must see the final one.
+{
+ const camera={},seen=[]
+ display.observe(camera,()=>assert.fail('stale camera'))
+ display.request(canvas,()=>{
+    display.observe(camera,()=>seen.push('first'))
+    display.observe(camera,()=>seen.push('last'))
+ })
+ tick(t+=16)
+ assert.deepEqual(seen,['last'])
+ assert.equal(callback,undefined)
+ display.observe(camera,()=>seen.push('turn'))
+ tick(t+=16)
+ display.observe(camera,()=>seen.push('gone'))
+ display.forget(camera)
+ assert.equal(callback,undefined)
+ assert.deepEqual(seen,['last','turn'])
+}

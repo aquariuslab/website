@@ -105,7 +105,7 @@ console.log('Software radiance, changed contact and restored projection passed')
    assert.deepEqual(entry.decode(),source.decode())
  }
  assert.deepEqual(entry.words,initial)
- for(const bad of [null,[],words.slice(0,-1),[1,0,0],[0],[32],[5],[1,0,0x7ff00000],[2,0,0x7ff00000]]){
+ for(const bad of [null,[],words.slice(0,-1),[1,0,0],[0],[32],[5],[1,0,0x7ff00000],[2,initial[2],initial[3]^0x7ff00000]]){
    assert.ok(!entry.reopen(Array.isArray(bad)?Uint32Array.from(bad.length?bad:[7]):bad))
    assert.equal(entry.changes.length,0)
    assert.deepEqual(entry.decode(),source.decode())
@@ -244,4 +244,24 @@ console.log('Software radiance, changed contact and restored projection passed')
  assert.equal(v.used,0)
  assert.equal(site.memory.buffer.byteLength,50331648)
  console.log('32768 samples, original carriers unchanged, one turn on release, exact inverse and cancelled branch')
+}
+
+// Pitch and yaw are signed, continuous coordinates. They can both pass
+// a pole repeatedly. Only the angle sent to the lens is reduced.
+{
+ const visit=new OpticalVisit(),entry=new OpticalVisit()
+ const first=visit.decode().slice()
+ const size={width:402,height:874,left:0,top:0}
+ for(let n=0;n<8;n++){
+    visit.press(7,16,60,true,size,n*100)
+    assert.ok(visit.move(7,388,767))
+    visit.release(7)
+ }
+ const angles=visit.decode().slice()
+ assert.ok(angles[0]>4*Math.PI&&angles[1]>12*Math.PI)
+ assert.ok(entry.reopen(visit.pack()))
+ assert.deepEqual(entry.decode(),angles)
+ while(entry.count)entry.rewind()
+ assert.deepEqual(entry.decode(),first)
+ console.log('eight turns across the poles, exact reentry and inverse')
 }

@@ -124,13 +124,24 @@ vec3 sampleFlow(vec3 p,float depth,float shock,float grain,float e,int layer){
  float copper=smoothstep(.48,.89,.31+.36*sqrt(1.-e)+.325*sin(phase+gate+.62)+stream*.4);
  vec3 blue=mix(vec3(.016,.079,.32),vec3(.089,.74,1.),.55+.43*bundle);
  vec3 gold=mix(vec3(.86,.175,.035),vec3(1.,.73,.32),clamp(.6+stream,0.,1.));
- float width=clamp(5.8/min(.91*screen.x,.60*screen.y),.003,.014);
+ // A filament occupies the solid angle of one detector. A second,
+ // wider lobe carries light scattered along the same trajectory.
+ float width=clamp(4.35/min(.91*screen.x,.60*screen.y),.0014,.011);
  vec4 delta=d/width;
- vec4 light=.92*exp(-delta*delta)+.058*exp(-.07*delta*delta);
- float glint=.66+.62*pow(.5+.5*cos(arc*196.+tau*hair.x),6.);
+ vec4 radius2=delta*delta;
+ vec4 light=1.12*exp(-radius2)+.074*exp(-.066*radius2)+.006/(1.+.003*radius2);
+ float glint=.77+.54*pow(.5+.5*cos(arc*196.+tau*hair.x),6.);
+ // Follow packets in material coordinates. Moving the lens cannot
+ // make a stationary source flicker or send it to a different strand.
+ vec4 path=fract((arc-.028*stream)*(4./tau)+hair+.5)-.5;
+ vec4 packet=1./(1.+path*path*31000.+radius2*.24);
+ float spark=dot(packet,vec4(.82+.56*abs(stream)));
  vec4 source=.079+1.27*pow(hair,vec4(6.))+.66*marker+.56*shock;
- float hot=(.46+1.08*grain)*(.084+.916*near*near)*dot(light,source)*glint;
- return mix(blue,gold,copper)*hot;
+ float hot=(.62+.82*grain)*(.087+.913*near*near)*dot(light,source)*glint;
+ vec3 tint=mix(blue,gold,copper);
+ float axial=pow(clamp(1.-abs(2.*u-1.),0.,1.),5.);
+ float glow=.00029*(.12+axial)*(1.+.8*abs(stream)+2.*shock);
+ return tint*(hot+glow)+mix(tint,vec3(1.,.958,.91),.55)*spark*(.08+near*near);
 }
 float psi(vec3 coeff,float x){return ((coeff.z*x+coeff.y)*x+coeff.x)*(1.-x*x);}
 float slope(vec3 u,float x){
@@ -231,8 +242,8 @@ export class Projection {
     if(!live)pulse[2]=-1;
     this.solver.flux(t*750,this.charges,this.fluxes,pulse,visit.state[0]+t*.025);
     screen[0]=w;screen[1]=h;
-    view[0]=visit.state[0]+t*.025;
-    view[1]=visit.state[1]+.12*Math.sin(.19*t);
+    view[0]=(visit.state[0]+t*.025)%(2*Math.PI);
+    view[1]=(visit.state[1]+.12*Math.sin(.19*t))%(2*Math.PI);
     view[2]=t;view[3]=dpr;
     return live;
   }
@@ -377,21 +388,24 @@ function launch(){
    if(covered())settle();
    else wake();
  }
+ let gain
  canvas.addEventListener('pointerdown',e=>{
    if(e.button!==0 || !e.isPrimary)return;
+   const box=display.rect(canvas)
    if(!visit.press(e.pointerId,e.clientX,e.clientY,e.pointerType==='touch',
-      display.rect(canvas),performance.now()+home.offset))return;
+      box,performance.now()+home.offset))return;
+   gain=2*Math.PI/Math.max(1,Math.min(.91*box.width,.60*box.height));
    if(e.cancelable)e.preventDefault();
    canvas.setPointerCapture(e.pointerId);
    wake();
  });
  canvas.addEventListener('pointermove',e=>{
-   if(!visit.move(e.pointerId,e.clientX,e.clientY))return;
+   if(!visit.move(e.pointerId,e.clientX,e.clientY,gain))return;
    if(!canvas.hasPointerCapture(e.pointerId))canvas.setPointerCapture(e.pointerId);
    wake();
  });
  for(const type of ['pointerup','pointercancel','lostpointercapture'])
-   canvas.addEventListener(type,e=>visit.release(e.pointerId));
+   canvas.addEventListener(type,e=>{if(visit.release(e.pointerId,type==='pointerup'))wake();});
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();settle();});
  canvas.addEventListener('webglcontextrestored',()=>{init();wake();});
  index?.addEventListener('beforetoggle',e=>{if(e.newState==='open')settle();});

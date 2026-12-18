@@ -261,7 +261,7 @@ export class OpticalVisit {
     if(r)this.pulse((x-rect.left-.5*rect.width)/r,(.414*rect.height-y+rect.top)/r,ms);
     return true;
   }
-  move(id,x,y){
+  move(id,x,y,gain=.009){
     const [owner,mode]=read(this.grip);
     if(!mode || owner!==(id>>>0))return false;
     for(let i=0;i<2;i++)read(this.anchor[i],this.bits,2*i);
@@ -273,8 +273,8 @@ export class OpticalVisit {
     // Always evaluate the endpoint from the original two angles.
     // No path integration or dependence on event coalescing.
     for(let i=0;i<2;i++)read(this.roots[i],this.bits,2*i);
-    this.next[0]+=dx*.009;
-    this.next[1]=Math.max(-1.6,Math.min(1.6,this.next[1]+dy*.009));
+    this.next[0]+=dx*gain;
+    this.next[1]+=dy*gain;
     for(let i=0;i<2;i++){
       const [lo,hi]=read(this.roots[i]);
       this.set(this.delta[i],lo^this.bits[2*i],hi^this.bits[2*i+1],1);
@@ -351,7 +351,7 @@ export class OpticalVisit {
         if(n+2>words.length)return false;
         if(!(words[n]|words[n+1]))return false;
         candidate[i*2]^=words[n];candidate[i*2+1]^=words[n+1];
-        if(!Number.isFinite(values[i]) || (i===1 && Math.abs(values[i])>1.6))return false;
+        if(!Number.isFinite(values[i]))return false;
         p.push(i,words[n++],words[n++]);
       }
       patches.push(Uint32Array.from(p));
@@ -377,7 +377,7 @@ export class OpticalVisit {
     this.commit(2,5);
   }
   turn(x,y){
-    this.next[0]=x;this.next[1]=Math.max(-1.6,Math.min(1.6,y));
+    this.next[0]=x;this.next[1]=y;
     this.commit(0,2);
   }
   observe(ms,out){

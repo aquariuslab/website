@@ -36,8 +36,17 @@ export function bindSurface(plane){
  addEventListener('resize',layout,{passive:true})
  addEventListener('pageshow',layout)
  // Safari's status-bar tap can move the document without a resize.
- addEventListener('scroll',align,{passive:true})
- addEventListener('scrollend',align,{passive:true})
+ // Wait for native scrolling to settle. A synchronous scrollTo during
+ // Safari's status-bar animation desynchronizes touch and the viewport.
+ let pending=0
+ function settle(){
+   if(pending)clearTimeout(pending)
+   pending=0
+   if(origin&&Math.round(scrollY)!==origin&&(atStart()||plane.hasAttribute('data-world')))
+     pending=setTimeout(()=>{pending=0;align()},480)
+ }
+ addEventListener('scroll',settle,{passive:true})
+ addEventListener('scrollend',settle,{passive:true})
  window.visualViewport?.addEventListener('resize',layout,{passive:true})
  return active=>{
    if(active)reading=atStart()?0:scrollY

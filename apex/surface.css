@@ -28,3 +28,38 @@
   color:white;
   filter:drop-shadow(0 1px 2px rgb(0 12 24 / .75));
 }
+
+/* One section of the live visit. Its bounds never change the camera
+   or intercept touches outside the visible instrument. */
+#aq-surface #machine-viewport {
+  --breadth:min(43vw,31svh,21rem);
+  position:fixed;
+  width:var(--breadth);
+  height:calc(var(--breadth)*1.42);
+  right:max(.5rem,env(safe-area-inset-right));
+  top:max(4.5rem,calc(env(safe-area-inset-top) + 3.5rem));
+  z-index:5;
+  touch-action:none;
+  cursor:grab;
+  background:transparent;
+}
+#aq-surface #machine-viewport[data-large]{--breadth:min(65vw,43svh,31rem)}
+#aq-surface #machine-viewport:active {cursor:grabbing}
+@media(orientation:landscape) {
+  #aq-surface #machine-viewport {top:50%;transform:translateY(-50%);--breadth:min(28vw,46svh)}
+  #aq-surface #machine-viewport[data-large]{--breadth:min(42vw,60svh)}
+}
+
+/* Floating tools stay legible on wet sand, daylight and the night sky. */
+#aq-surface #instrument-dock {
+  gap:clamp(.25rem,1.7vw,.875rem);
+  background:none;
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
+#aq-surface #instrument-dock .dock-btn {
+  color:#fff;
+  filter:drop-shadow(0 1px 1px rgb(3 11 20 / .9)) drop-shadow(0 0 4px rgb(1 10 23 / .6));
+}
+#aq-surface #instrument-dock .dock-btn[aria-pressed=true] {color:#ffd299}
+#aq-surface #instrument-dock .dock-btn[aria-pressed=true]::after {content:none}

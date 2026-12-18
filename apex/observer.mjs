@@ -1,3 +1,4 @@
+import {display} from './display.mjs'
 // A world backs one observation with 41 live double words and six camera
 // arguments. Only a serial and the band bounds travel to each attached lane.
 // The display owns a separate native raster, shared among those lanes.
@@ -52,11 +53,11 @@ export function observers(site,obtain){
    obtain=book.obtain;open.worker=book.worker;
    open.meta=book.observer;open.material=book.material;full=book.screen;
  };
- open.screen=async(meta,root,shrink)=>{
+ open.screen=async(meta,root)=>{
    const {machine}=full??await import(meta.view)
    const canvas=document.createElement('canvas');
    canvas.hidden=true;
-   const result=machine(canvas,surface,shrink);
+   const result=machine(canvas,surface,display);
    root.append(canvas);
    return result;
  };

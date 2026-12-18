@@ -52,6 +52,8 @@ for(const [width,large,panel] of [[402,754,871],[430,815,931]]){
   for(const type of ['scroll','scrollend']){
     scrollY=0
     win.dispatchEvent(new Event(type))
+    assert.equal(scrollY,0)
+    await new Promise(done=>setTimeout(done,530))
     assert.equal(scrollY,Math.round((panel-large)/2))
   }
 }
