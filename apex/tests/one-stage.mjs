@@ -62,7 +62,7 @@ try {
      }
      return {seen,compiles:window.compiles}
    },stage)
-   A.equal(signature.compiles.length,[1,2,4,4,4,4,4][docsCount++])
+   A.equal(signature.compiles.length,[1,2,3,3,3,3,3][docsCount++])
    A.deepEqual(requests.slice().sort(),signature.seen.map(x=>x[0]).sort())
    const data=await p.evaluate(async name=>{
     const a=window['__aquarius'+name],m=window.__aquariusStage?.memory

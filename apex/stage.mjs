@@ -35,14 +35,16 @@ export function linkStage(buffer,layout={}) {
      layout.end=last;
    }
    if(kind===5){
-     if(from||u32()!==1||u32()>1||u32()>768)throw Error('Incompatible memory');
+     if(from||u32()!==1||u32()>1||(layout.pages=u32())>768)throw Error('Incompatible memory');
      from=at;end=next;
    }
    i=next;
  }
  if(!insert||!end||from<insert||!layout.end)throw Error('Missing stage');
- // (import "env" "memory" (memory 768 4096 shared))
- const section=Uint8Array.of(2,18,1,3,101,110,118,6,109,101,109,111,114,121,2,3,128,6,128,32);
+ // A lane can use the same linked program as the visit. Retain its
+ // declared minimum, so creating a lane never replicates the whole site.
+ if(layout.pages<128)throw Error('Unexpected lane minimum');
+ const section=Uint8Array.of(2,18,1,3,101,110,118,6,109,101,109,111,114,121,2,3,128|(layout.pages&127),layout.pages>>>7,128,32);
  const out=new Uint8Array(bytes.length-end+from+section.length);
  out.set(bytes.subarray(0,insert));out.set(section,insert);
  out.set(bytes.subarray(insert,from),insert+section.length);
@@ -69,7 +71,7 @@ export function arrivals(site){
    const {bank,size}=spec;
    const response=await read(spec);
    const dst=new Uint8Array(site.memory.buffer,bank,size);
-   let mod,linked,end;
+   let mod,linked,end,lanePages;
    if(id===4){
      // Pass the encoded tide to the producer by address. No independent
      // heap copy survives the network read.
@@ -88,14 +90,14 @@ export function arrivals(site){
      if(bytes.byteLength!==size)throw Error('Wrong program length');
      const layout={};
      const init=id===2||id===5?null:WebAssembly.compile(linkStage(bytes,layout));
-     // Water now needs only the parent form. Brot still has an
-     // independent renderer for the Nebulabrot escape bands.
-     [mod,linked]=await Promise.all([id===1?init:WebAssembly.compile(bytes),init]);
+     linked=await init;
+     mod=linked??await WebAssembly.compile(bytes);
+     if(id===3)lanePages=layout.pages;
      end=layout.end;
      dst.set(new Uint8Array(bytes));
    }
    site.publishSource(id,bank,size);
-   return {mod,linked,end};
+   return {mod,linked,end,lanePages};
  }
  return async function acquire(id,spec){
    let member=members.get(id);
@@ -121,7 +123,7 @@ export function arrivals(site){
    if(id===4)return {bank:bytes.byteOffset,byteLength:bytes.length};
    // Some browsers require a byte string instead of a module when
    // starting the cutaway worker. Copy only on that path.
-   const source={byteLength:bytes.byteLength,slice:(a,b)=>bytes.slice(a,b).buffer};
+   const source={lanePages:program.lanePages,byteLength:bytes.byteLength,slice:(a,b)=>bytes.slice(a,b).buffer};
    return {...program,bytes:source};
  };
 }
