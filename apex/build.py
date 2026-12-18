@@ -13,6 +13,13 @@ from paper_parts import write_parts
 BASE = Path(__file__).resolve().parent
 W = Path(sys.argv[1]).resolve()
 
+# The optical visit and reader share one tree of Plato carriers.
+# Inline its bundled executable so the first touch needs no import round trip.
+subprocess.run([str(BASE / "node_modules/.bin/esbuild"), str(BASE / "optical.mjs"),
+    "--bundle", "--format=esm", "--platform=browser", "--target=es2022",
+    "--minify", "--legal-comments=none", "--outfile=" + str(W / "apex-optical-hero.mjs")],
+    cwd=BASE, check=True)
+
 site = json.loads((BASE / "site.json").read_text(encoding="utf-8"))
 research_src = BASE / "research.json"
 if not research_src.is_file():
@@ -317,7 +324,7 @@ index_html = f"""<!doctype html>
 <main id="paper" class="paper" tabindex="-1" data-paper-src="/paper-body.html">
   <p><a href="/paper-body.html">paper 2.2.0</a> · <a href="/aquarius.pdf?v=220">aquarius.pdf</a></p>
 </main>
-<script>{(BASE / "reading.js").read_text(encoding="utf-8")}</script>
+
 <footer id="pdf" class="pdf aq-colophon">
   <div class="aq-colophon-col"><a href="/aquarius.pdf?v=220">aquarius.pdf</a><a href="/plato.pdf">plato.pdf (v3.2.0)</a><a href="https://doi.org/10.5281/zenodo.24958314">paper 2.2.0 · doi 10.5281/zenodo.24958314</a><a href="https://doi.org/10.5281/zenodo.25165508">plato 3.2.0 · concept doi 10.5281/zenodo.25165508</a></div>
   <div class="aq-colophon-col"><a href="https://colony.technology/">colony.technology</a><a href="https://github.com/aquariuslab">github/aquariuslab</a><a href="https://github.com/colonytech">github/colonytech</a><a href="https://github.com/colonytech/plato">colonytech/plato</a></div>

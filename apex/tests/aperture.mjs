@@ -1,5 +1,5 @@
 import {RingModesSolver as Reference} from '../site/colony-optical-engine.mjs'
-import {RingModesSolver,OpticalVisit} from '../site/apex-optical-hero.mjs'
+import {RingModesSolver,OpticalVisit,Site,Projection} from '../site/apex-optical-hero.mjs'
 import assert from 'node:assert/strict'
 const ref=new Reference(),ring=new RingModesSolver(),visit=new OpticalVisit()
 const a=new Float32Array(12),b=a.slice(),c=a.slice(),d=a.slice(),initial=visit.words.slice()
@@ -15,3 +15,62 @@ assert.deepEqual(visit.words,checkpoint)
 while(visit.changes.length)visit.rewind()
 assert.deepEqual(visit.words,initial)
 console.log('16385 signed times, 393240 matching charge and flux values, exact camera and pulse restoration')
+
+// Exercise the bundled page. Independent reader and optical requests share
+// the same arrival, including when a stale link finishes after a newer one.
+const site=new Site(), lens=new Projection(site), port=lens.port, origin=structuredClone(site.origin)
+const args=[1170,2532,3,true,false]
+const sample=t=>{lens.at(t,...args);return port.slice()}
+const left=site.navigate(37),right=site.navigate(5)
+site.seek(5,213)
+assert.ok(!site.owns(left,37)&&site.owns(right,5))
+const reader=structuredClone([site.paper,site.cursor,site.navigation])
+const start=sample(800)
+lens.visit.turn(.125,-.75)
+const turn=sample(800)
+lens.visit.pulse(.3,.4,520)
+const wave=sample(800)
+assert.notDeepEqual(start,turn);assert.notDeepEqual(turn,wave)
+for(let t=-8192;t<=8192;t++){
+  lens.at(t*2.25,...args)
+  assert.equal(lens.port,port)
+  assert.equal(lens.port.byteLength,132)
+}
+assert.deepEqual(sample(800),wave)
+lens.visit.rewind()
+assert.deepEqual(sample(800),turn)
+lens.visit.pulse(-.25,.4,520)
+const alt=sample(800)
+assert.notDeepEqual(alt,wave)
+assert.deepEqual(alt.slice(9),wave.slice(9))
+lens.visit.rewind()
+lens.visit.rewind()
+assert.deepEqual(sample(800),start)
+assert.deepEqual(site.origin,origin)
+assert.deepEqual([site.paper,site.cursor,site.navigation],reader)
+const word=lens.visit.roots[2].p[0]
+word[0]^=1
+assert.throws(()=>sample(800),/invalid Softspace/)
+word[0]^=1
+assert.deepEqual(sample(800),start)
+console.log('One 132-byte projection, signed times, independent reader, changed pulse, tamper check and exact inverse')
+
+// The software surface observes the same 33 words, including a pulse.
+// Poisoning the previous raster cannot affect replay or a changed camera.
+const {radiance}=await import('../radiance.mjs')
+const image={width:360,height:480,data:new Uint8ClampedArray(360*480*4)}
+const capture=()=>{
+  lens.at(800,image.width,image.height,1,true,false)
+  radiance(image,lens.port)
+  return image.data.slice()
+}
+const view=capture()
+assert.ok(view.some((v,i)=>!(i%4)&&v>100))
+lens.visit.pulse(.12,.34,570)
+const hit=capture()
+assert.notDeepEqual(view,hit)
+image.data.fill(255)
+assert.deepEqual(capture(),hit)
+lens.visit.rewind()
+assert.deepEqual(capture(),view)
+console.log('Software radiance, changed contact and restored projection passed')

@@ -1,10 +1,13 @@
 // Keep a shallow swipe independent of the full paper. The first part
 // contains the original title, contents and abstract, including all links.
-(() => {
+export function openPaper(site) {
   const paper = document.getElementById('paper');
-  let front, reading;
+  if (!paper) return;
+  let front, reading, resume, demand, nearTop = scrollY<=80;
+  const transfer = new AbortController();
+  const {signal} = transfer;
   async function asset(path) {
-    const response = await fetch(path);
+    const response = await fetch(path,{signal});
     if (!response.ok) throw Error(path);
     return response;
   }
@@ -17,23 +20,24 @@
       document.head.appendChild(style);
     }
     const text = await (await asset('/paper-start.html')).text();
+    if (signal.aborted) return;
     if (!text.startsWith('<article')) throw Error('paper opening');
     paper.innerHTML = text;
     return paper.firstElementChild;
   }
-  const opening = () => front ??= start().catch(error => {front=null;throw error;});
-  let jump = 0;
+  const opening = () => front ??= start();
+  // Keep the requested anchor only while the reader still wants it.
+  let destination;
   function target() {
-    const id = location.hash.slice(1);
-    if (!id) return;
+    const serial=destination, id=location.hash.slice(1);
+    if (!id || !site.owns(serial,1)) return;
     const node = document.getElementById(id);
     if (!node) return;
     // WebKit can first scroll against an offscreen section's intrinsic
     // size. Resolve once more after layout, yielding to any user input.
-    const serial = ++jump;
     let frames = 0;
     function align() {
-      if (serial!==jump || location.hash.slice(1)!==id) return;
+      if (!site.owns(serial,1) || location.hash.slice(1)!==id) return;
       const margin = parseFloat(getComputedStyle(node).scrollMarginTop)||0;
       if (Math.abs(node.getBoundingClientRect().top-margin)>2) node.scrollIntoView();
       if (++frames < 5) requestAnimationFrame(align);
@@ -41,20 +45,28 @@
     align();
   }
   for (const event of ['pointerdown','wheel','keydown'])
-    addEventListener(event,()=>{jump++;},{passive:true});
+    addEventListener(event,()=>site.navigate(0),{passive:true});
   async function read() {
     const [article, plan, bytes] = await Promise.all([
       opening(), asset('/paper-parts.json').then(r=>r.json()),
       asset(paper.dataset.paperSrc).then(r=>r.arrayBuffer())
     ]);
+    if (signal.aborted) return;
     if (bytes.byteLength !== plan.bytes) throw Error('paper edition');
     const decode = new TextDecoder();
     const parents = [article];
     let deadline = performance.now()+4;
-    for (const [depth, from, to] of plan.parts) {
+    while (site.position()<plan.parts.length) {
+      if (nearTop && !demand()) {
+        await new Promise(resolve=>{resume=resolve;});
+        deadline=performance.now()+4;
+      }
+      const i=site.position();
+      const [depth,from,to]=plan.parts[i];
       const node = parents[depth];
       node.insertAdjacentHTML('beforeend', decode.decode(new Uint8Array(bytes,from,to-from)));
       parents[depth+1] = node.lastElementChild;
+      site.seek(i+1,to);
       if (performance.now()>=deadline) {
         await new Promise(resolve=>requestAnimationFrame(resolve));
         deadline = performance.now()+4;
@@ -65,28 +77,35 @@
   }
   function fallback() {
     // An interrupted transfer or mixed edition can still use the direct paper.
-    front = reading = null;
+    if (signal.aborted) return;
+    transfer.abort();
     paper.replaceChildren(...links.cloneNode(true).childNodes);
   }
   const links = paper.cloneNode(true);
-  function full() {
+  function full(serial=site.navigate(2), kind=2) {
+    if (signal.aborted) return;
+    demand=()=>site.owns(serial,kind);
+    if (resume) {const next=resume;resume=null;next();}
     if (!reading) reading = read().catch(fallback);
     else if (paper.dataset.complete) target();
   }
   function progress() {
-    if (reading || scrollY<=80) return;
+    nearTop=scrollY<=80;
+    if (signal.aborted || (reading && !resume) || nearTop) return;
     if (paper.getBoundingClientRect().top < .5*innerHeight) full();
     else opening().catch(fallback);
   }
   function navigate() {
-    if (location.hash.length>1 && location.hash!=='#pdf') full();
+    const linked=location.hash.length>1 && location.hash!=='#pdf';
+    destination=site.navigate(+linked);
+    if (linked) full(destination,1);
   }
   addEventListener('hashchange',navigate);
   addEventListener('scroll',progress,{passive:true});
   addEventListener('pageshow',progress);
-  paper.addEventListener('focusin',()=>{if (!reading) full();});
+  paper.addEventListener('focusin',()=>{if (!reading || resume) full();});
   addEventListener('keydown',e=>{
     if (['PageDown','End',' '].includes(e.key) || ((e.ctrlKey||e.metaKey)&&e.key==='f')) full();
   });
   navigate();
-})();
+}
