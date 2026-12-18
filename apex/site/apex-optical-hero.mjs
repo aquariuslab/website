@@ -82,12 +82,18 @@ void main(){
  float bundle=sin(phase*2.+longitude*TAU+ecc);
  az+=.14*bundle+.025*float(sub%4);
  vec3 xyz=vec3(radius*cos(az),radius*sin(az),z*.64);
- float dist=length(xyz.xy-pulse.xy);
- float impulse=exp(-3.5*pulse.z-25.*pow(abs(dist-1.6*pulse.z),2.));
- xyz.z+=.145*impulse*cos(19.*dist-15.*pulse.z);
  xyz.xy=turn(view.x)*xyz.xy;
  xyz.yz=turn(view.y)*xyz.yz;
  xyz.xy=turn(-.23)*xyz.xy;
+ // A touch is in projected radii. Measure the undeformed point in
+ // that same camera, including perspective, before displacing it.
+ float impulse=0.;
+ if(pulse.z>=0.){
+   float dist=length(xyz.xy*(3.77/(3.85-xyz.z))-pulse.xy);
+   float delta=dist-1.6*pulse.z;
+   impulse=exp(-3.5*pulse.z-25.*delta*delta);
+   xyz.z+=.145*impulse*cos(19.*dist-15.*pulse.z);
+ }
  float depth=3.85-xyz.z;
  vec2 sz=vec2(min(.91*screen.x,.60*screen.y));
  vec2 uv=xyz.xy*sz/screen*3.77/depth;
@@ -123,7 +129,9 @@ function launch(){
  const gl=canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:true,depth:false,antialias:false});
  const count=12*64*1024;
  const visit=new OpticalVisit(),pulse=new Float32Array(3);
- let pointer=null,visible=true,frame=0,program,loc;
+ let pointer=null,visible=true,frame=0,program,loc,parallel;
+ let dirty=true, wave=false, suspended=false;
+ const covered=()=>suspended||!visible||document.hidden||!!index?.matches(':popover-open');
  label.textContent=gl?'12 modes   ·   '+count.toLocaleString('en-US')+' points':'12 modes';
  function sizePage(){
    const page=canvas.parentElement,w=document.documentElement.clientWidth;
@@ -138,28 +146,47 @@ function launch(){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  function init(){
    if(!gl)return;
+   loc=null;
+   parallel=gl.getExtension('KHR_parallel_shader_compile');
    program=gl.createProgram();
    for(const [type,src] of [[gl.VERTEX_SHADER,positions],[gl.FRAGMENT_SHADER,radiance]]){
      const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);
      gl.attachShader(program,sh);gl.deleteShader(sh);
    }
    gl.linkProgram(program);
+   gl.flush();
+ }
+ function linked(){
+   if(loc)return true;
+   // Keep links and native scrolling responsive while the GPU prepares
+   // the first projection. The completion check never waits for a link.
+   if(parallel&&!gl.getProgramParameter(program,parallel.COMPLETION_STATUS_KHR))return false;
    if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
    gl.useProgram(program);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
    loc=Object.fromEntries(['screen','view','q','flux','pulse'].map(key=>[key,gl.getUniformLocation(program,key)]));
+   return true;
  }
  const cpu=gl?null:canvas.getContext('2d');
  function draw(stamp){
    frame=0;
-   if(!visible||document.hidden)return;
+   if(covered()||(!dirty&&!wave&&!pointer?.turning))return;
+   if(gl){
+     if(gl.isContextLost())return;
+     if(!linked()){schedule();return;}
+   }
+   dirty=false;
    const dpr=devicePixelRatio||1,w=Math.round(canvas.clientWidth*dpr),h=Math.round(canvas.clientHeight*dpr);
    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
    const time=reduced.matches?0:stamp*.001;
    const [yaw,pitch]=visit.state;
    visit.observe(stamp,pulse);
+   // The undeformed ring fits in the unit sphere. Once the crest has
+   // passed its farthest projected edge by a radius, its Gaussian tail
+   // is below exp(-25), even before temporal attenuation.
+   if(wave && 1.6*pulse[2] > Math.hypot(pulse[0],pulse[1])+3.77/(3.85-1)+1)wave=false;
+   if(!wave)pulse[2]=-1;
    solver.flux(time*750,charges,fluxes);
    if(gl){
-     if(gl.isContextLost())return;
      gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
      gl.uniform2f(loc.screen,w,h);
      gl.uniform4f(loc.view,yaw+time*.025,pitch+.12*Math.sin(.19*time),time,dpr);
@@ -176,33 +203,76 @@ function launch(){
      }
      cpu.restore();
    }
-   if(!reduced.matches)wake();
+   if(!reduced.matches && (wave||pointer?.turning))schedule();
  }
- function wake(){if(!frame&&visible&&!document.hidden)frame=requestAnimationFrame(draw);}
- canvas.addEventListener('pointerdown',e=>{
+ // Keep the last full-resolution projection in the canvas at rest.
+ // Read the orbit at the requested time on wake. No missed frames accrue.
+ function schedule(){if(!frame&&!covered())frame=requestAnimationFrame(draw);}
+ function wake(){dirty=true;schedule();}
+ function settle(){
+   if(frame)cancelAnimationFrame(frame);
+   frame=0;pointer=null;wave=false;
+ }
+ function exposure(){
+   if(covered())settle();
+   else wake();
+ }
+ function send(x,y){
    const rect=canvas.getBoundingClientRect(),r=Math.min(.455*rect.width,.30*rect.height);
-   if(pointer)return;
-   pointer={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:visit.state[0],pitch:visit.state[1],drag:false};
-   canvas.setPointerCapture(e.pointerId);
-   visit.pulse((e.clientX-rect.left-.5*rect.width)/r,(.414*rect.height-e.clientY+rect.top)/r,performance.now());
+   if(!r)return;
+   visit.pulse((x-rect.left-.5*rect.width)/r,(.414*rect.height-y+rect.top)/r,performance.now());
+   wave=true;
    wake();
+ }
+ canvas.addEventListener('pointerdown',e=>{
+   if(pointer || e.button!==0 || !e.isPrimary)return;
+   pointer={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:visit.state[0],pitch:visit.state[1],
+     touch:e.pointerType==='touch',turning:false,drag:false};
+   if(!pointer.touch)canvas.setPointerCapture(e.pointerId);
  });
  canvas.addEventListener('pointermove',e=>{
    if(e.pointerId!==pointer?.id)return;
-   // Compose the displacement from the original grip. Replace the
-   // in-progress camera overlay so coalesced touches trace the same path.
+   const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;
+   if(!pointer.turning){
+     if(Math.hypot(dx,dy)<(pointer.touch?7:2))return;
+     // Leave vertical travel and pinch zoom to the page. Neither is a pulse.
+     if(pointer.touch && Math.abs(dy)>=Math.abs(dx)){pointer=null;return;}
+     pointer.turning=true;
+     if(!canvas.hasPointerCapture(e.pointerId))canvas.setPointerCapture(e.pointerId);
+   }
+   // Compose from the initial grip, independent of event coalescing.
    if(pointer.drag)visit.rewind();
    const depth=visit.changes.length;
-   visit.turn(pointer.yaw+(e.clientX-pointer.x)*.009,pointer.pitch+(e.clientY-pointer.y)*.009);
+   visit.turn(pointer.yaw+dx*.009,pointer.pitch+dy*.009);
    pointer.drag=visit.changes.length>depth;
    wake();
  });
- canvas.addEventListener('lostpointercapture',e=>{if(e.pointerId===pointer?.id)pointer=null;});
- canvas.addEventListener('webglcontextlost',e=>e.preventDefault());
+ canvas.addEventListener('pointerup',e=>{
+   if(e.pointerId!==pointer?.id)return;
+   const tap=!pointer.turning;
+   pointer=null;
+   if(tap)send(e.clientX,e.clientY);
+ });
+ function cancel(e){if(e.pointerId===pointer?.id)pointer=null;}
+ canvas.addEventListener('pointercancel',cancel);
+ canvas.addEventListener('lostpointercapture',cancel);
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();settle();});
  canvas.addEventListener('webglcontextrestored',()=>{init();wake();});
- document.addEventListener('visibilitychange',wake);reduced.addEventListener('change',wake);
- new IntersectionObserver(([v])=>{visible=v.isIntersecting;wake();}).observe(canvas);
- new ResizeObserver(wake).observe(canvas);
+ index?.addEventListener('beforetoggle',e=>{if(e.newState==='open')settle();});
+ index?.addEventListener('toggle',exposure);
+ document.addEventListener('visibilitychange',exposure);
+ addEventListener('pagehide',()=>{suspended=true;settle();});
+ addEventListener('pageshow',e=>{if(e.persisted){suspended=false;exposure();}});
+ addEventListener('scroll',()=>{if(wave||pointer)settle();},{passive:true});
+ reduced.addEventListener('change',()=>{settle();wake();});
+ new IntersectionObserver(([entry])=>{
+   const next=entry.isIntersecting&&entry.intersectionRatio>0;
+   if(next!==visible){visible=next;exposure();}
+ }).observe(canvas);
+ new ResizeObserver(()=>{
+   const dpr=devicePixelRatio||1;
+   if(canvas.width!==Math.round(canvas.clientWidth*dpr)||canvas.height!==Math.round(canvas.clientHeight*dpr))wake();
+ }).observe(canvas);
  init();draw(performance.now());
 }
 if(typeof document!=="undefined")launch();

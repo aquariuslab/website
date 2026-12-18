@@ -1,0 +1,63 @@
+// Count real scheduling and submission decisions independently of GPU speed.
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+const page=readFileSync(new URL('../site/index.html',import.meta.url),'utf8')
+assert.ok(page.includes(readFileSync(new URL('../site/apex-optical-hero.mjs',import.meta.url),'utf8')))
+const win=new EventTarget(),menu=new EventTarget(),canvas=new EventTarget(),doc=new EventTarget()
+let open=false,clock=100,paint=0,observer,number=0
+const callbacks=new Map()
+function event(target,type,props={}){target.dispatchEvent(Object.assign(new Event(type),props))}
+function tick(ms=17){
+  clock+=ms
+  for(const [id,fn] of [...callbacks]){callbacks.delete(id);fn(clock)}
+}
+function quiet(){
+  const start=paint
+  for(let i=0;i<60;i++)tick()
+  assert.equal(paint,start)
+  assert.equal(callbacks.size,0)
+}
+const noop=()=>{}
+const gl=new Proxy({
+  getExtension:()=>null,getProgramParameter:()=>true,isContextLost:()=>false,
+  drawArrays(mode,first,n){
+    assert.equal(n,786432)
+    assert.deepEqual([canvas.width,canvas.height],[1206,2622])
+    paint++
+  }
+},{get:(o,k)=>o[k]??noop})
+Object.assign(canvas,{
+  clientWidth:402,clientHeight:874,parentElement:{style:{setProperty:noop}},
+  getContext:()=>gl,getBoundingClientRect:()=>({width:402,height:874,top:0,left:0}),
+  setPointerCapture:noop,hasPointerCapture:()=>true
+})
+menu.matches=()=>open
+doc.documentElement={clientWidth:402}
+doc.getElementById=id=>({'aq-hero-canvas':canvas,'aq-index':menu,'aq-reading':{}}[id])
+Object.assign(globalThis,{
+  window:win,document:doc,innerHeight:714,screen:{width:402,height:874},devicePixelRatio:3,
+  addEventListener:win.addEventListener.bind(win),
+  matchMedia:()=>Object.assign(new EventTarget(),{matches:false}),
+  IntersectionObserver:class{constructor(fn){observer=fn}observe(){}},
+  ResizeObserver:class{observe(){}},
+  requestAnimationFrame(fn){callbacks.set(++number,fn);return number},
+  cancelAnimationFrame(id){callbacks.delete(id)}
+})
+Object.defineProperty(globalThis,'performance',{value:{now:()=>clock}})
+await import('../site/apex-optical-hero.mjs')
+assert.equal(paint,1);quiet()
+const send=(type,x,y)=>event(canvas,'pointer'+type,{pointerType:'touch',pointerId:1,isPrimary:true,button:0,clientX:x,clientY:y})
+send('down',196,512);send('move',196,486);send('cancel',196,485);quiet()
+send('down',26,360);send('move',375,360);tick();assert.equal(paint,2)
+send('up',375,360);tick();quiet()
+const tap=()=>{send('down',308,360);send('up',308,360)}
+tap();const n=paint;tick();tick()
+assert.equal(paint,n+2)
+event(menu,'beforetoggle',{newState:'open'});open=true;event(menu,'toggle');quiet()
+open=false;event(menu,'toggle');const prev=paint;tick();assert.equal(paint,prev+1);quiet()
+tap();tick();observer([{isIntersecting:false,intersectionRatio:0}]);quiet()
+observer([{isIntersecting:true,intersectionRatio:1}]);tick();quiet()
+tap();tick();event(win,'pagehide');quiet()
+event(win,'pageshow',{persisted:true});tick();quiet()
+tap();tick(3200);quiet()
+console.log('Native draws, cancellation, gestures, index, exposure and return passed')

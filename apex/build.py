@@ -8,6 +8,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from paper_parts import write_parts
+
 BASE = Path(__file__).resolve().parent
 W = Path(sys.argv[1]).resolve()
 
@@ -110,13 +112,19 @@ if (
 aq_launch_css = (aq_plate_css[:aq_plate_css.index("/* ===", aq_plate_css.index("* Navigation"))]
                  + aq_plate_css[aq_plate_css.index("/* Keep navigation"):])
 
+# Include the colophon here. Loading all of aq-plate.css on the first
+# swipe would replace the mobile landing height with 100svh.
+colophon = aq_plate_css.index("* Home: colophon")
+aq_launch_css += aq_plate_css[aq_plate_css.index(".pdf.aq-colophon", colophon):
+                               aq_plate_css.index("/* ===", colophon)]
+
 APEX_CSS = """
 html,body{margin:0;padding:0;border:0;color:#ecf0f3;background:#030508;overscroll-behavior:none}
 .top{position:relative;isolation:isolate;width:100%;height:100vh;height:max(100lvh,var(--panel,0px));
 background:radial-gradient(ellipse at 50% 44%,#122333,#040910 52%,#030508 80%)}
 .top #aq-hero-canvas{
   display:block;position:absolute;inset:0;width:100%;height:100%;opacity:1;transform:none;
-  mask-image:none;-webkit-mask-image:none;cursor:grab;touch-action:pan-y;transition:none;
+  mask-image:none;-webkit-mask-image:none;cursor:grab;touch-action:pan-y pinch-zoom;transition:none;
 }
 .top #aq-hero-canvas:active{cursor:grabbing}
 .top .aq-launch{
@@ -131,6 +139,7 @@ background:radial-gradient(ellipse at 50% 44%,#122333,#040910 52%,#030508 80%)}
 .aq-launch nav a:hover,.aq-launch nav a:focus-visible{color:#ffc386}
 #aq-reading{position:absolute;left:max(21px,env(safe-area-inset-left));top:max(21px,calc(env(safe-area-inset-top) + 12px));font:14px/1.5 BudMax,monospace;color:#97a9bb;pointer-events:none}
 .top .aq-index-toggle{position:absolute;top:max(9px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right))}
+#paper .aq-paper-sec:not(.aq-paper-front){content-visibility:auto;contain-intrinsic-block-size:auto 72rem}
 #paper{position:relative;min-height:12em;background:var(--aq-bg)}
 #paper>p{max-width:64ch;margin:0 auto;padding:3em 1em;font:18px/1.5 Newsreader,Georgia,serif}
 @media (max-height:520px){
@@ -238,6 +247,19 @@ background:radial-gradient(ellipse at 50% 44%,#122333,#040910 52%,#030508 80%)}
 }
 """
 
+# Keep the first screen self-contained. Preserve strings, including
+# spaces inside font names and CSS content, while compacting rule whitespace.
+def landing_css(*sources):
+    def compact(match):
+        string, comment, spacing = match.groups()
+        if string is not None:
+            return string
+        return "" if comment is not None else spacing or " "
+
+    tokens = r"""("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(/\*.*?\*/)|\s*([{};])\s*"""
+    return re.sub(tokens, compact, "\n".join(sources), flags=re.S)
+
+
 index_html = f"""<!doctype html>
 <html lang="en">
 <head>
@@ -273,9 +295,7 @@ index_html = f"""<!doctype html>
 <link rel="preload" as="font" type="font/woff2" href="/fonts/budmax-058.woff2" crossorigin>
 
 <style>
-{shared_css}
-{aq_launch_css}
-{APEX_CSS}
+{landing_css(shared_css, aq_launch_css, APEX_CSS)}
 </style>
 </head>
 <body>
@@ -297,40 +317,7 @@ index_html = f"""<!doctype html>
 <main id="paper" class="paper" tabindex="-1" data-paper-src="/paper-body.html">
   <p><a href="/paper-body.html">paper 2.2.0</a> · <a href="/aquarius.pdf?v=220">aquarius.pdf</a></p>
 </main>
-<script>
-(() => {{
-  const m = document.getElementById('paper');
-  if (!m) return;
-  let loaded = false;
-  const load = () => {{
-    if (loaded) return;
-    loaded = true;
-    for (const href of ['/paper.css?v=20261216','/aq-plate.css?v=20261217','/katex/katex.min.css']) {{
-      if (document.querySelector('link[href="'+href+'"]')) continue;
-      const sheet = document.createElement('link');
-      sheet.rel = 'stylesheet'; sheet.href = href;
-      document.head.appendChild(sheet);
-    }}
-    fetch(m.dataset.paperSrc || '/paper-body.html')
-      .then((r) => (r.ok ? r.text() : ''))
-      .then((h) => {{
-        if (!h) {{ loaded=false; return; }}
-        m.innerHTML = h;
-        if (location.hash) {{
-          const t = document.getElementById(location.hash.slice(1));
-          if (t) t.scrollIntoView();
-        }}
-      }})
-      .catch(() => {{ loaded = false; }});
-  }};
-  addEventListener("hashchange", load);
-  if (location.hash && location.hash.length > 1) {{ load(); return; }}
-  const trigger = () => {{ if (scrollY > 80) {{ load(); removeEventListener('scroll', trigger); }} }};
-  addEventListener('scroll', trigger, {{ passive: true }});
-  m.addEventListener('focusin',load);
-  addEventListener('keydown',e=>{{ if (['PageDown','End',' '].includes(e.key)) load(); }});
-}})();
-</script>
+<script>{(BASE / "reading.js").read_text(encoding="utf-8")}</script>
 <footer id="pdf" class="pdf aq-colophon">
   <div class="aq-colophon-col"><a href="/aquarius.pdf?v=220">aquarius.pdf</a><a href="/plato.pdf">plato.pdf (v3.2.0)</a><a href="https://doi.org/10.5281/zenodo.24958314">paper 2.2.0 · doi 10.5281/zenodo.24958314</a><a href="https://doi.org/10.5281/zenodo.25165508">plato 3.2.0 · concept doi 10.5281/zenodo.25165508</a></div>
   <div class="aq-colophon-col"><a href="https://colony.technology/">colony.technology</a><a href="https://github.com/aquariuslab">github/aquariuslab</a><a href="https://github.com/colonytech">github/colonytech</a><a href="https://github.com/colonytech/plato">colonytech/plato</a></div>
@@ -1909,6 +1896,7 @@ terms_html = render_doc_page("terms", "terms.md")
 (W / "aq-plate.css").write_text(aq_plate_css, encoding="utf-8")
 (W / "paper.css").write_text(paper_css, encoding="utf-8")
 paper_body_html = paper_html.replace(f'<p class="aq-paper-kicker">{SITE_NAME}</p>', f'<p class="aq-paper-kicker">{render_brand_mark()}</p>')
+write_parts(W, paper_body_html)
 (W / "paper-body.html").write_text(paper_body_html, encoding="utf-8")
 (W / "index.html").write_text(index_html, encoding="utf-8")
 (W / "research.html").write_text(research_html, encoding="utf-8")
