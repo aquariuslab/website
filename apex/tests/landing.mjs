@@ -33,7 +33,15 @@ const gl=new Proxy({
   get drawingBufferWidth(){return canvas.width},
   get drawingBufferHeight(){return canvas.height},
   clear(){assert.fail('extra clear')},
-  uniform1ui(loc,key){assert.equal(key,loc==="stride"?1206:438472293)},
+  uniform1ui(loc,key){
+    if(loc==="mode"){assert.ok(key===2||key===3);return}
+    if(loc==="epoch"){assert.equal(key>>>0,key);return}
+    assert.equal(key,loc==="stride"?1206:438472293)
+  },
+  viewport(x,y,w,h){
+    assert.ok(x>=0 && x+w<=1206 && y>0 && y+h<2622)
+    assert.ok(w*h<1206*2622/2)
+  },
   getExtension:()=>null,getProgramParameter:()=>true,isContextLost:()=>false,
   uniform4f(loc,x,y){yaw=x;pitch=y},
   uniform1fv(loc,v){flux=v.slice()},

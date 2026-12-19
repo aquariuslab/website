@@ -1,3 +1,4 @@
+import {aperture} from './liquidlight.mjs';
 import {loadReading} from './load.mjs';
 import {display} from './display.mjs';
 import {bindSurface} from './surface.mjs';
@@ -57,14 +58,7 @@ export class RingModesSolver {
 // ray into at most four monotone intervals. Resolve all crossings of each
 // of the sixteen shells, with four strands per sector on each shell.
 // No prior raster, point list, sort or blend enters the projection.
-const positions = `#version 300 es
-void main(){
- vec2 v=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
- gl_Position=vec4(v*2.-1.,0.,1.);
-}`;
-const radiance=`#version 300 es
-precision highp float;
-precision highp int;
+export const radiance=`
 uniform vec2 screen;
 uniform vec4 view;
 uniform vec3 pulse;
@@ -72,7 +66,12 @@ uniform float q[12], flux[12];
 uniform uint key;
 uniform vec2 origin;
 uniform uint stride;
-out vec4 pixel;
+// Dominant vessel in the level-four Hilbert field. Every contribution
+// is still integrated, including the weaker lobe and the scattered tail.
+const uint cells[12]=uint[12](2630u,2978u,3040u,2489u,2141u,2079u,
+                              2016u,1954u,1606u,1055u,1117u,1465u);
+float peak=0.;
+uint dependency=0u;
 const float tau=6.28318530718;
 mat2 turn(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 uint ro(uint x,uint n){return (x>>n)|(x<<(32u-n));}
@@ -141,7 +140,10 @@ vec3 sampleFlow(vec3 p,float depth,float shock,float grain,float e,int layer){
  vec3 tint=mix(blue,gold,copper);
  float axial=pow(clamp(1.-abs(2.*u-1.),0.,1.),5.);
  float glow=.00029*(.12+axial)*(1.+.8*abs(stream)+2.*shock);
- return tint*(hot+glow)+mix(tint,vec3(1.,.958,.91),.55)*spark*(.08+near*near);
+ vec3 sourceLight=tint*(hot+glow)+mix(tint,vec3(1.,.958,.91),.55)*spark*(.08+near*near);
+ float importance=dot(sourceLight,vec3(.2126,.7152,.0722));
+ if(importance>peak){peak=importance;dependency=cells[cell];}
+ return sourceLight;
 }
 float psi(vec3 coeff,float x){return ((coeff.z*x+coeff.y)*x+coeff.x)*(1.-x*x);}
 float slope(vec3 u,float x){
@@ -165,7 +167,7 @@ vec3 knots(vec3 u){
  }
  return vec3(extremum(u,-1.,1.));
 }
-void main(){
+void observe(){
  uvec2 xy=uvec2(gl_FragCoord.xy);
  uint i=xy.y*stride+xy.x;
  uvec4 s=particle(xy,i);
@@ -216,7 +218,15 @@ void main(){
    light*=2.85;
    light=light/sqrt(1.+light*light*.62);
  }
- pixel=vec4(light,max(max(light.r,light.g),light.b));
+ if(peak==0.){word=uvec4(shell);return;}
+ // Emission is additive against the page. Its coverage is the
+ // brightest channel. No refracted floor lies behind this aperture.
+ vec3 v=min(light,vec3(1.));
+ // Keep the code inside the same display bin. Near a bin boundary
+ // the independently rounded ten-bit sample can lose a faint strand.
+ vec3 code=roundEven(v*1023.);
+ code+=roundEven(v*255.)-roundEven(code*(255./1023.));
+ record(code/1023.,1.,dependency,peak/(peak+.03));
 }`;
 // One projection is the complete optical output of the page state.
 // Its 33 binary32 words are reused for all points, times and input paths.
@@ -296,9 +306,9 @@ function launch(){
  const canvas=document.getElementById('aq-hero-canvas'),label=document.getElementById('aq-reading');
  const projection=new Projection(site);
  const gl=canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:true,depth:false,antialias:false});
- let rasterW=0,rasterH=0;
- const {visit,pulse,charges,fluxes,view}=projection;
- let visible=true,frame=0,program,loc,parallel;
+ let field;
+ const {visit}=projection;
+ let visible=true,frame=0;
  const home=keepVisit(visit);
  let dirty=true, suspended=false;
  const covered=()=>site.activeStage()!==0||suspended||!visible||document.hidden||!!index?.matches(':popover-open');
@@ -308,25 +318,7 @@ function launch(){
  function init(){
    reading.context();
    if(!gl)return;
-   loc=null;rasterW=rasterH=0;
-   parallel=gl.getExtension('KHR_parallel_shader_compile');
-   program=gl.createProgram();
-   for(const [type,src] of [[gl.VERTEX_SHADER,positions],[gl.FRAGMENT_SHADER,radiance]]){
-     const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);
-     gl.attachShader(program,sh);gl.deleteShader(sh);
-   }
-   gl.linkProgram(program);
-   gl.flush();
- }
- function linked(){
-   if(loc)return true;
-   // Keep links and native scrolling responsive while the GPU prepares
-   // the first projection. The completion check never waits for a link.
-   if(parallel&&!gl.getProgramParameter(program,parallel.COMPLETION_STATUS_KHR))return false;
-   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
-   gl.useProgram(program);gl.disable(gl.BLEND);
-   loc=Object.fromEntries(['screen','view','q','flux','pulse','key','origin','stride'].map(key=>[key,gl.getUniformLocation(program,key)]));
-   return true;
+   field=aperture(gl,radiance,site,mount);
  }
  const cpu=gl?null:canvas.getContext('2d');
  let image;
@@ -336,7 +328,7 @@ function launch(){
    if(covered() || (reduced.matches&&!dirty))return;
    if(gl){
      if(gl.isContextLost())return;
-     if(!linked()){schedule();return;}
+     if(!field.ready()){schedule();return;}
    }
    dirty=false;
    const {width,height,dpr}=screen;
@@ -349,21 +341,14 @@ function launch(){
    const start=performance.now();
    projection.at(stamp+home.offset,width,height,dpr,true,reduced.matches);
    if(gl){
-     if(w!==rasterW||h!==rasterH){
-       rasterW=w;rasterH=h;
-       gl.viewport(0,0,w,h);
-       gl.uniform1ui(loc.key,mount(site.aperture,3,w,h).key);
-       gl.uniform1ui(loc.stride,w);
-     }
      if(port.width!==width||port.height!==height){
        const clip='circle(min(52vw,35lvh) at '+100*(width*.5-port.x)/w+'% '+100*(height*.414-port.y)/h+'%)';
        if(canvas.style.clipPath!==clip)canvas.style.clipPath=clip;
      }else if(canvas.style?.clipPath)canvas.style.clipPath='';
-     gl.uniform2f(loc.screen,width,height);
-     gl.uniform2f(loc.origin,port.x,height-port.y-h);
-     gl.uniform4f(loc.view,view[0],view[1],view[2],view[3]);
-     gl.uniform3fv(loc.pulse,pulse);gl.uniform1fv(loc.q,charges);gl.uniform1fv(loc.flux,fluxes);
-     gl.drawArrays(gl.TRIANGLES,0,3);
+     if(!field.present(projection,port)){
+       reading.after(stamp,performance.now()-start,true);
+       return;
+     }
    }else if(cpu){
      if(!w||!h)return;
      if(!image||image.width!==w||image.height!==h)image=cpu.createImageData(w,h);
