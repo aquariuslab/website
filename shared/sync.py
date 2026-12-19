@@ -736,8 +736,9 @@ def main() -> None:
 
 def sync_instrument_icons() -> None:
     root = SHARED.parent.parent
-    for name in ("aquarius-water", "aquarius-brot", "aquarius-beach", "aquarius-fluid"):
-        pub = root / name / "public"
+    candidates = [root / f"aquarius-{w}" / "public" for w in ("water", "brot", "beach", "fluid")]
+    candidates += [root / "demos" / w / "public" for w in ("water", "brot", "beach", "fluid")]
+    for pub in candidates:
         if pub.is_dir():
             for fn in ICON_FILES:
                 src = ICONS_DIR / fn

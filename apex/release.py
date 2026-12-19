@@ -12,39 +12,67 @@ from tempfile import TemporaryDirectory
 
 from assemble import APEX, WORLDS, assemble
 
-revisions = json.loads((APEX / "worlds.json").read_text())
-if set(revisions) != set(WORLDS):
+spec = json.loads((APEX / "worlds.json").read_text())
+if not (isinstance(spec, dict) and {"repo", "commit", "worlds"} <= set(spec)):
+    raise ValueError("Incomplete release manifest")
+DEMOS_REPO = spec["repo"]
+DEMOS_COMMIT = spec["commit"]
+WORLD_DIRS = spec["worlds"]
+if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", DEMOS_REPO):
+    raise ValueError("Invalid demos repository")
+if not re.fullmatch("[a-f0-9]{40}", DEMOS_COMMIT):
+    raise ValueError("Invalid revision")
+if set(WORLD_DIRS) != set(WORLDS):
     raise ValueError("Incomplete release")
+revisions = {name: DEMOS_COMMIT for name in WORLDS}
 
 
-def fetch(parent, name):
-    revision = revisions[name]
-    if not re.fullmatch("[a-f0-9]{40}", revision):
-        raise ValueError("Invalid revision")
-    owner = "colonytech"
-    url = f"https://github.com/{owner}/{name}.git"
-    repo = parent / ("aquarius-" + name)
-    repo.mkdir()
+def fetch_demos(parent: Path) -> Path:
+    demos = parent / "demos"
+    demos.mkdir()
+    url = f"https://github.com/{DEMOS_REPO}.git"
 
-    def run(*args):
-        subprocess.run(args, cwd=repo, check=True)
+    def run(*args, cwd=demos):
+        subprocess.run(args, cwd=cwd, check=True)
 
     run("git", "init", "-q")
-    run("git", "fetch", "-q", "--depth=1", "--no-tags", url, revision)
-    run("git", "checkout", "-q", "--detach", revision)
-    if name == "fluid":
-        run(sys.executable, "build.py", "--prebuilt")
-    else:
-        run("npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund")
-        run("npm", "run", "build")
+    run("git", "fetch", "-q", "--depth=1", "--no-tags", url, DEMOS_COMMIT)
+    run("git", "checkout", "-q", "--detach", DEMOS_COMMIT)
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=demos, text=True).strip()
+    if head != DEMOS_COMMIT:
+        raise ValueError(f"Wrong revision for {DEMOS_REPO}")
+    # Expose aquarius-website to sibling build scripts (e.g. fluid/build.py esbuild path).
+    (demos / "aquarius-website").symlink_to(APEX.parent, target_is_directory=True)
+
+    def build_world(name: str) -> None:
+        subdir = demos / WORLD_DIRS[name]
+        if not subdir.is_dir():
+            raise ValueError(f"Missing world directory {WORLD_DIRS[name]} in {DEMOS_REPO}")
+        if name == "fluid":
+            run(sys.executable, "build.py", "--prebuilt", cwd=subdir)
+        else:
+            run("npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund", cwd=subdir)
+            run("npm", "run", "build", cwd=subdir)
+
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(build_world, WORLDS))
+    for name in WORLDS:
+        (demos / WORLD_DIRS[name]).rename(parent / ("aquarius-" + name))
+    return demos
 
 
 def publish_tree(out, parent):
-    for name in WORLDS:
-        repo = parent / ("aquarius-" + name)
-        head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
-        if head != revisions[name]:
-            raise ValueError(f"Wrong revision for {name}")
+    demos = parent / "demos"
+    if (demos / ".git").exists():
+        head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=demos, text=True).strip()
+        if head != DEMOS_COMMIT:
+            raise ValueError(f"Wrong revision for {DEMOS_REPO}")
+    else:
+        for name in WORLDS:
+            repo = parent / ("aquarius-" + name)
+            head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+            if head != revisions[name]:
+                raise ValueError(f"Wrong revision for {name}")
     out.mkdir(parents=True)
     site = out / "apex"
     assemble(site, parent)
@@ -82,7 +110,9 @@ def publish_tree(out, parent):
             raise ValueError(f"Duplicate apex route for {name}")
         if cover.count(f'href="https://{name}.aquariuslab.org/" data-stage=') != 2:
             raise ValueError(f"Missing canonical launch or directory link for {name}")
-    (out / "edition.json").write_text(json.dumps(dict(sha256=digest, worlds=revisions), indent=2))
+    (out / "edition.json").write_text(
+        json.dumps(dict(sha256=digest, repo=DEMOS_REPO, commit=DEMOS_COMMIT, worlds=revisions), indent=2)
+    )
     print("Verified public package", program.name, program.stat().st_size, flush=True)
 
 
@@ -97,6 +127,5 @@ if __name__ == "__main__":
         with TemporaryDirectory() as folder:
             parent = Path(folder)
             (parent / "aquarius-website").symlink_to(APEX.parent, target_is_directory=True)
-            with ThreadPoolExecutor(4) as pool:
-                list(pool.map(lambda name: fetch(parent, name), WORLDS))
+            fetch_demos(parent)
             publish_tree(args.output.resolve(), parent)
