@@ -441,7 +441,7 @@ During initial warming from Hugging Face inside a phone browser (where cross-ori
 
 | Distribution Surface | Entry Command / Surface | Execution Path | Storage and Offline Envelope |
 | :--- | :--- | :--- | :--- |
-| **Native CLI and Daemon** | `git clone https://github.com/colony-technology/jolt && cd jolt && ./install.sh` | Native C11 `jolt_universal_cavity` + auto Metal/CUDA | `mmap` SSD `.jolt` image (`4–16 GB`), `512 MB–2 GB` fixed cavity RAM |
+| **Native CLI and Daemon** | `git clone https://github.com/colonytech/jolt && cd jolt && ./install.sh` | Native C11 `jolt_universal_cavity` + auto Metal/CUDA | `mmap` SSD `.jolt` image (`4–16 GB`), `512 MB–2 GB` fixed cavity RAM |
 | **Instant Node / JS CLI** | `npx jolt --model org/model` | Auto-selects native binary or bundled `0`-import `jolt_universal_cavity.wasm` | Zero Python required; launches local OpenAI/Anthropic server + CLI sheet |
 | **Phone and Desktop PWA** | `jolt.colony.technology` (`100lvh` behind Safari glass) | `0`-import `jolt_universal_cavity.wasm` + `SharedArrayBuffer` workers + optional WebGPU | Local OPFS `.jolt` generator (`1–4 GB`), `128–384 MB` fixed cavity RAM, full airplane-mode execution |
 
@@ -492,10 +492,10 @@ The warehouse model of artificial intelligence ran against that grain, equating 
 - **Protocol Specification:** IETF Internet-Draft `draft-lmtlssss-softspace-04` (Submission `174474`, extending `-03` DOI `10.5281/zenodo.24985270`) formalizes `IMP-1` through `IMP-9`, Obstruction Theorem 1, `N2/N3a/N3b/N4/N5` `softerspace` topologies, `Da'at-20` separator frames, `144`-sphere Mordell–Zeckendorf carriers, `224 B` additive-PRF incremental vault seals, and Regime 4 verifiable cavity memory.
 - **Connected Open-Source Stack:** `jolt` shares its reversible integer phase lattice and `N4 Full-H32` spectral LUT discipline with `denserender` (`11,577x` 4K expansion, `859x` faster than UE5), its `10^15` Skilling 3D Hilbert / Zeckendorf manifold with `frac` (bare-metal Linux on `softspace`), its uniform conjugate framing with `httpc`, its `224 B` `IMP-9` incremental seals with `particleaccelerator` and `minefield`, and its exact native verification discipline with `speedrunpapi`.
 
-Anyone holding a standard macOS, Linux, or Windows machine can clone `colony-technology/jolt` and verify every live bare-silicon gate from source:
+Anyone holding a standard macOS, Linux, or Windows machine can clone `colonytech/jolt` and verify every live bare-silicon gate from source:
 
 ```bash
-git clone https://github.com/colony-technology/jolt.git
+git clone https://github.com/colonytech/jolt.git
 cd jolt
 make -C softspace all
 make -C softspace fabrictest   # 4-mode Pass H fabric + {1,1,1,1} vacuum involution

@@ -222,7 +222,7 @@
       "url": "https://blog.aquariuslab.org/",
       "type": "website",
       "description": "technical monographs from aquarius♒︎lab and colony.technology: jolt v1.0.0 and Plato v3.2.0, each with its PDF and Markdown edition.",
-      "ogImage": "https://aquariuslab.org/og/blog-c2f2cd81ca76.png",
+      "ogImage": "https://aquariuslab.org/og/blog-198b1478580b.png",
       "ogImageAlt": "blog / darkroom plate of two A-series monographs side by side, jolt and plato, each with its construction in miniature."
     },
     "plato": {
@@ -238,7 +238,7 @@
       "url": "https://jolt.aquariuslab.org/",
       "type": "article",
       "description": "jolt v1.0.0: one softspace harness mounts any open-weight checkpoint in a bounded Pass H cavity and distills it into a sealed offline generator.",
-      "ogImage": "https://aquariuslab.org/og/jolt-e037cd1514dc.png",
+      "ogImage": "https://aquariuslab.org/og/jolt-ecb85f3cb369.png",
       "ogImageAlt": "jolt: From Warehouse to Generator / darkroom plate: a phase dial projecting sin theta into a bounded cavity of standing-wave modes, on obsidian."
     }
   }

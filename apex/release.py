@@ -21,7 +21,7 @@ def fetch(parent, name):
     revision = revisions[name]
     if not re.fullmatch("[a-f0-9]{40}", revision):
         raise ValueError("Invalid revision")
-    owner = "colonytech" if name == "fluid" else "aquariuslab"
+    owner = "colonytech"
     url = f"https://github.com/{owner}/{name}.git"
     repo = parent / ("aquarius-" + name)
     repo.mkdir()
