@@ -57,5 +57,7 @@
   Cache-Control: no-cache
 /blog/*
   Cache-Control: no-cache
+/papers/*
+  Cache-Control: no-cache
 /fonts/*
   Cache-Control: public, max-age=604800

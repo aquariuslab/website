@@ -85,7 +85,7 @@
       "title": "research / aquarius♒︎lab",
       "url": "https://research.aquariuslab.org/",
       "type": "website",
-      "description": "the aquarius♒︎lab research ledger: Paper 2.2.0 and its 290 Lean proofs, the softspace Internet-Draft, Plato v3.2.0 and jolt v1.0.0.",
+      "description": "monographs, specifications, mathematical papers, and benchmark receipts from aquarius♒︎lab.",
       "ogImage": "https://aquariuslab.org/og/research-973db4f8b460.png",
       "ogImageAlt": "research / darkroom polar plate: concentric shells, a 32-fold standing wave and twelve equatorial nodes around the quiet axis, on obsidian."
     },
@@ -134,7 +134,7 @@
       "url": "https://fluid.aquariuslab.org/",
       "type": "website",
       "description": "drag an obstacle through the waterfall and follow the current around it.",
-      "ogImage": "https://fluid.aquariuslab.org/og/fluid-091040e11381.png",
+      "ogImage": "https://fluid.aquariuslab.org/og/fluid-a83db8438e5a.png",
       "ogImageAlt": "water breaks over a sloping stone and a round pillar."
     },
     "bench": {

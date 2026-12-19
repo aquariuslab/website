@@ -10,3 +10,4 @@ dist-embed/
 __pycache__/
 e2e-out/
 computer/third_party/
+apex/site/papers/

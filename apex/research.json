@@ -1,107 +1,1079 @@
 {
-  "schema": "aquarius.research.v1",
-  "updated": "2026-12-17",
+  "schema": "aquarius.research.catalogue.v2",
+  "updated": "2026-12-19",
   "allowedStatuses": [
     "proved",
     "measured",
     "simulated",
     "submitted"
   ],
+  "design_rules": {
+    "layout": "clean categorized typographic list with generous negative space",
+    "omit_author_designations": true,
+    "omit_status_badges_and_label_soup": true,
+    "reader_experience": "opening any document loads it in the same clean Newsreader/KaTeX Aquarius paper reading view (with quiet PDF download link, never raw unstyled walls or cluttered metadata cards)",
+    "deduplication_rule": "One canonical entry per work. Where an IETF Internet-Draft exists (draft-lmtlssss-softspace-04, draft-lmtlssss-exact-state-contraction-01, draft-lmtlssss-liquidlight-00), publish strictly the IETF draft and HOLD any duplicate Zenodo/preprint paper."
+  },
   "page": {
     "kicker": "aquarius♒︎lab",
     "title": "research",
-    "lede": "aquarius, plato, jolt and softspace. each entry links to the work and its measurements.",
-    "description": "aquarius 2.2.0, Plato 3.2.0, jolt 1.0.0, softspace, the Lean proofs and the benchmark records."
+    "lede": "monographs, specifications, mathematical papers, and verified hardware receipts.",
+    "description": "monographs, specifications, mathematical papers, and benchmark receipts from aquarius♒︎lab."
   },
+  "total_documents": 28,
+  "categories": [
+    {
+      "id": "monographs",
+      "title": "monographs & systems",
+      "items": [
+        {
+          "slug": "aquarius",
+          "title": "aquarius: exact reading and writing in a closed circulation",
+          "date": "2026-12-07",
+          "reader_path": "/#paper",
+          "reader_url": "https://aquariuslab.org/#paper",
+          "version": "2.2.0",
+          "doi": "10.5281/zenodo.24958314",
+          "concept_doi": "10.5281/zenodo.24620018",
+          "pdf_url": "https://aquariuslab.org/aquarius.pdf?v=220",
+          "pdf_label": "pdf",
+          "repo_url": "https://github.com/aquariuslab/computer/tree/main/paper",
+          "zenodo_url": "https://zenodo.org/records/24958314"
+        },
+        {
+          "slug": "plato",
+          "title": "plato: from inference to innerface",
+          "date": "2026-12-15",
+          "reader_path": "/plato/",
+          "reader_url": "https://plato.aquariuslab.org/",
+          "version": "3.2.0",
+          "doi": "10.5281/zenodo.25215175",
+          "concept_doi": "10.5281/zenodo.25165508",
+          "pdf_url": "https://aquariuslab.org/plato.pdf",
+          "pdf_label": "pdf (42 pp.)",
+          "repo_url": "https://github.com/colonytech/plato",
+          "zenodo_url": "https://zenodo.org/records/25215175"
+        },
+        {
+          "slug": "jolt",
+          "title": "jolt: from warehouse to generator",
+          "date": "2026-12-16",
+          "reader_path": "/jolt/",
+          "reader_url": "https://jolt.aquariuslab.org/",
+          "version": "1.0.0",
+          "pdf_url": "https://aquariuslab.org/jolt.pdf",
+          "pdf_label": "pdf (42 pp.)",
+          "repo_url": "https://github.com/colonytech/jolt"
+        },
+        {
+          "slug": "benchtop-prototype",
+          "title": "aquarius benchtop prototype and simulated fluidic gates",
+          "date": "2026-11-29",
+          "reader_path": "/benchtop-prototype/",
+          "reader_url": "https://research.aquariuslab.org/benchtop-prototype/",
+          "version": "1.5.0",
+          "doi": "10.5281/zenodo.24665054",
+          "concept_doi": "10.5281/zenodo.24644515",
+          "pdf_url": "https://zenodo.org/api/records/24665054/files/REPORT.md/content",
+          "pdf_label": "report.md",
+          "repo_url": "https://github.com/aquariuslab/computer/tree/main/prototype",
+          "zenodo_url": "https://zenodo.org/records/24665054"
+        }
+      ]
+    },
+    {
+      "id": "specifications",
+      "title": "specifications & standards",
+      "items": [
+        {
+          "slug": "draft-lmtlssss-softspace",
+          "title": "softspace and softerspace: boundary-locked and nested reversible state spaces (draft-lmtlssss-softspace-04)",
+          "date": "2026-12-17",
+          "reader_path": "/draft-lmtlssss-softspace/",
+          "reader_url": "https://research.aquariuslab.org/draft-lmtlssss-softspace/",
+          "version": "04",
+          "spec_id": "draft-lmtlssss-softspace-04",
+          "datatracker_url": "https://datatracker.ietf.org/doc/draft-lmtlssss-softspace/04/",
+          "txt_url": "https://www.ietf.org/archive/id/draft-lmtlssss-softspace-04.txt",
+          "repo_url": "https://github.com/colonytech/softspace"
+        },
+        {
+          "slug": "draft-lmtlssss-liquidlight",
+          "title": "liquidlight: display-observer optical transport primitive over softspace and softerspace (draft-lmtlssss-liquidlight-00)",
+          "date": "2026-12-19",
+          "reader_path": "/draft-lmtlssss-liquidlight/",
+          "reader_url": "https://research.aquariuslab.org/draft-lmtlssss-liquidlight/",
+          "version": "00",
+          "spec_id": "draft-lmtlssss-liquidlight-00",
+          "repo_url": "https://github.com/colonytech/liquidlight"
+        },
+        {
+          "slug": "draft-lmtlssss-exact-state-contraction",
+          "title": "ta. (taa): exact state contraction and source-bound exact-computation statements (draft-lmtlssss-exact-state-contraction-01)",
+          "date": "2026-11-28",
+          "reader_path": "/draft-lmtlssss-exact-state-contraction/",
+          "reader_url": "https://research.aquariuslab.org/draft-lmtlssss-exact-state-contraction/",
+          "version": "01",
+          "spec_id": "draft-lmtlssss-exact-state-contraction-01",
+          "datatracker_url": "https://datatracker.ietf.org/doc/draft-lmtlssss-exact-state-contraction/01/",
+          "txt_url": "https://www.ietf.org/archive/id/draft-lmtlssss-exact-state-contraction-01.txt"
+        },
+        {
+          "slug": "bip-shared-state-mining",
+          "title": "shared-state mining, payback and keyless authority (bip draft v0.4.1)",
+          "date": "2026-12-03",
+          "reader_path": "/bip-shared-state-mining/",
+          "reader_url": "https://research.aquariuslab.org/bip-shared-state-mining/",
+          "version": "0.4.1",
+          "doi": "10.5281/zenodo.24793002",
+          "concept_doi": "10.5281/zenodo.24793001",
+          "pdf_url": "https://zenodo.org/api/records/24793002/files/bip-softspace-minefield.pdf/content",
+          "pdf_label": "pdf",
+          "repo_url": "https://github.com/colonytech/minefield",
+          "zenodo_url": "https://zenodo.org/records/24793002"
+        }
+      ]
+    },
+    {
+      "id": "geometry-contraction",
+      "title": "exact state contraction & geometry",
+      "items": [
+        {
+          "slug": "winding-and-mirrored",
+          "title": "winding and mirrored: exact two-sheet geometry on the hilbert ring",
+          "date": "2026-11-28",
+          "reader_path": "/winding-and-mirrored/",
+          "reader_url": "https://research.aquariuslab.org/winding-and-mirrored/",
+          "doi": "10.5281/zenodo.24618375",
+          "concept_doi": "10.5281/zenodo.24417766",
+          "pdf_url": "https://zenodo.org/api/records/24618375/files/paper.pdf/content",
+          "pdf_label": "pdf",
+          "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/winding-and-mirrored",
+          "zenodo_url": "https://zenodo.org/records/24618375"
+        },
+        {
+          "slug": "the-unifier",
+          "title": "the unifier: exact state contraction on the hydrostatic inertia plane",
+          "date": "2026-11-28",
+          "reader_path": "/the-unifier/",
+          "reader_url": "https://research.aquariuslab.org/the-unifier/",
+          "doi": "10.5281/zenodo.24618372",
+          "concept_doi": "10.5281/zenodo.24415210",
+          "pdf_url": "https://zenodo.org/api/records/24618372/files/paper.pdf/content",
+          "pdf_label": "pdf",
+          "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/unifier",
+          "zenodo_url": "https://zenodo.org/records/24618372"
+        },
+        {
+          "slug": "affine-cycles",
+          "title": "affine cycles: exact cut defects and minimal retained state",
+          "date": "2026-11-28",
+          "reader_path": "/affine-cycles/",
+          "reader_url": "https://research.aquariuslab.org/affine-cycles/",
+          "doi": "10.5281/zenodo.24618347",
+          "concept_doi": "10.5281/zenodo.23931721",
+          "pdf_url": "https://zenodo.org/api/records/24618347/files/paper.pdf/content",
+          "pdf_label": "pdf",
+          "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/analysis/affine-cycles",
+          "zenodo_url": "https://zenodo.org/records/24618347"
+        },
+        {
+          "slug": "amplitude-elimination",
+          "title": "robust amplitude elimination and exact lattice-phase selection",
+          "date": "2026-11-28",
+          "reader_path": "/amplitude-elimination/",
+          "reader_url": "https://research.aquariuslab.org/amplitude-elimination/",
+          "doi": "10.5281/zenodo.24618350",
+          "concept_doi": "10.5281/zenodo.23897130",
+          "pdf_url": "https://zenodo.org/api/records/24618350/files/paper.pdf/content",
+          "pdf_label": "pdf",
+          "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/analysis/homogeneous-amplitude-elimination",
+          "zenodo_url": "https://zenodo.org/records/24618350"
+        },
+        {
+          "slug": "damped-recurrences",
+          "title": "sharp observation bounds and minimal peak horizons for damped recurrences",
+          "date": "2026-11-02",
+          "reader_path": "/damped-recurrences/",
+          "reader_url": "https://research.aquariuslab.org/damped-recurrences/",
+          "doi": "10.5281/zenodo.23900237",
+          "concept_doi": "10.5281/zenodo.23897132",
+          "pdf_url": "https://zenodo.org/api/records/23900237/files/paper.pdf/content",
+          "pdf_label": "pdf",
+          "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/analysis/damped-recurrence-certificates",
+          "zenodo_url": "https://zenodo.org/records/23900237"
+        },
+        {
+          "slug": "cyclic-shift-energies",
+          "title": "cyclic-shift energies: minimal state and cyclotomic gaps",
+          "date": "2026-11-02",
+          "reader_path": "/cyclic-shift-energies/",
+          "reader_url": "https://research.aquariuslab.org/cyclic-shift-energies/",
+          "doi": "10.5281/zenodo.23897127",
+          "concept_doi": "10.5281/zenodo.23897126",
+          "pdf_url": "https://zenodo.org/api/records/23897127/files/paper.pdf/content",
+          "pdf_label": "pdf",
+          "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/analysis/cyclic-shift-energies",
+          "zenodo_url": "https://zenodo.org/records/23897127"
+        }
+      ]
+    },
+    {
+      "id": "boolean-modular",
+      "title": "boolean-modular arithmetic & tensors",
+      "items": [
+        {
+          "slug": "two-stage-addition",
+          "title": "exact state complexity of two-stage addition",
+          "date": "2026-11-28",
+          "reader_path": "/two-stage-addition/",
+          "reader_url": "https://research.aquariuslab.org/two-stage-addition/",
+          "doi": "10.5281/zenodo.24618293",
+          "concept_doi": "10.5281/zenodo.23698616",
+          "pdf_url": "https://zenodo.org/api/records/24618293/files/paper.pdf/content",
+          "pdf_label": "pdf",
+          "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/two-stage-addition",
+          "zenodo_url": "https://zenodo.org/records/24618293"
+        },
+        {
+          "slug": "bounded-tap-span",
+          "title": "exact counting for a boolean-modular equation with bounded tap span",
+          "date": "2026-11-28",
+          "reader_path": "/bounded-tap-span/",
+          "reader_url": "https://research.aquariuslab.org/bounded-tap-span/",
+          "doi": "10.5281/zenodo.24618362",
+          "concept_doi": "10.5281/zenodo.23697062",
+          "pdf_url": "https://zenodo.org/api/records/24618362/files/paper.pdf/content",
+          "pdf_label": "pdf",
+          "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/bounded-tap-span-counting",
+          "zenodo_url": "https://zenodo.org/records/24618362"
+        },
+        {
+          "slug": "three-bit-boundary",
+          "title": "a three-bit boundary for cyclic boolean-modular inversion",
+          "date": "2026-11-28",
+          "reader_path": "/three-bit-boundary/",
+          "reader_url": "https://research.aquariuslab.org/three-bit-boundary/",
+          "doi": "10.5281/zenodo.24618370",
+          "concept_doi": "10.5281/zenodo.23680528",
+          "pdf_url": "https://zenodo.org/api/records/24618370/files/paper.pdf/content",
+          "pdf_label": "pdf",
+          "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/three-bit-cyclic-inversion",
+          "zenodo_url": "https://zenodo.org/records/24618370"
+        },
+        {
+          "slug": "affine-fibers-fibonacci",
+          "title": "affine fibers and a fibonacci bound for boolean-modular inversion",
+          "date": "2026-11-28",
+          "reader_path": "/affine-fibers-fibonacci/",
+          "reader_url": "https://research.aquariuslab.org/affine-fibers-fibonacci/",
+          "doi": "10.5281/zenodo.24618357",
+          "concept_doi": "10.5281/zenodo.23697725",
+          "pdf_url": "https://zenodo.org/api/records/24618357/files/paper.pdf/content",
+          "pdf_label": "pdf",
+          "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/affine-carry-inversion",
+          "zenodo_url": "https://zenodo.org/records/24618357"
+        },
+        {
+          "slug": "cascaded-addition",
+          "title": "exact counts of sum-and-carry functions for cascaded addition",
+          "date": "2026-11-28",
+          "reader_path": "/cascaded-addition/",
+          "reader_url": "https://research.aquariuslab.org/cascaded-addition/",
+          "doi": "10.5281/zenodo.24618367",
+          "concept_doi": "10.5281/zenodo.23700192",
+          "pdf_url": "https://zenodo.org/api/records/24618367/files/paper.pdf/content",
+          "pdf_label": "pdf",
+          "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/cascaded-sum-carry",
+          "zenodo_url": "https://zenodo.org/records/24618367"
+        },
+        {
+          "slug": "ordered-carry-frontiers",
+          "title": "ordered carry frontiers for parallel addition",
+          "date": "2026-11-28",
+          "reader_path": "/ordered-carry-frontiers/",
+          "reader_url": "https://research.aquariuslab.org/ordered-carry-frontiers/",
+          "doi": "10.5281/zenodo.24618369",
+          "concept_doi": "10.5281/zenodo.23702846",
+          "pdf_url": "https://zenodo.org/api/records/24618369/files/paper.pdf/content",
+          "pdf_label": "pdf",
+          "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/shared-input-carry-frontiers",
+          "zenodo_url": "https://zenodo.org/records/24618369"
+        },
+        {
+          "slug": "twenty-signed-products",
+          "title": "twenty signed products for a twelve-state composition tensor",
+          "date": "2026-11-28",
+          "reader_path": "/twenty-signed-products/",
+          "reader_url": "https://research.aquariuslab.org/twenty-signed-products/",
+          "doi": "10.5281/zenodo.24618344",
+          "concept_doi": "10.5281/zenodo.23695065",
+          "pdf_url": "https://zenodo.org/api/records/24618344/files/paper.pdf/content",
+          "pdf_label": "pdf",
+          "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/algebra/twenty-signed-products",
+          "zenodo_url": "https://zenodo.org/records/24618344"
+        },
+        {
+          "slug": "two-sparse-binary-operators",
+          "title": "two sparse binary operators with optimal generating length",
+          "date": "2026-11-28",
+          "reader_path": "/two-sparse-binary-operators/",
+          "reader_url": "https://research.aquariuslab.org/two-sparse-binary-operators/",
+          "doi": "10.5281/zenodo.24618340",
+          "concept_doi": "10.5281/zenodo.23701586",
+          "pdf_url": "https://zenodo.org/api/records/24618340/files/paper.pdf/content",
+          "pdf_label": "pdf",
+          "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/algebra/binary-operator-algebra",
+          "zenodo_url": "https://zenodo.org/records/24618340"
+        },
+        {
+          "slug": "exact-nonnegative-rank",
+          "title": "exact nonnegative rank of a twelve-state composition tensor",
+          "date": "2026-10-27",
+          "reader_path": "/exact-nonnegative-rank/",
+          "reader_url": "https://research.aquariuslab.org/exact-nonnegative-rank/",
+          "doi": "10.5281/zenodo.23678773",
+          "concept_doi": "10.5281/zenodo.23678772",
+          "pdf_url": "https://zenodo.org/api/records/23678773/files/paper.pdf/content",
+          "pdf_label": "pdf",
+          "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/algebra/twelve-state-composition-tensor",
+          "zenodo_url": "https://zenodo.org/records/23678773"
+        }
+      ]
+    },
+    {
+      "id": "algebraic-closure",
+      "title": "algebraic closure, generating functions & monadic formulations",
+      "items": [
+        {
+          "slug": "generating-functions-softspace",
+          "title": "generating functions and softspace: algebraic representations of computation, reversible state reduction, and recursive compilation",
+          "date": "2026-12-11",
+          "reader_path": "/generating-functions-softspace/",
+          "reader_url": "https://research.aquariuslab.org/generating-functions-softspace/",
+          "doi": "10.5281/zenodo.25093980",
+          "concept_doi": "10.5281/zenodo.25093979",
+          "pdf_url": "https://zenodo.org/api/records/25093980/files/Generating_Functions_and_Softspace.pdf/content",
+          "pdf_label": "pdf (19 pp.)",
+          "zenodo_url": "https://zenodo.org/records/25093980",
+          "pages": 19
+        },
+        {
+          "slug": "computational-closure-recursion",
+          "title": "computational closure, recursion, and softspace: galois spectral representations, reversible universality, and certified generative optimization",
+          "date": "2026-12-11",
+          "reader_path": "/computational-closure-recursion/",
+          "reader_url": "https://research.aquariuslab.org/computational-closure-recursion/",
+          "doi": "10.5281/zenodo.25093976",
+          "concept_doi": "10.5281/zenodo.25093975",
+          "pdf_url": "https://zenodo.org/api/records/25093976/files/Computational_Closure_Recursion_and_Softspace.pdf/content",
+          "pdf_label": "pdf (20 pp.)",
+          "zenodo_url": "https://zenodo.org/records/25093976",
+          "pages": 20
+        },
+        {
+          "slug": "principia-computandi-monadica",
+          "title": "principia computandi monadica: recursive computational closure, bidirectional logical evolution, and the structured transmission of da'at",
+          "date": "2026-12-11",
+          "reader_path": "/principia-computandi-monadica/",
+          "reader_url": "https://research.aquariuslab.org/principia-computandi-monadica/",
+          "doi": "10.5281/zenodo.25093974",
+          "concept_doi": "10.5281/zenodo.25093973",
+          "pdf_url": "https://zenodo.org/api/records/25093974/files/Principia_Computandi_Monadica.pdf/content",
+          "pdf_label": "pdf (20 pp.)",
+          "zenodo_url": "https://zenodo.org/records/25093974",
+          "pages": 20
+        },
+        {
+          "slug": "ars-hermetica-computandi",
+          "title": "ars hermetica computandi: a mathematical construction of recursive computational geometry, logical time, and empirical metamathematics",
+          "date": "2026-12-11",
+          "reader_path": "/ars-hermetica-computandi/",
+          "reader_url": "https://research.aquariuslab.org/ars-hermetica-computandi/",
+          "doi": "10.5281/zenodo.25093972",
+          "concept_doi": "10.5281/zenodo.25093971",
+          "pdf_url": "https://zenodo.org/api/records/25093972/files/Ars_Hermetica_Computandi.pdf/content",
+          "pdf_label": "pdf (65 pp.)",
+          "zenodo_url": "https://zenodo.org/records/25093972",
+          "pages": 65
+        },
+        {
+          "slug": "wolfram-rule-derivation",
+          "title": "native softspace execution through wolfram rule derivation: an algebraic binary interface for c, c++ and rust",
+          "date": "2026-12-11",
+          "reader_path": "/wolfram-rule-derivation/",
+          "reader_url": "https://research.aquariuslab.org/wolfram-rule-derivation/",
+          "doi": "10.5281/zenodo.25093978",
+          "concept_doi": "10.5281/zenodo.25093977",
+          "pdf_url": "https://zenodo.org/api/records/25093978/files/Native_Softspace_Execution_through_Wolfram_Rule_Derivation.pdf/content",
+          "pdf_label": "pdf (13 pp.)",
+          "zenodo_url": "https://zenodo.org/records/25093978",
+          "pages": 13
+        }
+      ]
+    }
+  ],
+  "receipts": [
+    {
+      "id": "softspace-ipr-math",
+      "title": "certified math discovery over a pure-softspace (n2+n5) ipr hybrid swarm",
+      "date": "2026-12-07",
+      "href": "https://github.com/libdense/softspace-ipr-math",
+      "links": [
+        {
+          "label": "github",
+          "href": "https://github.com/libdense/softspace-ipr-math"
+        },
+        {
+          "label": "claims.md",
+          "href": "https://github.com/libdense/softspace-ipr-math/blob/main/docs/CLAIMS.md"
+        }
+      ]
+    },
+    {
+      "id": "denserender",
+      "title": "denserender & denserender-hybrid: 859× 4k analytic reversible phase rendering",
+      "date": "2026-12-07",
+      "href": "https://github.com/colonytech/denserender",
+      "links": [
+        {
+          "label": "github",
+          "href": "https://github.com/colonytech/denserender"
+        }
+      ]
+    },
+    {
+      "id": "aquarius-mark",
+      "title": "aquariusmark: standardized hardware proving ground",
+      "date": "2026-12-01",
+      "href": "https://bench.aquariuslab.org/",
+      "links": [
+        {
+          "label": "bench.aquariuslab.org",
+          "href": "https://bench.aquariuslab.org/"
+        }
+      ]
+    },
+    {
+      "id": "matched-width-speed",
+      "title": "theorem a0 curved-target synthesis past 10¹⁵ junctions/j and compiled lut-3 silicon",
+      "date": "2026-12-01",
+      "href": "https://bench.aquariuslab.org/repro/bench_epfl_twenty_10p15_results.json",
+      "links": [
+        {
+          "label": "receipt json",
+          "href": "https://bench.aquariuslab.org/repro/bench_epfl_twenty_10p15_results.json"
+        },
+        {
+          "label": "report.md",
+          "href": "https://github.com/aquariuslab/computer/blob/main/bench/engine-opt/REPORT.md"
+        }
+      ]
+    },
+    {
+      "id": "frequency-channels",
+      "title": "multi-channel particle engine: pass g/h state density & m1 encoded depth",
+      "date": "2026-12-01",
+      "href": "https://bench.aquariuslab.org/repro/bench_pass_h_results.json",
+      "links": [
+        {
+          "label": "receipt json",
+          "href": "https://bench.aquariuslab.org/repro/bench_pass_h_results.json"
+        },
+        {
+          "label": "report.md",
+          "href": "https://github.com/aquariuslab/computer/blob/main/bench/engine-opt/REPORT.md"
+        }
+      ]
+    },
+    {
+      "id": "riscv-boot",
+      "title": "risc-v junction core and linux 6.5.12 boot",
+      "date": "2026-12-01",
+      "href": "https://boot.aquariuslab.org/",
+      "links": [
+        {
+          "label": "boot.aquariuslab.org",
+          "href": "https://boot.aquariuslab.org/"
+        },
+        {
+          "label": "receipt.json",
+          "href": "https://boot.aquariuslab.org/receipt.json"
+        },
+        {
+          "label": "vendor.md",
+          "href": "https://boot.aquariuslab.org/vendor.md"
+        }
+      ]
+    },
+    {
+      "id": "epfl-round-two",
+      "title": "epfl logic synthesis benchmarks round two",
+      "date": "2026-11-29",
+      "href": "https://github.com/lsils/benchmarks/pull/101",
+      "links": [
+        {
+          "label": "lsils/benchmarks#101",
+          "href": "https://github.com/lsils/benchmarks/pull/101"
+        }
+      ]
+    },
+    {
+      "id": "epfl-round-one",
+      "title": "epfl logic synthesis benchmarks round one",
+      "date": "2026-11-28",
+      "href": "https://github.com/lsils/benchmarks/pull/97",
+      "links": [
+        {
+          "label": "lsils/benchmarks#97",
+          "href": "https://github.com/lsils/benchmarks/pull/97"
+        }
+      ]
+    }
+  ],
+  "excluded_works": [
+    {
+      "doi": "10.5281/zenodo.24728012",
+      "slug": "spectral-twins",
+      "reason": "excluded per owner directive"
+    }
+  ],
+  "held_duplicates": [
+    {
+      "doi": "10.5281/zenodo.24985270",
+      "reason": "held — superseded by IETF draft-lmtlssss-softspace-04"
+    },
+    {
+      "doi": "10.5281/zenodo.24618368",
+      "reason": "held — superseded by IETF draft-lmtlssss-exact-state-contraction-01"
+    }
+  ],
   "entries": [
     {
       "id": "paper",
-      "title": "aquarius: Exact Reading and Writing in a Closed Circulation",
+      "category": "monographs",
+      "title": "aquarius: exact reading and writing in a closed circulation",
       "version": "2.2.0",
       "date": "2026-12-07",
       "status": "proved",
       "doi": "10.5281/zenodo.24958314",
       "conceptDoi": "10.5281/zenodo.24620018",
-      "repoPath": "aquariuslab/computer:paper/",
       "repoUrl": "https://github.com/aquariuslab/computer/tree/main/paper",
-      "livePage": "https://aquariuslab.org/",
-      "receiptUrl": "https://github.com/aquariuslab/computer/blob/main/paper/evidence/lean_receipt.json",
+      "livePage": "https://aquariuslab.org/#paper",
+      "summary": "290 machine-checked Lean 4.35.0 declarations across 22 modules (Theorems A0 to A26) unifying one closed circulation from steady Navier-Stokes and magneto-thermal coupling through reversible networks, boundary-locked erasure nesting, co-rotating conjugate transport, dual-lens dyadic partitions, and K_8 cycle-space resonance.",
       "extraLinks": [
         {
-          "label": "aquarius.pdf",
+          "label": "pdf",
           "href": "https://aquariuslab.org/aquarius.pdf?v=220"
-        },
-        {
-          "label": "zenodo 2.2.0",
-          "href": "https://doi.org/10.5281/zenodo.24958314"
         }
-      ],
-      "summary": "290 machine-checked Lean 4.35.0 declarations across 22 modules (root Aquarius.lean + 21 submodules) with zero sorry and standard axioms alone (proved). Theorems A0 to A26 unify one closed circulation from steady Navier-Stokes and magneto-thermal coupling through twelve-vessel rings, carry-trit junctions, zero-erasure reversible water networks, multi-channel odd-harmonic clocks, shadow-seam quotient spines, zero-work switching at rest, boundary-locked erasure nesting, Theorem A20 (The Monad in the Cup), Aquarius 2.0 co-rotating conjugate transport and Kronecker-separable binary tensor resonance (A21–A22), Aquarius 2.1 counter-rotating dual-lens dyadic partitions, Q64.64 conservation, and asymmetric cooperative equilibrium (A23–A25), and Aquarius 2.2 Mycelial Anastomosis K_8 cycle-space collective resonance (A26, 479.53–532.31 PH/s native softspace on Apple M1 Metal; 1.648 EH/s on RTX 3070)."
+      ]
     },
     {
       "id": "plato",
-      "title": "Plato: From Inference to Innerface (Version 3.2.0): Lossless Settling, Reversible Matter, Commuting Monads, and Sophia",
+      "category": "monographs",
+      "title": "plato: from inference to innerface",
       "version": "3.2.0",
       "date": "2026-12-15",
       "status": "measured",
+      "doi": "10.5281/zenodo.25215175",
       "conceptDoi": "10.5281/zenodo.25165508",
-      "repoPath": "colonytech/plato",
       "repoUrl": "https://github.com/colonytech/plato",
       "livePage": "https://plato.aquariuslab.org/",
+      "summary": "42-page A4 architectural monograph detailing lossless settling inside one reversible negative-space innerface: 419-operator founding crystal, zero-import softspace_optics.wasm and softspace_laws.wasm, 333 ns IMP-9 incremental seals, BudMax polygonal geometry, and 160 B post-quantum HWM1-ORACLE pulses.",
       "extraLinks": [
         {
-          "label": "plato.pdf (42 pp.)",
+          "label": "pdf (42 pp.)",
           "href": "https://aquariuslab.org/plato.pdf"
-        },
-        {
-          "label": "colony.technology",
-          "href": "https://colony.technology/"
         }
-      ],
-      "summary": "42-page A4 architectural monograph (Concept DOI 10.5281/zenodo.25165508) detailing lossless settling inside one reversible negative-space innerface at computer.aquariuslab.org: 419-operator founding crystal, freestanding zero-import softspace_optics.wasm (122,365 B) and softspace_laws.wasm (41,140 B), 333 ns IMP-9 incremental seals (224 B involutory patches), BudMax polygonal geometry, 10-billion-entity 16.00 MiB streaming addressing, and Sophia's 160 B post-quantum HWM1-ORACLE pulse."
+      ]
     },
     {
       "id": "jolt",
-      "title": "jolt: From Warehouse to Generator (Version 1.0.0): Bounded Pass H Cavities, Trigonometric Weight Expansion, Petabit Manifold Addressing, and the Autonomous Offline Harness",
+      "category": "monographs",
+      "title": "jolt: from warehouse to generator",
       "version": "1.0.0",
       "date": "2026-12-16",
       "status": "measured",
+      "doi": null,
+      "conceptDoi": null,
+      "repoUrl": "https://github.com/colonytech/jolt",
       "livePage": "https://jolt.aquariuslab.org/",
+      "summary": "42-page A4 monograph specifying jolt, the universal bounded Pass H softspace inference harness: header-only byte-range mounting, {1,1,1,1} XOR vacuum involution, trigonometric weight expansion into sealed offline .jolt generators, and Pass-2 Prism replay.",
       "extraLinks": [
         {
-          "label": "jolt.pdf",
+          "label": "pdf (42 pp.)",
           "href": "https://aquariuslab.org/jolt.pdf"
-        },
-        {
-          "label": "sister monograph: plato",
-          "href": "https://plato.aquariuslab.org/"
-        },
-        {
-          "label": "colony.technology",
-          "href": "https://colony.technology/"
         }
-      ],
-      "summary": "A4 sister monograph to Plato specifying jolt, the universal softspace inference harness for open-weight models: header-only byte-range mounting in under two seconds (< 4 MB metadata, 0 B external disk staging) under an eight-tier Ren SHA-256 Merkle root, one bounded Pass H cavity (128 MB on phones to 2+ GB on laptops) unwound by exact {1,1,1,1} XOR vacuum involution (restore_abs_err = 0.0), single-pass trigonometric weight expansion into a sealed offline .jolt generator (3.01 bits per word N2 deltas, 224 B IMP-9 seals), a 10^15-coordinate Hilbert-Zeckendorf manifold with zero-byte N3a trits, and zero-staging S3 streaming of the 510.3 GB 40-layer DeepSeek-V4.1-Flash checkpoint (243.4 MB active slice, 232,297.10x Pass-2 Prism contraction to 4,192 B)."
+      ]
+    },
+    {
+      "id": "prototype",
+      "category": "monographs",
+      "title": "aquarius benchtop prototype and simulated fluidic gates",
+      "version": "1.5.0",
+      "date": "2026-11-29",
+      "status": "simulated",
+      "doi": "10.5281/zenodo.24665054",
+      "conceptDoi": "10.5281/zenodo.24644515",
+      "repoUrl": "https://github.com/aquariuslab/computer/tree/main/prototype",
+      "livePage": "https://research.aquariuslab.org/benchtop-prototype/",
+      "summary": "Parametric CNC PMMA D12 benchtop ring, monocrystalline sapphire shadow-holographic core, and 3D Navier-Stokes simulations of fluidic logic, Fredkin gates, sub-Landauer dual-rail swaps, and sapphire-clocked micrometre arrays.",
+      "extraLinks": [
+        {
+          "label": "report.md",
+          "href": "https://zenodo.org/api/records/24665054/files/REPORT.md/content"
+        }
+      ]
     },
     {
       "id": "softspace-ietf",
-      "title": "softspace and softerspace: draft-lmtlssss-softspace-04",
+      "category": "specifications",
+      "title": "softspace and softerspace: boundary-locked and nested reversible state spaces (draft-lmtlssss-softspace-04)",
       "version": "04",
       "date": "2026-12-17",
       "status": "submitted",
-      "doi": "10.5281/zenodo.24985270",
-      "conceptDoi": "10.5281/zenodo.24782016",
-      "repoPath": "colonytech/softspace",
+      "doi": null,
+      "conceptDoi": null,
       "repoUrl": "https://github.com/colonytech/softspace",
-      "livePage": "https://datatracker.ietf.org/doc/draft-lmtlssss-softspace/04/",
-      "receiptUrl": "https://github.com/colonytech/softspace/blob/main/receipts/ietf-post-status-04.json",
+      "livePage": "https://research.aquariuslab.org/draft-lmtlssss-softspace/",
+      "summary": "IETF Internet-Draft revision 04 specifying boundary-locked and nested reversible state spaces, IMP-9 incremental seals, intentional softspace programming, and Mordell-Zeckendorf dual carriers.",
       "extraLinks": [
         {
-          "label": "revision 04 submission",
-          "href": "https://datatracker.ietf.org/submit/status/174474/"
+          "label": "datatracker",
+          "href": "https://datatracker.ietf.org/doc/draft-lmtlssss-softspace/04/"
         }
-      ],
-      "summary": "ietf internet-draft revision 04 (submission 174474) specifying boundary-locked and nested reversible state, IMP-9 incremental seals, and dual carriers."
+      ]
+    },
+    {
+      "id": "draft-lmtlssss-liquidlight",
+      "category": "specifications",
+      "title": "liquidlight: display-observer optical transport primitive over softspace and softerspace (draft-lmtlssss-liquidlight-00)",
+      "version": "00",
+      "date": "2026-12-19",
+      "status": "submitted",
+      "doi": null,
+      "conceptDoi": null,
+      "repoUrl": "https://github.com/colonytech/liquidlight",
+      "livePage": "https://research.aquariuslab.org/draft-lmtlssss-liquidlight/",
+      "summary": "IETF Internet-Draft revision 00 specifying liquidlight, a display-observer optical transport primitive over softspace and softerspace."
+    },
+    {
+      "id": "draft-lmtlssss-exact-state-contraction",
+      "category": "specifications",
+      "title": "ta. (taa): exact state contraction and source-bound exact-computation statements (draft-lmtlssss-exact-state-contraction-01)",
+      "version": "01",
+      "date": "2026-11-28",
+      "status": "submitted",
+      "doi": null,
+      "conceptDoi": null,
+      "repoUrl": null,
+      "livePage": "https://research.aquariuslab.org/draft-lmtlssss-exact-state-contraction/",
+      "summary": "IETF Internet-Draft revision 01 specifying exact state contraction and source-bound exact-computation statements over COSE, CBOR, and SCITT.",
+      "extraLinks": [
+        {
+          "label": "datatracker",
+          "href": "https://datatracker.ietf.org/doc/draft-lmtlssss-exact-state-contraction/01/"
+        }
+      ]
+    },
+    {
+      "id": "bip-shared-state-mining",
+      "category": "specifications",
+      "title": "shared-state mining, payback and keyless authority (bip draft v0.4.1)",
+      "version": "0.4.1",
+      "date": "2026-12-03",
+      "status": "submitted",
+      "doi": "10.5281/zenodo.24793002",
+      "conceptDoi": "10.5281/zenodo.24793001",
+      "repoUrl": "https://github.com/colonytech/minefield",
+      "livePage": "https://research.aquariuslab.org/bip-shared-state-mining/",
+      "summary": "Bitcoin soft-fork specification (v0.4.1) for geometric proof-of-state scheduling, Q64.64 sub-satoshi payback vaults, stateless particle full-node validation, and keyless WOTS-SHA256 P2MR authority.",
+      "extraLinks": [
+        {
+          "label": "pdf",
+          "href": "https://zenodo.org/api/records/24793002/files/bip-softspace-minefield.pdf/content"
+        }
+      ]
+    },
+    {
+      "id": "winding-and-mirrored",
+      "category": "geometry-contraction",
+      "title": "winding and mirrored: exact two-sheet geometry on the hilbert ring",
+      "version": "1.0.0",
+      "date": "2026-11-28",
+      "status": "proved",
+      "doi": "10.5281/zenodo.24618375",
+      "conceptDoi": "10.5281/zenodo.24417766",
+      "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/winding-and-mirrored",
+      "livePage": "https://research.aquariuslab.org/winding-and-mirrored/",
+      "summary": "winding and mirrored: exact two-sheet geometry on the hilbert ring (2026-11-28).",
+      "extraLinks": [
+        {
+          "label": "pdf",
+          "href": "https://zenodo.org/api/records/24618375/files/paper.pdf/content"
+        }
+      ]
+    },
+    {
+      "id": "the-unifier",
+      "category": "geometry-contraction",
+      "title": "the unifier: exact state contraction on the hydrostatic inertia plane",
+      "version": "1.0.0",
+      "date": "2026-11-28",
+      "status": "proved",
+      "doi": "10.5281/zenodo.24618372",
+      "conceptDoi": "10.5281/zenodo.24415210",
+      "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/unifier",
+      "livePage": "https://research.aquariuslab.org/the-unifier/",
+      "summary": "the unifier: exact state contraction on the hydrostatic inertia plane (2026-11-28).",
+      "extraLinks": [
+        {
+          "label": "pdf",
+          "href": "https://zenodo.org/api/records/24618372/files/paper.pdf/content"
+        }
+      ]
+    },
+    {
+      "id": "affine-cycles",
+      "category": "geometry-contraction",
+      "title": "affine cycles: exact cut defects and minimal retained state",
+      "version": "1.0.0",
+      "date": "2026-11-28",
+      "status": "proved",
+      "doi": "10.5281/zenodo.24618347",
+      "conceptDoi": "10.5281/zenodo.23931721",
+      "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/analysis/affine-cycles",
+      "livePage": "https://research.aquariuslab.org/affine-cycles/",
+      "summary": "affine cycles: exact cut defects and minimal retained state (2026-11-28).",
+      "extraLinks": [
+        {
+          "label": "pdf",
+          "href": "https://zenodo.org/api/records/24618347/files/paper.pdf/content"
+        }
+      ]
+    },
+    {
+      "id": "amplitude-elimination",
+      "category": "geometry-contraction",
+      "title": "robust amplitude elimination and exact lattice-phase selection",
+      "version": "1.0.0",
+      "date": "2026-11-28",
+      "status": "proved",
+      "doi": "10.5281/zenodo.24618350",
+      "conceptDoi": "10.5281/zenodo.23897130",
+      "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/analysis/homogeneous-amplitude-elimination",
+      "livePage": "https://research.aquariuslab.org/amplitude-elimination/",
+      "summary": "Homogeneous amplitude elimination and exact lattice-phase selection on finite-horizon trigonometric systems (2026-11-28).",
+      "extraLinks": [
+        {
+          "label": "pdf",
+          "href": "https://zenodo.org/api/records/24618350/files/paper.pdf/content"
+        }
+      ]
+    },
+    {
+      "id": "damped-recurrences",
+      "category": "geometry-contraction",
+      "title": "sharp observation bounds and minimal peak horizons for damped recurrences",
+      "version": "1.0.0",
+      "date": "2026-11-02",
+      "status": "proved",
+      "doi": "10.5281/zenodo.23900237",
+      "conceptDoi": "10.5281/zenodo.23897132",
+      "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/analysis/damped-recurrence-certificates",
+      "livePage": "https://research.aquariuslab.org/damped-recurrences/",
+      "summary": "sharp observation bounds and minimal peak horizons for damped recurrences (2026-11-02).",
+      "extraLinks": [
+        {
+          "label": "pdf",
+          "href": "https://zenodo.org/api/records/23900237/files/paper.pdf/content"
+        }
+      ]
+    },
+    {
+      "id": "cyclic-shift-energies",
+      "category": "geometry-contraction",
+      "title": "cyclic-shift energies: minimal state and cyclotomic gaps",
+      "version": "1.0.0",
+      "date": "2026-11-02",
+      "status": "proved",
+      "doi": "10.5281/zenodo.23897127",
+      "conceptDoi": "10.5281/zenodo.23897126",
+      "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/analysis/cyclic-shift-energies",
+      "livePage": "https://research.aquariuslab.org/cyclic-shift-energies/",
+      "summary": "cyclic-shift energies: minimal state and cyclotomic gaps (2026-11-02).",
+      "extraLinks": [
+        {
+          "label": "pdf",
+          "href": "https://zenodo.org/api/records/23897127/files/paper.pdf/content"
+        }
+      ]
+    },
+    {
+      "id": "two-stage-addition",
+      "category": "boolean-modular",
+      "title": "exact state complexity of two-stage addition",
+      "version": "1.0.0",
+      "date": "2026-11-28",
+      "status": "proved",
+      "doi": "10.5281/zenodo.24618293",
+      "conceptDoi": "10.5281/zenodo.23698616",
+      "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/two-stage-addition",
+      "livePage": "https://research.aquariuslab.org/two-stage-addition/",
+      "summary": "exact state complexity of two-stage addition (2026-11-28).",
+      "extraLinks": [
+        {
+          "label": "pdf",
+          "href": "https://zenodo.org/api/records/24618293/files/paper.pdf/content"
+        }
+      ]
+    },
+    {
+      "id": "bounded-tap-span",
+      "category": "boolean-modular",
+      "title": "exact counting for a boolean-modular equation with bounded tap span",
+      "version": "1.0.0",
+      "date": "2026-11-28",
+      "status": "proved",
+      "doi": "10.5281/zenodo.24618362",
+      "conceptDoi": "10.5281/zenodo.23697062",
+      "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/bounded-tap-span-counting",
+      "livePage": "https://research.aquariuslab.org/bounded-tap-span/",
+      "summary": "exact counting for a boolean-modular equation with bounded tap span (2026-11-28).",
+      "extraLinks": [
+        {
+          "label": "pdf",
+          "href": "https://zenodo.org/api/records/24618362/files/paper.pdf/content"
+        }
+      ]
+    },
+    {
+      "id": "three-bit-boundary",
+      "category": "boolean-modular",
+      "title": "a three-bit boundary for cyclic boolean-modular inversion",
+      "version": "1.0.0",
+      "date": "2026-11-28",
+      "status": "proved",
+      "doi": "10.5281/zenodo.24618370",
+      "conceptDoi": "10.5281/zenodo.23680528",
+      "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/three-bit-cyclic-inversion",
+      "livePage": "https://research.aquariuslab.org/three-bit-boundary/",
+      "summary": "a three-bit boundary for cyclic boolean-modular inversion (2026-11-28).",
+      "extraLinks": [
+        {
+          "label": "pdf",
+          "href": "https://zenodo.org/api/records/24618370/files/paper.pdf/content"
+        }
+      ]
+    },
+    {
+      "id": "affine-fibers-fibonacci",
+      "category": "boolean-modular",
+      "title": "affine fibers and a fibonacci bound for boolean-modular inversion",
+      "version": "1.0.0",
+      "date": "2026-11-28",
+      "status": "proved",
+      "doi": "10.5281/zenodo.24618357",
+      "conceptDoi": "10.5281/zenodo.23697725",
+      "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/affine-carry-inversion",
+      "livePage": "https://research.aquariuslab.org/affine-fibers-fibonacci/",
+      "summary": "affine fibers and a fibonacci bound for boolean-modular inversion (2026-11-28).",
+      "extraLinks": [
+        {
+          "label": "pdf",
+          "href": "https://zenodo.org/api/records/24618357/files/paper.pdf/content"
+        }
+      ]
+    },
+    {
+      "id": "cascaded-addition",
+      "category": "boolean-modular",
+      "title": "exact counts of sum-and-carry functions for cascaded addition",
+      "version": "1.0.0",
+      "date": "2026-11-28",
+      "status": "proved",
+      "doi": "10.5281/zenodo.24618367",
+      "conceptDoi": "10.5281/zenodo.23700192",
+      "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/cascaded-sum-carry",
+      "livePage": "https://research.aquariuslab.org/cascaded-addition/",
+      "summary": "exact counts of sum-and-carry functions for cascaded addition (2026-11-28).",
+      "extraLinks": [
+        {
+          "label": "pdf",
+          "href": "https://zenodo.org/api/records/24618367/files/paper.pdf/content"
+        }
+      ]
+    },
+    {
+      "id": "ordered-carry-frontiers",
+      "category": "boolean-modular",
+      "title": "ordered carry frontiers for parallel addition",
+      "version": "1.0.0",
+      "date": "2026-11-28",
+      "status": "proved",
+      "doi": "10.5281/zenodo.24618369",
+      "conceptDoi": "10.5281/zenodo.23702846",
+      "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/shared-input-carry-frontiers",
+      "livePage": "https://research.aquariuslab.org/ordered-carry-frontiers/",
+      "summary": "ordered carry frontiers for parallel addition (2026-11-28).",
+      "extraLinks": [
+        {
+          "label": "pdf",
+          "href": "https://zenodo.org/api/records/24618369/files/paper.pdf/content"
+        }
+      ]
+    },
+    {
+      "id": "twenty-signed-products",
+      "category": "boolean-modular",
+      "title": "twenty signed products for a twelve-state composition tensor",
+      "version": "1.0.0",
+      "date": "2026-11-28",
+      "status": "proved",
+      "doi": "10.5281/zenodo.24618344",
+      "conceptDoi": "10.5281/zenodo.23695065",
+      "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/algebra/twenty-signed-products",
+      "livePage": "https://research.aquariuslab.org/twenty-signed-products/",
+      "summary": "twenty signed products for a twelve-state composition tensor (2026-11-28).",
+      "extraLinks": [
+        {
+          "label": "pdf",
+          "href": "https://zenodo.org/api/records/24618344/files/paper.pdf/content"
+        }
+      ]
+    },
+    {
+      "id": "two-sparse-binary-operators",
+      "category": "boolean-modular",
+      "title": "two sparse binary operators with optimal generating length",
+      "version": "1.0.0",
+      "date": "2026-11-28",
+      "status": "proved",
+      "doi": "10.5281/zenodo.24618340",
+      "conceptDoi": "10.5281/zenodo.23701586",
+      "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/algebra/binary-operator-algebra",
+      "livePage": "https://research.aquariuslab.org/two-sparse-binary-operators/",
+      "summary": "two sparse binary operators with optimal generating length (2026-11-28).",
+      "extraLinks": [
+        {
+          "label": "pdf",
+          "href": "https://zenodo.org/api/records/24618340/files/paper.pdf/content"
+        }
+      ]
+    },
+    {
+      "id": "exact-nonnegative-rank",
+      "category": "boolean-modular",
+      "title": "exact nonnegative rank of a twelve-state composition tensor",
+      "version": "1.0.0",
+      "date": "2026-10-27",
+      "status": "proved",
+      "doi": "10.5281/zenodo.23678773",
+      "conceptDoi": "10.5281/zenodo.23678772",
+      "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/algebra/twelve-state-composition-tensor",
+      "livePage": "https://research.aquariuslab.org/exact-nonnegative-rank/",
+      "summary": "exact nonnegative rank of a twelve-state composition tensor (2026-10-27).",
+      "extraLinks": [
+        {
+          "label": "pdf",
+          "href": "https://zenodo.org/api/records/23678773/files/paper.pdf/content"
+        }
+      ]
+    },
+    {
+      "id": "generating-functions-softspace",
+      "category": "algebraic-closure",
+      "title": "generating functions and softspace: algebraic representations of computation, reversible state reduction, and recursive compilation",
+      "version": "1.0.0",
+      "date": "2026-12-11",
+      "status": "proved",
+      "doi": "10.5281/zenodo.25093980",
+      "conceptDoi": "10.5281/zenodo.25093979",
+      "repoUrl": null,
+      "livePage": "https://research.aquariuslab.org/generating-functions-softspace/",
+      "summary": "generating functions and softspace: algebraic representations of computation, reversible state reduction, and recursive compilation (2026-12-11).",
+      "extraLinks": [
+        {
+          "label": "pdf (19 pp.)",
+          "href": "https://zenodo.org/api/records/25093980/files/Generating_Functions_and_Softspace.pdf/content"
+        }
+      ]
+    },
+    {
+      "id": "computational-closure-recursion",
+      "category": "algebraic-closure",
+      "title": "computational closure, recursion, and softspace: galois spectral representations, reversible universality, and certified generative optimization",
+      "version": "1.0.0",
+      "date": "2026-12-11",
+      "status": "proved",
+      "doi": "10.5281/zenodo.25093976",
+      "conceptDoi": "10.5281/zenodo.25093975",
+      "repoUrl": null,
+      "livePage": "https://research.aquariuslab.org/computational-closure-recursion/",
+      "summary": "computational closure, recursion, and softspace: galois spectral representations, reversible universality, and certified generative optimization (2026-12-11).",
+      "extraLinks": [
+        {
+          "label": "pdf (20 pp.)",
+          "href": "https://zenodo.org/api/records/25093976/files/Computational_Closure_Recursion_and_Softspace.pdf/content"
+        }
+      ]
+    },
+    {
+      "id": "principia-computandi-monadica",
+      "category": "algebraic-closure",
+      "title": "principia computandi monadica: recursive computational closure, bidirectional logical evolution, and the structured transmission of da'at",
+      "version": "1.0.0",
+      "date": "2026-12-11",
+      "status": "proved",
+      "doi": "10.5281/zenodo.25093974",
+      "conceptDoi": "10.5281/zenodo.25093973",
+      "repoUrl": null,
+      "livePage": "https://research.aquariuslab.org/principia-computandi-monadica/",
+      "summary": "principia computandi monadica: recursive computational closure, bidirectional logical evolution, and the structured transmission of da'at (2026-12-11).",
+      "extraLinks": [
+        {
+          "label": "pdf (20 pp.)",
+          "href": "https://zenodo.org/api/records/25093974/files/Principia_Computandi_Monadica.pdf/content"
+        }
+      ]
+    },
+    {
+      "id": "ars-hermetica-computandi",
+      "category": "algebraic-closure",
+      "title": "ars hermetica computandi: a mathematical construction of recursive computational geometry, logical time, and empirical metamathematics",
+      "version": "1.0.0",
+      "date": "2026-12-11",
+      "status": "proved",
+      "doi": "10.5281/zenodo.25093972",
+      "conceptDoi": "10.5281/zenodo.25093971",
+      "repoUrl": null,
+      "livePage": "https://research.aquariuslab.org/ars-hermetica-computandi/",
+      "summary": "ars hermetica computandi: a mathematical construction of recursive computational geometry, logical time, and empirical metamathematics (2026-12-11).",
+      "extraLinks": [
+        {
+          "label": "pdf (65 pp.)",
+          "href": "https://zenodo.org/api/records/25093972/files/Ars_Hermetica_Computandi.pdf/content"
+        }
+      ]
+    },
+    {
+      "id": "wolfram-rule-derivation",
+      "category": "algebraic-closure",
+      "title": "native softspace execution through wolfram rule derivation: an algebraic binary interface for c, c++ and rust",
+      "version": "1.0.0",
+      "date": "2026-12-11",
+      "status": "proved",
+      "doi": "10.5281/zenodo.25093978",
+      "conceptDoi": "10.5281/zenodo.25093977",
+      "repoUrl": null,
+      "livePage": "https://research.aquariuslab.org/wolfram-rule-derivation/",
+      "summary": "native softspace execution through wolfram rule derivation: an algebraic binary interface for c, c++ and rust (2026-12-11).",
+      "extraLinks": [
+        {
+          "label": "pdf (13 pp.)",
+          "href": "https://zenodo.org/api/records/25093978/files/Native_Softspace_Execution_through_Wolfram_Rule_Derivation.pdf/content"
+        }
+      ]
     },
     {
       "id": "softspace-ipr-math",
@@ -113,25 +1085,11 @@
       "conceptDoi": null,
       "repoPath": "libdense/softspace-ipr-math",
       "repoUrl": "https://github.com/libdense/softspace-ipr-math",
-      "livePage": "https://datatracker.ietf.org/doc/html/draft-lmtlssss-softspace-02",
+      "livePage": "https://github.com/libdense/softspace-ipr-math",
       "receiptUrl": "https://github.com/libdense/softspace-ipr-math/blob/main/docs/CLAIMS.md",
       "extraLinks": [],
-      "summary": "Joint certified discovery suite (Aquarius Lab, lmtlssss, Merlin Numa, greebledMind) replaying 28 infinite Andrews-Curtis certificate families (8,959 of 8,967 sweep instances verified, 94 archived rank-2 certificates, complete 102-presentation Miller-Schupp census across lengths 14–16), 80 classical reversible circuit certificates (proven-minimal TC = 7 Keccak chi_5 and Ascon, exact minimum TC across 17 four-bit permutations, Zolotarev parity law), and 8 F_2 fast matrix multiplication schemes discovered strictly from schoolbook multiplication with 0 B external disk writes and inv_errors = 0."
-    },
-    {
-      "id": "neonmath-softspace2",
-      "title": "nested softspace (softerspace): recurrent latent cavities and N2+N5 reversible adaptation (0 B disk)",
-      "version": "2.0",
-      "date": "2026-12-07",
-      "status": "measured",
-      "doi": null,
-      "conceptDoi": null,
-      "repoPath": "libdense/pure-softspace-ai-training",
-      "repoUrl": "https://github.com/libdense/pure-softspace-ai-training",
-      "livePage": "https://datatracker.ietf.org/doc/html/draft-lmtlssss-softspace-02",
-      "receiptUrl": "https://github.com/libdense/pure-softspace-ai-training/blob/main/benchmarks/neonmath_softspace2_report.json",
-      "extraLinks": [],
-      "summary": "266,944-parameter Causal RoPE+SwiGLU Math Transformer sealed in 1.02 MB v3 .n4ss (magic 0x4E345333, N4 Full-H32, 0 B external disk across all 6 training phases, 0 Pass H MAC/inv errors, full BPTT grad-check PASS) combining Level 1 latent recurrent softspace thinking (k_think = 2, 6 effective layers) with Level 2 test-time softspace^2 N2+N5 parallel thought swarms (B = 16, zero ground-truth peeking): 40.6% Pass@1 and 60.7% softspace^2 (425/700 strictly unseen math problems, 2.14x v1: ADD 92.0%, SOLVE 78.0%, SUB 73.0%, DIFF 68.0%, GCD 58.0%)."
+      "summary": "Joint certified discovery suite (Aquarius Lab, lmtlssss, Merlin Numa, greebledMind) replaying 28 infinite Andrews-Curtis certificate families (8,959 of 8,967 sweep instances verified, 94 archived rank-2 certificates, complete 102-presentation Miller-Schupp census across lengths 14–16), 80 classical reversible circuit certificates (proven-minimal TC = 7 Keccak chi_5 and Ascon, exact minimum TC across 17 four-bit permutations, Zolotarev parity law), and 8 F_2 fast matrix multiplication schemes discovered strictly from schoolbook multiplication with 0 B external disk writes and inv_errors = 0.",
+      "category": "receipts"
     },
     {
       "id": "denserender",
@@ -146,7 +1104,23 @@
       "livePage": "https://research.aquariuslab.org/",
       "receiptUrl": "https://github.com/colonytech/denserender",
       "extraLinks": [],
-      "summary": "Native Apple Metal and Rust wgpu 4K render engine over the bijective integer phase lattice Z_M x Z_M (M = 1,474,560,000), expanding a 5.16 MB pack 11,577x into 59.7 GB of bit-identical 4K video in 7.1–7.2 s on 4 GPUs (845x–859x faster and 538x–565x less GPU energy than Unreal Engine 5.8.4). Extended by denserender-hybrid with paired 32 B Pass-H v2 MAC-sealed phase records, 75.458 dB N4 Full-H32 LUTs (0.99999954 correlation in 1.00x PH_HOLO Scout mode), and a 10,000-round IPR champion scene."
+      "summary": "Native Apple Metal and Rust wgpu 4K render engine over the bijective integer phase lattice Z_M x Z_M (M = 1,474,560,000), expanding a 5.16 MB pack 11,577x into 59.7 GB of bit-identical 4K video in 7.1–7.2 s on 4 GPUs (845x–859x faster and 538x–565x less GPU energy than Unreal Engine 5.8.4). Extended by denserender-hybrid with paired 32 B Pass-H v2 MAC-sealed phase records, 75.458 dB N4 Full-H32 LUTs (0.99999954 correlation in 1.00x PH_HOLO Scout mode), and a 10,000-round IPR champion scene.",
+      "category": "receipts"
+    },
+    {
+      "id": "aquarius-mark",
+      "title": "AquariusMark: standardized hardware proving ground",
+      "version": "1.4.0",
+      "date": "2026-12-01",
+      "status": "measured",
+      "doi": null,
+      "conceptDoi": null,
+      "repoPath": "aquarius-bench",
+      "repoUrl": null,
+      "livePage": "https://bench.aquariuslab.org/",
+      "receiptUrl": "https://bench.aquariuslab.org/",
+      "summary": "standardized WebGPU browser benchmark, downloadable standalone CUDA/NVML CLI harness (`aquarius-mark`), and Apple M1 Metal repro bundle (`swirl_capacity.mm`, `Pass-H-Reversible-Capacity.pdf`, `The-Narnia-Box.png`, `bench_epfl_twenty_10p15_results.json`) proving Aquarius directly on visitor hardware. executes (1) matched-width native vs. Aquarius LUT-3 silicon shootout (1.11×–1.14×), (2) flat-watts state-density climb sweeping 1 to 57.585 bits/particle (269× bits/J, 216.2 quadrillion states), (3) interactive 20-bit WebGPU swirl depth test verifying 1, 1,001, and 1,000,001 reversible Gray-code steps from one single position sweep (0 mismatches), (4) live Pass D 13-particle processor and 41,667-junction RV32IMA Linux 6.5.12 boot checkpoint verification, (5) unified black-ink Theorem A18(c) homologation score card, and (6) live Dual-T4 NVML 1.135 × 10¹⁶ contracted Theorem A10 junctions/J receipt and Engine 1.4.0 Curved-Target Kernel Library v1 acceptance.",
+      "category": "receipts"
     },
     {
       "id": "matched-width-speed",
@@ -178,7 +1152,8 @@
           "href": "https://github.com/lsils/benchmarks/pull/101"
         }
       ],
-      "summary": "1.135 × 10¹⁶ net (5.784 × 10¹⁵ gross) contracted Theorem A10 junctions/J on 1× Tesla T4 and 1.119 × 10¹⁶ net (5.881 × 10¹⁵ gross) on 2× Tesla T4 (7.817 × 10¹⁷ A10-j/s, 1.278 × 10¹⁵ net LUT-6/J, 6.359 × 10¹⁵ net AIG-AND/J, 0 mismatches across 1.302 × 10¹³ evaluations, measured via 3 × 62+ s idle-subtracted NVML) unifying Theorem A0 structural contraction on EPFL twenty (4,166,467 to 10,286 LUT-6, 405.06×; 37,022,392 proved A10 junctions) with a 25.1 KB shared-memory sm_75 hyperbolic CUDA kernel (section 10). EPFL sixteen (3,282,958 to 10,642 LUT-6, 308.49×; 28,344,769 A10 junctions) independently clears 10¹⁵ at 8.711 × 10¹⁵ net (1× T4) and 8.507 × 10¹⁵ net (4.440 × 10¹⁵ gross, 2× T4). paired with automated k = 3 LUT-3 mapping (16 LOP3/tick vs 20.4 from nvcc -O3, 1.11×–1.14× faster and 1.09×–1.13× more energy-efficient than matched-width native C at 1.084 × 10¹³ ticks/s and 1.456 × 10¹¹ ticks/J on 2× T4) and the full 180,737-junction AQ-8R computer (4.031 × 10¹³ strict je/s at 1.028 × 10¹² je/J on 1× T4; 9.620 × 10¹³ compiled je/s at 1.246 × 10¹² je/J on 2× T4, 0 mismatches across 1,000 programs × 24 cycles)."
+      "summary": "1.135 × 10¹⁶ net (5.784 × 10¹⁵ gross) contracted Theorem A10 junctions/J on 1× Tesla T4 and 1.119 × 10¹⁶ net (5.881 × 10¹⁵ gross) on 2× Tesla T4 (7.817 × 10¹⁷ A10-j/s, 1.278 × 10¹⁵ net LUT-6/J, 6.359 × 10¹⁵ net AIG-AND/J, 0 mismatches across 1.302 × 10¹³ evaluations, measured via 3 × 62+ s idle-subtracted NVML) unifying Theorem A0 structural contraction on EPFL twenty (4,166,467 to 10,286 LUT-6, 405.06×; 37,022,392 proved A10 junctions) with a 25.1 KB shared-memory sm_75 hyperbolic CUDA kernel (section 10). EPFL sixteen (3,282,958 to 10,642 LUT-6, 308.49×; 28,344,769 A10 junctions) independently clears 10¹⁵ at 8.711 × 10¹⁵ net (1× T4) and 8.507 × 10¹⁵ net (4.440 × 10¹⁵ gross, 2× T4). paired with automated k = 3 LUT-3 mapping (16 LOP3/tick vs 20.4 from nvcc -O3, 1.11×–1.14× faster and 1.09×–1.13× more energy-efficient than matched-width native C at 1.084 × 10¹³ ticks/s and 1.456 × 10¹¹ ticks/J on 2× T4) and the full 180,737-junction AQ-8R computer (4.031 × 10¹³ strict je/s at 1.028 × 10¹² je/J on 1× T4; 9.620 × 10¹³ compiled je/s at 1.246 × 10¹² je/J on 2× T4, 0 mismatches across 1,000 programs × 24 cycles).",
+      "category": "receipts"
     },
     {
       "id": "frequency-channels",
@@ -222,21 +1197,8 @@
           "href": "https://github.com/aquariuslab/computer/blob/689d62f/bench/engine-opt/results/bench_particles_results.json"
         }
       ],
-      "summary": "52.00 bits/particle at 1.843 × 10¹⁰ net bits/J on dual Tesla T4s (Pass G efficiency peak), 57.585 bits/particle (216,172,782,113,783,808 or 216.2 quadrillion distinguishable states) with Error-Free Transformations (Pass H density ceiling), and 1,000,001 reversible Gray-code steps verified from one unchanged 20-bit Apple M1 Metal position sweep (encoded computational depth), all measured with zero errors. Pass G 3-channel local-frame coordinates (131072, 1048576, 32768; bench/engine-opt/REPORT.md section 8) deliver 1.841 × 10¹⁰ net bits/J on one T4 (1.191 × 10¹⁰ updates/s, 2.095× native uint8 GPU DRAM) and 1.843 × 10¹⁰ net bits/J on two T4s (2.380 × 10¹⁰ updates/s, 2.293× native uint8 GPU DRAM, 269× the original particle baseline), with 0 errors across 8.437 × 10¹³ checks and every decode margin at least 8.61× (55.58 b/p 4-ch). Pass H EFT (section 9) adds FMA TwoProd/FastTwoSum error-free transforms to reach 57.585 bits/particle in 4 channels (262144, 1048576, 65536, Z/12) at 1.483 × 10¹⁰ net bits/J on one T4 (9.303 × 10⁹ updates/s) and 1.464 × 10¹⁰ on two (1.849 × 10¹⁰ updates/s), min_margin 9.51× and 0 errors across 8.357 × 10¹³ checks (6.88–7.21 nJ gross/update), with 54.00 b/p 3-channel reaching 1.488 × 10¹⁰ net bits/J on one T4. On the encoded computational depth axis (repro/reversible-depth-m1/, measured on Apple M1 Metal), one unchanged 20-bit position sweep (1,048,576 materialized float2 coordinates, 0 geometry mismatches) recovers exact endpoints and exact inverses for 1, 1,001, and 1,000,001 reversible Gray-code steps across every starting state (3,145,728 / 3,145,728 exact), paired with 20-bit Theorem A14 CSWAP verification across 2,097,150 controlled swaps (0 mismatches). Earlier passes scale monotonically on the same fixed board-power ceiling: Pass F 49.58 b/p (1.703 × 10¹⁰ net b/J, 0 errors across 8.35 × 10¹³ checks), Pass E 36.00 b/p (8.96 × 10⁹ net b/J, 0 errors across 6.26 × 10¹³ checks), Pass C 30.00 b/p (6.13 × 10⁹ net b/J, 0 errors across 1.042 × 10¹⁴ checks), and 1-channel K = 12 (3.431 × 10⁹ net b/J, 0 errors across 6.805 × 10¹³ checks)."
-    },
-    {
-      "id": "aq-array",
-      "title": "aquarius computer: offline/online native softspace virtual computer (browser PWA + local app)",
-      "version": "2.0.0",
-      "date": "2026-12-08",
-      "status": "measured",
-      "doi": null,
-      "conceptDoi": null,
-      "repoPath": "aquariuslab/computer",
-      "repoUrl": "https://github.com/aquariuslab/computer",
-      "livePage": null,
-      "receiptUrl": null,
-      "summary": "Unified native softspace virtual computer at computer.aquariuslab.org and aquariuslab/computer: runs completely offline once loaded (Service Worker PWA + WebGPU Pass H + Linux 6.5.12 RV32IMA + AQ-8R) with an instant internet on/off airgap toggle for httpc network access, designed as one shared interface across browser and Linux/macOS/Windows local installs."
+      "summary": "52.00 bits/particle at 1.843 × 10¹⁰ net bits/J on dual Tesla T4s (Pass G efficiency peak), 57.585 bits/particle (216,172,782,113,783,808 or 216.2 quadrillion distinguishable states) with Error-Free Transformations (Pass H density ceiling), and 1,000,001 reversible Gray-code steps verified from one unchanged 20-bit Apple M1 Metal position sweep (encoded computational depth), all measured with zero errors. Pass G 3-channel local-frame coordinates (131072, 1048576, 32768; bench/engine-opt/REPORT.md section 8) deliver 1.841 × 10¹⁰ net bits/J on one T4 (1.191 × 10¹⁰ updates/s, 2.095× native uint8 GPU DRAM) and 1.843 × 10¹⁰ net bits/J on two T4s (2.380 × 10¹⁰ updates/s, 2.293× native uint8 GPU DRAM, 269× the original particle baseline), with 0 errors across 8.437 × 10¹³ checks and every decode margin at least 8.61× (55.58 b/p 4-ch). Pass H EFT (section 9) adds FMA TwoProd/FastTwoSum error-free transforms to reach 57.585 bits/particle in 4 channels (262144, 1048576, 65536, Z/12) at 1.483 × 10¹⁰ net bits/J on one T4 (9.303 × 10⁹ updates/s) and 1.464 × 10¹⁰ on two (1.849 × 10¹⁰ updates/s), min_margin 9.51× and 0 errors across 8.357 × 10¹³ checks (6.88–7.21 nJ gross/update), with 54.00 b/p 3-channel reaching 1.488 × 10¹⁰ net bits/J on one T4. On the encoded computational depth axis (repro/reversible-depth-m1/, measured on Apple M1 Metal), one unchanged 20-bit position sweep (1,048,576 materialized float2 coordinates, 0 geometry mismatches) recovers exact endpoints and exact inverses for 1, 1,001, and 1,000,001 reversible Gray-code steps across every starting state (3,145,728 / 3,145,728 exact), paired with 20-bit Theorem A14 CSWAP verification across 2,097,150 controlled swaps (0 mismatches). Earlier passes scale monotonically on the same fixed board-power ceiling: Pass F 49.58 b/p (1.703 × 10¹⁰ net b/J, 0 errors across 8.35 × 10¹³ checks), Pass E 36.00 b/p (8.96 × 10⁹ net b/J, 0 errors across 6.26 × 10¹³ checks), Pass C 30.00 b/p (6.13 × 10⁹ net b/J, 0 errors across 1.042 × 10¹⁴ checks), and 1-channel K = 12 (3.431 × 10⁹ net b/J, 0 errors across 6.805 × 10¹³ checks).",
+      "category": "receipts"
     },
     {
       "id": "riscv-boot",
@@ -256,117 +1218,8 @@
           "href": "https://boot.aquariuslab.org/vendor.md"
         }
       ],
-      "summary": "Linux 6.5.12 booted live in WebGPU in 57.7 s to an interactive shell on 41,667 Theorem A10 core junctions and 671,088,512 Theorem A13 RAM junctions (16 MB in 32 × U_22 networks) in 47,804,055 instructions (51,304,055 total across 7/7 SHA-256 checkpoints, 0 mismatches, measured). every checkpoint is checked in lockstep against mini-rv32ima with the RISC-V spec-conformance fixes listed in VENDOR.md."
-    },
-    {
-      "id": "engine",
-      "title": "Aquarius Engine 1.4.0, Curved-Target Kernel Library v1 & @aquarius.kernel",
-      "version": "1.4.0",
-      "date": "2026-12-01",
-      "status": "measured",
-      "doi": null,
-      "conceptDoi": null,
-      "repoPath": "aquariuslab/computer",
-      "repoUrl": "https://github.com/aquariuslab/computer",
-      "livePage": null,
-      "receiptUrl": null,
-      "summary": "Fixed-cost resident GPU particle engine across Apple M1 Metal, NVIDIA CUDA 13, WebGPU WGSL, and C++17 reference (exact digest cc7d806687d95b82, 0 errors across 8 inverse/Bennett/CRT audits): on 1x Tesla T4 (44.96 W NVML), one resident pass over 1,048,576 particles costs 0.4902 ms and 22.04 mJ (4.17x vs bit-sliced native CUDA; 2.50x on M1 Metal), advancing 1,000,001 M1 Gray transitions/particle (47.6 TOPS/W) and 10^15 exact 64-bit CRT steps across 12 A17 channels inside that same 22.04 mJ pass (4.76e10 TOPS/W / 4.76e22 CRT-steps/J), plus Kernel Library v1 (@aquarius.kernel) and 6/6 bare-metal Apple M1 Metal acceptance."
-    },
-    {
-      "id": "particle-compute",
-      "title": "Pass D in-particle computing and particle registers",
-      "version": "058bc9a",
-      "date": "2026-12-01",
-      "status": "measured",
-      "doi": null,
-      "conceptDoi": null,
-      "repoPath": "aquariuslab/computer:bench/engine-opt/",
-      "repoUrl": "https://github.com/aquariuslab/computer/tree/058bc9a/bench/engine-opt",
-      "livePage": null,
-      "receiptUrl": "https://github.com/aquariuslab/computer/blob/058bc9a/bench/engine-opt/REPORT.md",
-      "extraLinks": [
-        {
-          "label": "bench_pass_d_results.json",
-          "href": "https://github.com/aquariuslab/computer/blob/058bc9a/bench/engine-opt/results/bench_pass_d_results.json"
-        },
-        {
-          "label": "bench_pass_c_results.json",
-          "href": "https://github.com/aquariuslab/computer/blob/058bc9a/bench/engine-opt/results/bench_pass_c_results.json"
-        },
-        {
-          "label": "particle_compute_results.json",
-          "href": "https://github.com/aquariuslab/computer/blob/058bc9a/bench/job_particle_compute/results/particle_compute_results.json"
-        },
-        {
-          "label": "particles_radix_results.json",
-          "href": "https://github.com/aquariuslab/computer/blob/058bc9a/bench/job_particles/results/particles_radix_results.json"
-        }
-      ],
-      "summary": "200-junction Fibonacci processor executed inside 13 circulating particles at 36.0 nJ/step (219× gain over the initial streaming particle-computing tier) and word-held 8-bit A10 adder at 2.53 nJ/add (3,115× gain), measured via NVML on Tesla T4 with 0 errors (bench/engine-opt/REPORT.md section 5). the 13-particle Fibonacci processor runs at 9.3 × 10⁸ steps/s (4.304 × 10¹¹ junction evaluations/s), and 32-bit word-held A10 adds execute inside 4 particles at 6.86 × 10⁹ adds/s and 4.8 nJ each with 0 mismatches across every machine, scaling across 4,194,304 parallel 200-junction Fibonacci machines (855,638,016 live particles holding all 204 signals) with 0 errors over 2.1 × 10⁹ verified steps."
-    },
-    {
-      "id": "aquarius-mark",
-      "title": "AquariusMark: standardized hardware proving ground",
-      "version": "1.4.0",
-      "date": "2026-12-01",
-      "status": "measured",
-      "doi": null,
-      "conceptDoi": null,
-      "repoPath": "aquarius-bench",
-      "repoUrl": null,
-      "livePage": "https://bench.aquariuslab.org/",
-      "receiptUrl": "https://bench.aquariuslab.org/",
-      "summary": "standardized WebGPU browser benchmark, downloadable standalone CUDA/NVML CLI harness (`aquarius-mark`), and Apple M1 Metal repro bundle (`swirl_capacity.mm`, `Pass-H-Reversible-Capacity.pdf`, `The-Narnia-Box.png`, `bench_epfl_twenty_10p15_results.json`) proving Aquarius directly on visitor hardware. executes (1) matched-width native vs. Aquarius LUT-3 silicon shootout (1.11×–1.14×), (2) flat-watts state-density climb sweeping 1 to 57.585 bits/particle (269× bits/J, 216.2 quadrillion states), (3) interactive 20-bit WebGPU swirl depth test verifying 1, 1,001, and 1,000,001 reversible Gray-code steps from one single position sweep (0 mismatches), (4) live Pass D 13-particle processor and 41,667-junction RV32IMA Linux 6.5.12 boot checkpoint verification, (5) unified black-ink Theorem A18(c) homologation score card, and (6) live Dual-T4 NVML 1.135 × 10¹⁶ contracted Theorem A10 junctions/J receipt and Engine 1.4.0 Curved-Target Kernel Library v1 acceptance."
-    },
-    {
-      "id": "energy-bench",
-      "title": "GPU energy benchmark suite",
-      "version": "1.4.0",
-      "date": "2026-12-01",
-      "status": "measured",
-      "doi": null,
-      "conceptDoi": null,
-      "repoPath": "aquariuslab/computer:bench/",
-      "repoUrl": "https://github.com/aquariuslab/computer/tree/main/bench",
-      "livePage": "https://bench.aquariuslab.org/",
-      "receiptUrl": "https://github.com/aquariuslab/computer/blob/main/bench/REPORT.md",
-      "extraLinks": [
-        {
-          "label": "engine-opt/REPORT.md",
-          "href": "https://github.com/aquariuslab/computer/blob/main/bench/engine-opt/REPORT.md"
-        },
-        {
-          "label": "bench_epfl_twenty_10p15_results.json",
-          "href": "https://bench.aquariuslab.org/repro/bench_epfl_twenty_10p15_results.json"
-        },
-        {
-          "label": "bench_pass_h_results.json",
-          "href": "https://bench.aquariuslab.org/repro/bench_pass_h_results.json"
-        },
-        {
-          "label": "bench_pass_g_results.json",
-          "href": "https://github.com/aquariuslab/computer/blob/689d62f/bench/engine-opt/results/bench_pass_g_results.json"
-        },
-        {
-          "label": "bench_pass_d_results.json",
-          "href": "https://github.com/aquariuslab/computer/blob/058bc9a/bench/engine-opt/results/bench_pass_d_results.json"
-        }
-      ],
-      "summary": "Tesla T4 board energy measured through NVML across three repeats (idle-subtracted, 0 errors on every row), spanning Theorem A0 curved-target EPFL twenty at 1.135 × 10¹⁶ net (5.784 × 10¹⁵ gross) contracted Theorem A10 junctions/J on 1× T4 and 1.119 × 10¹⁶ net (5.881 × 10¹⁵ gross) on 2× T4 (1.278 × 10¹⁵ net LUT-6/J, 0 mismatches across 1.302 × 10¹³ evaluations; EPFL sixteen 8.711 × 10¹⁵ net / 4.440 × 10¹⁵ gross), Pass G peak efficiency (52.00 bits/particle at 1.841 × 10¹⁰ net bits/J on one T4 and 1.843 × 10¹⁰ on two, 269× baseline, 2.095× and 2.293× native uint8 DRAM, 0 errors across 8.437 × 10¹³ checks), Pass H EFT density ceiling (57.585 bits/particle, 216.2 quadrillion states, at 1.483 × 10¹⁰ / 1.464 × 10¹⁰ net bits/J, min_margin 9.51×, 0 errors across 8.357 × 10¹³ checks), Pass D in-particle computing (13-particle Fibonacci at 36.0 nJ/step, 219× gain; 8-bit word-held adder at 2.53 nJ/add, 3,115× gain), compiled LUT-3 (1.084 × 10¹³ ticks/s, 1.11×–1.14× native), and dual-T4 VRAM capacity ceilings (8,589,934,592 native machines; 134,217,728 junction machines = 26.84 billion junctions). full comparative tables live in bench/REPORT.md and bench/engine-opt/REPORT.md."
-    },
-    {
-      "id": "prototype",
-      "title": "Aquarius benchtop prototype and simulated fluidic gates",
-      "version": "1.5.0",
-      "date": "2026-11-29",
-      "status": "simulated",
-      "doi": "10.5281/zenodo.24665054",
-      "conceptDoi": "10.5281/zenodo.24644515",
-      "repoPath": "aquariuslab/computer:prototype/",
-      "repoUrl": "https://github.com/aquariuslab/computer/tree/088af8b/prototype",
-      "livePage": null,
-      "receiptUrl": "https://github.com/aquariuslab/computer/blob/088af8b/prototype/REPORT.md",
-      "summary": "11.7M TOPS/W gate-level and 23,400 TOPS/W gross INT8 (1,000 CSWAPs/MAC incl. full Bennett uncompute) at 2 W static in 3 um n-pentane (1.91M gate / 3,820 INT8 at 20 W), 11.6M gate / 23,200 INT8 in 3 um water, and 246,000 gate / 492 INT8 already at relaxed 10 um water (P_bus 4.17 mW/L, dT_core 1.34 mK), all at 6.7 million x measured Tesla T4 packed NAND (1.731 TOPS/W) in 300 K 3D simulation counting fluid drag, sapphire clock bus, and static perimeter power, alongside the 240 x 80 mm CNC cast-PMMA D12 benchtop validation ring (c = 0.10, K = 936.50, ready for lab fab)."
+      "summary": "Linux 6.5.12 booted live in WebGPU in 57.7 s to an interactive shell on 41,667 Theorem A10 core junctions and 671,088,512 Theorem A13 RAM junctions (16 MB in 32 × U_22 networks) in 47,804,055 instructions (51,304,055 total across 7/7 SHA-256 checkpoints, 0 mismatches, measured). every checkpoint is checked in lockstep against mini-rv32ima with the RISC-V spec-conformance fixes listed in VENDOR.md.",
+      "category": "receipts"
     },
     {
       "id": "epfl-round-two",
@@ -380,7 +1233,8 @@
       "repoUrl": null,
       "livePage": "https://github.com/lsils/benchmarks/pull/101",
       "receiptUrl": "https://github.com/lsils/benchmarks/pull/101",
-      "summary": "four LUT-6 netlists submitted in lsils/benchmarks#101 beating the 2026 table and rival PRs: depth rows `sin` (153,392 LUTs / 10 levels) and `log2` (7,982 / 22), and size rows `priority` (79 / 21) and `arbiter` (237 / 65). equivalence checked exhaustively across all 2^24 inputs for `sin` and all 2^32 inputs for `log2`, and with stock ABC `cec` for `priority` and `arbiter`."
+      "summary": "four LUT-6 netlists submitted in lsils/benchmarks#101 beating the 2026 table and rival PRs: depth rows `sin` (153,392 LUTs / 10 levels) and `log2` (7,982 / 22), and size rows `priority` (79 / 21) and `arbiter` (237 / 65). equivalence checked exhaustively across all 2^24 inputs for `sin` and all 2^32 inputs for `log2`, and with stock ABC `cec` for `priority` and `arbiter`.",
+      "category": "receipts"
     },
     {
       "id": "epfl-round-one",
@@ -394,7 +1248,23 @@
       "repoUrl": null,
       "livePage": "https://github.com/lsils/benchmarks/pull/97",
       "receiptUrl": "https://github.com/lsils/benchmarks/pull/97",
-      "summary": "ten LUT-6 netlists submitted in lsils/benchmarks#97 rebuilt from recovered mathematical functions, including 308× contraction on `sixteen` and 405× on `twenty`, across five size rows (`arbiter`, `priority`, `sixteen`, `twenty`, `twentythree`) and five depth rows (`multiplier`, `square`, `sixteen`, `twenty`, `twentythree`). every row improves on both the 2026 table and the best open pull request, with equivalence checkers on the pull request page."
+      "summary": "ten LUT-6 netlists submitted in lsils/benchmarks#97 rebuilt from recovered mathematical functions, including 308× contraction on `sixteen` and 405× on `twenty`, across five size rows (`arbiter`, `priority`, `sixteen`, `twenty`, `twentythree`) and five depth rows (`multiplier`, `square`, `sixteen`, `twenty`, `twentythree`). every row improves on both the 2026 table and the best open pull request, with equivalence checkers on the pull request page.",
+      "category": "receipts"
+    },
+    {
+      "id": "engine",
+      "title": "Aquarius Engine 1.4.0, Curved-Target Kernel Library v1 & @aquarius.kernel",
+      "version": "1.4.0",
+      "date": "2026-12-01",
+      "status": "measured",
+      "doi": null,
+      "conceptDoi": null,
+      "repoPath": "aquariuslab/computer",
+      "repoUrl": "https://github.com/aquariuslab/computer",
+      "livePage": null,
+      "receiptUrl": null,
+      "summary": "Fixed-cost resident GPU particle engine across Apple M1 Metal, NVIDIA CUDA 13, WebGPU WGSL, and C++17 reference (exact digest cc7d806687d95b82, 0 errors across 8 inverse/Bennett/CRT audits): on 1x Tesla T4 (44.96 W NVML), one resident pass over 1,048,576 particles costs 0.4902 ms and 22.04 mJ (4.17x vs bit-sliced native CUDA; 2.50x on M1 Metal), advancing 1,000,001 M1 Gray transitions/particle (47.6 TOPS/W) and 10^15 exact 64-bit CRT steps across 12 A17 channels inside that same 22.04 mJ pass (4.76e10 TOPS/W / 4.76e22 CRT-steps/J), plus Kernel Library v1 (@aquarius.kernel) and 6/6 bare-metal Apple M1 Metal acceptance.",
+      "category": "receipts"
     }
   ]
 }

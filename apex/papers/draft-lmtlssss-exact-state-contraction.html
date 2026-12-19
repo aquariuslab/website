@@ -1,0 +1,541 @@
+<nav class="aq-toc" aria-label="Contents"><details><summary class="aq-toc-summary">contents<span class="aq-toc-count">11 sections</span></summary><ol class="aq-toc-list">
+<li><a href="#sec.introduction">1. Introduction</a></li>
+<li><a href="#sec.conventions-and-terminology">2. Conventions and Terminology</a></li>
+<li><a href="#sec.term">3. The Term TAA: Exact State Contraction</a></li>
+<li><a href="#sec.statement">4. Source-Bound Exact-Computation Statement</a></li>
+<li><a href="#sec.scitt">5. SCITT Interoperability</a></li>
+<li><a href="#sec.example">6. Example</a></li>
+<li><a href="#sec.impl">7. Implementation Status</a></li>
+<li><a href="#sec.security-considerations">8. Security Considerations</a></li>
+<li><a href="#sec.iana-considerations">9. IANA Considerations</a></li>
+<li><a href="#sec.example-bytes">A. Example Statement Bytes</a></li>
+<li class="aq-toc-end"><a href="#bib">References</a></li>
+</ol></details></nav>
+<section class="aq-abstract" aria-labelledby="abstract-heading"><h2 class="aq-abstract-title" id="abstract-heading">abstract</h2><div class="ltx_para"><p class="ltx_p">This document defines the computer-science term ᑕ., spoken
+TAA.  It denotes exact state contraction: a replacement of a
+computational representation by a retained state that preserves a
+declared observation contract for every admissible input.  The
+retained transition and observation maps commute with the full
+system, through a surjection onto the retained state, and this
+identity preserves every finite observation trace.  The document also
+specifies a portable certificate for a checked result: a COSE_Sign1
+statement with a deterministic CBOR payload that binds the exact
+artifact bytes to a registered predicate, its domain, a verdict, the
+exact checker implementation and the evidence.  The statement can be
+registered with a SCITT Transparency Service.  A signature
+authenticates the issuer&#x27;s statement; a separate checker establishes
+whether the evidence supports it; a transparency receipt establishes
+registration, not mathematical correctness.</p></div></section>
+<section class="aq-paper-sec" id="sec.introduction" data-paper-sec="sec1">
+<h2 class="ltx_title"><span class="ltx_tag_section">1</span>Introduction</h2>
+<div class="ltx_para"><p class="ltx_p">This document names an exact contraction of a computation&#x27;s state
+relative to a stated observation contract.  The retained transition
+and observation maps commute with the original computation, and the
+definition gives equality of each finite observation trace.  When that
+holds, an implementation can store, transmit, check or compose the
+retained state in place of the original.  Exactness has a declared
+scope: the identities hold over a stated input domain, and a result
+that holds only approximately, or only for sampled inputs, is a
+different claim.</p></div>
+<div class="ltx_para"><p class="ltx_p"><a class="aq-ref" href="#sec.term">Section 3</a> gives the definition, the trace theorem and the printed
+notation ᑕ., spoken TAA, as published in <a class="aq-cite-link" href="#bib.TAA-PAPER">[TAA-PAPER]</a>.</p></div>
+<div class="ltx_para"><p class="ltx_p">A result of this kind is useful to a third party only when the third
+party can check it.  <a class="aq-ref" href="#sec.statement">Section 4</a> specifies a signed statement that binds
+the exact artifact bytes, the claim, the checker and the evidence.
+The statement uses COSE <a class="aq-cite-link" href="#bib.RFC9052">[RFC9052]</a> and deterministic CBOR <a class="aq-cite-link" href="#bib.RFC8949">[RFC8949]</a>
+and is a Signed Statement in the SCITT architecture <a class="aq-cite-link" href="#bib.RFC9943">[RFC9943]</a>.  The
+statement has three distinct layers:</p></div>
+<div class="ltx_para"><p class="ltx_p">an issuer signature, which authenticates the issuer&#x27;s claim;
+  an independently checked computational claim, which establishes
+the mathematical content; and
+  an optional transparency receipt, which establishes registration
+with one Transparency Service.</p></div>
+<div class="ltx_para"><p class="ltx_p">None of these substitutes for the others.</p></div>
+<div class="ltx_para"><p class="ltx_p">This document is an individual submission.  It has no IETF consensus
+and no working-group status.</p></div>
+</section>
+<section class="aq-paper-sec" id="sec.conventions-and-terminology">
+<h2 class="ltx_title"><span class="ltx_tag_section">2</span>Conventions and Terminology</h2>
+<div class="ltx_para"><p class="ltx_p">The key words &quot;<strong class="ltx_font_bold">MUST</strong>&quot;, &quot;<strong class="ltx_font_bold">MUST NOT</strong>&quot;, &quot;<strong class="ltx_font_bold">REQUIRED</strong>&quot;, &quot;<strong class="ltx_font_bold">SHALL</strong>&quot;, &quot;<strong class="ltx_font_bold">SHALL
+NOT</strong>&quot;, &quot;<strong class="ltx_font_bold">SHOULD</strong>&quot;, &quot;<strong class="ltx_font_bold">SHOULD NOT</strong>&quot;, &quot;<strong class="ltx_font_bold">RECOMMENDED</strong>&quot;, &quot;<strong class="ltx_font_bold">NOT RECOMMENDED</strong>&quot;,
+&quot;<strong class="ltx_font_bold">MAY</strong>&quot;, and &quot;<strong class="ltx_font_bold">OPTIONAL</strong>&quot; in this document are to be interpreted as
+described in BCP 14 <a class="aq-cite-link" href="#bib.RFC2119">[RFC2119]</a> <a class="aq-cite-link" href="#bib.RFC8174">[RFC8174]</a> when, and only when, they
+appear in all capitals, as shown here.</p></div>
+<div class="ltx_para"><p class="ltx_p">The following terms are used:</p></div>
+<ul class="ltx_itemize">
+<li class="ltx_item"><span class="ltx_tag_item">Artifact:</span><div class="ltx_para"><div class="ltx_para"><p class="ltx_p">An exact byte sequence about which a claim is made.</p></div></div></li>
+<li class="ltx_item"><span class="ltx_tag_item">Predicate:</span><div class="ltx_para"><div class="ltx_para"><p class="ltx_p">A registered, versioned identifier naming a property of an artifact
+together with its checking rule.</p></div></div></li>
+<li class="ltx_item"><span class="ltx_tag_item">Domain:</span><div class="ltx_para"><div class="ltx_para"><p class="ltx_p">The declared set of inputs, states or cases over which a predicate
+is asserted.</p></div></div></li>
+<li class="ltx_item"><span class="ltx_tag_item">Verdict:</span><div class="ltx_para"><div class="ltx_para"><p class="ltx_p">One of <code class="ltx_font_typewriter">certified</code>, <code class="ltx_font_typewriter">broken</code> or <code class="ltx_font_typewriter">unknown</code> (<a class="aq-ref" href="#sec.verdicts">Section 4.4</a>).</p></div></div></li>
+<li class="ltx_item"><span class="ltx_tag_item">Checker:</span><div class="ltx_para"><div class="ltx_para"><p class="ltx_p">An implementation that decides a predicate for an artifact and its
+evidence.  It is identified by name, version and the SHA-256 digest
+of its implementation bytes.</p></div></div></li>
+<li class="ltx_item"><span class="ltx_tag_item">Evidence:</span><div class="ltx_para"><div class="ltx_para"><p class="ltx_p">The byte sequence the checker consumes in addition to the artifact,
+such as a derivation, a counterexample or a set of counts.</p></div></div></li>
+<li class="ltx_item"><span class="ltx_tag_item">Issuer:</span><div class="ltx_para"><div class="ltx_para"><p class="ltx_p">The party that signs a statement.</p></div></div></li>
+<li class="ltx_item"><span class="ltx_tag_item">Relying party:</span><div class="ltx_para"><div class="ltx_para"><p class="ltx_p">The party that verifies a statement and decides whether to accept
+its verdict.</p></div></div></li>
+</ul>
+<div class="ltx_para"><p class="ltx_p">SHA-256 is the hash function specified in <a class="aq-cite-link" href="#bib.RFC6234">[RFC6234]</a>.</p></div>
+</section>
+<section class="aq-paper-sec" id="sec.term">
+<h2 class="ltx_title"><span class="ltx_tag_section">3</span>The Term TAA: Exact State Contraction</h2>
+<h3 class="ltx_title_subsection" id="sec.system-model"><span class="ltx_tag_section">3.1</span>System Model</h3>
+<div class="ltx_para"><p class="ltx_p">Let M = (S, U, F, Y, G) be an input-driven system.  A state s in S and
+an input u in U produce the next state F(s, u) and an observation
+G(s, u), with F : S x U -&gt; S and G : S x U -&gt; Y.  The observation G
+identifies the property to preserve.</p></div>
+<h3 class="ltx_title_subsection" id="sec.definition"><span class="ltx_tag_section">3.2</span>Definition</h3>
+<div class="ltx_para"><p class="ltx_p">An exact state contraction of M for G consists of a set Q, the
+retained state; a surjection pi : S -&gt; Q; and maps F&#x27; : Q x U -&gt; Q and
+G&#x27; : Q x U -&gt; Y, such that, for every s in S and u in U:</p></div>
+<pre class="aq-schematic">   pi(F(s, u)) = F&#x27;(pi(s), u)                              (1)
+
+   G(s, u)     = G&#x27;(pi(s), u)                              (2)</pre>
+<div class="ltx_para"><p class="ltx_p">The tuple is denoted TAA_G(M) = (Q, pi, F&#x27;, G&#x27;).</p></div>
+<div class="ltx_para"><p class="ltx_p">The retained maps commute with the full system.  Equation (1) states
+that projecting after a transition equals transitioning the projected
+state; equation (2) states that the observation depends on the state
+only through its projection.</p></div>
+<div class="ltx_para"><p class="ltx_p">The subscript G is necessary.  A contraction can preserve one
+observation while losing information required for another.</p></div>
+<div class="ltx_para"><p class="ltx_p">The word &quot;exact&quot; is relative to the declared observation and domain.
+A transformation is called exact under this term only when (1) and
+(2) have been established for every state and input of its declared
+domain.  Establishing the identities is the obligation of the party
+making the claim; a checker that cannot establish them returns
+<code class="ltx_font_typewriter">unknown</code>.</p></div>
+<div class="ltx_para"><p class="ltx_p">In <a class="aq-cite-link" href="#bib.TAA-PAPER">[TAA-PAPER]</a> the reduced maps are written with an overbar (F-bar,
+G-bar), the projection with the Greek letter pi, and the tuple as
+TAA_G(M) with TAA in sans-serif type.  This document writes F&#x27;, G&#x27;,
+pi and TAA_G(M).</p></div>
+<h3 class="ltx_title_subsection" id="sec.name-and-notation"><span class="ltx_tag_section">3.3</span>Name and Notation</h3>
+<div class="ltx_para"><p class="ltx_p">The printed operator is the two-character sequence
+ᑕ.: CANADIAN SYLLABICS TA followed by FULL STOP.  Its spoken name is
+TAA.  The existing character keeps its linguistic identity in the
+Unified Canadian Aboriginal Syllabics block; this term assigns a
+mathematical use to the two characters.
+Where only ASCII is available, this document writes TAA.  The
+software identifier is &quot;taa&quot;, with the versioned name
+&quot;taa.exact-state-contraction.v1&quot;; the identifiers of <a class="aq-ref" href="#sec.statement">Section 4</a>
+use the lower-case form &quot;taa&quot;.</p></div>
+<div class="ltx_para"><p class="ltx_p">The term names a specified contract and its checkable construction.</p></div>
+<h3 class="ltx_title_subsection" id="sec.trace"><span class="ltx_tag_section">3.4</span>Trace Preservation</h3>
+<div class="ltx_para"><p class="ltx_p">For each initial state s_0 and finite input word u_0, ..., u_(n-1),
+the system M and the reduced system (Q, U, F&#x27;, Y, G&#x27;) give equal
+observations at every step when the retained initial state is
+q_0 = pi(s_0).</p></div>
+<div class="ltx_para"><p class="ltx_p">Proof (from <a class="aq-cite-link" href="#bib.TAA-PAPER">[TAA-PAPER]</a>).  Assume q_k = pi(s_k).  Equation (1) gives
+q_(k+1) = F&#x27;(q_k, u_k) = pi(F(s_k, u_k)) = pi(s_(k+1)).  Equation (2)
+gives G&#x27;(q_k, u_k) = G(s_k, u_k).  Since q_0 = pi(s_0), induction
+proves both statements for each step.</p></div>
+<div class="ltx_para"><p class="ltx_p">The predicate <code class="ltx_font_typewriter">urn:taa:finite-trace-preservation:v1</code> (<a class="aq-ref" href="#sec.predicates">Section 4.5</a>)
+checks surjectivity of pi and equations (1) and (2) over every pair of
+a complete finite table.</p></div>
+<h3 class="ltx_title_subsection" id="sec.limits"><span class="ltx_tag_section">3.5</span>Outputs and Witnesses</h3>
+<div class="ltx_para"><p class="ltx_p">For relations with multiple witnesses, preservation of the set of
+output values does not prove preservation of witness multiplicity.  A
+claim of unique witness requires a bijection of the applicable
+witness fibers or an independent exact count.  A claim of unique
+output requires equality of the applicable output sets.  A checker
+<strong class="ltx_font_bold">MUST</strong> reject a claim whose preservation conditions are missing.</p></div>
+<h3 class="ltx_title_subsection" id="sec.scope"><span class="ltx_tag_section">3.6</span>Scope</h3>
+<div class="ltx_para"><p class="ltx_p">When the semantics of a source are unsupported or
+incomplete, the correct result is <code class="ltx_font_typewriter">unknown</code>.  An approximate
+numerical change is not an exact contraction and <strong class="ltx_font_bold">MUST NOT</strong> be stated
+with the verdict <code class="ltx_font_typewriter">certified</code> under a predicate defined by this term.</p></div>
+<div class="ltx_para"><p class="ltx_p">Building on quotient transition systems and automata minimization
+<a class="aq-cite-link" href="#bib.MOORE1956">[MOORE1956]</a> <a class="aq-cite-link" href="#bib.NERODE1958">[NERODE1958]</a>, bisimulation
+<a class="aq-cite-link" href="#bib.PARK1981">[PARK1981]</a> <a class="aq-cite-link" href="#bib.MILNER1989">[MILNER1989]</a>, and affine-cost
+composition <a class="aq-cite-link" href="#bib.AFFINE-CYCLES">[AFFINE-CYCLES]</a>, this term formalizes their
+shared preservation contract and fixes its notation.</p></div>
+</section>
+<section class="aq-paper-sec" id="sec.statement">
+<h2 class="ltx_title"><span class="ltx_tag_section">4</span>Source-Bound Exact-Computation Statement</h2>
+<h3 class="ltx_title_subsection" id="sec.layers"><span class="ltx_tag_section">4.1</span>Layers</h3>
+<div class="ltx_para"><p class="ltx_p">A statement is a COSE_Sign1 message <a class="aq-cite-link" href="#bib.RFC9052">[RFC9052]</a>.  Its payload is a
+claim map (<a class="aq-ref" href="#sec.payload">Section 4.3</a>).  The signature authenticates the issuer&#x27;s
+statement; the independent checker establishes whether the evidence
+supports the declared claim; a SCITT receipt records registration
+under one service&#x27;s policy.  A relying party evaluates the three
+separately and requires a receipt only when its policy requires
+transparency.</p></div>
+<h3 class="ltx_title_subsection" id="sec.envelope"><span class="ltx_tag_section">4.2</span>COSE_Sign1 Envelope</h3>
+<div class="ltx_para"><p class="ltx_p">A statement:</p></div>
+<div class="ltx_para"><p class="ltx_p"><strong class="ltx_font_bold">MUST</strong> be a COSE_Sign1 message carrying CBOR tag 18;
+  <strong class="ltx_font_bold">MUST</strong> be encoded with the deterministic encoding of
+<a class="aq-cite-link" href="#bib.RFC8949">[RFC8949]</a>, at every level, including the protected
+header bytes and the payload bytes;
+  <strong class="ltx_font_bold">MUST</strong> carry, in the protected header:
+  
+      label 1 (alg): the signature algorithm; this profile uses -8
+(EdDSA) <a class="aq-cite-link" href="#bib.RFC9053">[RFC9053]</a> with the Ed25519 curve <a class="aq-cite-link" href="#bib.RFC8032">[RFC8032]</a> (see
+the note below);
+      label 3 (content type): the text string &quot;application/cbor&quot;;
+      label 4 (kid): the issuer key identifier, a byte string;
+      label 15 (CWT Claims) <a class="aq-cite-link" href="#bib.RFC9597">[RFC9597]</a>: a map containing claim 1 (iss),
+the issuer identifier, and claim 2 (sub), the subject identifier;
+    
+  <strong class="ltx_font_bold">MUST</strong> have an empty unprotected header map; and
+  <strong class="ltx_font_bold">MUST</strong> carry the payload attached (not detached).</p></div>
+<div class="ltx_para"><p class="ltx_p">The signature is computed over the Sig_structure</p></div>
+<pre class="aq-schematic">   [&quot;Signature1&quot;, protected, h&#x27;&#x27;, payload]</pre>
+<div class="ltx_para"><p class="ltx_p">of <a class="aq-cite-link" href="#bib.RFC9052">[RFC9052]</a>, with empty external additional data.
+An Ed25519 signature is 64 bytes.</p></div>
+<div class="ltx_para"><p class="ltx_p">Note on the algorithm identifier: <a class="aq-cite-link" href="#bib.RFC9864">[RFC9864]</a> deprecates the
+polymorphic identifier -8 (EdDSA) and registers the fully specified
+identifier -19 (Ed25519).  This revision keeps -8 so that its
+statements match the recorded interoperability vectors byte for byte;
+a later revision would move to -19.</p></div>
+<div class="ltx_para"><p class="ltx_p">As a SCITT Signed Statement, the message has the media type
+<code class="ltx_font_typewriter">application/scitt-statement+cose</code> <a class="aq-cite-link" href="#bib.RFC9943">[RFC9943]</a>.</p></div>
+<h3 class="ltx_title_subsection" id="sec.payload"><span class="ltx_tag_section">4.3</span>Claim Payload</h3>
+<div class="ltx_para"><p class="ltx_p">The payload is a deterministically encoded CBOR map with integer
+keys.  Its structure, in CDDL <a class="aq-cite-link" href="#bib.RFC8610">[RFC8610]</a>, is:</p></div>
+<pre class="aq-schematic">exact-claim = {
+  1: &quot;taa.exact-computation-claim.v1&quot;,
+  2: artifact,
+  3: claim,
+  4: verifier,
+  5: evidence,
+  6: tstr,                  ; issuance time, RFC 3339 UTC
+  ? 7: tstr,                ; superseded statement identifier
+}
+artifact = {
+  1: &quot;sha-256&quot;,
+  2: bstr .size 32,         ; digest of exact artifact bytes
+  3: tstr,                  ; artifact media type
+  ? 4: tstr,                ; public location, optional
+}
+claim = {
+  1: tstr,                  ; predicate URI or stable identifier
+  2: tstr,                  ; declared input domain
+  3: &quot;certified&quot; / &quot;broken&quot; / &quot;unknown&quot;,
+  4: tstr,                  ; observation or witness contract
+  5: [* tstr],              ; assumptions
+}
+verifier = {
+  1: tstr,                  ; implementation identifier
+  2: tstr,                  ; exact version
+  3: &quot;sha-256&quot;,
+  4: bstr .size 32,         ; digest of verifier artifact
+}
+evidence = {
+  1: &quot;sha-256&quot;,
+  2: bstr .size 32,         ; evidence digest
+  ? 3: tstr,                ; public evidence location
+  ? 4: tstr,                ; evidence media type
+}</pre>
+<div class="ltx_para"><p class="ltx_p">Key 1 of <code class="ltx_font_typewriter">exact-claim</code> identifies the profile version.  A verifier
+<strong class="ltx_font_bold">MUST</strong> reject a payload with an unknown profile identifier or with
+duplicate map keys.</p></div>
+<div class="ltx_para"><p class="ltx_p">A location (artifact key 4, evidence key 3) is a retrieval hint.  The
+digest is the binding.</p></div>
+<h3 class="ltx_title_subsection" id="sec.verdicts"><span class="ltx_tag_section">4.4</span>Verdicts</h3>
+<ul class="ltx_itemize">
+<li class="ltx_item"><span class="ltx_tag_item"><code class="ltx_font_typewriter">certified</code>:</span><div class="ltx_para"><div class="ltx_para"><p class="ltx_p">The named checker accepted the predicate for the exact artifact
+digest over the declared domain.</p></div></div></li>
+<li class="ltx_item"><span class="ltx_tag_item"><code class="ltx_font_typewriter">broken</code>:</span><div class="ltx_para"><div class="ltx_para"><p class="ltx_p">The evidence contains a reproducible counterexample to the
+predicate.</p></div></div></li>
+<li class="ltx_item"><span class="ltx_tag_item"><code class="ltx_font_typewriter">unknown</code>:</span><div class="ltx_para"><div class="ltx_para"><p class="ltx_p">The checker established neither result under its method and
+resource bounds.</p></div></div></li>
+</ul>
+<div class="ltx_para"><p class="ltx_p">A <code class="ltx_font_typewriter">certified</code> output-uniqueness claim requires preservation of the
+set of possible outputs.  A witness-uniqueness claim additionally
+requires preservation of witness identity or multiplicity (see
+<a class="aq-ref" href="#sec.limits">Section 3.5</a>).  The checking rule belongs to the predicate and its
+checker specification.</p></div>
+<h3 class="ltx_title_subsection" id="sec.predicates"><span class="ltx_tag_section">4.5</span>Registered Predicates</h3>
+<div class="ltx_para"><p class="ltx_p">The reference interoperability suite <a class="aq-cite-link" href="#bib.TAA-INTEROP">[TAA-INTEROP]</a> registers four
+finite-domain predicates.  In its vectors, claim key 2 (domain) is
+&quot;finite-exact-domain&quot;, claim key 4 (contract) is &quot;full-domain-check&quot;
+and claim key 5 (assumptions) is the empty array.</p></div>
+<ul class="ltx_itemize">
+<li class="ltx_item"><span class="ltx_tag_item"><code class="ltx_font_typewriter">urn:taa:finite-trace-preservation:v1</code>:</span><div class="ltx_para"><div class="ltx_para"><p class="ltx_p">Artifact: a complete finite table of states, inputs, pi, next
+state, observations, reduced next state and reduced observations.
+The checker requires pi to be surjective onto the reduced states and
+checks equations (1) and (2) for every state/input pair.  Evidence
+records the number of pairs checked.</p></div></div></li>
+<li class="ltx_item"><span class="ltx_tag_item"><code class="ltx_font_typewriter">urn:taa:affine-cost-composition:v1</code>:</span><div class="ltx_para"><div class="ltx_para"><p class="ltx_p">Artifact: three intervals, each a 5-tuple of integers (f, g, u, v,
+w).  The checker composes an interval a = (f, g, u, v, w) followed by
+b = (h, k, p, q, r) as (h f, h g + k, u + p f^2, v + 2 p f g + q f,
+w + p g^2 + q g + r), computes both parenthesizations of the three
+intervals and requires them to be equal.  Each tuple is the scalar case
+of an affine interval of <a class="aq-cite-link" href="#bib.TAA-PAPER">[TAA-PAPER]</a>, with state transition
+x -&gt; f x + g and cost u x^2 + v x + w (in the paper&#x27;s notation F_A,
+b_A, Q_A, q_A and d_A); the formula is the paper&#x27;s quadratic cost
+composition, including the state-dependent cross-terms, which the
+paper proves associative.  Evidence records the composed tuple.</p></div></div></li>
+<li class="ltx_item"><span class="ltx_tag_item"><code class="ltx_font_typewriter">urn:taa:output-uniqueness:v1</code>:</span><div class="ltx_para"><div class="ltx_para"><p class="ltx_p">Artifact: explicit finite witness fibers, one per input.  The
+checker counts distinct outputs and witnesses in each fiber and
+requires exactly one distinct output per input.  Evidence records
+both counts.</p></div></div></li>
+<li class="ltx_item"><span class="ltx_tag_item"><code class="ltx_font_typewriter">urn:taa:witness-uniqueness:v1</code>:</span><div class="ltx_para"><div class="ltx_para"><p class="ltx_p">Artifact: explicit finite witness fibers.  A <code class="ltx_font_typewriter">broken</code> verdict
+requires the evidence to name an input and two or more distinct
+witnesses for it, reproduced from the artifact.</p></div></div></li>
+</ul>
+<div class="ltx_para"><p class="ltx_p">Another predicate requires a published domain and an independent
+checker before it is registered.  A verdict asserts exactly the named
+predicate over its stated domain.</p></div>
+<h3 class="ltx_title_subsection" id="sec.procedure"><span class="ltx_tag_section">4.6</span>Relying Party Procedure</h3>
+<div class="ltx_para"><p class="ltx_p">A relying party performs these steps in order and rejects the
+statement at the first failure:</p></div>
+<div class="ltx_para"><p class="ltx_p">Parse the COSE_Sign1 message.  Require tag 18, deterministic
+encoding and the protected header parameters of <a class="aq-ref" href="#sec.envelope">Section 4.2</a>.
+  Select the issuer trust anchor from the protected <code class="ltx_font_typewriter">iss</code> and <code class="ltx_font_typewriter">kid</code>
+values under local policy.
+  Verify the signature over the Sig_structure.
+  Parse the payload.  Reject an unknown profile identifier and
+duplicate keys.
+  Compute SHA-256 over the supplied artifact bytes and require an
+exact match with artifact key 2.
+  Obtain the named checker version and require its digest to match
+verifier key 4.
+  Obtain the evidence bytes and require their digest to match
+evidence key 2.
+  Run the checker over the artifact, the claim, the assumptions and
+the evidence.
+  When local policy requires transparency, verify each SCITT receipt
+against its Transparency Service.
+  Accept the verdict only when it matches the checker result and
+local trust policy.</p></div>
+<div class="ltx_para"><p class="ltx_p">A relying party <strong class="ltx_font_bold">MUST NOT</strong> treat a valid signature, or a valid receipt,
+as acceptance of the computational claim.  When the artifact bytes are
+not available to the relying party, it can verify the signature and
+any receipt but cannot establish the claim.</p></div>
+<h3 class="ltx_title_subsection" id="sec.json"><span class="ltx_tag_section">4.7</span>Relation to the JSON Certificate</h3>
+<div class="ltx_para"><p class="ltx_p">The colony service at the time of writing issues a separate JSON
+certificate signed with Ed25519 under key identifier
+&quot;colony-ed25519-20261108&quot;.  Its signature covers the UTF-8 encoding of
+a JSON object with the members id, result, family, domain, scope,
+gadget_id, checksum, issued_at, issuer, public, mark,
+signature_algorithm and key_id, in that order, with gadget_id and
+checksum null when absent.  The mark member carries the two
+characters U+1455 U+002E, the printed form of TAA (<a class="aq-ref" href="#sec.term">Section 3</a>).</p></div>
+<div class="ltx_para"><p class="ltx_p">That JSON certificate is a different byte format with a different
+signature structure.  It is not a statement under this profile.  An
+implementation claims conformance to this profile only after its COSE
+issuer and verifier satisfy <a class="aq-ref" href="#sec.envelope">Section 4.2</a> through <a class="aq-ref" href="#sec.procedure">Section 4.6</a> and pass the
+interoperability vectors.</p></div>
+</section>
+<section class="aq-paper-sec" id="sec.scitt">
+<h2 class="ltx_title"><span class="ltx_tag_section">5</span>SCITT Interoperability</h2>
+<div class="ltx_para"><p class="ltx_p">A statement under this profile is a Signed Statement in the sense of
+<a class="aq-cite-link" href="#bib.RFC9943">[RFC9943]</a>.  The issuer and subject are carried in the CWT Claims
+protected header parameter <a class="aq-cite-link" href="#bib.RFC9597">[RFC9597]</a>.  An issuer
+can register the statement with a Transparency Service and obtain a
+receipt <a class="aq-cite-link" href="#bib.RFC9942">[RFC9942]</a>.  A receipt proves inclusion in that service&#x27;s
+log under its registration policy.  It establishes registration, not
+mathematical correctness, and a Transparency Service is not required
+to run the checker.</p></div>
+<div class="ltx_para"><p class="ltx_p">Different issuers can use the same payload profile.  A relying party
+checks the named predicate and the evidence, not the issuer&#x27;s
+identity alone.  A self-signed statement can be acceptable under local policy;
+its signature does not establish correctness.  A statement
+authenticated only with a key shared with a central service, such as
+an HMAC key, does not support third-party offline verification.</p></div>
+</section>
+<section class="aq-paper-sec" id="sec.example">
+<h2 class="ltx_title"><span class="ltx_tag_section">6</span>Example</h2>
+<div class="ltx_para"><p class="ltx_p">This example is the recorded vector <code class="ltx_font_typewriter">finite-trace</code> of <a class="aq-cite-link" href="#bib.TAA-INTEROP">[TAA-INTEROP]</a>.
+It is signed with a published test-only Ed25519 key, derived from the
+32-byte seed 00 01 02 ... 1f, whose public key is:</p></div>
+<pre class="aq-schematic">   03a107bff3ce10be1d70dd18e74bc099
+   67e4d6309ba50d5f1ddc8664125531b8</pre>
+<div class="ltx_para"><p class="ltx_p">The key and the issuer identifier &quot;urn:taa:interop:issuer:test-only&quot;
+are test fixtures and <strong class="ltx_font_bold">MUST NOT</strong> be trusted as a production issuer.</p></div>
+<div class="ltx_para"><p class="ltx_p">The artifact is a four-state machine with two inputs, contracted to
+two retained states.  Its exact bytes are one line of JSON followed by
+a line feed; it is shown here with line breaks added:</p></div>
+<pre class="aq-schematic">{&quot;states&quot;:[&quot;A&quot;,&quot;B&quot;,&quot;C&quot;,&quot;D&quot;],&quot;inputs&quot;:[&quot;zero&quot;,&quot;one&quot;],
+ &quot;pi&quot;:[0,0,1,1],
+ &quot;next&quot;:[[1,2],[0,3],[3,0],[2,1]],
+ &quot;observations&quot;:[[0,1],[0,1],[1,0],[1,0]],
+ &quot;reduced_next&quot;:[[0,1],[1,0]],
+ &quot;reduced_observations&quot;:[[0,1],[1,0]]}</pre>
+<div class="ltx_para"><p class="ltx_p">Here pi maps A and B to retained state 0 and C and D to retained
+state 1.  For each of the 8 state/input pairs, pi(next) equals
+reduced_next at pi(state), and the observation equals
+reduced_observations at pi(state), so (1) and (2) hold over the
+complete table.</p></div>
+<div class="ltx_para"><p class="ltx_p">The evidence bytes are:</p></div>
+<pre class="aq-schematic">{&quot;checked_pairs&quot;:8,&quot;finite_trace_preserved&quot;:true}</pre>
+<div class="ltx_para"><p class="ltx_p">followed by a line feed.  The SHA-256 digests are:</p></div>
+<pre class="aq-schematic">   artifact:
+     526908245c3d28bf92805cc006fa3c91
+     06a936a8f39900e8e82f3e31d3098c72
+   evidence:
+     184f1d1f4c89d3154e495193c7b5fe60
+     9833e13e22cb1b43abb05643b71b98bf
+   checker:
+     f15555290f463b81baee7157061000f7
+     a75f7c7f4ca3c5819f11730f6e3ac9ec</pre>
+<div class="ltx_para"><p class="ltx_p">The checker digest is that of the independent Python checker
+<code class="ltx_font_typewriter">interop/python/verify.py</code>, named &quot;taa-reference-python-independent&quot;
+version &quot;1.0.0&quot;.</p></div>
+<div class="ltx_para"><p class="ltx_p">The statement, in CBOR extended diagnostic notation
+(<a class="aq-cite-link" href="#bib.RFC8610">[RFC8610]</a>), with the embedded byte strings shown
+decoded:</p></div>
+<pre class="aq-schematic">18([
+  / protected / &lt;&lt; {
+    1: -8,                          / alg: EdDSA /
+    3: &quot;application/cbor&quot;,          / content type /
+    4: &#x27;taa-interop-test-01&#x27;,       / kid /
+    15: {                           / CWT Claims /
+      1: &quot;urn:taa:interop:issuer:test-only&quot;,   / iss /
+      2: &quot;urn:taa:interop:artifact&quot;            / sub /
+    }
+  } &gt;&gt;,
+  / unprotected / {},
+  / payload / &lt;&lt; {
+    1: &quot;taa.exact-computation-claim.v1&quot;,
+    2: {
+      1: &quot;sha-256&quot;,
+      2: h&#x27;526908245c3d28bf92805cc006fa3c91
+           06a936a8f39900e8e82f3e31d3098c72&#x27;,
+      3: &quot;application/json&quot;
+    },
+    3: {
+      1: &quot;urn:taa:finite-trace-preservation:v1&quot;,
+      2: &quot;finite-exact-domain&quot;,
+      3: &quot;certified&quot;,
+      4: &quot;full-domain-check&quot;,
+      5: []
+    },
+    4: {
+      1: &quot;taa-reference-python-independent&quot;,
+      2: &quot;1.0.0&quot;,
+      3: &quot;sha-256&quot;,
+      4: h&#x27;f15555290f463b81baee7157061000f7
+           a75f7c7f4ca3c5819f11730f6e3ac9ec&#x27;
+    },
+    5: {
+      1: &quot;sha-256&quot;,
+      2: h&#x27;184f1d1f4c89d3154e495193c7b5fe60
+           9833e13e22cb1b43abb05643b71b98bf&#x27;,
+      4: &quot;application/json&quot;
+    },
+    6: &quot;2026-11-08T00:00:00Z&quot;
+  } &gt;&gt;,
+  / signature / h&#x27;e7ea3b4d9aa0e6ff98069ee3c09e792f
+                  40a4fd16e4e5b4191616830f6f559d2c
+                  d36996b1b8572c59b3e275897b5c4b5c
+                  212a6a48e40f1f0aa10af95899cd0806&#x27;
+])</pre>
+<div class="ltx_para"><p class="ltx_p">The complete statement is 546 bytes; its SHA-256 digest is
+95ebc6e8 a9364fd2 33910a92 aa8bdb24 1d8b93e0 373e920e 0b87f303
+b711c621.  The bytes are listed in <a class="aq-ref" href="#sec.example-bytes">Appendix A</a>.  This vector
+carries no transparency receipt.</p></div>
+</section>
+<section class="aq-paper-sec" id="sec.impl">
+<h2 class="ltx_title"><span class="ltx_tag_section">7</span>Implementation Status</h2>
+<div class="ltx_para"><p class="ltx_p">This section records the status of known implementations at the time
+of writing, following <a class="aq-cite-link" href="#bib.RFC7942">[RFC7942]</a>.  It is to be removed before
+publication as an RFC.</p></div>
+<div class="ltx_para"><p class="ltx_p">The reference suite <a class="aq-cite-link" href="#bib.TAA-INTEROP">[TAA-INTEROP]</a> (repository
+github.com/lmtlssss/speedrunpapi, commit
+4438b7b3bab6da12839d1756e7d2b40f029ee146) contains an issuer and a
+verifier in Node.js and a verifier, re-signer and negative-case
+generator in Python.  The recorded run of 8 November 2026 reports:</p></div>
+<div class="ltx_para"><p class="ltx_p">4 registered predicates and 4 signed vectors;
+  4 vectors verified by the Node verifier and 4 by the Python
+verifier;
+  4 vectors re-signed in Python with byte-identical results;
+  16 altered statements rejected by the Node verifier and 16 by the
+Python verifier (altered signature, artifact bytes, evidence bytes
+and envelope tag); and
+  5 correctly signed statements carrying false mathematical claims
+rejected by the independent checker.</p></div>
+<div class="ltx_para"><p class="ltx_p">The vectors use a test-only key and carry no SCITT receipt.  The
+production JSON certificate service (<a class="aq-ref" href="#sec.json">Section 4.7</a>) is a separate
+implementation and does not issue statements under this profile.</p></div>
+</section>
+<section class="aq-paper-sec" id="sec.security-considerations">
+<h2 class="ltx_title"><span class="ltx_tag_section">8</span>Security Considerations</h2>
+<div class="ltx_para"><p class="ltx_p">The signature authenticates the issuer&#x27;s statement; the independent
+checker establishes whether the evidence supports the declared claim.
+A relying party that accepts a verdict without running the checker
+(step 8 of <a class="aq-ref" href="#sec.procedure">Section 4.6</a>) trusts the issuer for the mathematics.</p></div>
+<div class="ltx_para"><p class="ltx_p">A checker can contain an implementation error, and a claim can omit
+a necessary assumption.  Binding the checker by digest makes the
+checker that was used identifiable; it does not make it correct.
+Relying parties <strong class="ltx_font_bold">SHOULD</strong> use a checker that is independent of the
+issuer&#x27;s optimizer or analyzer.</p></div>
+<div class="ltx_para"><p class="ltx_p">Every artifact, evidence file and checker version <strong class="ltx_font_bold">MUST</strong> be bound by
+its exact SHA-256 digest.  A URL is a retrieval hint and provides no
+binding.</p></div>
+<div class="ltx_para"><p class="ltx_p">The verdict <code class="ltx_font_typewriter">certified</code> for output uniqueness does not imply witness
+uniqueness (<a class="aq-ref" href="#sec.limits">Section 3.5</a>).  A relying party <strong class="ltx_font_bold">MUST NOT</strong> promote one claim to
+the other.</p></div>
+<div class="ltx_para"><p class="ltx_p">An issuer key can be compromised or revoked, and a statement can be
+superseded (payload key 7).  Resolution of these cases is local trust
+policy.  The test-only key in <a class="aq-ref" href="#sec.example">Section 6</a> is public; statements signed
+with it carry no assurance.</p></div>
+<div class="ltx_para"><p class="ltx_p">A SCITT receipt records registration under one Transparency
+Service&#x27;s policy.  It establishes registration in that service&#x27;s log,
+not computational correctness.</p></div>
+<div class="ltx_para"><p class="ltx_p">Artifacts and evidence can contain proprietary source.  An issuer
+<strong class="ltx_font_bold">SHOULD NOT</strong> place private source or private evidence at a public
+location.  When the artifact stays private, third parties can verify
+only the signature and any receipt.</p></div>
+<div class="ltx_para"><p class="ltx_p">Non-deterministic encodings allow distinct byte strings with the same
+meaning.  Verifiers <strong class="ltx_font_bold">MUST</strong> reject a statement whose re-encoding under
+deterministic CBOR differs from the received bytes.</p></div>
+</section>
+<section class="aq-paper-sec" id="sec.iana-considerations">
+<h2 class="ltx_title"><span class="ltx_tag_section">9</span>IANA Considerations</h2>
+<div class="ltx_para"><p class="ltx_p">This document has no IANA actions.  It uses the media type
+<code class="ltx_font_typewriter">application/scitt-statement+cose</code> registered by <a class="aq-cite-link" href="#bib.RFC9943">[RFC9943]</a>.  The
+predicate identifiers of <a class="aq-ref" href="#sec.predicates">Section 4.5</a> are URNs in the &quot;taa&quot;
+namespace as used by the reference suite; this document does not
+request registration of a URN namespace.</p></div>
+</section>
+<section class="aq-paper-sec" id="sec.example-bytes">
+<h2 class="ltx_title"><span class="ltx_tag_appendix">A</span>Example Statement Bytes</h2>
+<div class="ltx_para"><p class="ltx_p">The 546 bytes of the statement in <a class="aq-ref" href="#sec.example">Section 6</a>, in hexadecimal:</p></div>
+<pre class="aq-schematic">   d284586aa4012703706170706c69636174696f6e2f63626f7204537461612d69
+   6e7465726f702d746573742d30310fa201782075726e3a7461613a696e746572
+   6f703a6973737565723a746573742d6f6e6c7902781875726e3a7461613a696e
+   7465726f703a6172746966616374a059016ea601781e7461612e65786163742d
+   636f6d7075746174696f6e2d636c61696d2e763102a301677368612d32353602
+   5820526908245c3d28bf92805cc006fa3c9106a936a8f39900e8e82f3e31d309
+   8c7203706170706c69636174696f6e2f6a736f6e03a501782475726e3a746161
+   3a66696e6974652d74726163652d707265736572766174696f6e3a7631027366
+   696e6974652d65786163742d646f6d61696e0369636572746966696564047166
+   756c6c2d646f6d61696e2d636865636b058004a40178207461612d7265666572
+   656e63652d707974686f6e2d696e646570656e64656e740265312e302e300367
+   7368612d323536045820f15555290f463b81baee7157061000f7a75f7c7f4ca3
+   c5819f11730f6e3ac9ec05a301677368612d323536025820184f1d1f4c89d315
+   4e495193c7b5fe609833e13e22cb1b43abb05643b71b98bf04706170706c6963
+   6174696f6e2f6a736f6e0674323032362d31312d30385430303a30303a30305a
+   5840e7ea3b4d9aa0e6ff98069ee3c09e792f40a4fd16e4e5b4191616830f6f55
+   9d2cd36996b1b8572c59b3e275897b5c4b5c212a6a48e40f1f0aa10af95899cd
+   0806</pre>
+</section>
+<section class="aq-paper-sec" id="bib">
+<h2 class="ltx_title">References</h2>
+<ol class="ltx_biblist">
+<li class="ltx_bibitem" id="bib.RFC8032"><span class="ltx_tag_bibitem">[RFC8032]</span><span class="ltx_bibblock">S. Josefsson, I. Liusvaara. <em>Edwards-Curve Digital Signature Algorithm (EdDSA)</em>. RFC 8032, DOI 10.17487/RFC8032. January 2017.</span></li>
+<li class="ltx_bibitem" id="bib.RFC8610"><span class="ltx_tag_bibitem">[RFC8610]</span><span class="ltx_bibblock">H. Birkholz, C. Vigano, C. Bormann. <em>Concise Data Definition Language (CDDL): A Notational Convention to Express Concise Binary Object Representation (CBOR) and JSON Data Structures</em>. RFC 8610, DOI 10.17487/RFC8610. June 2019.</span></li>
+<li class="ltx_bibitem" id="bib.RFC8949"><span class="ltx_tag_bibitem">[RFC8949]</span><span class="ltx_bibblock">C. Bormann, P. Hoffman. <em>Concise Binary Object Representation (CBOR)</em>. STD 94, RFC 8949, DOI 10.17487/RFC8949. December 2020.</span></li>
+<li class="ltx_bibitem" id="bib.RFC9052"><span class="ltx_tag_bibitem">[RFC9052]</span><span class="ltx_bibblock">J. Schaad. <em>CBOR Object Signing and Encryption (COSE): Structures and Process</em>. STD 96, RFC 9052, DOI 10.17487/RFC9052. August 2022.</span></li>
+<li class="ltx_bibitem" id="bib.RFC9053"><span class="ltx_tag_bibitem">[RFC9053]</span><span class="ltx_bibblock">J. Schaad. <em>CBOR Object Signing and Encryption (COSE): Initial Algorithms</em>. RFC 9053, DOI 10.17487/RFC9053. August 2022.</span></li>
+<li class="ltx_bibitem" id="bib.RFC9597"><span class="ltx_tag_bibitem">[RFC9597]</span><span class="ltx_bibblock">T. Looker, M.B. Jones. <em>CBOR Web Token (CWT) Claims in COSE Headers</em>. RFC 9597, DOI 10.17487/RFC9597. June 2024.</span></li>
+<li class="ltx_bibitem" id="bib.RFC9943"><span class="ltx_tag_bibitem">[RFC9943]</span><span class="ltx_bibblock">H. Birkholz, A. Delignat-Lavaud, C. Fournet, Y. Deshpande, S. Lasker. <em>An Architecture for Trustworthy and Transparent Digital Supply Chains</em>. RFC 9943, DOI 10.17487/RFC9943. June 2026.</span></li>
+<li class="ltx_bibitem" id="bib.RFC2119"><span class="ltx_tag_bibitem">[RFC2119]</span><span class="ltx_bibblock">S. Bradner. <em>Key words for use in RFCs to Indicate Requirement Levels</em>. BCP 14, RFC 2119, DOI 10.17487/RFC2119. March 1997.</span></li>
+<li class="ltx_bibitem" id="bib.RFC8174"><span class="ltx_tag_bibitem">[RFC8174]</span><span class="ltx_bibblock">B. Leiba. <em>Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words</em>. BCP 14, RFC 8174, DOI 10.17487/RFC8174. May 2017.</span></li>
+<li class="ltx_bibitem" id="bib.RFC6234"><span class="ltx_tag_bibitem">[RFC6234]</span><span class="ltx_bibblock">D. Eastlake 3rd, T. Hansen. <em>US Secure Hash Algorithms (SHA and SHA-based HMAC and HKDF)</em>. RFC 6234, DOI 10.17487/RFC6234. May 2011.</span></li>
+<li class="ltx_bibitem" id="bib.RFC7942"><span class="ltx_tag_bibitem">[RFC7942]</span><span class="ltx_bibblock">Y. Sheffer, A. Farrel. <em>Improving Awareness of Running Code: The Implementation Status Section</em>. BCP 205, RFC 7942, DOI 10.17487/RFC7942. July 2016.</span></li>
+<li class="ltx_bibitem" id="bib.RFC9864"><span class="ltx_tag_bibitem">[RFC9864]</span><span class="ltx_bibblock">M.B. Jones, O. Steele. <em>Fully-Specified Algorithms for JSON Object Signing and Encryption (JOSE) and CBOR Object Signing and Encryption (COSE)</em>. RFC 9864, DOI 10.17487/RFC9864. October 2025.</span></li>
+<li class="ltx_bibitem" id="bib.RFC9942"><span class="ltx_tag_bibitem">[RFC9942]</span><span class="ltx_bibblock">O. Steele, H. Birkholz, A. Delignat-Lavaud, C. Fournet. <em>CBOR Object Signing and Encryption (COSE) Receipts</em>. RFC 9942, DOI 10.17487/RFC9942. June 2026.</span></li>
+<li class="ltx_bibitem" id="bib.AFFINE-CYCLES"><span class="ltx_tag_bibitem">[AFFINE-CYCLES]</span><span class="ltx_bibblock">lmtlssss. <em>Affine Cycles: Exact Cut Defects and Minimal Retained State</em>. DOI 10.5281/zenodo.23931721. November 2026.</span></li>
+<li class="ltx_bibitem" id="bib.MILNER1989"><span class="ltx_tag_bibitem">[MILNER1989]</span><span class="ltx_bibblock">Robin Milner. <em>Communication and Concurrency</em>. ISBN 978-0-13-115007-2. 1989.</span></li>
+<li class="ltx_bibitem" id="bib.MOORE1956"><span class="ltx_tag_bibitem">[MOORE1956]</span><span class="ltx_bibblock">Edward F. Moore. <em>Gedanken-Experiments on Sequential Machines</em>. DOI 10.1515/9781400882618-006. 1956.</span></li>
+<li class="ltx_bibitem" id="bib.NERODE1958"><span class="ltx_tag_bibitem">[NERODE1958]</span><span class="ltx_bibblock">Anil Nerode. <em>Linear automaton transformations</em>. DOI 10.1090/S0002-9939-1958-0135681-9. 1958.</span></li>
+<li class="ltx_bibitem" id="bib.PARK1981"><span class="ltx_tag_bibitem">[PARK1981]</span><span class="ltx_bibblock">David Park. <em>Concurrency and automata on infinite sequences</em>. DOI 10.1007/BFb0017309. 1981.</span></li>
+<li class="ltx_bibitem" id="bib.TAA-PAPER"><span class="ltx_tag_bibitem">[TAA-PAPER]</span><span class="ltx_bibblock">lmtlssss. <em>Exact State Contraction: A Definition, Preservation Theorem, and Notation Proposal</em>. Version 1.1.0, DOI 10.5281/zenodo.24054437. November 2026.</span></li>
+<li class="ltx_bibitem" id="bib.TAA-INTEROP"><span class="ltx_tag_bibitem">[TAA-INTEROP]</span><span class="ltx_bibblock">colony.technology. <em>SCITT exact-computation interoperability v1</em>. November 2026. <a class="aq-ext-link" href="https://github.com/lmtlssss/speedrunpapi/tree/main/standards/scitt-exact-computation/interop">https://github.com/lmtlssss/speedrunpapi/tree/main/standards/scitt-exact-computation/interop</a>.</span></li>
+</ol>
+</section>

@@ -382,16 +382,22 @@ def generate_llms_and_sitemaps(site: dict, research: dict, sections: set[str]) -
         )
         apex_site = section_path("aquariuslab-site/apex/site")
         (apex_site / "llms.txt").write_text(apex_llms, encoding="utf-8")
+        sitemap_urls = [
+            "https://aquariuslab.org/",
+            "https://research.aquariuslab.org/",
+            "https://blog.aquariuslab.org/",
+            "https://plato.aquariuslab.org/",
+            "https://jolt.aquariuslab.org/",
+            "https://terms.aquariuslab.org/",
+            "https://privacy.aquariuslab.org/",
+        ]
+        for cat in research.get("categories") or []:
+            for item in cat.get("items") or []:
+                rurl = item.get("reader_url", "")
+                if rurl.startswith("https://research.aquariuslab.org/") and rurl not in sitemap_urls:
+                    sitemap_urls.append(rurl)
         (apex_site / "sitemap.xml").write_text(
-            render_sitemap_xml(
-                [
-                    "https://aquariuslab.org/",
-                    "https://research.aquariuslab.org/",
-                    "https://terms.aquariuslab.org/",
-                    "https://privacy.aquariuslab.org/",
-                ],
-                research,
-            ),
+            render_sitemap_xml(sitemap_urls, research),
             encoding="utf-8",
         )
 

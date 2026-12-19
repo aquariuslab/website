@@ -469,186 +469,396 @@ not_found_html = f"""<!doctype html>
 """
 
 RESEARCH_CSS = """
-.rq-list {
-  margin-top: 36px;
-}
-.rq-meta {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-}
-.rq-status {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: 4px;
-  border: 1px solid var(--aq-rule);
-  font: 11.5px/1.5 var(--aq-font-mono);
-  letter-spacing: 0.04em;
-  color: var(--aq-ink-secondary);
-}
-.rq-status--proved {
-  color: var(--aq-ink-strong);
-  border-color: var(--aq-rule-strong);
-}
-.rq-status--measured {
-  color: var(--aq-accent-ink);
-  background: var(--aq-accent-bg);
-  border-color: var(--aq-accent-border);
-}
-.rq-status--simulated {
-  color: var(--aq-ink-secondary);
-  border-color: var(--aq-rule);
-}
-.rq-status--submitted {
-  color: var(--aq-ink-muted);
-  border-color: var(--aq-rule-subtle);
-}
-.rq-date {
-  margin: 0;
-  color: var(--aq-ink-muted);
-  font: 12px/1.5 var(--aq-font-mono);
-}
-.rq-title {
-  margin: 0 0 10px;
-  color: var(--aq-ink-strong);
-  font-size: 16.5px;
-  font-weight: 500;
-  line-height: 1.35;
-  letter-spacing: -0.015em;
-}
-.rq-summary {
-  margin: 0;
-  color: var(--aq-ink);
-  font-size: 14.5px;
-  line-height: 1.7;
-}
-.rq-code {
-  font-family: var(--aq-font-mono);
-  font-size: 12.5px;
-  color: var(--aq-ink-strong);
-}
-.rq-links {
-  margin-top: 12px;
+.rq-nav {
+  margin: 28px 0 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 18px;
-  font: 12.5px/1.5 var(--aq-font-mono);
+  gap: 4px 20px;
+  font: 12px/1.6 var(--aq-font-mono);
+  letter-spacing: 0.03em;
 }
-.rq-links a {
+.rq-nav a {
   display: inline-flex;
   align-items: center;
   min-height: 36px;
-  color: var(--aq-ink-secondary);
+  color: var(--aq-ink-muted);
+  text-decoration: none;
+  transition: color 140ms var(--aq-ease);
+}
+.rq-nav a:hover,
+.rq-nav a:focus-visible {
+  color: var(--aq-ink-strong);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.rq-section {
+  margin-top: 64px;
+  scroll-margin-top: 32px;
+}
+.rq-cat-title {
+  margin: 0;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--aq-rule);
+  color: var(--aq-ink-muted);
+  font: 400 12px/1.4 var(--aq-font-mono);
+  letter-spacing: 0.06em;
+  text-transform: lowercase;
+}
+.rq-cat-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rq-row {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+  gap: 6px 32px;
+  align-items: baseline;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--aq-rule-subtle);
+}
+.rq-row:last-child {
+  border-bottom-color: var(--aq-rule);
+}
+.rq-row-date {
+  color: var(--aq-ink-muted);
+  font: 12px/1.6 var(--aq-font-mono);
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rq-row-body {
+  min-width: 0;
+}
+.rq-row-title {
+  margin: 0;
+  font: 400 18.5px/1.38 var(--aq-font-serif);
+  letter-spacing: -0.005em;
+  color: var(--aq-ink-strong);
+}
+.rq-row-title a {
+  color: inherit;
+  text-decoration: none;
+  transition: color 140ms var(--aq-ease);
+}
+.rq-row-title a:hover,
+.rq-row-title a:focus-visible {
   text-decoration: underline;
   text-decoration-color: var(--aq-rule-strong);
   text-underline-offset: 4px;
   text-decoration-thickness: 1px;
+}
+.rq-row-meta {
+  margin-top: 7px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 16px;
+  color: var(--aq-ink-muted);
+  font: 12px/1.5 var(--aq-font-mono);
+  letter-spacing: 0.02em;
+}
+.rq-row-meta a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  color: var(--aq-ink-secondary);
+  text-decoration: none;
   overflow-wrap: anywhere;
-  transition: color 140ms var(--aq-ease), text-decoration-color 140ms var(--aq-ease);
+  transition: color 140ms var(--aq-ease);
 }
-.rq-links a:hover {
+.rq-row-meta a:hover,
+.rq-row-meta a:focus-visible {
   color: var(--aq-ink-strong);
-  text-decoration-color: var(--aq-ink-strong);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
 }
-@media (pointer: coarse), (max-width: 640px) {
-  .rq-links a {
-    min-height: 44px;
+.rq-row-tag {
+  color: var(--aq-ink-muted);
+}
+@media (max-width: 640px) {
+  .rq-section {
+    margin-top: 48px;
   }
-  .rq-meta {
-    flex-direction: row;
-    align-items: center;
-    gap: 12px;
+  .rq-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+    padding: 18px 0;
+  }
+  .rq-row-title {
+    font-size: 17.5px;
+  }
+  .rq-row-meta a {
+    min-height: 40px;
   }
 }
 """
 
 
-def format_summary_html(text: str) -> str:
-    escaped = html.escape(text)
-    return re.sub(r"`([^`]+)`", r'<code class="rq-code">\1</code>', escaped)
+def _research_item_links(item: dict) -> list[tuple[str, str]]:
+    links: list[tuple[str, str]] = []
+    seen: set[str] = set()
+
+    def add(label: str, href: str | None) -> None:
+        if not href or href in seen:
+            return
+        seen.add(href)
+        links.append((label, href))
+
+    if item.get("pdf_url"):
+        add(item.get("pdf_label") or "pdf", item["pdf_url"])
+    if item.get("datatracker_url"):
+        add("datatracker", item["datatracker_url"])
+    if item.get("txt_url"):
+        add("txt", item["txt_url"])
+    if item.get("doi"):
+        add(f"doi {item['doi']}", f"https://doi.org/{item['doi']}")
+    if item.get("repo_url"):
+        add("source", item["repo_url"])
+    return links
 
 
-def short_live_label(url: str) -> str:
-    if "github.com/lsils/benchmarks/pull/" in url:
-        pr = url.rstrip("/").split("/")[-1]
-        return f"lsils/benchmarks#{pr}"
-    clean = re.sub(r"^https?://", "", url).rstrip("/")
-    return clean
+def render_research_catalogue(data: dict) -> tuple[str, str]:
+    categories = data.get("categories") or []
+    receipts = data.get("receipts") or []
 
+    nav_links = [
+        f'<a href="#cat-{html.escape(c["id"], quote=True)}">{html.escape(c["title"])}</a>'
+        for c in categories
+    ]
+    if receipts:
+        nav_links.append('<a href="#cat-receipts">hardware proofs &amp; benchmark receipts</a>')
+    nav_html = f'  <nav class="rq-nav" aria-label="catalogue sections">\n    ' + "\n    ".join(nav_links) + "\n  </nav>"
 
-def short_repo_label(repo_path: str | None, repo_url: str) -> str:
-    if repo_path and ":" in repo_path:
-        repo, sub = repo_path.split(":", 1)
-        if repo in ("aquariuslab/aquarius", "aquariuslab/computer"):
-            return f"repo {sub}"
-        return f"{repo.split('/')[-1]}:{sub}"
-    if repo_path:
-        return f"github.com/{repo_path}"
-    return re.sub(r"^https?://", "", repo_url).rstrip("/")
+    sections_html: list[str] = []
+    for cat in categories:
+        cid = html.escape(cat["id"], quote=True)
+        ctitle = html.escape(cat["title"])
+        rows: list[str] = []
+        for item in cat.get("items") or []:
+            slug = html.escape(item["slug"], quote=True)
+            title = html.escape(item["title"])
+            date = html.escape(item["date"])
+            reader_href = item.get("reader_url") or f"https://research.aquariuslab.org/{item['slug']}/"
+            if reader_href.startswith("https://research.aquariuslab.org/"):
+                reader_href = "/" + reader_href.removeprefix("https://research.aquariuslab.org/")
 
+            meta_bits: list[str] = []
+            if item.get("spec_id"):
+                meta_bits.append(f'<span class="rq-row-tag">{html.escape(item["spec_id"])}</span>')
+            elif item.get("version"):
+                meta_bits.append(f'<span class="rq-row-tag">v{html.escape(item["version"])}</span>')
+            for lbl, href in _research_item_links(item):
+                meta_bits.append(f'<a href="{html.escape(href, quote=True)}">{html.escape(lbl)}</a>')
 
-def short_receipt_label(url: str) -> str:
-    name = url.rstrip("/").split("/")[-1]
-    return name or "receipt"
-
-
-def render_research_entries(entries: list[dict]) -> str:
-    blocks = []
-    for entry in entries:
-        eid = html.escape(entry["id"], quote=True)
-        title = html.escape(entry["title"])
-        version = html.escape(entry["version"])
-        date = html.escape(entry["date"])
-        status = html.escape(entry["status"])
-        summary_html = format_summary_html(entry["summary"])
-
-        links: list[tuple[str, str]] = []
-        seen_hrefs: set[str] = set()
-
-        def add_link(label: str, href: str | None) -> None:
-            if not href or href in seen_hrefs:
-                return
-            seen_hrefs.add(href)
-            links.append((label, href))
-
-        if entry.get("livePage"):
-            add_link(short_live_label(entry["livePage"]), entry["livePage"])
-        if entry.get("doi"):
-            add_link(f"doi {entry['doi']}", f"https://doi.org/{entry['doi']}")
-        if entry.get("conceptDoi"):
-            add_link(f"concept {entry['conceptDoi']}", f"https://doi.org/{entry['conceptDoi']}")
-        if entry.get("repoUrl"):
-            add_link(short_repo_label(entry.get("repoPath"), entry["repoUrl"]), entry["repoUrl"])
-        if entry.get("receiptUrl"):
-            add_link(short_receipt_label(entry["receiptUrl"]), entry["receiptUrl"])
-        for extra in entry.get("extraLinks") or []:
-            add_link(extra["label"], extra["href"])
-
-        links_html = "".join(
-            f'<a href="{html.escape(href, quote=True)}">{html.escape(label)}</a>'
-            for label, href in links
+            meta_html = f'\n          <div class="rq-row-meta">{"".join(meta_bits)}</div>' if meta_bits else ""
+            rows.append(
+                f"""      <li class="rq-row" id="{slug}">
+        <time class="rq-row-date" datetime="{date}">{date}</time>
+        <div class="rq-row-body">
+          <h3 class="rq-row-title"><a href="{html.escape(reader_href, quote=True)}">{title}</a></h3>{meta_html}
+        </div>
+      </li>"""
+            )
+        sections_html.append(
+            f"""  <section class="rq-section" id="cat-{cid}" aria-labelledby="cat-h-{cid}">
+    <h2 class="rq-cat-title" id="cat-h-{cid}">{ctitle}</h2>
+    <ol class="rq-cat-list">
+{chr(10).join(rows)}
+    </ol>
+  </section>"""
         )
-        blocks.append(
-            f"""    <li class="aq-entry rq-item" id="{eid}">
-      <div class="rq-meta">
-        <span class="rq-status rq-status--{status}">{status}</span>
-        <p class="rq-date">{version} · <time datetime="{date}">{date}</time></p>
-      </div>
-      <div class="rq-body">
-        <h2 class="rq-title">{title}</h2>
-        <p class="rq-summary">{summary_html}</p>
-        <div class="rq-links">{links_html}</div>
-      </div>
-    </li>"""
+
+    if receipts:
+        r_rows: list[str] = []
+        for rec in receipts:
+            rid = html.escape(rec["id"], quote=True)
+            title = html.escape(rec["title"])
+            date = html.escape(rec["date"])
+            href = html.escape(rec["href"], quote=True)
+            links_html = "".join(
+                f'<a href="{html.escape(lk["href"], quote=True)}">{html.escape(lk["label"])}</a>'
+                for lk in rec.get("links") or []
+            )
+            r_rows.append(
+                f"""      <li class="rq-row" id="{rid}">
+        <time class="rq-row-date" datetime="{date}">{date}</time>
+        <div class="rq-row-body">
+          <h3 class="rq-row-title"><a href="{href}">{title}</a></h3>
+          <div class="rq-row-meta">{links_html}</div>
+        </div>
+      </li>"""
+            )
+        sections_html.append(
+            f"""  <section class="rq-section" id="cat-receipts" aria-labelledby="cat-h-receipts">
+    <h2 class="rq-cat-title" id="cat-h-receipts">hardware proofs &amp; benchmark receipts</h2>
+    <ol class="rq-cat-list">
+{chr(10).join(r_rows)}
+    </ol>
+  </section>"""
         )
-    return "\n".join(blocks)
+
+    return nav_html, "\n".join(sections_html)
+
+
+PAPER_READER_CSS = """
+.aq-paper-kicker a {
+  color: var(--aq-ink-muted);
+  text-decoration: none;
+  transition: color 140ms var(--aq-ease);
+}
+.aq-paper-kicker a:hover,
+.aq-paper-kicker a:focus-visible {
+  color: var(--aq-ink-strong);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.aq-paper-meta-links {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 16px;
+  color: var(--aq-ink-muted);
+  font: 12px/1.5 var(--aq-font-mono);
+  letter-spacing: 0.02em;
+}
+.aq-paper-meta-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--aq-ink-secondary);
+  text-decoration: underline;
+  text-decoration-color: var(--aq-rule-strong);
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+.aq-paper-meta-links a:hover,
+.aq-paper-meta-links a:focus-visible {
+  color: var(--aq-ink-strong);
+  text-decoration-color: var(--aq-ink-strong);
+}
+.aq-toc-list span {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 3px 0;
+  color: var(--aq-ink-secondary);
+  font: 13px/1.4 var(--aq-font-mono);
+}
+"""
+
+
+def render_research_papers(out_dir: Path) -> int:
+    papers_src = BASE / "papers"
+    if not papers_src.is_dir():
+        return 0
+    papers_out = out_dir / "papers"
+    if papers_out.exists():
+        import shutil as _sh
+        _sh.rmtree(papers_out)
+    count = 0
+    for cat in research.get("categories") or []:
+        for item in cat.get("items") or []:
+            slug = item["slug"]
+            frag_path = papers_src / f"{slug}.html"
+            if not frag_path.is_file():
+                continue
+            frag_html = frag_path.read_text(encoding="utf-8")
+            title_raw = item["title"]
+            page_title = f"{title_raw} / research / {SITE_NAME}"
+            canonical = f"https://research.aquariuslab.org/{slug}/"
+            date_str = item["date"]
+            meta_bits = [f'<time datetime="{html.escape(date_str, quote=True)}">{html.escape(date_str)}</time>']
+            if item.get("spec_id"):
+                meta_bits.append(html.escape(item["spec_id"]))
+            elif item.get("version"):
+                meta_bits.append(f"version {html.escape(item['version'])}")
+            if item.get("pages"):
+                meta_bits.append(f"{item['pages']} pp.")
+
+            action_links = "".join(
+                f'<a href="{html.escape(href, quote=True)}">{html.escape(lbl)}</a>'
+                for lbl, href in _research_item_links(item)
+            )
+            desc = f"{title_raw} ({date_str})."
+
+            page_html = f"""<!doctype html>
+<html lang="en" class="aq-adaptive aq-doc-transitions">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="color-scheme" content="dark light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="{SITE_NAME}">
+<meta name="application-name" content="{SITE_NAME}">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>{html.escape(page_title)}</title>
+<meta name="description" content="{html.escape(desc, quote=True)}">
+<link rel="canonical" href="{html.escape(canonical, quote=True)}">
+{render_icons()}
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="{SITE_NAME}">
+<meta property="og:title" content="{html.escape(page_title, quote=True)}">
+<meta property="og:description" content="{html.escape(desc, quote=True)}">
+<meta property="og:url" content="{html.escape(canonical, quote=True)}">
+<meta property="og:image" content="{html.escape(RESEARCH_IMAGE, quote=True)}">
+<meta property="og:image:width" content="{OG_W}">
+<meta property="og:image:height" content="{OG_H}">
+<meta property="og:image:type" content="{OG_MIME}">
+<meta property="og:image:alt" content="{html.escape(RESEARCH_ALT, quote=True)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{html.escape(page_title, quote=True)}">
+<meta name="twitter:description" content="{html.escape(desc, quote=True)}">
+<meta name="twitter:image" content="{html.escape(RESEARCH_IMAGE, quote=True)}">
+<meta name="twitter:image:alt" content="{html.escape(RESEARCH_ALT, quote=True)}">
+<link rel="stylesheet" href="/katex/katex.min.css">
+<link rel="stylesheet" href="/aquarius.css">
+<link rel="stylesheet" href="/paper.css">
+<link rel="stylesheet" href="/aq-plate.css">
+<style>{PAPER_READER_CSS}</style>
+</head>
+<body class="aq-flex-shell">
+<a class="aq-skip" href="#paper">skip to document</a>
+{HOME}
+<main id="paper" class="paper" tabindex="-1">
+<article class="aq-paper">
+  <header class="aq-paper-header">
+    <p class="aq-paper-kicker"><a href="https://research.aquariuslab.org/">← research</a></p>
+    <h1 class="aq-paper-title">{html.escape(title_raw)}</h1>
+    <p class="aq-paper-meta">{' <span class="aq-meta-sep">·</span> '.join(meta_bits)}</p>
+    {f'<div class="aq-paper-meta-links">{action_links}</div>' if action_links else ''}
+  </header>
+{frag_html}
+  <footer class="aq-footer">
+    <span>© 2027 {render_brand_mark()} · a <a href="https://colony.technology/">colony.technology</a> lab</span>
+    <span class="aq-footer-links">
+      <a href="https://research.aquariuslab.org/">research</a>
+      <a href="https://donate.aquariuslab.org/">donate</a>
+      <a href="https://terms.aquariuslab.org/">terms</a>
+      <a href="https://privacy.aquariuslab.org/">privacy</a>
+    </span>
+  </footer>
+</article>
+</main>
+</body>
+</html>
+"""
+            dest_dir = papers_out / slug
+            dest_dir.mkdir(parents=True, exist_ok=True)
+            (dest_dir / "index.html").write_text(page_html, encoding="utf-8")
+            count += 1
+    return count
 
 
 research_entries = research["entries"]
 research_updated = html.escape(research["updated"])
 research_page = research["page"]
+research_nav_html, research_sections_html = render_research_catalogue(research)
+catalogue_items = [it for c in (research.get("categories") or []) for it in (c.get("items") or [])]
 research_ld = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
@@ -663,16 +873,15 @@ research_ld = {
     },
     "mainEntity": {
         "@type": "ItemList",
-        "numberOfItems": len(research_entries),
+        "numberOfItems": len(catalogue_items),
         "itemListElement": [
             {
                 "@type": "ListItem",
                 "position": idx + 1,
-                "name": e["title"],
-                "url": e.get("livePage")
-                or (f"https://doi.org/{e['doi']}" if e.get("doi") else e.get("repoUrl") or RESEARCH_URL),
+                "name": it["title"],
+                "url": it.get("reader_url") or RESEARCH_URL,
             }
-            for idx, e in enumerate(research_entries)
+            for idx, it in enumerate(catalogue_items)
         ],
     },
 }
@@ -718,21 +927,20 @@ research_html = f"""<!doctype html>
 <script type="application/ld+json">{research_ld_json}</script>
 <style>
 {shared_css}
-{RESEARCH_CSS}
 {aq_plate_css}
+{RESEARCH_CSS}
 </style>
 </head>
 <body class="aq-flex-shell">
-<a class="aq-skip" href="#main">skip to research list</a>
+<a class="aq-skip" href="#main">skip to research catalogue</a>
 {render_bar(current_id="research", overlay=False)}
 <main id="main" class="aq-sheet" tabindex="-1">
   <header>
     <h1 class="aq-title">{html.escape(research_page["title"])}</h1>
     <p class="aq-lede">{html.escape(research_page["lede"])}</p>
+{research_nav_html}
   </header>
-  <ol class="aq-entries rq-list">
-{render_research_entries(research_entries)}
-  </ol>
+{research_sections_html}
   <footer class="aq-footer">
     <span>© 2027 {render_brand_mark()} · a <a href="https://colony.technology/">colony.technology</a> lab · updated {research_updated}</span>
     <span class="aq-footer-links">
@@ -1988,4 +2196,5 @@ write_parts(W, paper_body_html)
 (W / "research.json").write_text(json.dumps(research, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 (W / "404.html").write_text(not_found_html, encoding="utf-8")
 render_blog_pages(W)
-print("ok html paper edition +", len(katex_fonts), "katex fonts + research.html (", len(research_entries), "entries ) + privacy.html + terms.html + research.json + 404.html")
+papers_built = render_research_papers(W)
+print("ok html paper edition +", len(katex_fonts), "katex fonts + research.html (", len(catalogue_items), "docs +", papers_built, "reader pages ) + privacy.html + terms.html + research.json + 404.html")
