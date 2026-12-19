@@ -324,7 +324,9 @@ function launch(){
  if(cpu)canvas.style.mixBlendMode='plus-lighter';
  function draw(stamp,screen=display.read(canvas)){
    frame=0;
-   if(covered() || (reduced.matches&&!dirty))return;
+   // Without a GPU the cover is a still that redraws only when touched.
+   const still=reduced.matches||!gl;
+   if(covered() || (still&&!dirty))return;
    if(gl){
      if(gl.isContextLost())return;
      if(!field.ready()){schedule();return;}
@@ -336,7 +338,7 @@ function launch(){
    if(!w||!h)return;
    if(canvas.width!==w)canvas.width=w;
    if(canvas.height!==h)canvas.height=h;
-   reading.before(stamp,w,h,reduced.matches);
+   reading.before(stamp,w,h,still);
    const start=performance.now();
    projection.at(stamp+home.offset,width,height,dpr,true,reduced.matches);
    if(gl){
@@ -361,10 +363,10 @@ function launch(){
      paint(image,projection.port);
      cpu.putImageData(image,0,0);
    }
-   reading.after(stamp,performance.now()-start,reduced.matches);
+   reading.after(stamp,performance.now()-start,still);
    // Sample the same closed orbit on arrival, while held and after release.
    // The display asks for one present instant. No elapsed frames are queued.
-   if(!reduced.matches)schedule();
+   if(!still)schedule();
  }
  function schedule(){if(!frame&&!covered())frame=display.request(canvas,draw);}
  function wake(){dirty=true;schedule();}

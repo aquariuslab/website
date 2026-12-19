@@ -42,16 +42,20 @@ export function loadReading(site,label,gl){
      a[frames]++;a[cost]+=ms;
      if(span<500)return;
    }
+   // One line, as on every instrument: raster, delivered cadence and the
+   // measured work. GPU samples time the draw itself; without them, the
+   // CPU interval spent preparing and submitting it.
    const w=a[width],h=a[height];
-   const contacts=gl?(w*h).toLocaleString('en-US')+' contacts':'786,432 samples';
-   const fps=a[frames]?Math.round(1000*a[frames]/span)+' fps':still?'still':'';
    const timed=a[count]>0;
-   // GPU samples measure draw time. Without the extension, report only the
-   // CPU wall interval spent preparing and submitting the actual draw.
    const work=timed?a[gpu]/a[count]:a[frames]?a[cost]/a[frames]:ms;
-   const kind=timed?'gpu':gl?'submit':'draw';
-   const value=work>0?(work<.05?'<0.1':work.toFixed(1))+' ms '+kind:'';
-   const next=(fps?fps+'  ·  ':'')+w+' × '+h+'\n'+contacts+(value?'  ·  '+value:'');
+   const value=work>0?(work<.05?'<0.1':work.toFixed(1))+' ms '+(timed?'gpu':'cpu'):'';
+   const parts=[w+' × '+h];
+   if(still)parts.push('at rest');
+   else {
+     if(a[frames])parts.push(Math.round(1000*a[frames]/span)+' fps');
+     if(value)parts.push(value);
+   }
+   const next=parts.join('  ·  ');
    if(label.textContent!==next)label.textContent=next;
    a[start]=t;a[first]=a[frames]=a[cost]=a[gpu]=a[count]=0;
  }

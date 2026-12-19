@@ -148,9 +148,8 @@ aq_launch_css += aq_plate_css[aq_plate_css.index(".pdf.aq-colophon", colophon):
                                aq_plate_css.index("/* ===", colophon)]
 
 APEX_CSS = (BASE / "surface.css").read_text() + """
-html,body{margin:0;padding:0;border:0;color:#ecf0f3;background:#030508;overscroll-behavior:none}
-.top{isolation:isolate;
-background:radial-gradient(ellipse at 50% 44%,#122333,#040910 52%,#030508 80%)}
+html,body{margin:0;padding:0;border:0;color:#ecf0f3;background:#000;overscroll-behavior:none}
+.top{isolation:isolate;background:#000}
 .top #aq-hero-canvas{
   display:block;position:absolute;inset:0;width:100%;height:100%;opacity:1;transform:none;
   mask-image:none;-webkit-mask-image:none;cursor:grab;touch-action:none;transition:none;
@@ -171,7 +170,9 @@ background:radial-gradient(ellipse at 50% 44%,#122333,#040910 52%,#030508 80%)}
 .aq-launch nav a{font:normal clamp(16px,2.2vmin,25px)/1.2 BudMax,system-ui,sans-serif;
   display:flex;align-items:center;min-height:44px;color:#c4cfd6;text-decoration:none;pointer-events:auto}
 .aq-launch nav a:hover,.aq-launch nav a:focus-visible{color:#ffc386}
-#aq-reading{position:absolute;left:max(21px,env(safe-area-inset-left));top:calc(var(--origin,0px) + max(21px,env(safe-area-inset-top) + 12px));font:clamp(11px,3.2vw,14px)/1.55 BudMax,monospace;font-variant-numeric:tabular-nums;white-space:pre-line;color:#a0b2c4;pointer-events:none}
+@media(max-width:30rem){.aq-launch nav{gap:0 22px}.aq-launch nav::before{content:"";flex-basis:100%;order:1}.aq-launch nav a:nth-child(n+5){order:2;font-size:14px;color:#8e9aa3}}
+#aq-reading{position:absolute;left:max(16px,calc(env(safe-area-inset-left) + 12px));top:calc(var(--origin,0px) + max(9px,env(safe-area-inset-top)) + 16px);font:13px/16px BudMax,monospace;letter-spacing:.04em;font-variant-numeric:tabular-nums;white-space:pre;color:#fff;text-shadow:0 0 1px #000e,0 0 1px #000e,0 0 5px #0008,0 1px 10px #0006;pointer-events:none}
+@media(max-resolution:1.5dppx){#aq-reading{font-size:14px}}
 /* Keep the original index reachable from the paper. The scene owns the
    entire surface while mounted. Only the reader clears the button. */
 :root{--index-width:2.75rem;--index-edge:max(.25rem,env(safe-area-inset-right));--index-clear:calc(var(--index-edge) + var(--index-width) + .875rem)}
@@ -402,9 +403,8 @@ index_html = f"""<!doctype html>
 
 <footer id="pdf" class="pdf aq-colophon">
   <div class="aq-colophon-col"><a href="/aquarius.pdf?v=220">aquarius.pdf</a><a href="/plato.pdf">plato.pdf (v3.2.0)</a><a href="https://doi.org/10.5281/zenodo.24958314">paper 2.2.0 · doi 10.5281/zenodo.24958314</a><a href="https://doi.org/10.5281/zenodo.25165508">plato 3.2.0 · concept doi 10.5281/zenodo.25165508</a></div>
-  <div class="aq-colophon-col"><a href="https://colony.technology/">colony.technology</a><a href="https://github.com/colonytech/demos">colonytech/demos</a><a href="https://github.com/aquariuslab">github/aquariuslab</a><a href="https://github.com/colonytech">github/colonytech</a></div>
+  <div class="aq-colophon-col"><a href="https://github.com/colonytech/demos">colonytech/demos</a><a href="https://github.com/aquariuslab">github/aquariuslab</a><a href="https://github.com/colonytech">github/colonytech</a></div>
   <div class="aq-colophon-col"><a href="mailto:lmtlssss@colony.technology">lmtlssss@colony.technology</a><a href="/install.sh">curl -fsSL https://aquariuslab.org/install.sh | sh</a></div>
-  <div class="aq-colophon-col"><a href="https://donate.aquariuslab.org/">donate</a><a href="https://terms.aquariuslab.org/">terms</a><a href="https://privacy.aquariuslab.org/">privacy</a></div>
   <div class="aq-colophon-legal">© 2027 aquarius♒︎lab · a <a href="https://colony.technology/">colony.technology</a> lab · <a href="https://privacy.aquariuslab.org/">privacy</a> · <a href="https://terms.aquariuslab.org/">terms</a> · <a href="https://donate.aquariuslab.org/">donate</a></div>
 </footer>
 <script type="module">{(W / "apex-optical-hero.mjs").read_text(encoding="utf-8")}</script>
@@ -944,7 +944,6 @@ research_html = f"""<!doctype html>
   <footer class="aq-footer">
     <span>© 2027 {render_brand_mark()} · a <a href="https://colony.technology/">colony.technology</a> lab · updated {research_updated}</span>
     <span class="aq-footer-links">
-      <a href="https://colony.technology/">colony.technology</a>
       <a href="https://github.com/colonytech/demos">colonytech/demos</a>
       <a href="https://github.com/aquariuslab">github/aquariuslab</a>
       <a href="https://github.com/colonytech">github/colonytech</a>

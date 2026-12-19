@@ -23,18 +23,18 @@ for(const gl of [null,{getExtension:()=>null},api]){
    return label.textContent
  }
  const frame=run(0,120,1290,2796)
- assert.equal(frame,'120 fps  ·  1290 × 2796\n'+(gl?'3,606,840 contacts  ·  1.3 ms submit':'786,432 samples  ·  1.3 ms draw'))
+ assert.equal(frame,'1290 × 2796  ·  120 fps  ·  1.3 ms cpu')
  r.reset()
- assert.match(run(30000,60,1206,2622),/^60 fps/)
+ assert.match(run(30000,60,1206,2622),/^1206 × 2622  ·  60 fps/)
  if(gl===api){
    assert.equal(reads,0);assert.equal(begins,1)
    ready=true
    assert.match(run(30510,100,1206,2622),/2.5 ms gpu/)
    bad=true
-   assert.match(run(31020,60,430,932),/1.3 ms submit/)
+   assert.match(run(31020,60,430,932),/1.3 ms cpu/)
    assert.equal(begins,ends)
  }
  r.before(40000,390,844,true);r.after(40000,0,true)
- assert.ok(label.textContent.startsWith('still  ·  390 × 844'))
+ assert.equal(label.textContent,'390 × 844  ·  at rest')
  assert.doesNotMatch(label.textContent,/fps| ms /)
 }
