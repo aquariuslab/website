@@ -377,7 +377,7 @@ def generate_llms_and_sitemaps(site: dict, research: dict, sections: set[str]) -
             f"- human value contribution & prosperity: https://hvcp.aquariuslab.org/\n"
             f"- terms: https://terms.aquariuslab.org/\n"
             f"- privacy: https://privacy.aquariuslab.org/\n"
-            f"- computer repository (engine + desktop app): https://github.com/aquariuslab/computer\n\n"
+            f"- computer repository (engine + desktop app): https://git.aquariuslab.org/aquariuslab/computer\n\n"
             f"{research_index_lines(research, include_summaries=True)}\n"
         )
         apex_site = section_path("aquariuslab-site/apex/site")
@@ -416,10 +416,10 @@ def generate_llms_and_sitemaps(site: dict, research: dict, sections: set[str]) -
             '- embed: <div data-hvc-pledge></div><script src="https://hvcp.aquariuslab.org/embed.js" async></script>\n'
             "- badge: https://hvcp.aquariuslab.org/badge.svg\n"
             "- wordpress: https://hvcp.aquariuslab.org/wordpress/hvc-pledge.zip\n"
-            "- cloudflare template: https://github.com/aquariuslab/hvc-pledge\n\n"
+            "- cloudflare template: https://git.aquariuslab.org/aquariuslab/hvc-pledge\n\n"
             "## links\n"
             "- https://research.aquariuslab.org/ : published research\n"
-            "- https://github.com/lmtlssss/math : mathematics\n"
+            "- https://git.colony.technology/lmtlssss/math : mathematics\n"
             "- https://github.com/lsils/benchmarks/pull/97 : engineering\n"
             "- https://agmai.org/ : academic dialogue\n"
             "- contact: mailto:info@hvcp.aquariuslab.org\n\n"

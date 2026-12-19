@@ -16,9 +16,15 @@ BASE = Path(__file__).resolve().parent
 W = Path(sys.argv[1]).resolve()
 
 # Clean stale content-hashed apex shell assets before building fresh ones.
+W.mkdir(parents=True, exist_ok=True)
 for _stale_pat in ("apex-boot-*.mjs", "apex-radiance-*.mjs", "apex-shell-*.css"):
     for _stale in W.glob(_stale_pat):
         _stale.unlink()
+
+for _runtime_wasm in ("liquidlight_core.wasm", "softshell.wasm"):
+    _wasm_src = BASE / _runtime_wasm
+    if _wasm_src.is_file():
+        (W / _runtime_wasm).write_bytes(_wasm_src.read_bytes())
 
 ESBUILD = str(BASE / "node_modules/.bin/esbuild")
 
@@ -403,7 +409,7 @@ index_html = f"""<!doctype html>
 
 <footer id="pdf" class="pdf aq-colophon">
   <div class="aq-colophon-col"><a href="/aquarius.pdf?v=220">aquarius.pdf</a><a href="/plato.pdf">plato.pdf (v3.2.0)</a><a href="https://doi.org/10.5281/zenodo.24958314">paper 2.2.0 · doi 10.5281/zenodo.24958314</a><a href="https://doi.org/10.5281/zenodo.25165508">plato 3.2.0 · concept doi 10.5281/zenodo.25165508</a></div>
-  <div class="aq-colophon-col"><a href="https://github.com/colonytech/demos">colonytech/demos</a><a href="https://github.com/aquariuslab">github/aquariuslab</a><a href="https://github.com/colonytech">github/colonytech</a></div>
+  <div class="aq-colophon-col"><a href="https://git.colony.technology/colonytech/demos">colonytech/demos</a><a href="https://git.aquariuslab.org/aquariuslab">git/aquariuslab</a><a href="https://git.colony.technology/colonytech">git/colonytech</a></div>
   <div class="aq-colophon-col"><a href="mailto:lmtlssss@colony.technology">lmtlssss@colony.technology</a><a href="/install.sh">curl -fsSL https://aquariuslab.org/install.sh | sh</a></div>
   <div class="aq-colophon-legal">© 2027 aquarius♒︎lab · a <a href="https://colony.technology/">colony.technology</a> lab · <a href="https://privacy.aquariuslab.org/">privacy</a> · <a href="https://terms.aquariuslab.org/">terms</a> · <a href="https://donate.aquariuslab.org/">donate</a></div>
 </footer>
@@ -944,9 +950,9 @@ research_html = f"""<!doctype html>
   <footer class="aq-footer">
     <span>© 2027 {render_brand_mark()} · a <a href="https://colony.technology/">colony.technology</a> lab · updated {research_updated}</span>
     <span class="aq-footer-links">
-      <a href="https://github.com/colonytech/demos">colonytech/demos</a>
-      <a href="https://github.com/aquariuslab">github/aquariuslab</a>
-      <a href="https://github.com/colonytech">github/colonytech</a>
+      <a href="https://git.colony.technology/colonytech/demos">colonytech/demos</a>
+      <a href="https://git.aquariuslab.org/aquariuslab">git/aquariuslab</a>
+      <a href="https://git.colony.technology/colonytech">git/colonytech</a>
       <a href="/research.json">research.json</a>
       <a href="/llms.txt">llms.txt</a>
       <a href="/plato.pdf">plato.pdf</a>
@@ -1983,9 +1989,9 @@ def _verify_blog_math(label: str, md_text: str, body_html: str) -> dict:
 
 
 BLOG_FOOTER_LINKS = """      <a href="https://colony.technology/">colony.technology</a>
-      <a href="https://github.com/aquariuslab">github/aquariuslab</a>
-      <a href="https://github.com/colonytech">github/colonytech</a>
-      <a href="https://github.com/colonytech/plato">colonytech/plato</a>
+      <a href="https://git.aquariuslab.org/aquariuslab">git/aquariuslab</a>
+      <a href="https://git.colony.technology/colonytech">git/colonytech</a>
+      <a href="https://git.colony.technology/colonytech/plato">colonytech/plato</a>
       <a href="mailto:lmtlssss@colony.technology">lmtlssss@colony.technology</a>
       <a href="https://blog.aquariuslab.org/">blog</a>
       <a href="/plato.pdf">plato.pdf</a>
@@ -2071,8 +2077,8 @@ JOLT_INDEX_SUMMARY = (
 JOLT_BLOG_CSS = """.aq-blog-article h4 { margin: 36px 0 10px; font: 500 17px/1.4 var(--aq-font-serif); letter-spacing: 0.005em; color: var(--aq-ink-strong); }
 """
 JOLT_FOOTER_LINKS = """      <a href="https://colony.technology/">colony.technology</a>
-      <a href="https://github.com/aquariuslab">github/aquariuslab</a>
-      <a href="https://github.com/colonytech">github/colonytech</a>
+      <a href="https://git.aquariuslab.org/aquariuslab">git/aquariuslab</a>
+      <a href="https://git.colony.technology/colonytech">git/colonytech</a>
       <a href="mailto:lmtlssss@colony.technology">lmtlssss@colony.technology</a>
       <a href="https://blog.aquariuslab.org/">blog</a>
       <a href="/jolt.pdf">jolt.pdf</a>
@@ -2138,7 +2144,7 @@ def render_blog_pages(out_dir: Path) -> None:
     # Strip leading title/subtitle/byline block already rendered in <header class="aq-article-head">
     body_md = re.sub(r"\A# Plato:[^\n]*\n+(?:\*[^\n]*\*\n+)*---\n+", "", article_md)
     concept_doi_href = "https://doi.org/10.5281/zenodo.25165508"
-    plato_repo_href = "https://github.com/colonytech/plato"
+    plato_repo_href = "https://git.colony.technology/colonytech/plato"
     plato_body_html = render_blog_markdown(body_md)
     _verify_blog_math("plato", body_md, plato_body_html)
     article_body = (

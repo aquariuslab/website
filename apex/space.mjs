@@ -56,6 +56,12 @@ export class Site {
     this.contacts=this.take(Float32Array,32*7);
     this.section=this.take(Float64Array,41);
     this.edition=this.child(this.origin,4);
+    this.shell=this.child(this.origin,5);
+  }
+  bindShell(arenaBytes,observers){
+    const [a,b]=read(this.shell);
+    const lo=arenaBytes>>>0,hi=observers>>>0;
+    if((a^lo)|(b^hi))change(this.shell,a^lo,b^hi,5);
   }
   sealEdition(seal,bytes){
     if(read(this.edition)[1]||!bytes)throw Error('Duplicate edition');

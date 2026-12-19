@@ -114,6 +114,9 @@ async function unpack(site,tag,arrivals){
  }
  if(programs.size!==4||!type||type!==observer?.type)throw Error('Missing site member')
  await Promise.all(pending)
+ const llRaw=sources.get('/liquidlight_core.wasm'),ssRaw=sources.get('/softshell.wasm')
+ sources.delete('/liquidlight_core.wasm');sources.delete('/softshell.wasm')
+ const runtime=llRaw&&ssRaw?{liquidlight:new Uint8Array(llRaw),softshell:new Uint8Array(ssRaw)}:null
  if(sources.size)throw Error('Unclaimed source')
  // First and only draw per document. This is before ownership. The
  // same native Pass-H code as standalone checks 4096 addressed payloads,
@@ -133,5 +136,5 @@ async function unpack(site,tag,arrivals){
  material.set(new Uint32Array(site.memory.buffer,m.ss_material_words(),material.length))
  const seal=Number.parseInt(url.slice(10,18),16)
  site.sealEdition(seal,size)
- return {obtain,programs,modules,observer,worker,parts,material}
+ return {obtain,programs,modules,observer,worker,parts,material,runtime}
 }

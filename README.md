@@ -31,7 +31,7 @@ and the split-screen visualizer keep running with the network severed.
   locally.
 
 `computer/public/visualizer/` is a prebuilt static bundle from
-[aquariuslab/visualizer](https://github.com/aquariuslab/visualizer) built with
+[aquariuslab/visualizer](https://git.aquariuslab.org/aquariuslab/visualizer) built with
 `VITE_EMBED_BASE=/visualizer/`. to refresh it from a sibling checkout:
 `cd computer && npm run build:visualizer`.
 

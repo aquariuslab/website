@@ -37,7 +37,7 @@
           "concept_doi": "10.5281/zenodo.24620018",
           "pdf_url": "https://aquariuslab.org/aquarius.pdf?v=220",
           "pdf_label": "pdf",
-          "repo_url": "https://github.com/aquariuslab/computer/tree/main/paper",
+          "repo_url": "https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/paper",
           "zenodo_url": "https://zenodo.org/records/24958314"
         },
         {
@@ -51,7 +51,7 @@
           "concept_doi": "10.5281/zenodo.25165508",
           "pdf_url": "https://aquariuslab.org/plato.pdf",
           "pdf_label": "pdf (42 pp.)",
-          "repo_url": "https://github.com/colonytech/plato",
+          "repo_url": "https://git.colony.technology/colonytech/plato",
           "zenodo_url": "https://zenodo.org/records/25215175"
         },
         {
@@ -63,7 +63,7 @@
           "version": "1.0.0",
           "pdf_url": "https://aquariuslab.org/jolt.pdf",
           "pdf_label": "pdf (42 pp.)",
-          "repo_url": "https://github.com/colonytech/jolt"
+          "repo_url": "https://git.colony.technology/colonytech/jolt"
         },
         {
           "slug": "benchtop-prototype",
@@ -76,7 +76,7 @@
           "concept_doi": "10.5281/zenodo.24644515",
           "pdf_url": "https://zenodo.org/api/records/24665054/files/REPORT.md/content",
           "pdf_label": "report.md",
-          "repo_url": "https://github.com/aquariuslab/computer/tree/main/prototype",
+          "repo_url": "https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/prototype",
           "zenodo_url": "https://zenodo.org/records/24665054"
         }
       ]
@@ -95,7 +95,7 @@
           "spec_id": "draft-lmtlssss-softspace-04",
           "datatracker_url": "https://datatracker.ietf.org/doc/draft-lmtlssss-softspace/04/",
           "txt_url": "https://www.ietf.org/archive/id/draft-lmtlssss-softspace-04.txt",
-          "repo_url": "https://github.com/colonytech/softspace"
+          "repo_url": "https://git.colony.technology/colonytech/softspace"
         },
         {
           "slug": "draft-lmtlssss-liquidlight",
@@ -105,7 +105,7 @@
           "reader_url": "https://research.aquariuslab.org/draft-lmtlssss-liquidlight/",
           "version": "00",
           "spec_id": "draft-lmtlssss-liquidlight-00",
-          "repo_url": "https://github.com/colonytech/liquidlight"
+          "repo_url": "https://git.colony.technology/colonytech/liquidlight"
         },
         {
           "slug": "draft-lmtlssss-exact-state-contraction",
@@ -129,7 +129,7 @@
           "concept_doi": "10.5281/zenodo.24793001",
           "pdf_url": "https://zenodo.org/api/records/24793002/files/bip-softspace-minefield.pdf/content",
           "pdf_label": "pdf",
-          "repo_url": "https://github.com/colonytech/minefield",
+          "repo_url": "https://git.colony.technology/colonytech/minefield",
           "zenodo_url": "https://zenodo.org/records/24793002"
         }
       ]
@@ -148,7 +148,7 @@
           "concept_doi": "10.5281/zenodo.24417766",
           "pdf_url": "https://zenodo.org/api/records/24618375/files/paper.pdf/content",
           "pdf_label": "pdf",
-          "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/winding-and-mirrored",
+          "repo_url": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/discrete-mathematics/winding-and-mirrored",
           "zenodo_url": "https://zenodo.org/records/24618375"
         },
         {
@@ -161,7 +161,7 @@
           "concept_doi": "10.5281/zenodo.24415210",
           "pdf_url": "https://zenodo.org/api/records/24618372/files/paper.pdf/content",
           "pdf_label": "pdf",
-          "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/unifier",
+          "repo_url": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/discrete-mathematics/unifier",
           "zenodo_url": "https://zenodo.org/records/24618372"
         },
         {
@@ -174,12 +174,12 @@
           "concept_doi": "10.5281/zenodo.23931721",
           "pdf_url": "https://zenodo.org/api/records/24618347/files/paper.pdf/content",
           "pdf_label": "pdf",
-          "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/analysis/affine-cycles",
+          "repo_url": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/analysis/affine-cycles",
           "zenodo_url": "https://zenodo.org/records/24618347"
         },
         {
           "slug": "amplitude-elimination",
-          "title": "robust amplitude elimination and exact lattice-phase selection",
+          "title": "homogeneous amplitude elimination and exact lattice-phase selection",
           "date": "2026-11-28",
           "reader_path": "/amplitude-elimination/",
           "reader_url": "https://research.aquariuslab.org/amplitude-elimination/",
@@ -187,7 +187,7 @@
           "concept_doi": "10.5281/zenodo.23897130",
           "pdf_url": "https://zenodo.org/api/records/24618350/files/paper.pdf/content",
           "pdf_label": "pdf",
-          "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/analysis/homogeneous-amplitude-elimination",
+          "repo_url": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/analysis/homogeneous-amplitude-elimination",
           "zenodo_url": "https://zenodo.org/records/24618350"
         },
         {
@@ -200,7 +200,7 @@
           "concept_doi": "10.5281/zenodo.23897132",
           "pdf_url": "https://zenodo.org/api/records/23900237/files/paper.pdf/content",
           "pdf_label": "pdf",
-          "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/analysis/damped-recurrence-certificates",
+          "repo_url": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/analysis/damped-recurrence-certificates",
           "zenodo_url": "https://zenodo.org/records/23900237"
         },
         {
@@ -213,7 +213,7 @@
           "concept_doi": "10.5281/zenodo.23897126",
           "pdf_url": "https://zenodo.org/api/records/23897127/files/paper.pdf/content",
           "pdf_label": "pdf",
-          "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/analysis/cyclic-shift-energies",
+          "repo_url": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/analysis/cyclic-shift-energies",
           "zenodo_url": "https://zenodo.org/records/23897127"
         }
       ]
@@ -232,7 +232,7 @@
           "concept_doi": "10.5281/zenodo.23698616",
           "pdf_url": "https://zenodo.org/api/records/24618293/files/paper.pdf/content",
           "pdf_label": "pdf",
-          "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/two-stage-addition",
+          "repo_url": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/discrete-mathematics/two-stage-addition",
           "zenodo_url": "https://zenodo.org/records/24618293"
         },
         {
@@ -245,7 +245,7 @@
           "concept_doi": "10.5281/zenodo.23697062",
           "pdf_url": "https://zenodo.org/api/records/24618362/files/paper.pdf/content",
           "pdf_label": "pdf",
-          "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/bounded-tap-span-counting",
+          "repo_url": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/discrete-mathematics/bounded-tap-span-counting",
           "zenodo_url": "https://zenodo.org/records/24618362"
         },
         {
@@ -258,7 +258,7 @@
           "concept_doi": "10.5281/zenodo.23680528",
           "pdf_url": "https://zenodo.org/api/records/24618370/files/paper.pdf/content",
           "pdf_label": "pdf",
-          "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/three-bit-cyclic-inversion",
+          "repo_url": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/discrete-mathematics/three-bit-cyclic-inversion",
           "zenodo_url": "https://zenodo.org/records/24618370"
         },
         {
@@ -271,7 +271,7 @@
           "concept_doi": "10.5281/zenodo.23697725",
           "pdf_url": "https://zenodo.org/api/records/24618357/files/paper.pdf/content",
           "pdf_label": "pdf",
-          "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/affine-carry-inversion",
+          "repo_url": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/discrete-mathematics/affine-carry-inversion",
           "zenodo_url": "https://zenodo.org/records/24618357"
         },
         {
@@ -284,7 +284,7 @@
           "concept_doi": "10.5281/zenodo.23700192",
           "pdf_url": "https://zenodo.org/api/records/24618367/files/paper.pdf/content",
           "pdf_label": "pdf",
-          "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/cascaded-sum-carry",
+          "repo_url": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/discrete-mathematics/cascaded-sum-carry",
           "zenodo_url": "https://zenodo.org/records/24618367"
         },
         {
@@ -297,7 +297,7 @@
           "concept_doi": "10.5281/zenodo.23702846",
           "pdf_url": "https://zenodo.org/api/records/24618369/files/paper.pdf/content",
           "pdf_label": "pdf",
-          "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/shared-input-carry-frontiers",
+          "repo_url": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/discrete-mathematics/shared-input-carry-frontiers",
           "zenodo_url": "https://zenodo.org/records/24618369"
         },
         {
@@ -310,7 +310,7 @@
           "concept_doi": "10.5281/zenodo.23695065",
           "pdf_url": "https://zenodo.org/api/records/24618344/files/paper.pdf/content",
           "pdf_label": "pdf",
-          "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/algebra/twenty-signed-products",
+          "repo_url": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/algebra/twenty-signed-products",
           "zenodo_url": "https://zenodo.org/records/24618344"
         },
         {
@@ -323,7 +323,7 @@
           "concept_doi": "10.5281/zenodo.23701586",
           "pdf_url": "https://zenodo.org/api/records/24618340/files/paper.pdf/content",
           "pdf_label": "pdf",
-          "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/algebra/binary-operator-algebra",
+          "repo_url": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/algebra/binary-operator-algebra",
           "zenodo_url": "https://zenodo.org/records/24618340"
         },
         {
@@ -336,7 +336,7 @@
           "concept_doi": "10.5281/zenodo.23678772",
           "pdf_url": "https://zenodo.org/api/records/23678773/files/paper.pdf/content",
           "pdf_label": "pdf",
-          "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/algebra/twelve-state-composition-tensor",
+          "repo_url": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/algebra/twelve-state-composition-tensor",
           "zenodo_url": "https://zenodo.org/records/23678773"
         }
       ]
@@ -434,11 +434,11 @@
       "id": "denserender",
       "title": "denserender & denserender-hybrid: 859× 4k analytic reversible phase rendering",
       "date": "2026-12-07",
-      "href": "https://github.com/colonytech/denserender",
+      "href": "https://git.colony.technology/colonytech/denserender",
       "links": [
         {
           "label": "github",
-          "href": "https://github.com/colonytech/denserender"
+          "href": "https://git.colony.technology/colonytech/denserender"
         }
       ]
     },
@@ -466,7 +466,7 @@
         },
         {
           "label": "report.md",
-          "href": "https://github.com/aquariuslab/computer/blob/main/bench/engine-opt/REPORT.md"
+          "href": "https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/bench/engine-opt/REPORT.md"
         }
       ]
     },
@@ -482,7 +482,7 @@
         },
         {
           "label": "report.md",
-          "href": "https://github.com/aquariuslab/computer/blob/main/bench/engine-opt/REPORT.md"
+          "href": "https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/bench/engine-opt/REPORT.md"
         }
       ]
     },
@@ -558,7 +558,7 @@
       "status": "proved",
       "doi": "10.5281/zenodo.24958314",
       "conceptDoi": "10.5281/zenodo.24620018",
-      "repoUrl": "https://github.com/aquariuslab/computer/tree/main/paper",
+      "repoUrl": "https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/paper",
       "livePage": "https://aquariuslab.org/#paper",
       "summary": "290 machine-checked Lean 4.35.0 declarations across 22 modules (Theorems A0 to A26) unifying one closed circulation from steady Navier-Stokes and magneto-thermal coupling through reversible networks, boundary-locked erasure nesting, co-rotating conjugate transport, dual-lens dyadic partitions, and K_8 cycle-space resonance.",
       "extraLinks": [
@@ -577,7 +577,7 @@
       "status": "measured",
       "doi": "10.5281/zenodo.25215175",
       "conceptDoi": "10.5281/zenodo.25165508",
-      "repoUrl": "https://github.com/colonytech/plato",
+      "repoUrl": "https://git.colony.technology/colonytech/plato",
       "livePage": "https://plato.aquariuslab.org/",
       "summary": "42-page A4 architectural monograph detailing lossless settling inside one reversible negative-space innerface: 419-operator founding crystal, zero-import softspace_optics.wasm and softspace_laws.wasm, 333 ns IMP-9 incremental seals, BudMax polygonal geometry, and 160 B post-quantum HWM1-ORACLE pulses.",
       "extraLinks": [
@@ -596,7 +596,7 @@
       "status": "measured",
       "doi": null,
       "conceptDoi": null,
-      "repoUrl": "https://github.com/colonytech/jolt",
+      "repoUrl": "https://git.colony.technology/colonytech/jolt",
       "livePage": "https://jolt.aquariuslab.org/",
       "summary": "42-page A4 monograph specifying jolt, the universal bounded Pass H softspace inference harness: header-only byte-range mounting, {1,1,1,1} XOR vacuum involution, trigonometric weight expansion into sealed offline .jolt generators, and Pass-2 Prism replay.",
       "extraLinks": [
@@ -615,7 +615,7 @@
       "status": "simulated",
       "doi": "10.5281/zenodo.24665054",
       "conceptDoi": "10.5281/zenodo.24644515",
-      "repoUrl": "https://github.com/aquariuslab/computer/tree/main/prototype",
+      "repoUrl": "https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/prototype",
       "livePage": "https://research.aquariuslab.org/benchtop-prototype/",
       "summary": "Parametric CNC PMMA D12 benchtop ring, monocrystalline sapphire shadow-holographic core, and 3D Navier-Stokes simulations of fluidic logic, Fredkin gates, sub-Landauer dual-rail swaps, and sapphire-clocked micrometre arrays.",
       "extraLinks": [
@@ -634,7 +634,7 @@
       "status": "submitted",
       "doi": null,
       "conceptDoi": null,
-      "repoUrl": "https://github.com/colonytech/softspace",
+      "repoUrl": "https://git.colony.technology/colonytech/softspace",
       "livePage": "https://research.aquariuslab.org/draft-lmtlssss-softspace/",
       "summary": "IETF Internet-Draft revision 04 specifying boundary-locked and nested reversible state spaces, IMP-9 incremental seals, intentional softspace programming, and Mordell-Zeckendorf dual carriers.",
       "extraLinks": [
@@ -653,7 +653,7 @@
       "status": "submitted",
       "doi": null,
       "conceptDoi": null,
-      "repoUrl": "https://github.com/colonytech/liquidlight",
+      "repoUrl": "https://git.colony.technology/colonytech/liquidlight",
       "livePage": "https://research.aquariuslab.org/draft-lmtlssss-liquidlight/",
       "summary": "IETF Internet-Draft revision 00 specifying liquidlight, a display-observer optical transport primitive over softspace and softerspace."
     },
@@ -685,7 +685,7 @@
       "status": "submitted",
       "doi": "10.5281/zenodo.24793002",
       "conceptDoi": "10.5281/zenodo.24793001",
-      "repoUrl": "https://github.com/colonytech/minefield",
+      "repoUrl": "https://git.colony.technology/colonytech/minefield",
       "livePage": "https://research.aquariuslab.org/bip-shared-state-mining/",
       "summary": "Bitcoin soft-fork specification (v0.4.1) for geometric proof-of-state scheduling, Q64.64 sub-satoshi payback vaults, stateless particle full-node validation, and keyless WOTS-SHA256 P2MR authority.",
       "extraLinks": [
@@ -704,7 +704,7 @@
       "status": "proved",
       "doi": "10.5281/zenodo.24618375",
       "conceptDoi": "10.5281/zenodo.24417766",
-      "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/winding-and-mirrored",
+      "repoUrl": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/discrete-mathematics/winding-and-mirrored",
       "livePage": "https://research.aquariuslab.org/winding-and-mirrored/",
       "summary": "winding and mirrored: exact two-sheet geometry on the hilbert ring (2026-11-28).",
       "extraLinks": [
@@ -723,7 +723,7 @@
       "status": "proved",
       "doi": "10.5281/zenodo.24618372",
       "conceptDoi": "10.5281/zenodo.24415210",
-      "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/unifier",
+      "repoUrl": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/discrete-mathematics/unifier",
       "livePage": "https://research.aquariuslab.org/the-unifier/",
       "summary": "the unifier: exact state contraction on the hydrostatic inertia plane (2026-11-28).",
       "extraLinks": [
@@ -742,7 +742,7 @@
       "status": "proved",
       "doi": "10.5281/zenodo.24618347",
       "conceptDoi": "10.5281/zenodo.23931721",
-      "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/analysis/affine-cycles",
+      "repoUrl": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/analysis/affine-cycles",
       "livePage": "https://research.aquariuslab.org/affine-cycles/",
       "summary": "affine cycles: exact cut defects and minimal retained state (2026-11-28).",
       "extraLinks": [
@@ -755,13 +755,13 @@
     {
       "id": "amplitude-elimination",
       "category": "geometry-contraction",
-      "title": "robust amplitude elimination and exact lattice-phase selection",
+      "title": "homogeneous amplitude elimination and exact lattice-phase selection",
       "version": "1.0.0",
       "date": "2026-11-28",
       "status": "proved",
       "doi": "10.5281/zenodo.24618350",
       "conceptDoi": "10.5281/zenodo.23897130",
-      "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/analysis/homogeneous-amplitude-elimination",
+      "repoUrl": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/analysis/homogeneous-amplitude-elimination",
       "livePage": "https://research.aquariuslab.org/amplitude-elimination/",
       "summary": "Homogeneous amplitude elimination and exact lattice-phase selection on finite-horizon trigonometric systems (2026-11-28).",
       "extraLinks": [
@@ -780,7 +780,7 @@
       "status": "proved",
       "doi": "10.5281/zenodo.23900237",
       "conceptDoi": "10.5281/zenodo.23897132",
-      "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/analysis/damped-recurrence-certificates",
+      "repoUrl": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/analysis/damped-recurrence-certificates",
       "livePage": "https://research.aquariuslab.org/damped-recurrences/",
       "summary": "sharp observation bounds and minimal peak horizons for damped recurrences (2026-11-02).",
       "extraLinks": [
@@ -799,7 +799,7 @@
       "status": "proved",
       "doi": "10.5281/zenodo.23897127",
       "conceptDoi": "10.5281/zenodo.23897126",
-      "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/analysis/cyclic-shift-energies",
+      "repoUrl": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/analysis/cyclic-shift-energies",
       "livePage": "https://research.aquariuslab.org/cyclic-shift-energies/",
       "summary": "cyclic-shift energies: minimal state and cyclotomic gaps (2026-11-02).",
       "extraLinks": [
@@ -818,7 +818,7 @@
       "status": "proved",
       "doi": "10.5281/zenodo.24618293",
       "conceptDoi": "10.5281/zenodo.23698616",
-      "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/two-stage-addition",
+      "repoUrl": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/discrete-mathematics/two-stage-addition",
       "livePage": "https://research.aquariuslab.org/two-stage-addition/",
       "summary": "exact state complexity of two-stage addition (2026-11-28).",
       "extraLinks": [
@@ -837,7 +837,7 @@
       "status": "proved",
       "doi": "10.5281/zenodo.24618362",
       "conceptDoi": "10.5281/zenodo.23697062",
-      "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/bounded-tap-span-counting",
+      "repoUrl": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/discrete-mathematics/bounded-tap-span-counting",
       "livePage": "https://research.aquariuslab.org/bounded-tap-span/",
       "summary": "exact counting for a boolean-modular equation with bounded tap span (2026-11-28).",
       "extraLinks": [
@@ -856,7 +856,7 @@
       "status": "proved",
       "doi": "10.5281/zenodo.24618370",
       "conceptDoi": "10.5281/zenodo.23680528",
-      "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/three-bit-cyclic-inversion",
+      "repoUrl": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/discrete-mathematics/three-bit-cyclic-inversion",
       "livePage": "https://research.aquariuslab.org/three-bit-boundary/",
       "summary": "a three-bit boundary for cyclic boolean-modular inversion (2026-11-28).",
       "extraLinks": [
@@ -875,7 +875,7 @@
       "status": "proved",
       "doi": "10.5281/zenodo.24618357",
       "conceptDoi": "10.5281/zenodo.23697725",
-      "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/affine-carry-inversion",
+      "repoUrl": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/discrete-mathematics/affine-carry-inversion",
       "livePage": "https://research.aquariuslab.org/affine-fibers-fibonacci/",
       "summary": "affine fibers and a fibonacci bound for boolean-modular inversion (2026-11-28).",
       "extraLinks": [
@@ -894,7 +894,7 @@
       "status": "proved",
       "doi": "10.5281/zenodo.24618367",
       "conceptDoi": "10.5281/zenodo.23700192",
-      "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/cascaded-sum-carry",
+      "repoUrl": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/discrete-mathematics/cascaded-sum-carry",
       "livePage": "https://research.aquariuslab.org/cascaded-addition/",
       "summary": "exact counts of sum-and-carry functions for cascaded addition (2026-11-28).",
       "extraLinks": [
@@ -913,7 +913,7 @@
       "status": "proved",
       "doi": "10.5281/zenodo.24618369",
       "conceptDoi": "10.5281/zenodo.23702846",
-      "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/shared-input-carry-frontiers",
+      "repoUrl": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/discrete-mathematics/shared-input-carry-frontiers",
       "livePage": "https://research.aquariuslab.org/ordered-carry-frontiers/",
       "summary": "ordered carry frontiers for parallel addition (2026-11-28).",
       "extraLinks": [
@@ -932,7 +932,7 @@
       "status": "proved",
       "doi": "10.5281/zenodo.24618344",
       "conceptDoi": "10.5281/zenodo.23695065",
-      "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/algebra/twenty-signed-products",
+      "repoUrl": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/algebra/twenty-signed-products",
       "livePage": "https://research.aquariuslab.org/twenty-signed-products/",
       "summary": "twenty signed products for a twelve-state composition tensor (2026-11-28).",
       "extraLinks": [
@@ -951,7 +951,7 @@
       "status": "proved",
       "doi": "10.5281/zenodo.24618340",
       "conceptDoi": "10.5281/zenodo.23701586",
-      "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/algebra/binary-operator-algebra",
+      "repoUrl": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/algebra/binary-operator-algebra",
       "livePage": "https://research.aquariuslab.org/two-sparse-binary-operators/",
       "summary": "two sparse binary operators with optimal generating length (2026-11-28).",
       "extraLinks": [
@@ -970,7 +970,7 @@
       "status": "proved",
       "doi": "10.5281/zenodo.23678773",
       "conceptDoi": "10.5281/zenodo.23678772",
-      "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/algebra/twelve-state-composition-tensor",
+      "repoUrl": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/algebra/twelve-state-composition-tensor",
       "livePage": "https://research.aquariuslab.org/exact-nonnegative-rank/",
       "summary": "exact nonnegative rank of a twelve-state composition tensor (2026-10-27).",
       "extraLinks": [
@@ -1100,9 +1100,9 @@
       "doi": null,
       "conceptDoi": null,
       "repoPath": "colonytech/denserender",
-      "repoUrl": "https://github.com/colonytech/denserender",
+      "repoUrl": "https://git.colony.technology/colonytech/denserender",
       "livePage": "https://research.aquariuslab.org/",
-      "receiptUrl": "https://github.com/colonytech/denserender",
+      "receiptUrl": "https://git.colony.technology/colonytech/denserender",
       "extraLinks": [],
       "summary": "Native Apple Metal and Rust wgpu 4K render engine over the bijective integer phase lattice Z_M x Z_M (M = 1,474,560,000), expanding a 5.16 MB pack 11,577x into 59.7 GB of bit-identical 4K video in 7.1–7.2 s on 4 GPUs (845x–859x faster and 538x–565x less GPU energy than Unreal Engine 5.8.4). Extended by denserender-hybrid with paired 32 B Pass-H v2 MAC-sealed phase records, 75.458 dB N4 Full-H32 LUTs (0.99999954 correlation in 1.00x PH_HOLO Scout mode), and a 10,000-round IPR champion scene.",
       "category": "receipts"
@@ -1131,17 +1131,17 @@
       "doi": null,
       "conceptDoi": null,
       "repoPath": "aquariuslab/computer:bench/engine-opt/",
-      "repoUrl": "https://github.com/aquariuslab/computer/tree/main/bench/engine-opt",
+      "repoUrl": "https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/bench/engine-opt",
       "livePage": "https://bench.aquariuslab.org/",
       "receiptUrl": "https://bench.aquariuslab.org/repro/bench_epfl_twenty_10p15_results.json",
       "extraLinks": [
         {
           "label": "engine-opt/REPORT.md",
-          "href": "https://github.com/aquariuslab/computer/blob/main/bench/engine-opt/REPORT.md"
+          "href": "https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/bench/engine-opt/REPORT.md"
         },
         {
           "label": "bench_full_results.json",
-          "href": "https://github.com/aquariuslab/computer/blob/main/bench/engine-opt/results/bench_full_results.json"
+          "href": "https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/bench/engine-opt/results/bench_full_results.json"
         },
         {
           "label": "lsils/benchmarks#97",
@@ -1164,9 +1164,9 @@
       "doi": null,
       "conceptDoi": null,
       "repoPath": "aquariuslab/computer:bench/engine-opt/",
-      "repoUrl": "https://github.com/aquariuslab/computer/tree/main/bench/engine-opt",
+      "repoUrl": "https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/bench/engine-opt",
       "livePage": "https://bench.aquariuslab.org/",
-      "receiptUrl": "https://github.com/aquariuslab/computer/blob/main/bench/engine-opt/REPORT.md",
+      "receiptUrl": "https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/bench/engine-opt/REPORT.md",
       "extraLinks": [
         {
           "label": "bench_pass_h_results.json",
@@ -1174,27 +1174,27 @@
         },
         {
           "label": "bench_pass_g_results.json",
-          "href": "https://github.com/aquariuslab/computer/blob/689d62f/bench/engine-opt/results/bench_pass_g_results.json"
+          "href": "https://git.aquariuslab.org/aquariuslab/computer/src/commit/689d62f/bench/engine-opt/results/bench_pass_g_results.json"
         },
         {
           "label": "bench_pass_f_results.json",
-          "href": "https://github.com/aquariuslab/computer/blob/689d62f/bench/engine-opt/results/bench_pass_f_results.json"
+          "href": "https://git.aquariuslab.org/aquariuslab/computer/src/commit/689d62f/bench/engine-opt/results/bench_pass_f_results.json"
         },
         {
           "label": "bench_pass_e_results.json",
-          "href": "https://github.com/aquariuslab/computer/blob/689d62f/bench/engine-opt/results/bench_pass_e_results.json"
+          "href": "https://git.aquariuslab.org/aquariuslab/computer/src/commit/689d62f/bench/engine-opt/results/bench_pass_e_results.json"
         },
         {
           "label": "bench_pass_c_results.json",
-          "href": "https://github.com/aquariuslab/computer/blob/689d62f/bench/engine-opt/results/bench_pass_c_results.json"
+          "href": "https://git.aquariuslab.org/aquariuslab/computer/src/commit/689d62f/bench/engine-opt/results/bench_pass_c_results.json"
         },
         {
           "label": "bench_dram_537m_results.json",
-          "href": "https://github.com/aquariuslab/computer/blob/689d62f/bench/engine-opt/results/bench_dram_537m_results.json"
+          "href": "https://git.aquariuslab.org/aquariuslab/computer/src/commit/689d62f/bench/engine-opt/results/bench_dram_537m_results.json"
         },
         {
           "label": "bench_particles_results.json",
-          "href": "https://github.com/aquariuslab/computer/blob/689d62f/bench/engine-opt/results/bench_particles_results.json"
+          "href": "https://git.aquariuslab.org/aquariuslab/computer/src/commit/689d62f/bench/engine-opt/results/bench_particles_results.json"
         }
       ],
       "summary": "52.00 bits/particle at 1.843 × 10¹⁰ net bits/J on dual Tesla T4s (Pass G efficiency peak), 57.585 bits/particle (216,172,782,113,783,808 or 216.2 quadrillion distinguishable states) with Error-Free Transformations (Pass H density ceiling), and 1,000,001 reversible Gray-code steps verified from one unchanged 20-bit Apple M1 Metal position sweep (encoded computational depth), all measured with zero errors. Pass G 3-channel local-frame coordinates (131072, 1048576, 32768; bench/engine-opt/REPORT.md section 8) deliver 1.841 × 10¹⁰ net bits/J on one T4 (1.191 × 10¹⁰ updates/s, 2.095× native uint8 GPU DRAM) and 1.843 × 10¹⁰ net bits/J on two T4s (2.380 × 10¹⁰ updates/s, 2.293× native uint8 GPU DRAM, 269× the original particle baseline), with 0 errors across 8.437 × 10¹³ checks and every decode margin at least 8.61× (55.58 b/p 4-ch). Pass H EFT (section 9) adds FMA TwoProd/FastTwoSum error-free transforms to reach 57.585 bits/particle in 4 channels (262144, 1048576, 65536, Z/12) at 1.483 × 10¹⁰ net bits/J on one T4 (9.303 × 10⁹ updates/s) and 1.464 × 10¹⁰ on two (1.849 × 10¹⁰ updates/s), min_margin 9.51× and 0 errors across 8.357 × 10¹³ checks (6.88–7.21 nJ gross/update), with 54.00 b/p 3-channel reaching 1.488 × 10¹⁰ net bits/J on one T4. On the encoded computational depth axis (repro/reversible-depth-m1/, measured on Apple M1 Metal), one unchanged 20-bit position sweep (1,048,576 materialized float2 coordinates, 0 geometry mismatches) recovers exact endpoints and exact inverses for 1, 1,001, and 1,000,001 reversible Gray-code steps across every starting state (3,145,728 / 3,145,728 exact), paired with 20-bit Theorem A14 CSWAP verification across 2,097,150 controlled swaps (0 mismatches). Earlier passes scale monotonically on the same fixed board-power ceiling: Pass F 49.58 b/p (1.703 × 10¹⁰ net b/J, 0 errors across 8.35 × 10¹³ checks), Pass E 36.00 b/p (8.96 × 10⁹ net b/J, 0 errors across 6.26 × 10¹³ checks), Pass C 30.00 b/p (6.13 × 10⁹ net b/J, 0 errors across 1.042 × 10¹⁴ checks), and 1-channel K = 12 (3.431 × 10⁹ net b/J, 0 errors across 6.805 × 10¹³ checks).",
@@ -1260,7 +1260,7 @@
       "doi": null,
       "conceptDoi": null,
       "repoPath": "aquariuslab/computer",
-      "repoUrl": "https://github.com/aquariuslab/computer",
+      "repoUrl": "https://git.aquariuslab.org/aquariuslab/computer",
       "livePage": null,
       "receiptUrl": null,
       "summary": "Fixed-cost resident GPU particle engine across Apple M1 Metal, NVIDIA CUDA 13, WebGPU WGSL, and C++17 reference (exact digest cc7d806687d95b82, 0 errors across 8 inverse/Bennett/CRT audits): on 1x Tesla T4 (44.96 W NVML), one resident pass over 1,048,576 particles costs 0.4902 ms and 22.04 mJ (4.17x vs bit-sliced native CUDA; 2.50x on M1 Metal), advancing 1,000,001 M1 Gray transitions/particle (47.6 TOPS/W) and 10^15 exact 64-bit CRT steps across 12 A17 channels inside that same 22.04 mJ pass (4.76e10 TOPS/W / 4.76e22 CRT-steps/J), plus Kernel Library v1 (@aquarius.kernel) and 6/6 bare-metal Apple M1 Metal acceptance.",

@@ -118,7 +118,7 @@ async function main() {
     await check('landing: install link points at aquariuslab/computer', async () => {
       const hrefs = await page.$$eval('a[href*="github.com/aquariuslab"]', (as) => as.map((a) => a.href));
       assert(hrefs.length > 0, 'no repo link');
-      assert(hrefs.every((h) => h.startsWith('https://github.com/aquariuslab/computer')), hrefs.join(','));
+      assert(hrefs.every((h) => h.startsWith('https://git.aquariuslab.org/aquariuslab/computer')), hrefs.join(','));
     });
     await page.screenshot({ path: join(OUT, '01-landing.png') });
 
@@ -318,7 +318,7 @@ async function main() {
       const links = [...nav.matchAll(/<a ([^>]*)>([^<]*)<\/a>/g)].filter((m) => !m[1].includes('class="home"'));
       assert(links[0]?.[2] === 'computer', `first item ${links[0]?.[2]}`);
       assert(/data-primary/.test(links[0][1]), 'computer not marked primary');
-      assert(nav.includes('https://github.com/aquariuslab/computer'), 'repo link not aquariuslab/computer');
+      assert(nav.includes('https://git.aquariuslab.org/aquariuslab/computer'), 'repo link not aquariuslab/computer');
       return links.map((m) => m[2]).join(' · ');
     });
   }

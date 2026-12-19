@@ -1,6 +1,6 @@
 {
-  "repo": "colonytech/demos",
-  "commit": "51091de28a8eb092fe786318a83a10162af92377",
+  "repo": "aquariuslab/demos",
+  "commit": "8ce49bd95fd40254310aff1fff07449f410882bb",
   "worlds": {
     "water": "water",
     "beach": "beach",

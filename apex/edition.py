@@ -49,6 +49,8 @@ def bundle(stage, programs, lens, modules):
             if 'worker-' in worker.name or worker.name.startswith('step-'):
                 add('/' + str(worker.relative_to(stage)))
     add('/water/space/softspace-optics-worker.js')
+    add('/liquidlight_core.wasm')
+    add('/softshell.wasm')
     # Store the opening once. Only the bundled reader uses the smaller
     # span and its offsets. Keep the public manuscript and index intact.
     body = (stage / 'paper-body.html').read_bytes()

@@ -29,7 +29,7 @@ Set-StrictMode -Version 2.0
 if (-not $Uninstall -and $env:AQUARIUS_UNINSTALL -eq '1') { $Uninstall = $true }
 if (-not $Source -and $env:AQUARIUS_DESKTOP_SOURCE) { $Source = $env:AQUARIUS_DESKTOP_SOURCE }
 
-$RepoUrl     = 'https://github.com/aquariuslab/computer.git'
+$RepoUrl     = 'https://git.aquariuslab.org/aquariuslab/computer.git'
 $ZipUrl      = 'https://codeload.github.com/aquariuslab/computer/zip/refs/heads/main'
 $LocalRoot   = if ($env:LOCALAPPDATA) { $env:LOCALAPPDATA } else { Join-Path $HOME 'AppData\Local' }
 $InstallDir  = Join-Path $LocalRoot 'aquarius-computer'

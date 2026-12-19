@@ -70,7 +70,7 @@ export const AQUARIUS_SITE = {
     {
       "id": "engine",
       "label": "github",
-      "href": "https://github.com/aquariuslab"
+      "href": "https://git.aquariuslab.org/aquariuslab"
     }
   ],
   "pages": {

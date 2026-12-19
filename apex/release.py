@@ -30,7 +30,8 @@ revisions = {name: DEMOS_COMMIT for name in WORLDS}
 def fetch_demos(parent: Path) -> Path:
     demos = parent / "demos"
     demos.mkdir()
-    url = f"https://github.com/{DEMOS_REPO}.git"
+    host = "git.aquariuslab.org" if DEMOS_REPO.startswith("aquariuslab/") else "git.colony.technology"
+    url = f"https://{host}/{DEMOS_REPO}.git"
 
     def run(*args, cwd=demos):
         subprocess.run(args, cwd=cwd, check=True)

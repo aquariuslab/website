@@ -1,6 +1,7 @@
 import {display} from './display.mjs';
 import {admit} from './admission.mjs';
 import {observers} from './observer.mjs';
+import {ensureSiteRuntime,bindCoverChrome} from './shell-host.mjs';
 // The two standalone programs import the site memory when mounted.
 // The parent also installs Brot's active data once, so opening a lane
 // cannot overwrite the active visit. Beach already imports its memory.
@@ -186,10 +187,12 @@ export function reserve(name,sources,obtain){
  machine.catch(()=>{});tide?.catch(()=>{});
  return {id,machine,tide};
 }
-export function stagePort(memory,{id,machine,tide},observer,observe,owns,register){
+export function stagePort(memory,{id,machine,tide},observer,observe,owns,register,getRuntime=null){
  let admitted=false;
  return {
    memory,register,display,material:observe.material,
+   get liquidlight(){return getRuntime?.()?.liquidlight;},
+   get shell(){return getRuntime?.()?.shell;},
    worker(uri){return observe.worker?observe.worker(uri,names[id]):uri;},
    machine:!observer?.spec?undefined:async(root,shrink)=>{
      if(!owns())throw Error('Closed machine');
@@ -237,7 +240,11 @@ export function enterSite(site,cover) {
  const ready=admit(site,arrivals);
  const legacy=ready?null:arrivals(site);
  let observe=observers(site,legacy);
- if(ready)ready.then(book=>observe.attach(book)).catch(()=>{});
+ let runtimeBus=null;
+ const runtimeReady=ready
+   ?ready.then(book=>{observe.attach(book);return ensureSiteRuntime(site,book.runtime);})
+   :ensureSiteRuntime(site);
+ runtimeReady.then(bus=>{if(bus){runtimeBus=bus;bindCoverChrome(site,bus);}}).catch(()=>{});
  let child,retiring,incoming;
  function enter(slot){
    for(let i=0;i<outside.length;i++){
@@ -273,7 +280,7 @@ export function enterSite(site,cover) {
    const port=slot.port=stagePort(memory,pending,observe.meta??program.observer,observe,()=>slot===child,(key,boot)=>{
      if(key!==name || programs.has(key))throw Error('Wrong stage');
      programs.set(key,boot);
-   });
+   },()=>runtimeBus);
    window.__aquariusStage=port;
    window.dispatchEvent(new Event("resize"));
    program.prepare();
@@ -368,7 +375,7 @@ export function enterSite(site,cover) {
      if(!site.requested(turn,id)||!home.isConnected)return;
      const serial=site.enterStage(id);
      history.pushState({aqStage:[id,serial]},'');
-     incoming={id,name,program,pending,serial,ready:release()};
+     incoming={id,name,program,pending,serial,ready:Promise.all([release(),runtimeReady])};
      await present(incoming,turn);
    }catch(error){
      if(!site.requested(turn,id))return;

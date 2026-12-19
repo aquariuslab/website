@@ -383,7 +383,7 @@ At the protocol layer, IETF Internet-Draft `draft-lmtlssss-softspace-04` (Submis
 Anyone holding a standard macOS or Linux machine can clone `aquariuslab/computer` and verify the complete local stack from source in under ten seconds:
 
 ```bash
-git clone https://github.com/aquariuslab/computer.git
+git clone https://git.aquariuslab.org/aquariuslab/computer.git
 cd computer
 make -C native lib STRICT=1 && make -C native seal-test
 node dwelling/verify.mjs

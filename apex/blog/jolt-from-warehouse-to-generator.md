@@ -441,7 +441,7 @@ During initial warming from Hugging Face inside a phone browser (where cross-ori
 
 | Distribution Surface | Entry Command / Surface | Execution Path | Storage and Offline Envelope |
 | :--- | :--- | :--- | :--- |
-| **Native CLI and Daemon** | `git clone https://github.com/colonytech/jolt && cd jolt && ./install.sh` | Native C11 `jolt_universal_cavity` + auto Metal/CUDA | `mmap` SSD `.jolt` image (`4–16 GB`), `512 MB–2 GB` fixed cavity RAM |
+| **Native CLI and Daemon** | `git clone https://git.colony.technology/colonytech/jolt && cd jolt && ./install.sh` | Native C11 `jolt_universal_cavity` + auto Metal/CUDA | `mmap` SSD `.jolt` image (`4–16 GB`), `512 MB–2 GB` fixed cavity RAM |
 | **Instant Node / JS CLI** | `npx jolt --model org/model` | Auto-selects native binary or bundled `0`-import `jolt_universal_cavity.wasm` | Zero Python required; launches local OpenAI/Anthropic server + CLI sheet |
 | **Phone and Desktop PWA** | `jolt.colony.technology` (`100lvh` behind Safari glass) | `0`-import `jolt_universal_cavity.wasm` + `SharedArrayBuffer` workers + optional WebGPU | Local OPFS `.jolt` generator (`1–4 GB`), `128–384 MB` fixed cavity RAM, full airplane-mode execution |
 
@@ -495,7 +495,7 @@ The warehouse model of artificial intelligence ran against that grain, equating 
 Anyone holding a standard macOS, Linux, or Windows machine can clone `colonytech/jolt` and verify every live bare-silicon gate from source:
 
 ```bash
-git clone https://github.com/colonytech/jolt.git
+git clone https://git.colony.technology/colonytech/jolt.git
 cd jolt
 make -C softspace all
 make -C softspace fabrictest   # 4-mode Pass H fabric + {1,1,1,1} vacuum involution
