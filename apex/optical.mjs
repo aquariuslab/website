@@ -2,11 +2,10 @@ import {aperture} from './liquidlight.mjs';
 import {loadReading} from './load.mjs';
 import {display} from './display.mjs';
 import {bindSurface} from './surface.mjs';
-import {radiance as paint} from './radiance.mjs';
 import {Site,OpticalVisit,mount} from './space.mjs';
-import {enterSite} from './stage.mjs';
-import {openPaper} from './reading.js';
 export {Site,OpticalVisit};
+const BOOT_URL=__APEX_BOOT_URL__;
+const RADIANCE_URL=__APEX_RADIANCE_URL__;
 // The ring drives closed meridional orbits of psi = u(1-u-w²).
 // Each pixel has a permanent address. The clock can be sampled directly
 // at any refresh rate, including between two consecutive display frames.
@@ -298,7 +297,7 @@ function launch(){
  const integrated=globalThis.crossOriginIsolated && typeof SharedArrayBuffer!=='undefined' &&
    document.querySelector?.('.aq-launch a[data-stage]');
  const site=integrated?Site.resident():new Site();
- const exposePaper=openPaper(site);
+ let exposePaper;
  const index=document.getElementById('aq-index');
  index?.addEventListener('click',e=>{
    if(e.target.closest('a') && index.matches(':popover-open'))index.hidePopover();
@@ -321,7 +320,7 @@ function launch(){
    field=aperture(gl,radiance,site,mount);
  }
  const cpu=gl?null:canvas.getContext('2d');
- let image;
+ let image,paint,paintLoading=false;
  if(cpu)canvas.style.mixBlendMode='plus-lighter';
  function draw(stamp,screen=display.read(canvas)){
    frame=0;
@@ -351,6 +350,13 @@ function launch(){
      }
    }else if(cpu){
      if(!w||!h)return;
+     if(!paint){
+       if(!paintLoading){
+         paintLoading=true;
+         import(RADIANCE_URL).then(m=>{paint=m.radiance;wake();}).catch(()=>{paintLoading=false;});
+       }
+       return;
+     }
      if(!image||image.width!==w||image.height!==h)image=cpu.createImageData(w,h);
      paint(image,projection.port);
      cpu.putImageData(image,0,0);
@@ -412,16 +418,27 @@ function launch(){
    const dpr=devicePixelRatio||1;
    if(canvas.width!==Math.round(canvas.clientWidth*dpr)||canvas.height!==Math.round(canvas.clientHeight*dpr))wake();
  }).observe(canvas);
- enterSite(site,active=>{
-   if(!active)exposePaper?.();
-   transfer(active);
-   if(active)settle();
-   else {
-     const rect=display.rect(canvas);
-     visible=rect.bottom>0&&rect.top<innerHeight;
-     exposure();
-   }
- });
  init();schedule();
+ if(typeof location!=='undefined' || document.getElementById?.('paper')){
+   const editionTag=integrated?document.querySelector?.('meta[name=aq-edition]'):null;
+   const boot=import(BOOT_URL).then(({openPaper,enterSite})=>{
+     exposePaper=openPaper(site);
+     enterSite(site,active=>{
+       if(!active)exposePaper?.();
+       transfer(active);
+       if(active)settle();
+       else {
+         const rect=display.rect(canvas);
+         visible=rect.bottom>0&&rect.top<innerHeight;
+         exposure();
+       }
+     });
+     return site.ready;
+   });
+   if(editionTag){
+     globalThis.__aquariusAdmission=boot.then(r=>r?r.then(()=>Number(editionTag.dataset.bytes)):undefined);
+   }
+   boot.catch(()=>{});
+ }
 }
 if(typeof document!=="undefined")launch();

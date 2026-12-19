@@ -394,7 +394,7 @@
       "role": "dual-tier CPU+GPU Pass H coordinate fabric (IMP-4 PH_HOLO v2, N4 70.5 dB residual tower, 40 B Merlin swarms, benchmark verifier)",
       "spec": "jolt \u00b7 Pass H dual-tier fabric \u00b7 0 B external disk streaming \u00b7 benchmark receipt verifier",
       "demoKind": "jolt_fabric",
-      "sourceRepo": "colony-technology/jolt",
+      "sourceRepo": "colonytech/jolt",
       "sourceBranch": "main",
       "sourceCommit": "5be8599",
       "sourceCommitFull": "5be859923deaad6ef69c06fc63559cce402acc89",

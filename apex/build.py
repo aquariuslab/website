@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 import os
@@ -14,11 +15,37 @@ from return_link import HOME
 BASE = Path(__file__).resolve().parent
 W = Path(sys.argv[1]).resolve()
 
+# Clean stale content-hashed apex shell assets before building fresh ones.
+for _stale_pat in ("apex-boot-*.mjs", "apex-radiance-*.mjs", "apex-shell-*.css"):
+    for _stale in W.glob(_stale_pat):
+        _stale.unlink()
+
+ESBUILD = str(BASE / "node_modules/.bin/esbuild")
+
+def _bundle_hashed_esm(entry: Path, prefix: str) -> str:
+    raw = subprocess.check_output(
+        [ESBUILD, str(entry), "--bundle", "--format=esm", "--platform=browser",
+         "--target=es2022", "--minify", "--legal-comments=none"],
+        cwd=BASE,
+    )
+    digest = hashlib.sha256(raw).hexdigest()[:12]
+    name = f"{prefix}-{digest}.mjs"
+    (W / name).write_bytes(raw)
+    return name
+
+APEX_BOOT_JS = _bundle_hashed_esm(BASE / "boot-secondary.mjs", "apex-boot")
+APEX_RADIANCE_JS = _bundle_hashed_esm(BASE / "radiance.mjs", "apex-radiance")
+
 # The optical visit and reader share one tree of Plato carriers.
-# Inline its bundled executable so the first touch needs no import round trip.
-subprocess.run([str(BASE / "node_modules/.bin/esbuild"), str(BASE / "optical.mjs"),
+# Inline its bundled cover executable so the first touch needs no import round trip,
+# while secondary stage/paper/fallback code loads lazily from content-hashed modules.
+subprocess.run([ESBUILD, str(BASE / "optical.mjs"),
     "--bundle", "--format=esm", "--platform=browser", "--target=es2022",
-    "--minify", "--legal-comments=none", "--outfile=" + str(W / "apex-optical-hero.mjs")],
+    "--minify", "--legal-comments=none",
+    f"--define:__APEX_BOOT_URL__={json.dumps('./' + APEX_BOOT_JS)}",
+    f"--define:__APEX_RADIANCE_URL__={json.dumps('./' + APEX_RADIANCE_JS)}",
+    "--external:./apex-boot-*.mjs", "--external:./apex-radiance-*.mjs",
+    "--outfile=" + str(W / "apex-optical-hero.mjs")],
     cwd=BASE, check=True)
 
 site = json.loads((BASE / "site.json").read_text(encoding="utf-8"))
@@ -271,6 +298,26 @@ def landing_css(*sources):
     return re.sub(tokens, compact, "\n".join(sources), flags=re.S)
 
 
+# Keep the first screen self-contained and under the 48 KB landing budget.
+# Preserve 100% of parsed CSS rules and exact cascade order: @font-face rules
+# (consumed by assemble.py) plus critical cover/surface styles stay inline,
+# while non-critical shared/article/footer rules live in a content-hashed stylesheet.
+FONT_FACE_RE = re.compile(r"@font-face\s*\{[^}]*\}")
+_font_faces = list(dict.fromkeys(
+    FONT_FACE_RE.findall(landing_css(shared_css)) + FONT_FACE_RE.findall(landing_css(aq_launch_css))
+))
+_shared_body_css = FONT_FACE_RE.sub("", shared_css)
+_aq_launch_body_css = FONT_FACE_RE.sub("", aq_launch_css)
+_apex_split = APEX_CSS.index("\n.pdf {")
+_apex_cover_css = APEX_CSS[:_apex_split]
+_apex_below_css = APEX_CSS[_apex_split:]
+
+_apex_shell_css_text = landing_css(_shared_body_css, _aq_launch_body_css, _apex_below_css)
+APEX_SHELL_CSS = f"apex-shell-{hashlib.sha256(_apex_shell_css_text.encode('utf-8')).hexdigest()[:12]}.css"
+(W / APEX_SHELL_CSS).write_text(_apex_shell_css_text, encoding="utf-8")
+_apex_inline_css_text = landing_css("\n".join(_font_faces), _apex_cover_css)
+
+
 index_html = f"""<!doctype html>
 <html lang="en">
 <head>
@@ -304,9 +351,10 @@ index_html = f"""<!doctype html>
 <meta name="twitter:image:alt" content="{OG_ALT}">
 <script type="application/ld+json">{{"@context":"https://schema.org","@type":"ScholarlyArticle","name":"Aquarius: Exact Reading and Writing in a Closed Circulation","author":{{"@type":"Person","name":"{AUTHOR}"}},"datePublished":"2026-11-27","dateModified":"2026-12-07","version":"2.2.0","identifier":"https://doi.org/10.5281/zenodo.24620018","url":"https://aquariuslab.org/","publisher":{{"@type":"Organization","name":"{SITE_NAME}","url":"https://aquariuslab.org/"}},"encoding":{{"@type":"MediaObject","contentUrl":"https://aquariuslab.org/aquarius.pdf","encodingFormat":"application/pdf"}}}}</script>
 <link rel="preload" as="font" type="font/woff2" href="/fonts/budmax-058.woff2" crossorigin>
-
+<link rel="stylesheet" href="/{APEX_SHELL_CSS}">
+<link rel="modulepreload" href="/{APEX_BOOT_JS}">
 <style>
-{landing_css(shared_css, aq_launch_css, APEX_CSS)}
+{_apex_inline_css_text}
 </style>
 </head>
 <body>

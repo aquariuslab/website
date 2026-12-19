@@ -47,6 +47,12 @@
   Cache-Control: public, max-age=3600
 /apex-optical-hero.mjs
   Cache-Control: no-cache
+/apex-boot-*.mjs
+  Cache-Control: public, max-age=31536000, immutable
+/apex-radiance-*.mjs
+  Cache-Control: public, max-age=31536000, immutable
+/apex-shell-*.css
+  Cache-Control: public, max-age=31536000, immutable
 /aq-plate.css
   Cache-Control: no-cache
 /blog/*

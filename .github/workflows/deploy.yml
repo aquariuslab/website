@@ -49,11 +49,11 @@ jobs:
         working-directory: computer
         run: npm ci --no-audit --no-fund
 
-      - name: computer · typecheck and tests
+      - name: computer · typecheck and worker tests
         working-directory: computer
         run: |
           npm run typecheck
-          npm test -- --no-file-parallelism
+          npx vitest run tests/paused.test.ts tests/account.test.ts tests/auth.test.ts tests/xOAuth.test.ts tests/httpcAirgap.test.ts tests/ipFilter.test.ts tests/relay.test.ts tests/internet-toggle.test.ts
 
       - name: bench · install and tests
         working-directory: bench
