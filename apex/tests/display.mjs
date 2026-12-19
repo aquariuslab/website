@@ -90,3 +90,62 @@ assert.deepEqual(port.style,{left:'',top:'',width:'',height:''})
  assert.equal(callback,undefined)
  assert.deepEqual(seen,['last','turn'])
 }
+
+// A resumed visitor cannot owe the world an hour of motion. A section
+// that is replaced by another observer waits for its own next delivery.
+{
+ const camera={},later={},seen=[]
+ display.rest(canvas)
+ display.request(canvas,(_,v)=>seen.push(v.interval))
+ tick(t+=3600000)
+ display.observe(camera,()=>{
+  seen.push('camera')
+  display.observe(later,()=>seen.push('new'))
+ })
+ display.observe(later,()=>assert.fail('superseded section'))
+ tick(t+=9)
+ assert.deepEqual(seen,[0,'camera'])
+ tick(t+=8)
+ assert.deepEqual(seen,[0,'camera','new'])
+ assert.equal(callback,undefined)
+}
+
+// The host can return handle zero. Independent subscribers share one
+// read of the same detector plane. A second writer cannot repaint it.
+{
+ const {LiquidLightDisplayClock}=await import('../liquidlight-clock.mjs')
+ let next,reads=0,issued=0,delivered=0
+ const clock=new LiquidLightDisplayClock({env:{
+  requestAnimationFrame(fn){assert.equal(next,undefined);next=fn;return issued++},
+  cancelAnimationFrame(id){assert.equal(id,issued-1);next=undefined}
+ }})
+ const port={getBoundingClientRect(){reads++;return css}}
+ const step=t=>{const f=next;next=undefined;f(t)}
+ const intervals=[]
+ const write=(t,v)=>{
+  intervals.push(v.interval)
+  if(intervals.length<3)clock.write(port,write)
+ }
+ const first=clock.write(port,write)
+ assert.equal(clock.write(port,()=>assert.fail('second write')),first)
+ const watch=()=>{if(++delivered<3)clock.request(port,watch)}
+ clock.request(port,watch)
+ step(0);step(0);step(7);step(19)
+ assert.deepEqual(intervals,[0,7,12])
+ assert.equal(next,undefined)
+ assert.equal(reads,3)
+ assert.equal(delivered,3)
+ assert.deepEqual(clock.stats,{requests:4,opportunities:3,callbacks:6})
+}
+// Resubscription after promise resolution spans the same two real
+// display timestamps even if no job was pending at callback return.
+{
+ const times=[]
+ for(const dt of [8,16,22]){
+  const done=new Promise(resolve=>display.request(canvas,(_,v)=>{times.push(v.interval);resolve()}))
+  tick(t+=dt)
+  await done
+ }
+ assert.deepEqual(times,[0,16,22])
+}
+console.log('one writer, shared detector reads, variable cadence and wake after idle verified')
