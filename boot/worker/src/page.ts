@@ -437,7 +437,7 @@ export function renderBootPage(): Response {
     </section>
 
     <footer class="aq-footer" style="margin-top:auto">
-      <span>${renderBrandMark()}</span>
+      <span>© 2027 ${renderBrandMark()} · a <a href="https://colony.technology/">colony.technology</a> lab</span>
       <span class="aq-footer-links">
         <a href="https://aquariuslab.org/">paper</a>
         <a href="https://donate.aquariuslab.org/">donate</a>
@@ -684,7 +684,7 @@ export function renderBootNotFoundPage(pathname: string): Response {
       <a class="aq-btn" href="https://aquariuslab.org/">aquariuslab.org</a>
     </div>
     <footer class="aq-footer">
-      <span>${renderBrandMark()}</span>
+      <span>© 2027 ${renderBrandMark()} · a <a href="https://colony.technology/">colony.technology</a> lab</span>
       <span class="aq-footer-links">
         <a href="https://donate.aquariuslab.org/">donate</a>
         <a href="https://terms.aquariuslab.org/">terms</a>

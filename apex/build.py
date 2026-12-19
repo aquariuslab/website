@@ -128,12 +128,12 @@ katex_fonts = sorted((W / "katex" / "fonts").glob("*.woff2")) if (W / "katex" / 
 if not katex_css.is_file() or len(katex_fonts) != 20:
     raise SystemExit(f"Expected katex.min.css + 20 WOFF2 fonts, found css={katex_css.is_file()} fonts={len(katex_fonts)}")
 if (
-    'data-eq-num="50"' not in paper_html
-    or 'id="bib.bib76"' not in paper_html
-    or 'data-thm="A20"' not in paper_html
-    or 'Version 1.9.0' not in paper_html
+    'data-eq-num="63"' not in paper_html
+    or 'id="bib.bib99"' not in paper_html
+    or 'data-thm="A26"' not in paper_html
+    or 'Version 2.2.0' not in paper_html
 ):
-    raise SystemExit("paper_fragment.html failed structural sanity check (missing eq 50, bib 76, A20, or Version 1.9.0)")
+    raise SystemExit("paper_fragment.html failed structural sanity check (missing eq 63, bib 99, A26, or Version 2.2.0)")
 
 
 # The landing needs the fonts, navigation and glyph. Paper furniture,
@@ -164,7 +164,10 @@ background:radial-gradient(ellipse at 50% 44%,#122333,#040910 52%,#030508 80%)}
 }
 .aq-launch h1{display:flex;align-items:baseline;justify-content:center;margin:0;font:normal clamp(32px,5.5vmin,64px)/1.1 BudMax,system-ui,sans-serif;letter-spacing:0}
 .aq-launch h1 svg{align-self:center;margin:0 .05em;width:.9em;height:.9em;transform:translateY(.005em)}
-.aq-launch nav{display:flex;flex-wrap:wrap;justify-content:center;gap:0 clamp(18px,4vmin,56px);margin-top:clamp(8px,1.8vmin,22px);margin-bottom:max(4svh,env(safe-area-inset-bottom))}
+.aq-launch .aq-lab-by{margin:6px 0 0;font:normal 12px/1.3 BudMax,monospace;letter-spacing:.06em;color:#8fa0b0;opacity:.72}
+.aq-launch .aq-lab-by a{color:inherit;text-decoration:none;pointer-events:auto}
+.aq-launch .aq-lab-by a:hover,.aq-launch .aq-lab-by a:focus-visible{color:#ffc386;text-decoration:underline;text-underline-offset:3px}
+.aq-launch nav{display:flex;flex-wrap:wrap;justify-content:center;gap:0 clamp(16px,3.2vmin,44px);margin-top:clamp(8px,1.8vmin,20px);margin-bottom:max(4svh,env(safe-area-inset-bottom))}
 .aq-launch nav a{font:normal clamp(16px,2.2vmin,25px)/1.2 BudMax,system-ui,sans-serif;
   display:flex;align-items:center;min-height:44px;color:#c4cfd6;text-decoration:none;pointer-events:auto}
 .aq-launch nav a:hover,.aq-launch nav a:focus-visible{color:#ffc386}
@@ -217,6 +220,22 @@ background:radial-gradient(ellipse at 50% 44%,#122333,#040910 52%,#030508 80%)}
 }
 .pdf a:hover { text-decoration-color: var(--aq-ink-strong); }
 .pdf-sep { opacity: 0.45; }
+.aq-colophon-legal {
+  grid-column: 1 / -1;
+  flex-basis: 100%;
+  margin-top: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--aq-rule-subtle);
+  color: var(--aq-ink-muted);
+  font: 11.5px/1.6 var(--aq-font-mono);
+  letter-spacing: 0.03em;
+}
+.aq-colophon-legal a {
+  min-height: 32px;
+  color: var(--aq-ink-secondary);
+  text-decoration: none;
+}
+.aq-colophon-legal a:hover { color: var(--aq-ink-strong); text-decoration: underline; }
 .apex-band {
   background: #000000;
   color: var(--aq-ink);
@@ -349,7 +368,7 @@ index_html = f"""<!doctype html>
 <meta name="twitter:description" content="{APEX_DESC}">
 <meta name="twitter:image" content="{OG_IMAGE}">
 <meta name="twitter:image:alt" content="{OG_ALT}">
-<script type="application/ld+json">{{"@context":"https://schema.org","@type":"ScholarlyArticle","name":"Aquarius: Exact Reading and Writing in a Closed Circulation","author":{{"@type":"Person","name":"{AUTHOR}"}},"datePublished":"2026-11-27","dateModified":"2026-12-07","version":"2.2.0","identifier":"https://doi.org/10.5281/zenodo.24620018","url":"https://aquariuslab.org/","publisher":{{"@type":"Organization","name":"{SITE_NAME}","url":"https://aquariuslab.org/"}},"encoding":{{"@type":"MediaObject","contentUrl":"https://aquariuslab.org/aquarius.pdf","encodingFormat":"application/pdf"}}}}</script>
+<script type="application/ld+json">{{"@context":"https://schema.org","@type":"ScholarlyArticle","name":"Aquarius: Exact Reading and Writing in a Closed Circulation","author":{{"@type":"Person","name":"{AUTHOR}"}},"datePublished":"2026-11-27","dateModified":"2026-12-07","version":"2.2.0","identifier":"https://doi.org/10.5281/zenodo.24958314","url":"https://aquariuslab.org/","publisher":{{"@type":"Organization","name":"{SITE_NAME}","url":"https://aquariuslab.org/"}},"encoding":{{"@type":"MediaObject","contentUrl":"https://aquariuslab.org/aquarius.pdf","encodingFormat":"application/pdf"}}}}</script>
 <link rel="preload" as="font" type="font/woff2" href="/fonts/budmax-058.woff2" crossorigin>
 <link rel="stylesheet" href="/{APEX_SHELL_CSS}">
 <link rel="modulepreload" href="/{APEX_BOOT_JS}">
@@ -365,11 +384,14 @@ index_html = f"""<!doctype html>
 {render_bar(current_id="home", overlay=True)}
 <div class="aq-launch">
 <h1 aria-label="{SITE_NAME}">aquarius<svg viewBox="0 0 32 32" aria-hidden="true"><path d="{GLYPH_PATH}" fill="none" stroke="currentColor" stroke-width="2.35"/></svg>lab</h1>
+<p class="aq-lab-by"><a href="https://colony.technology/">a colony.technology lab</a></p>
 <nav aria-label="open">
   <a href="https://water.aquariuslab.org/">water</a>
   <a href="https://brot.aquariuslab.org/">brot</a>
   <a href="https://beach.aquariuslab.org/">beach</a>
   <a href="https://fluid.aquariuslab.org/">fluid</a>
+  <a href="https://research.aquariuslab.org/">research</a>
+  <a href="https://donate.aquariuslab.org/">donate</a>
 </nav>
 </div>
 </section>
@@ -380,9 +402,10 @@ index_html = f"""<!doctype html>
 
 <footer id="pdf" class="pdf aq-colophon">
   <div class="aq-colophon-col"><a href="/aquarius.pdf?v=220">aquarius.pdf</a><a href="/plato.pdf">plato.pdf (v3.2.0)</a><a href="https://doi.org/10.5281/zenodo.24958314">paper 2.2.0 · doi 10.5281/zenodo.24958314</a><a href="https://doi.org/10.5281/zenodo.25165508">plato 3.2.0 · concept doi 10.5281/zenodo.25165508</a></div>
-  <div class="aq-colophon-col"><a href="https://colony.technology/">colony.technology</a><a href="https://github.com/aquariuslab">github/aquariuslab</a><a href="https://github.com/colonytech">github/colonytech</a><a href="https://github.com/colonytech/plato">colonytech/plato</a></div>
+  <div class="aq-colophon-col"><a href="https://colony.technology/">colony.technology</a><a href="https://github.com/colonytech/demos">colonytech/demos</a><a href="https://github.com/aquariuslab">github/aquariuslab</a><a href="https://github.com/colonytech">github/colonytech</a></div>
   <div class="aq-colophon-col"><a href="mailto:lmtlssss@colony.technology">lmtlssss@colony.technology</a><a href="/install.sh">curl -fsSL https://aquariuslab.org/install.sh | sh</a></div>
   <div class="aq-colophon-col"><a href="https://donate.aquariuslab.org/">donate</a><a href="https://terms.aquariuslab.org/">terms</a><a href="https://privacy.aquariuslab.org/">privacy</a></div>
+  <div class="aq-colophon-legal">© 2027 aquarius♒︎lab · a <a href="https://colony.technology/">colony.technology</a> lab · <a href="https://privacy.aquariuslab.org/">privacy</a> · <a href="https://terms.aquariuslab.org/">terms</a> · <a href="https://donate.aquariuslab.org/">donate</a></div>
 </footer>
 <script type="module">{(W / "apex-optical-hero.mjs").read_text(encoding="utf-8")}</script>
 </body>
@@ -433,7 +456,7 @@ not_found_html = f"""<!doctype html>
     <a class="aq-btn" href="https://aquariuslab.org/aquarius.pdf?v=220">aquarius.pdf</a>
   </div>
   <footer class="aq-footer">
-    <span>{render_brand_mark()}</span>
+    <span>© 2027 {render_brand_mark()} · a <a href="https://colony.technology/">colony.technology</a> lab</span>
     <span class="aq-footer-links">
       <a href="https://donate.aquariuslab.org/">donate</a>
       <a href="https://terms.aquariuslab.org/">terms</a>
@@ -711,9 +734,10 @@ research_html = f"""<!doctype html>
 {render_research_entries(research_entries)}
   </ol>
   <footer class="aq-footer">
-    <span>{render_brand_mark()} · updated {research_updated}</span>
+    <span>© 2027 {render_brand_mark()} · a <a href="https://colony.technology/">colony.technology</a> lab · updated {research_updated}</span>
     <span class="aq-footer-links">
       <a href="https://colony.technology/">colony.technology</a>
+      <a href="https://github.com/colonytech/demos">colonytech/demos</a>
       <a href="https://github.com/aquariuslab">github/aquariuslab</a>
       <a href="https://github.com/colonytech">github/colonytech</a>
       <a href="/research.json">research.json</a>
@@ -1036,7 +1060,7 @@ def render_doc_page(page_key: str, md_filename: str) -> str:
 <main id="main" class="aq-sheet aq-sheet--narrow aq-doc" tabindex="-1">
 {body_html}
   <footer class="aq-footer">
-    <span>{render_brand_mark()}</span>
+    <span>© 2027 {render_brand_mark()} · a <a href="https://colony.technology/">colony.technology</a> lab</span>
     <span class="aq-footer-links">
       <a href="https://donate.aquariuslab.org/">donate</a>
       <a href="https://terms.aquariuslab.org/">terms</a>
@@ -1817,7 +1841,7 @@ def render_blog_shell(page_key: str, inner_html: str, footer_links: str | None =
 <main id="main" class="aq-sheet aq-doc aq-blog-article" tabindex="-1">
 {inner_html}
   <footer class="aq-footer">
-    <span>{render_brand_mark()}</span>
+    <span>© 2027 {render_brand_mark()} · a <a href="https://colony.technology/">colony.technology</a> lab</span>
     <span class="aq-footer-links">
 {footer_links if footer_links is not None else BLOG_FOOTER_LINKS}    </span>
   </footer>

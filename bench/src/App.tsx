@@ -809,13 +809,13 @@ export function App() {
 
       <footer className="bench-footer">
         <span>
-          aquarius♒︎lab · 🜘lmtlssss🜐 · Paper 1.7.0 (147 Lean 4 proofs, 0 sorry) · Prototype 1.5.0
+          © 2027 aquarius♒︎lab · a <a href="https://colony.technology/">colony.technology</a> lab · Paper 2.2.0 (290 Lean 4 proofs, 0 sorry)
         </span>
         <span>
           <a href="https://research.aquariuslab.org/">research</a> ·{' '}
           <a href="https://boot.aquariuslab.org/">boot</a> ·{' '}
-          <a href="https://donate.aquariuslab.org/">donate</a>
-        <a href="https://terms.aquariuslab.org/">terms</a> ·{' '}
+          <a href="https://donate.aquariuslab.org/">donate</a> ·{' '}
+          <a href="https://terms.aquariuslab.org/">terms</a> ·{' '}
           <a href="https://privacy.aquariuslab.org/">privacy</a>
         </span>
       </footer>
