@@ -436,7 +436,7 @@ function launch(){
      return site.ready;
    });
    if(editionTag){
-     globalThis.__aquariusAdmission=boot.then(r=>r?r.then(()=>Number(editionTag.dataset.bytes)):undefined);
+     globalThis.__aquariusAdmission=boot.then(r=>r?Number(editionTag.dataset.bytes):undefined);
    }
    boot.catch(()=>{});
  }
