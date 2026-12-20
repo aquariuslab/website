@@ -1,5 +1,23 @@
 import {pageRoute} from './pages.mjs';
 
+const ACTIVE_OG_CARDS = new Set([
+  '/og/account-f5ed45d44865.png',
+  '/og/apex-95a7c5e2dcd9.png',
+  '/og/bench-89bb763ef1f5.png',
+  '/og/blog-198b1478580b.png',
+  '/og/boot-4858565fb540.png',
+  '/og/computer-328d5d4a78f6.png',
+  '/og/donate-55f6978b87e5.png',
+  '/og/hvcp-b01ca94375f6.png',
+  '/og/jolt-ecb85f3cb369.png',
+  '/og/notfound-7edde7b4c87e.png',
+  '/og/plato-1dc3b0bac74d.png',
+  '/og/privacy-89fcd42427fb.png',
+  '/og/research-973db4f8b460.png',
+  '/og/signin-936a3a64c133.png',
+  '/og/terms-fef491e67274.png',
+]);
+
 const SOCIAL_PREVIEW_BOT_RE =
   /(Twitterbot|X-Bot|TelegramBot|facebookexternalhit|Facebot|meta-externalagent|Discordbot|Slackbot|Slack-ImgProxy|WhatsApp|LinkedInBot|Pinterestbot|Bluesky|Cardyb|Mastodon|Misskey|Pleroma|Akkoma|Applebot|iMessage|LinkPresentation|Embedly|Iframely|vkShare|SkypeUriPreview|Redditbot|Substack|Signal|Line\/|KakaoTalk)/i;
 
@@ -55,6 +73,15 @@ async function readCompactHead(res) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (
+      (request.method === "GET" || request.method === "HEAD") &&
+      (url.pathname === "/og.jpg" || (url.pathname.startsWith("/og/") && !ACTIVE_OG_CARDS.has(url.pathname)))
+    ) {
+      return new Response(request.method === "HEAD" ? null : "Gone", {
+        status: 410,
+        headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" },
+      });
+    }
     const route = pageRoute(url);
     if (route.status) return new Response(null, {status:route.status});
     if (route.temporary) return new Response(null, {status:302, headers:{location:route.location,'cache-control':'no-store'}});
