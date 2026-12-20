@@ -1,6 +1,6 @@
 {
   "schema": "aquarius.research.catalogue.v2",
-  "updated": "2026-12-19",
+  "updated": "2026-12-20",
   "allowedStatuses": [
     "proved",
     "measured",
@@ -11,8 +11,8 @@
     "layout": "clean categorized typographic list with generous negative space",
     "omit_author_designations": true,
     "omit_status_badges_and_label_soup": true,
-    "reader_experience": "opening any document loads it in the same clean Newsreader/KaTeX Aquarius paper reading view (with quiet PDF download link, never raw unstyled walls or cluttered metadata cards)",
-    "deduplication_rule": "One canonical entry per work. Where an IETF Internet-Draft exists (draft-lmtlssss-softspace-04, draft-lmtlssss-exact-state-contraction-01, draft-lmtlssss-liquidlight-00), publish strictly the IETF draft and HOLD any duplicate Zenodo/preprint paper."
+    "reader_experience": "opening any document loads it in the same clean newsreader/katex aquarius paper reading view (with quiet pdf download link, never raw unstyled walls or cluttered metadata cards)",
+    "deduplication_rule": "one canonical entry per work. where an ietf internet-draft exists (draft-lmtlssss-softspace-04, draft-lmtlssss-exact-state-contraction-01, draft-lmtlssss-liquidlight-00), publish strictly the ietf draft and hold any duplicate zenodo/preprint paper."
   },
   "page": {
     "kicker": "aquarius♒︎lab",
@@ -20,7 +20,7 @@
     "lede": "monographs, specifications, mathematical papers, and verified hardware receipts.",
     "description": "monographs, specifications, mathematical papers, and benchmark receipts from aquarius♒︎lab."
   },
-  "total_documents": 28,
+  "total_documents": 29,
   "categories": [
     {
       "id": "monographs",
@@ -51,7 +51,7 @@
           "concept_doi": "10.5281/zenodo.25165508",
           "pdf_url": "https://aquariuslab.org/plato.pdf",
           "pdf_label": "pdf (42 pp.)",
-          "repo_url": "https://git.colony.technology/colonytech/plato",
+          "repo_url": "https://git.colony.technology/plato",
           "zenodo_url": "https://zenodo.org/records/25215175"
         },
         {
@@ -63,7 +63,7 @@
           "version": "1.0.0",
           "pdf_url": "https://aquariuslab.org/jolt.pdf",
           "pdf_label": "pdf (42 pp.)",
-          "repo_url": "https://git.colony.technology/colonytech/jolt"
+          "repo_url": "https://git.colony.technology/jolt"
         },
         {
           "slug": "benchtop-prototype",
@@ -95,7 +95,7 @@
           "spec_id": "draft-lmtlssss-softspace-04",
           "datatracker_url": "https://datatracker.ietf.org/doc/draft-lmtlssss-softspace/04/",
           "txt_url": "https://www.ietf.org/archive/id/draft-lmtlssss-softspace-04.txt",
-          "repo_url": "https://git.colony.technology/colonytech/softspace"
+          "repo_url": "https://git.colony.technology/softspace"
         },
         {
           "slug": "draft-lmtlssss-liquidlight",
@@ -105,7 +105,7 @@
           "reader_url": "https://research.aquariuslab.org/draft-lmtlssss-liquidlight/",
           "version": "00",
           "spec_id": "draft-lmtlssss-liquidlight-00",
-          "repo_url": "https://git.colony.technology/colonytech/liquidlight"
+          "repo_url": "https://git.colony.technology/liquidlight"
         },
         {
           "slug": "draft-lmtlssss-exact-state-contraction",
@@ -129,8 +129,18 @@
           "concept_doi": "10.5281/zenodo.24793001",
           "pdf_url": "https://zenodo.org/api/records/24793002/files/bip-softspace-minefield.pdf/content",
           "pdf_label": "pdf",
-          "repo_url": "https://git.colony.technology/colonytech/minefield",
+          "repo_url": "https://git.colony.technology/minefield",
           "zenodo_url": "https://zenodo.org/records/24793002"
+        },
+        {
+          "slug": "leanonme",
+          "title": "leanonme: universal lean 4.35.0 reverse-uno contract and architecture-lock specifications",
+          "date": "2026-12-20",
+          "reader_path": "/leanonme/",
+          "reader_url": "https://git.colony.technology/leanonme",
+          "version": "1.0.0",
+          "spec_id": "colony.architecture_lock.v1",
+          "repo_url": "https://git.colony.technology/leanonme"
         }
       ]
     },
@@ -434,11 +444,11 @@
       "id": "denserender",
       "title": "denserender & denserender-hybrid: 859× 4k analytic reversible phase rendering",
       "date": "2026-12-07",
-      "href": "https://git.colony.technology/colonytech/denserender",
+      "href": "https://git.colony.technology/denserender",
       "links": [
         {
           "label": "github",
-          "href": "https://git.colony.technology/colonytech/denserender"
+          "href": "https://git.colony.technology/denserender"
         }
       ]
     },
@@ -541,11 +551,11 @@
   "held_duplicates": [
     {
       "doi": "10.5281/zenodo.24985270",
-      "reason": "held — superseded by IETF draft-lmtlssss-softspace-04"
+      "reason": "held — superseded by ietf draft-lmtlssss-softspace-04"
     },
     {
       "doi": "10.5281/zenodo.24618368",
-      "reason": "held — superseded by IETF draft-lmtlssss-exact-state-contraction-01"
+      "reason": "held — superseded by ietf draft-lmtlssss-exact-state-contraction-01"
     }
   ],
   "entries": [
@@ -560,7 +570,7 @@
       "conceptDoi": "10.5281/zenodo.24620018",
       "repoUrl": "https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/paper",
       "livePage": "https://aquariuslab.org/#paper",
-      "summary": "290 machine-checked Lean 4.35.0 declarations across 22 modules (Theorems A0 to A26) unifying one closed circulation from steady Navier-Stokes and magneto-thermal coupling through reversible networks, boundary-locked erasure nesting, co-rotating conjugate transport, dual-lens dyadic partitions, and K_8 cycle-space resonance.",
+      "summary": "290 machine-checked lean 4.35.0 declarations across 22 modules (theorems a0 to a26) unifying one closed circulation from steady navier-stokes and magneto-thermal coupling through reversible networks, boundary-locked erasure nesting, co-rotating conjugate transport, dual-lens dyadic partitions, and k_8 cycle-space resonance.",
       "extraLinks": [
         {
           "label": "pdf",
@@ -577,9 +587,9 @@
       "status": "measured",
       "doi": "10.5281/zenodo.25215175",
       "conceptDoi": "10.5281/zenodo.25165508",
-      "repoUrl": "https://git.colony.technology/colonytech/plato",
+      "repoUrl": "https://git.colony.technology/plato",
       "livePage": "https://plato.aquariuslab.org/",
-      "summary": "42-page A4 architectural monograph detailing lossless settling inside one reversible negative-space innerface: 419-operator founding crystal, zero-import softspace_optics.wasm and softspace_laws.wasm, 333 ns IMP-9 incremental seals, BudMax polygonal geometry, and 160 B post-quantum HWM1-ORACLE pulses.",
+      "summary": "42-page a4 architectural monograph detailing lossless settling inside one reversible negative-space innerface: 419-operator founding crystal, zero-import softspace_optics.wasm and softspace_laws.wasm, 333 ns imp-9 incremental seals, budmax polygonal geometry, and 160 b post-quantum hwm1-oracle pulses.",
       "extraLinks": [
         {
           "label": "pdf (42 pp.)",
@@ -596,9 +606,9 @@
       "status": "measured",
       "doi": null,
       "conceptDoi": null,
-      "repoUrl": "https://git.colony.technology/colonytech/jolt",
+      "repoUrl": "https://git.colony.technology/jolt",
       "livePage": "https://jolt.aquariuslab.org/",
-      "summary": "42-page A4 monograph specifying jolt, the universal bounded Pass H softspace inference harness: header-only byte-range mounting, {1,1,1,1} XOR vacuum involution, trigonometric weight expansion into sealed offline .jolt generators, and Pass-2 Prism replay.",
+      "summary": "42-page a4 monograph specifying jolt, the universal bounded pass h softspace inference harness: header-only byte-range mounting, {1,1,1,1} xor vacuum involution, trigonometric weight expansion into sealed offline .jolt generators, and pass-2 prism replay.",
       "extraLinks": [
         {
           "label": "pdf (42 pp.)",
@@ -617,7 +627,7 @@
       "conceptDoi": "10.5281/zenodo.24644515",
       "repoUrl": "https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/prototype",
       "livePage": "https://research.aquariuslab.org/benchtop-prototype/",
-      "summary": "Parametric CNC PMMA D12 benchtop ring, monocrystalline sapphire shadow-holographic core, and 3D Navier-Stokes simulations of fluidic logic, Fredkin gates, sub-Landauer dual-rail swaps, and sapphire-clocked micrometre arrays.",
+      "summary": "parametric cnc pmma d12 benchtop ring, monocrystalline sapphire shadow-holographic core, and 3d navier-stokes simulations of fluidic logic, fredkin gates, sub-landauer dual-rail swaps, and sapphire-clocked micrometre arrays.",
       "extraLinks": [
         {
           "label": "report.md",
@@ -634,9 +644,9 @@
       "status": "submitted",
       "doi": null,
       "conceptDoi": null,
-      "repoUrl": "https://git.colony.technology/colonytech/softspace",
+      "repoUrl": "https://git.colony.technology/softspace",
       "livePage": "https://research.aquariuslab.org/draft-lmtlssss-softspace/",
-      "summary": "IETF Internet-Draft revision 04 specifying boundary-locked and nested reversible state spaces, IMP-9 incremental seals, intentional softspace programming, and Mordell-Zeckendorf dual carriers.",
+      "summary": "ietf internet-draft revision 04 specifying boundary-locked and nested reversible state spaces, imp-9 incremental seals, intentional softspace programming, and mordell-zeckendorf dual carriers.",
       "extraLinks": [
         {
           "label": "datatracker",
@@ -653,9 +663,9 @@
       "status": "submitted",
       "doi": null,
       "conceptDoi": null,
-      "repoUrl": "https://git.colony.technology/colonytech/liquidlight",
+      "repoUrl": "https://git.colony.technology/liquidlight",
       "livePage": "https://research.aquariuslab.org/draft-lmtlssss-liquidlight/",
-      "summary": "IETF Internet-Draft revision 00 specifying liquidlight, a display-observer optical transport primitive over softspace and softerspace."
+      "summary": "ietf internet-draft revision 00 specifying liquidlight, a display-observer optical transport primitive over softspace and softerspace."
     },
     {
       "id": "draft-lmtlssss-exact-state-contraction",
@@ -668,7 +678,7 @@
       "conceptDoi": null,
       "repoUrl": null,
       "livePage": "https://research.aquariuslab.org/draft-lmtlssss-exact-state-contraction/",
-      "summary": "IETF Internet-Draft revision 01 specifying exact state contraction and source-bound exact-computation statements over COSE, CBOR, and SCITT.",
+      "summary": "ietf internet-draft revision 01 specifying exact state contraction and source-bound exact-computation statements over cose, cbor, and scitt.",
       "extraLinks": [
         {
           "label": "datatracker",
@@ -685,13 +695,32 @@
       "status": "submitted",
       "doi": "10.5281/zenodo.24793002",
       "conceptDoi": "10.5281/zenodo.24793001",
-      "repoUrl": "https://git.colony.technology/colonytech/minefield",
+      "repoUrl": "https://git.colony.technology/minefield",
       "livePage": "https://research.aquariuslab.org/bip-shared-state-mining/",
-      "summary": "Bitcoin soft-fork specification (v0.4.1) for geometric proof-of-state scheduling, Q64.64 sub-satoshi payback vaults, stateless particle full-node validation, and keyless WOTS-SHA256 P2MR authority.",
+      "summary": "bitcoin soft-fork specification (v0.4.1) for geometric proof-of-state scheduling, q64.64 sub-satoshi payback vaults, stateless particle full-node validation, and keyless wots-sha256 p2mr authority.",
       "extraLinks": [
         {
           "label": "pdf",
           "href": "https://zenodo.org/api/records/24793002/files/bip-softspace-minefield.pdf/content"
+        }
+      ]
+    },
+    {
+      "id": "leanonme",
+      "category": "specifications",
+      "title": "leanonme: universal lean 4.35.0 reverse-uno contract and architecture-lock specifications",
+      "version": "1.0.0",
+      "date": "2026-12-20",
+      "status": "proved",
+      "doi": null,
+      "conceptDoi": null,
+      "repoUrl": "https://git.colony.technology/leanonme",
+      "livePage": "https://git.colony.technology/leanonme",
+      "summary": "universal lean 4.35.0 formal contract (0 sorry, standard axioms only) enforcing full-domain refinement, observational faithfulness, strip-ablation fail-closed soundness, zero-history involution bijectivity, and architecture-lock invariants across colony.technology and aquariuslab repositories.",
+      "extraLinks": [
+        {
+          "label": "source",
+          "href": "https://git.colony.technology/leanonme"
         }
       ]
     },
@@ -763,7 +792,7 @@
       "conceptDoi": "10.5281/zenodo.23897130",
       "repoUrl": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/analysis/homogeneous-amplitude-elimination",
       "livePage": "https://research.aquariuslab.org/amplitude-elimination/",
-      "summary": "Homogeneous amplitude elimination and exact lattice-phase selection on finite-horizon trigonometric systems (2026-11-28).",
+      "summary": "homogeneous amplitude elimination and exact lattice-phase selection on finite-horizon trigonometric systems (2026-11-28).",
       "extraLinks": [
         {
           "label": "pdf",
@@ -1077,7 +1106,7 @@
     },
     {
       "id": "softspace-ipr-math",
-      "title": "certified math discovery over a pure-softspace (N2+N5) IPR hybrid swarm",
+      "title": "certified math discovery over a pure-softspace (n2+n5) ipr hybrid swarm",
       "version": "1.0",
       "date": "2026-12-07",
       "status": "proved",
@@ -1088,28 +1117,28 @@
       "livePage": "https://github.com/libdense/softspace-ipr-math",
       "receiptUrl": "https://github.com/libdense/softspace-ipr-math/blob/main/docs/CLAIMS.md",
       "extraLinks": [],
-      "summary": "Joint certified discovery suite (Aquarius Lab, lmtlssss, Merlin Numa, greebledMind) replaying 28 infinite Andrews-Curtis certificate families (8,959 of 8,967 sweep instances verified, 94 archived rank-2 certificates, complete 102-presentation Miller-Schupp census across lengths 14–16), 80 classical reversible circuit certificates (proven-minimal TC = 7 Keccak chi_5 and Ascon, exact minimum TC across 17 four-bit permutations, Zolotarev parity law), and 8 F_2 fast matrix multiplication schemes discovered strictly from schoolbook multiplication with 0 B external disk writes and inv_errors = 0.",
+      "summary": "joint certified discovery suite (aquarius lab, lmtlssss, merlin numa, greebledmind) replaying 28 infinite andrews-curtis certificate families (8,959 of 8,967 sweep instances verified, 94 archived rank-2 certificates, complete 102-presentation miller-schupp census across lengths 14–16), 80 classical reversible circuit certificates (proven-minimal tc = 7 keccak chi_5 and ascon, exact minimum tc across 17 four-bit permutations, zolotarev parity law), and 8 f_2 fast matrix multiplication schemes discovered strictly from schoolbook multiplication with 0 b external disk writes and inv_errors = 0.",
       "category": "receipts"
     },
     {
       "id": "denserender",
-      "title": "denserender & denserender-hybrid: 859× 4K analytic reversible phase rendering",
+      "title": "denserender & denserender-hybrid: 859× 4k analytic reversible phase rendering",
       "version": "2.0",
       "date": "2026-12-07",
       "status": "measured",
       "doi": null,
       "conceptDoi": null,
       "repoPath": "colonytech/denserender",
-      "repoUrl": "https://git.colony.technology/colonytech/denserender",
+      "repoUrl": "https://git.colony.technology/denserender",
       "livePage": "https://research.aquariuslab.org/",
-      "receiptUrl": "https://git.colony.technology/colonytech/denserender",
+      "receiptUrl": "https://git.colony.technology/denserender",
       "extraLinks": [],
-      "summary": "Native Apple Metal and Rust wgpu 4K render engine over the bijective integer phase lattice Z_M x Z_M (M = 1,474,560,000), expanding a 5.16 MB pack 11,577x into 59.7 GB of bit-identical 4K video in 7.1–7.2 s on 4 GPUs (845x–859x faster and 538x–565x less GPU energy than Unreal Engine 5.8.4). Extended by denserender-hybrid with paired 32 B Pass-H v2 MAC-sealed phase records, 75.458 dB N4 Full-H32 LUTs (0.99999954 correlation in 1.00x PH_HOLO Scout mode), and a 10,000-round IPR champion scene.",
+      "summary": "native apple metal and rust wgpu 4k render engine over the bijective integer phase lattice z_m x z_m (m = 1,474,560,000), expanding a 5.16 mb pack 11,577x into 59.7 gb of bit-identical 4k video in 7.1–7.2 s on 4 gpus (845x–859x faster and 538x–565x less gpu energy than unreal engine 5.8.4). extended by denserender-hybrid with paired 32 b pass-h v2 mac-sealed phase records, 75.458 db n4 full-h32 luts (0.99999954 correlation in 1.00x ph_holo scout mode), and a 10,000-round ipr champion scene.",
       "category": "receipts"
     },
     {
       "id": "aquarius-mark",
-      "title": "AquariusMark: standardized hardware proving ground",
+      "title": "aquariusmark: standardized hardware proving ground",
       "version": "1.4.0",
       "date": "2026-12-01",
       "status": "measured",
@@ -1119,12 +1148,12 @@
       "repoUrl": null,
       "livePage": "https://bench.aquariuslab.org/",
       "receiptUrl": "https://bench.aquariuslab.org/",
-      "summary": "standardized WebGPU browser benchmark, downloadable standalone CUDA/NVML CLI harness (`aquarius-mark`), and Apple M1 Metal repro bundle (`swirl_capacity.mm`, `Pass-H-Reversible-Capacity.pdf`, `The-Narnia-Box.png`, `bench_epfl_twenty_10p15_results.json`) proving Aquarius directly on visitor hardware. executes (1) matched-width native vs. Aquarius LUT-3 silicon shootout (1.11×–1.14×), (2) flat-watts state-density climb sweeping 1 to 57.585 bits/particle (269× bits/J, 216.2 quadrillion states), (3) interactive 20-bit WebGPU swirl depth test verifying 1, 1,001, and 1,000,001 reversible Gray-code steps from one single position sweep (0 mismatches), (4) live Pass D 13-particle processor and 41,667-junction RV32IMA Linux 6.5.12 boot checkpoint verification, (5) unified black-ink Theorem A18(c) homologation score card, and (6) live Dual-T4 NVML 1.135 × 10¹⁶ contracted Theorem A10 junctions/J receipt and Engine 1.4.0 Curved-Target Kernel Library v1 acceptance.",
+      "summary": "standardized webgpu browser benchmark, downloadable standalone cuda/nvml cli harness (`aquarius-mark`), and apple m1 metal repro bundle (`swirl_capacity.mm`, `pass-h-reversible-capacity.pdf`, `the-narnia-box.png`, `bench_epfl_twenty_10p15_results.json`) proving aquarius directly on visitor hardware. executes (1) matched-width native vs. aquarius lut-3 silicon shootout (1.11×–1.14×), (2) flat-watts state-density climb sweeping 1 to 57.585 bits/particle (269× bits/j, 216.2 quadrillion states), (3) interactive 20-bit webgpu swirl depth test verifying 1, 1,001, and 1,000,001 reversible gray-code steps from one single position sweep (0 mismatches), (4) live pass d 13-particle processor and 41,667-junction rv32ima linux 6.5.12 boot checkpoint verification, (5) unified black-ink theorem a18(c) homologation score card, and (6) live dual-t4 nvml 1.135 × 10¹⁶ contracted theorem a10 junctions/j receipt and engine 1.4.0 curved-target kernel library v1 acceptance.",
       "category": "receipts"
     },
     {
       "id": "matched-width-speed",
-      "title": "Theorem A0 curved-target synthesis past 10¹⁵ junctions/J and compiled LUT-3 silicon",
+      "title": "theorem a0 curved-target synthesis past 10¹⁵ junctions/j and compiled lut-3 silicon",
       "version": "1.4.0",
       "date": "2026-12-01",
       "status": "measured",
@@ -1136,7 +1165,7 @@
       "receiptUrl": "https://bench.aquariuslab.org/repro/bench_epfl_twenty_10p15_results.json",
       "extraLinks": [
         {
-          "label": "engine-opt/REPORT.md",
+          "label": "engine-opt/report.md",
           "href": "https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/bench/engine-opt/REPORT.md"
         },
         {
@@ -1152,12 +1181,12 @@
           "href": "https://github.com/lsils/benchmarks/pull/101"
         }
       ],
-      "summary": "1.135 × 10¹⁶ net (5.784 × 10¹⁵ gross) contracted Theorem A10 junctions/J on 1× Tesla T4 and 1.119 × 10¹⁶ net (5.881 × 10¹⁵ gross) on 2× Tesla T4 (7.817 × 10¹⁷ A10-j/s, 1.278 × 10¹⁵ net LUT-6/J, 6.359 × 10¹⁵ net AIG-AND/J, 0 mismatches across 1.302 × 10¹³ evaluations, measured via 3 × 62+ s idle-subtracted NVML) unifying Theorem A0 structural contraction on EPFL twenty (4,166,467 to 10,286 LUT-6, 405.06×; 37,022,392 proved A10 junctions) with a 25.1 KB shared-memory sm_75 hyperbolic CUDA kernel (section 10). EPFL sixteen (3,282,958 to 10,642 LUT-6, 308.49×; 28,344,769 A10 junctions) independently clears 10¹⁵ at 8.711 × 10¹⁵ net (1× T4) and 8.507 × 10¹⁵ net (4.440 × 10¹⁵ gross, 2× T4). paired with automated k = 3 LUT-3 mapping (16 LOP3/tick vs 20.4 from nvcc -O3, 1.11×–1.14× faster and 1.09×–1.13× more energy-efficient than matched-width native C at 1.084 × 10¹³ ticks/s and 1.456 × 10¹¹ ticks/J on 2× T4) and the full 180,737-junction AQ-8R computer (4.031 × 10¹³ strict je/s at 1.028 × 10¹² je/J on 1× T4; 9.620 × 10¹³ compiled je/s at 1.246 × 10¹² je/J on 2× T4, 0 mismatches across 1,000 programs × 24 cycles).",
+      "summary": "1.135 × 10¹⁶ net (5.784 × 10¹⁵ gross) contracted theorem a10 junctions/j on 1× tesla t4 and 1.119 × 10¹⁶ net (5.881 × 10¹⁵ gross) on 2× tesla t4 (7.817 × 10¹⁷ a10-j/s, 1.278 × 10¹⁵ net lut-6/j, 6.359 × 10¹⁵ net aig-and/j, 0 mismatches across 1.302 × 10¹³ evaluations, measured via 3 × 62+ s idle-subtracted nvml) unifying theorem a0 structural contraction on epfl twenty (4,166,467 to 10,286 lut-6, 405.06×; 37,022,392 proved a10 junctions) with a 25.1 kb shared-memory sm_75 hyperbolic cuda kernel (section 10). epfl sixteen (3,282,958 to 10,642 lut-6, 308.49×; 28,344,769 a10 junctions) independently clears 10¹⁵ at 8.711 × 10¹⁵ net (1× t4) and 8.507 × 10¹⁵ net (4.440 × 10¹⁵ gross, 2× t4). paired with automated k = 3 lut-3 mapping (16 lop3/tick vs 20.4 from nvcc -o3, 1.11×–1.14× faster and 1.09×–1.13× more energy-efficient than matched-width native c at 1.084 × 10¹³ ticks/s and 1.456 × 10¹¹ ticks/j on 2× t4) and the full 180,737-junction aq-8r computer (4.031 × 10¹³ strict je/s at 1.028 × 10¹² je/j on 1× t4; 9.620 × 10¹³ compiled je/s at 1.246 × 10¹² je/j on 2× t4, 0 mismatches across 1,000 programs × 24 cycles).",
       "category": "receipts"
     },
     {
       "id": "frequency-channels",
-      "title": "multi-channel particle engine: Pass G/H state density & M1 encoded depth",
+      "title": "multi-channel particle engine: pass g/h state density & m1 encoded depth",
       "version": "pass-h",
       "date": "2026-12-01",
       "status": "measured",
@@ -1197,12 +1226,12 @@
           "href": "https://git.aquariuslab.org/aquariuslab/computer/src/commit/689d62f/bench/engine-opt/results/bench_particles_results.json"
         }
       ],
-      "summary": "52.00 bits/particle at 1.843 × 10¹⁰ net bits/J on dual Tesla T4s (Pass G efficiency peak), 57.585 bits/particle (216,172,782,113,783,808 or 216.2 quadrillion distinguishable states) with Error-Free Transformations (Pass H density ceiling), and 1,000,001 reversible Gray-code steps verified from one unchanged 20-bit Apple M1 Metal position sweep (encoded computational depth), all measured with zero errors. Pass G 3-channel local-frame coordinates (131072, 1048576, 32768; bench/engine-opt/REPORT.md section 8) deliver 1.841 × 10¹⁰ net bits/J on one T4 (1.191 × 10¹⁰ updates/s, 2.095× native uint8 GPU DRAM) and 1.843 × 10¹⁰ net bits/J on two T4s (2.380 × 10¹⁰ updates/s, 2.293× native uint8 GPU DRAM, 269× the original particle baseline), with 0 errors across 8.437 × 10¹³ checks and every decode margin at least 8.61× (55.58 b/p 4-ch). Pass H EFT (section 9) adds FMA TwoProd/FastTwoSum error-free transforms to reach 57.585 bits/particle in 4 channels (262144, 1048576, 65536, Z/12) at 1.483 × 10¹⁰ net bits/J on one T4 (9.303 × 10⁹ updates/s) and 1.464 × 10¹⁰ on two (1.849 × 10¹⁰ updates/s), min_margin 9.51× and 0 errors across 8.357 × 10¹³ checks (6.88–7.21 nJ gross/update), with 54.00 b/p 3-channel reaching 1.488 × 10¹⁰ net bits/J on one T4. On the encoded computational depth axis (repro/reversible-depth-m1/, measured on Apple M1 Metal), one unchanged 20-bit position sweep (1,048,576 materialized float2 coordinates, 0 geometry mismatches) recovers exact endpoints and exact inverses for 1, 1,001, and 1,000,001 reversible Gray-code steps across every starting state (3,145,728 / 3,145,728 exact), paired with 20-bit Theorem A14 CSWAP verification across 2,097,150 controlled swaps (0 mismatches). Earlier passes scale monotonically on the same fixed board-power ceiling: Pass F 49.58 b/p (1.703 × 10¹⁰ net b/J, 0 errors across 8.35 × 10¹³ checks), Pass E 36.00 b/p (8.96 × 10⁹ net b/J, 0 errors across 6.26 × 10¹³ checks), Pass C 30.00 b/p (6.13 × 10⁹ net b/J, 0 errors across 1.042 × 10¹⁴ checks), and 1-channel K = 12 (3.431 × 10⁹ net b/J, 0 errors across 6.805 × 10¹³ checks).",
+      "summary": "52.00 bits/particle at 1.843 × 10¹⁰ net bits/j on dual tesla t4s (pass g efficiency peak), 57.585 bits/particle (216,172,782,113,783,808 or 216.2 quadrillion distinguishable states) with error-free transformations (pass h density ceiling), and 1,000,001 reversible gray-code steps verified from one unchanged 20-bit apple m1 metal position sweep (encoded computational depth), all measured with zero errors. pass g 3-channel local-frame coordinates (131072, 1048576, 32768; bench/engine-opt/report.md section 8) deliver 1.841 × 10¹⁰ net bits/j on one t4 (1.191 × 10¹⁰ updates/s, 2.095× native uint8 gpu dram) and 1.843 × 10¹⁰ net bits/j on two t4s (2.380 × 10¹⁰ updates/s, 2.293× native uint8 gpu dram, 269× the original particle baseline), with 0 errors across 8.437 × 10¹³ checks and every decode margin at least 8.61× (55.58 b/p 4-ch). pass h eft (section 9) adds fma twoprod/fasttwosum error-free transforms to reach 57.585 bits/particle in 4 channels (262144, 1048576, 65536, z/12) at 1.483 × 10¹⁰ net bits/j on one t4 (9.303 × 10⁹ updates/s) and 1.464 × 10¹⁰ on two (1.849 × 10¹⁰ updates/s), min_margin 9.51× and 0 errors across 8.357 × 10¹³ checks (6.88–7.21 nj gross/update), with 54.00 b/p 3-channel reaching 1.488 × 10¹⁰ net bits/j on one t4. on the encoded computational depth axis (repro/reversible-depth-m1/, measured on apple m1 metal), one unchanged 20-bit position sweep (1,048,576 materialized float2 coordinates, 0 geometry mismatches) recovers exact endpoints and exact inverses for 1, 1,001, and 1,000,001 reversible gray-code steps across every starting state (3,145,728 / 3,145,728 exact), paired with 20-bit theorem a14 cswap verification across 2,097,150 controlled swaps (0 mismatches). earlier passes scale monotonically on the same fixed board-power ceiling: pass f 49.58 b/p (1.703 × 10¹⁰ net b/j, 0 errors across 8.35 × 10¹³ checks), pass e 36.00 b/p (8.96 × 10⁹ net b/j, 0 errors across 6.26 × 10¹³ checks), pass c 30.00 b/p (6.13 × 10⁹ net b/j, 0 errors across 1.042 × 10¹⁴ checks), and 1-channel k = 12 (3.431 × 10⁹ net b/j, 0 errors across 6.805 × 10¹³ checks).",
       "category": "receipts"
     },
     {
       "id": "riscv-boot",
-      "title": "RISC-V junction core and Linux 6.5.12 boot",
+      "title": "risc-v junction core and linux 6.5.12 boot",
       "version": "5d5d6ec",
       "date": "2026-12-01",
       "status": "measured",
@@ -1214,16 +1243,16 @@
       "receiptUrl": "https://boot.aquariuslab.org/receipt.json",
       "extraLinks": [
         {
-          "label": "VENDOR.md",
+          "label": "vendor.md",
           "href": "https://boot.aquariuslab.org/vendor.md"
         }
       ],
-      "summary": "Linux 6.5.12 booted live in WebGPU in 57.7 s to an interactive shell on 41,667 Theorem A10 core junctions and 671,088,512 Theorem A13 RAM junctions (16 MB in 32 × U_22 networks) in 47,804,055 instructions (51,304,055 total across 7/7 SHA-256 checkpoints, 0 mismatches, measured). every checkpoint is checked in lockstep against mini-rv32ima with the RISC-V spec-conformance fixes listed in VENDOR.md.",
+      "summary": "linux 6.5.12 booted live in webgpu in 57.7 s to an interactive shell on 41,667 theorem a10 core junctions and 671,088,512 theorem a13 ram junctions (16 mb in 32 × u_22 networks) in 47,804,055 instructions (51,304,055 total across 7/7 sha-256 checkpoints, 0 mismatches, measured). every checkpoint is checked in lockstep against mini-rv32ima with the risc-v spec-conformance fixes listed in vendor.md.",
       "category": "receipts"
     },
     {
       "id": "epfl-round-two",
-      "title": "EPFL benchmarks round two",
+      "title": "epfl benchmarks round two",
       "version": "round-2",
       "date": "2026-11-29",
       "status": "submitted",
@@ -1233,12 +1262,12 @@
       "repoUrl": null,
       "livePage": "https://github.com/lsils/benchmarks/pull/101",
       "receiptUrl": "https://github.com/lsils/benchmarks/pull/101",
-      "summary": "four LUT-6 netlists submitted in lsils/benchmarks#101 beating the 2026 table and rival PRs: depth rows `sin` (153,392 LUTs / 10 levels) and `log2` (7,982 / 22), and size rows `priority` (79 / 21) and `arbiter` (237 / 65). equivalence checked exhaustively across all 2^24 inputs for `sin` and all 2^32 inputs for `log2`, and with stock ABC `cec` for `priority` and `arbiter`.",
+      "summary": "four lut-6 netlists submitted in lsils/benchmarks#101 beating the 2026 table and rival prs: depth rows `sin` (153,392 luts / 10 levels) and `log2` (7,982 / 22), and size rows `priority` (79 / 21) and `arbiter` (237 / 65). equivalence checked exhaustively across all 2^24 inputs for `sin` and all 2^32 inputs for `log2`, and with stock abc `cec` for `priority` and `arbiter`.",
       "category": "receipts"
     },
     {
       "id": "epfl-round-one",
-      "title": "EPFL benchmarks round one",
+      "title": "epfl benchmarks round one",
       "version": "round-1",
       "date": "2026-11-28",
       "status": "submitted",
@@ -1248,12 +1277,12 @@
       "repoUrl": null,
       "livePage": "https://github.com/lsils/benchmarks/pull/97",
       "receiptUrl": "https://github.com/lsils/benchmarks/pull/97",
-      "summary": "ten LUT-6 netlists submitted in lsils/benchmarks#97 rebuilt from recovered mathematical functions, including 308× contraction on `sixteen` and 405× on `twenty`, across five size rows (`arbiter`, `priority`, `sixteen`, `twenty`, `twentythree`) and five depth rows (`multiplier`, `square`, `sixteen`, `twenty`, `twentythree`). every row improves on both the 2026 table and the best open pull request, with equivalence checkers on the pull request page.",
+      "summary": "ten lut-6 netlists submitted in lsils/benchmarks#97 rebuilt from recovered mathematical functions, including 308× contraction on `sixteen` and 405× on `twenty`, across five size rows (`arbiter`, `priority`, `sixteen`, `twenty`, `twentythree`) and five depth rows (`multiplier`, `square`, `sixteen`, `twenty`, `twentythree`). every row improves on both the 2026 table and the best open pull request, with equivalence checkers on the pull request page.",
       "category": "receipts"
     },
     {
       "id": "engine",
-      "title": "Aquarius Engine 1.4.0, Curved-Target Kernel Library v1 & @aquarius.kernel",
+      "title": "aquarius engine 1.4.0, curved-target kernel library v1 & @aquarius.kernel",
       "version": "1.4.0",
       "date": "2026-12-01",
       "status": "measured",
@@ -1263,7 +1292,7 @@
       "repoUrl": "https://git.aquariuslab.org/aquariuslab/computer",
       "livePage": null,
       "receiptUrl": null,
-      "summary": "Fixed-cost resident GPU particle engine across Apple M1 Metal, NVIDIA CUDA 13, WebGPU WGSL, and C++17 reference (exact digest cc7d806687d95b82, 0 errors across 8 inverse/Bennett/CRT audits): on 1x Tesla T4 (44.96 W NVML), one resident pass over 1,048,576 particles costs 0.4902 ms and 22.04 mJ (4.17x vs bit-sliced native CUDA; 2.50x on M1 Metal), advancing 1,000,001 M1 Gray transitions/particle (47.6 TOPS/W) and 10^15 exact 64-bit CRT steps across 12 A17 channels inside that same 22.04 mJ pass (4.76e10 TOPS/W / 4.76e22 CRT-steps/J), plus Kernel Library v1 (@aquarius.kernel) and 6/6 bare-metal Apple M1 Metal acceptance.",
+      "summary": "fixed-cost resident gpu particle engine across apple m1 metal, nvidia cuda 13, webgpu wgsl, and c++17 reference (exact digest cc7d806687d95b82, 0 errors across 8 inverse/bennett/crt audits): on 1x tesla t4 (44.96 w nvml), one resident pass over 1,048,576 particles costs 0.4902 ms and 22.04 mj (4.17x vs bit-sliced native cuda; 2.50x on m1 metal), advancing 1,000,001 m1 gray transitions/particle (47.6 tops/w) and 10^15 exact 64-bit crt steps across 12 a17 channels inside that same 22.04 mj pass (4.76e10 tops/w / 4.76e22 crt-steps/j), plus kernel library v1 (@aquarius.kernel) and 6/6 bare-metal apple m1 metal acceptance.",
       "category": "receipts"
     }
   ]

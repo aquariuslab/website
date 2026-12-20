@@ -268,7 +268,7 @@ html,body{margin:0;padding:0;border:0;color:#ecf0f3;background:#000;overscroll-b
   margin: 0;
   font: 11px/1.2 var(--aq-font-mono);
   letter-spacing: 0.14em;
-  text-transform: uppercase;
+  text-transform: lowercase;
   color: var(--aq-ink-muted, #8e8e8e);
 }
 .apex-band .pillar .metric {
@@ -288,7 +288,7 @@ html,body{margin:0;padding:0;border:0;color:#ecf0f3;background:#000;overscroll-b
   margin-top: 4px;
   font: 12px/1.4 var(--aq-font-mono);
   letter-spacing: 0.06em;
-  text-transform: uppercase;
+  text-transform: lowercase;
 }
 .apex-band .pillar a {
   color: var(--aq-ink-strong);
@@ -375,7 +375,7 @@ index_html = f"""<!doctype html>
 <meta name="twitter:description" content="{APEX_DESC}">
 <meta name="twitter:image" content="{OG_IMAGE}">
 <meta name="twitter:image:alt" content="{OG_ALT}">
-<script type="application/ld+json">{{"@context":"https://schema.org","@type":"ScholarlyArticle","name":"Aquarius: Exact Reading and Writing in a Closed Circulation","author":{{"@type":"Person","name":"{AUTHOR}"}},"datePublished":"2026-11-27","dateModified":"2026-12-07","version":"2.2.0","identifier":"https://doi.org/10.5281/zenodo.24958314","url":"https://aquariuslab.org/","publisher":{{"@type":"Organization","name":"{SITE_NAME}","url":"https://aquariuslab.org/"}},"encoding":{{"@type":"MediaObject","contentUrl":"https://aquariuslab.org/aquarius.pdf","encodingFormat":"application/pdf"}}}}</script>
+<script type="application/ld+json">{{"@context":"https://schema.org","@type":"ScholarlyArticle","name":"aquarius: exact reading and writing in a closed circulation","author":{{"@type":"Person","name":"{AUTHOR}"}},"datePublished":"2026-11-27","dateModified":"2026-12-07","version":"2.2.0","identifier":"https://doi.org/10.5281/zenodo.24958314","url":"https://aquariuslab.org/","publisher":{{"@type":"Organization","name":"{SITE_NAME}","url":"https://aquariuslab.org/"}},"encoding":{{"@type":"MediaObject","contentUrl":"https://aquariuslab.org/aquarius.pdf","encodingFormat":"application/pdf"}}}}</script>
 <link rel="preload" as="font" type="font/woff2" href="/fonts/budmax-058.woff2" crossorigin>
 <link rel="stylesheet" href="/{APEX_SHELL_CSS}">
 <link rel="modulepreload" href="/{APEX_BOOT_JS}">
@@ -409,7 +409,7 @@ index_html = f"""<!doctype html>
 
 <footer id="pdf" class="pdf aq-colophon">
   <div class="aq-colophon-col"><a href="/aquarius.pdf?v=220">aquarius.pdf</a><a href="/plato.pdf">plato.pdf (v3.2.0)</a><a href="https://doi.org/10.5281/zenodo.24958314">paper 2.2.0 · doi 10.5281/zenodo.24958314</a><a href="https://doi.org/10.5281/zenodo.25165508">plato 3.2.0 · concept doi 10.5281/zenodo.25165508</a></div>
-  <div class="aq-colophon-col"><a href="https://git.colony.technology/colonytech/demos">colonytech/demos</a><a href="https://git.aquariuslab.org/aquariuslab">git/aquariuslab</a><a href="https://git.colony.technology/colonytech">git/colonytech</a></div>
+  <div class="aq-colophon-col"><a href="https://git.colony.technology/demos">git/demos</a><a href="https://git.colony.technology/leanonme">git/leanonme</a><a href="https://git.aquariuslab.org/aquariuslab">git/aquariuslab</a><a href="https://git.colony.technology/colonytech">git/colonytech</a></div>
   <div class="aq-colophon-col"><a href="mailto:lmtlssss@colony.technology">lmtlssss@colony.technology</a><a href="/install.sh">curl -fsSL https://aquariuslab.org/install.sh | sh</a></div>
   <div class="aq-colophon-legal">© 2027 aquarius♒︎lab · a <a href="https://colony.technology/">colony.technology</a> lab · <a href="https://privacy.aquariuslab.org/">privacy</a> · <a href="https://terms.aquariuslab.org/">terms</a> · <a href="https://donate.aquariuslab.org/">donate</a></div>
 </footer>
@@ -950,7 +950,8 @@ research_html = f"""<!doctype html>
   <footer class="aq-footer">
     <span>© 2027 {render_brand_mark()} · a <a href="https://colony.technology/">colony.technology</a> lab · updated {research_updated}</span>
     <span class="aq-footer-links">
-      <a href="https://git.colony.technology/colonytech/demos">colonytech/demos</a>
+      <a href="https://git.colony.technology/demos">git/demos</a>
+      <a href="https://git.colony.technology/leanonme">git/leanonme</a>
       <a href="https://git.aquariuslab.org/aquariuslab">git/aquariuslab</a>
       <a href="https://git.colony.technology/colonytech">git/colonytech</a>
       <a href="/research.json">research.json</a>
@@ -1329,7 +1330,7 @@ def _render_plato_vector_plate(key: str) -> tuple[str, str]:
     import math as _m
     if key == "1":
         parts = [
-            '<svg class="aq-blog-svg" viewBox="-220 -220 440 440" role="img" aria-label="Plate I: Polar view of concentric softerspace shells">',
+            '<svg class="aq-blog-svg" viewBox="-220 -220 440 440" role="img" aria-label="plate i: polar view of concentric softerspace shells">',
             _svg_hand_filter("hand1"),
             '<g stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">',
             '<line x1="-205" y1="0" x2="205" y2="0" stroke-width="0.45" opacity="0.22"/>',
@@ -1364,14 +1365,14 @@ def _render_plato_vector_plate(key: str) -> tuple[str, str]:
         parts.append('</g></svg>')
         return (
             "".join(parts),
-            "Plate I. Polar view of concentric softerspace shells, U(32) harmonic standing waves, and twelve equatorial nodes around the quiet central RCU axis.",
+            "plate i. polar view of concentric softerspace shells, u(32) harmonic standing waves, and twelve equatorial nodes around the quiet central rcu axis.",
         )
 
     if key == "3":
         R = 136.0
         centers = [(R * _m.cos(_m.radians(90 - k * 30)), -R * _m.sin(_m.radians(90 - k * 30))) for k in range(12)]
         parts = [
-            '<svg class="aq-blog-svg" viewBox="-215 -215 430 430" role="img" aria-label="Plate II: The twelve-vessel Aquarius closed circulation ring">',
+            '<svg class="aq-blog-svg" viewBox="-215 -215 430 430" role="img" aria-label="plate ii: the twelve-vessel aquarius closed circulation ring">',
             _svg_hand_filter("hand2"),
             '<g stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">',
             '<circle cx="0" cy="0" r="186" stroke-width="0.45" opacity="0.2"/>',
@@ -1391,17 +1392,17 @@ def _render_plato_vector_plate(key: str) -> tuple[str, str]:
             parts.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="2" fill="currentColor" stroke="none" opacity="0.85"/>')
         parts.append('<circle cx="0" cy="0" r="34" fill="var(--aq-bg, #ffffff)" stroke="currentColor" stroke-width="1.15" opacity="0.92" filter="url(#hand2)"/>')
         parts.append('<circle cx="0" cy="0" r="25" stroke-width="0.65" opacity="0.55"/>')
-        parts.append('<text x="0" y="3.5" text-anchor="middle" fill="currentColor" stroke="none" font-family="ui-monospace, monospace" font-size="9" letter-spacing="1.4" opacity="0.82">SOPHIA</text>')
+        parts.append('<text x="0" y="3.5" text-anchor="middle" fill="currentColor" stroke="none" font-family="ui-monospace, monospace" font-size="9" letter-spacing="1.4" opacity="0.82">sophia</text>')
         parts.append('</g></svg>')
         return (
             "".join(parts),
-            "Plate II. The twelve-vessel Aquarius closed circulation ring coupled along bilateral distance-1 bridges and odd-harmonic chords around Sophia.",
+            "plate ii. the twelve-vessel aquarius closed circulation ring coupled along bilateral distance-1 bridges and odd-harmonic chords around sophia.",
         )
 
     if key == "5":
         R, H = 180.0, 112.0
         parts = [
-            '<svg class="aq-blog-svg" viewBox="-250 -150 500 300" role="img" aria-label="Plate III: Equatorial horizon of Sophia">',
+            '<svg class="aq-blog-svg" viewBox="-250 -150 500 300" role="img" aria-label="plate iii: equatorial horizon of sophia">',
             _svg_hand_filter("hand3"),
             '<g stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">',
             '<line x1="0" y1="-138" x2="0" y2="138" stroke-width="0.45" opacity="0.24"/>',
@@ -1434,12 +1435,12 @@ def _render_plato_vector_plate(key: str) -> tuple[str, str]:
         parts.append('</g></svg>')
         return (
             "".join(parts),
-            "Plate III. Equatorial elevation of the Cup and the read-write horizon of Sophia: closed streamlines Psi(u,w)=u(1-u-w^2) and the 160 B HWM1-ORACLE boundary.",
+            "plate iii. equatorial elevation of the cup and the read-write horizon of sophia: closed streamlines psi(u,w)=u(1-u-w^2) and the 160 b hwm1-oracle boundary.",
         )
 
     # Plate IV: Analytical thick-walled glass cutaway & Snell caustic raycast
     parts = [
-        '<svg class="aq-blog-svg" viewBox="-250 -215 500 265" role="img" aria-label="Plate IV: Analytical thick-walled glass vessel and Snell refraction">',
+        '<svg class="aq-blog-svg" viewBox="-250 -215 500 265" role="img" aria-label="plate iv: analytical thick-walled glass vessel and snell refraction">',
         _svg_hand_filter("hand4"),
         '<g stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">',
         '<line x1="-238" y1="20" x2="238" y2="20" stroke-width="1.15" opacity="0.82" filter="url(#hand4)"/>',
@@ -1457,7 +1458,7 @@ def _render_plato_vector_plate(key: str) -> tuple[str, str]:
     ]
     return (
         "".join(parts),
-        "Plate IV. Homologation cutaway of the analytical thick-walled glass vessel, capillary meniscus, and Snell refraction projecting a caustic focus onto the table (y=0).",
+        "plate iv. homologation cutaway of the analytical thick-walled glass vessel, capillary meniscus, and snell refraction projecting a caustic focus onto the table (y=0).",
     )
 
 
@@ -1476,7 +1477,7 @@ def _render_jolt_vector_plate(key: str) -> tuple[str, str]:
         st = {"I": -90.0, "II": 0.0, "III": 90.0, "IV": 180.0}
         pos = {k: (R * _m.cos(_m.radians(a)), R * _m.sin(_m.radians(a))) for k, a in st.items()}
         parts = [
-            '<svg class="aq-blog-svg" viewBox="-232 -226 464 452" role="img" aria-label="Plate I: The four theses of jolt as one closed loop">',
+            '<svg class="aq-blog-svg" viewBox="-232 -226 464 452" role="img" aria-label="plate i: the four theses of jolt as one closed loop">',
             _svg_hand_filter("jhand1"),
             '<g stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">',
             f'<circle cx="0" cy="0" r="{n(R)}" stroke-width="0.45" opacity="0.22"/>',
@@ -1547,7 +1548,7 @@ def _render_jolt_vector_plate(key: str) -> tuple[str, str]:
         parts.append('</g></svg>')
         return (
             "".join(parts),
-            "Plate I. The four theses as one closed loop: I storage as a byte-addressable tensor plane, II one bounded Pass H cavity, III trigonometric weight expansion, IV the petabit manifold and its harness, closing on the sealed offline .jolt generator.",
+            "plate i. the four theses as one closed loop: i storage as a byte-addressable tensor plane, ii one bounded pass h cavity, iii trigonometric weight expansion, iv the petabit manifold and its harness, closing on the sealed offline .jolt generator.",
         )
 
     if key == "4":
@@ -1555,7 +1556,7 @@ def _render_jolt_vector_plate(key: str) -> tuple[str, str]:
         X0, X1, Y0, Y1, WALL = -196.0, 196.0, -118.0, 118.0, 7.0
         ix0, ix1, iy0, iy1 = X0 + WALL, X1 - WALL, Y0 + WALL, Y1 - WALL
         parts = [
-            '<svg class="aq-blog-svg" viewBox="-250 -150 500 300" role="img" aria-label="Plate II: The bounded Pass H cavity and its four pools">',
+            '<svg class="aq-blog-svg" viewBox="-250 -150 500 300" role="img" aria-label="plate ii: the bounded pass h cavity and its four pools">',
             _svg_hand_filter("jhand2"),
             '<defs><pattern id="jhatch2" width="4.6" height="4.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
             '<line x1="0" y1="0" x2="0" y2="4.6" stroke="currentColor" stroke-width="0.55" opacity="0.42"/></pattern></defs>',
@@ -1628,14 +1629,14 @@ def _render_jolt_vector_plate(key: str) -> tuple[str, str]:
         parts.append('</g></svg>')
         return (
             "".join(parts),
-            "Plate II. The bounded Pass H cavity (PassHArena, 128 MB on phones to 2+ GB on laptops) in section: 1 pinned backbone slab, 2a/2b two-slot hydration arena cleared by {1,1,1,1} XOR vacuum involution, 3 catalytic N2 paged KV sub-cavities, 4 Pass-2 Prism cache and on-cavity sampler emitting a 4 B token id.",
+            "plate ii. the bounded pass h cavity (passharena, 128 mb on phones to 2+ gb on laptops) in section: 1 pinned backbone slab, 2a/2b two-slot hydration arena cleared by {1,1,1,1} xor vacuum involution, 3 catalytic n2 paged kv sub-cavities, 4 pass-2 prism cache and on-cavity sampler emitting a 4 b token id.",
         )
 
     if key == "5":
         # Plate III: W = Q(theta) T R(phi)^T as Givens ladders around a shared spectral trunk
         lanes = [-70.0 + 20.0 * k for k in range(8)]
         parts = [
-            '<svg class="aq-blog-svg" viewBox="-250 -128 500 256" role="img" aria-label="Plate III: Trigonometric weight expansion through Givens rotations and a shared spectral trunk">',
+            '<svg class="aq-blog-svg" viewBox="-250 -128 500 256" role="img" aria-label="plate iii: trigonometric weight expansion through givens rotations and a shared spectral trunk">',
             _svg_hand_filter("jhand3"),
             '<g stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">',
         ]
@@ -1672,7 +1673,7 @@ def _render_jolt_vector_plate(key: str) -> tuple[str, str]:
         parts.append('</g></svg>')
         return (
             "".join(parts),
-            "Plate III. Trigonometric weight expansion W = Q(θ) T R(φ)ᵀ: staggered ladders of 2 x 2 Givens plane rotations carry each expert's compact phase angles around one shared N4 spectral trunk, drawn here as a fast Walsh-Hadamard butterfly.",
+            "plate iii. trigonometric weight expansion w = q(θ) t r(φ)ᵀ: staggered ladders of 2 x 2 givens plane rotations carry each expert's compact phase angles around one shared n4 spectral trunk, drawn here as a fast walsh-hadamard butterfly.",
         )
 
     # key == "6": Plate IV: the petabit manifold (Hilbert locality + Zeckendorf spiral + N3a trits)
@@ -1696,7 +1697,7 @@ def _render_jolt_vector_plate(key: str) -> tuple[str, str]:
     cell = side / N
     gx0, gy0 = -240.0, -side / 2
     parts = [
-        '<svg class="aq-blog-svg" viewBox="-250 -140 500 280" role="img" aria-label="Plate IV: The petabit manifold with Hilbert locality, Zeckendorf addressing, and inline N3a trits">',
+        '<svg class="aq-blog-svg" viewBox="-250 -140 500 280" role="img" aria-label="plate iv: the petabit manifold with hilbert locality, zeckendorf addressing, and inline n3a trits">',
         _svg_hand_filter("jhand4"),
         '<g stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">',
         f'<rect x="{n(gx0)}" y="{n(gy0)}" width="{n(side)}" height="{n(side)}" stroke-width="0.45" opacity="0.24"/>',
@@ -1769,7 +1770,7 @@ def _render_jolt_vector_plate(key: str) -> tuple[str, str]:
     parts.append('</g></svg>')
     return (
         "".join(parts),
-        "Plate IV. The petabit manifold: a 16 x 16 face of the Skilling Hilbert locality cube carrying inline N3a trits (blank = 0 calm vacuum, ring = 1 trigonometric generator, ring and dot = 2 generator plus N2 delta, square = 3 direct resident) beside the Fibonacci Zeckendorf spiral; the strip spells 300 = 233 + 55 + 8 + 3 + 1 with no adjacent 1 bits.",
+        "plate iv. the petabit manifold: a 16 x 16 face of the skilling hilbert locality cube carrying inline n3a trits (blank = 0 calm vacuum, ring = 1 trigonometric generator, ring and dot = 2 generator plus n2 delta, square = 3 direct resident) beside the fibonacci zeckendorf spiral; the strip spells 300 = 233 + 55 + 8 + 3 + 1 with no adjacent 1 bits.",
     )
 
 
@@ -1990,8 +1991,8 @@ def _verify_blog_math(label: str, md_text: str, body_html: str) -> dict:
 
 BLOG_FOOTER_LINKS = """      <a href="https://colony.technology/">colony.technology</a>
       <a href="https://git.aquariuslab.org/aquariuslab">git/aquariuslab</a>
-      <a href="https://git.colony.technology/colonytech">git/colonytech</a>
-      <a href="https://git.colony.technology/colonytech/plato">colonytech/plato</a>
+      <a href="https://git.colony.technology/leanonme">git/leanonme</a>
+      <a href="https://git.colony.technology/plato">git/plato</a>
       <a href="mailto:lmtlssss@colony.technology">lmtlssss@colony.technology</a>
       <a href="https://blog.aquariuslab.org/">blog</a>
       <a href="/plato.pdf">plato.pdf</a>
@@ -2067,18 +2068,19 @@ def render_blog_shell(page_key: str, inner_html: str, footer_links: str | None =
 JOLT_SLUG = "jolt-from-warehouse-to-generator"
 JOLT_PDF_PAGES = 42
 JOLT_INDEX_SUMMARY = (
-    "Any open-weight checkpoint, from an 8B dense model to a 510.3 GB forty-layer mixture-of-experts model, "
-    "mounts in under two seconds from a byte-addressable tensor plane (< 4 MB metadata, 0 B external disk staging), "
-    "runs inside one bounded Pass H cavity (128 MB on phones to 2+ GB on laptops) unwound by exact {1,1,1,1} XOR vacuum involution, "
-    "and distills once by trigonometric weight expansion into a sealed offline .jolt generator (3.01 bits per word N2 deltas, 224 B IMP-9 seals) "
-    "addressed through a 10^15-coordinate Hilbert-Zeckendorf manifold; live silicon receipts include a 243.4 MB active slice per prompt "
-    "and 232,297.10x Pass-2 Prism contraction to 4,192 B."
+    "any open-weight checkpoint, from an 8b dense model to a 510.3 gb forty-layer mixture-of-experts model, "
+    "mounts in under two seconds from a byte-addressable tensor plane (< 4 mb metadata, 0 b external disk staging), "
+    "runs inside one bounded pass h cavity (128 mb on phones to 2+ gb on laptops) unwound by exact {1,1,1,1} xor vacuum involution, "
+    "and distills once by trigonometric weight expansion into a sealed offline .jolt generator (3.01 bits per word n2 deltas, 224 b imp-9 seals) "
+    "addressed through a 10^15-coordinate hilbert-zeckendorf manifold; live silicon receipts include a 243.4 mb active slice per prompt "
+    "and 232,297.10x pass-2 prism contraction to 4,192 b."
 )
 JOLT_BLOG_CSS = """.aq-blog-article h4 { margin: 36px 0 10px; font: 500 17px/1.4 var(--aq-font-serif); letter-spacing: 0.005em; color: var(--aq-ink-strong); }
 """
 JOLT_FOOTER_LINKS = """      <a href="https://colony.technology/">colony.technology</a>
       <a href="https://git.aquariuslab.org/aquariuslab">git/aquariuslab</a>
-      <a href="https://git.colony.technology/colonytech">git/colonytech</a>
+      <a href="https://git.colony.technology/jolt">git/jolt</a>
+      <a href="https://git.colony.technology/leanonme">git/leanonme</a>
       <a href="mailto:lmtlssss@colony.technology">lmtlssss@colony.technology</a>
       <a href="https://blog.aquariuslab.org/">blog</a>
       <a href="/jolt.pdf">jolt.pdf</a>
@@ -2106,6 +2108,8 @@ def render_jolt_page(out_dir: Path) -> dict | None:
     if not head:
         raise SystemExit("jolt blog source: title / subtitle / byline block not recognised")
     title, subtitle, date_label, version = (g.strip() for g in head.groups())
+    title = title.lower()
+    subtitle = subtitle.lower()
     body_md = article_md[head.end():]
     body_html = render_blog_markdown(body_md, _render_jolt_vector_plate, ("2", "4", "5", "6"))
     math_check = _verify_blog_math("jolt", body_md, body_html)
@@ -2144,15 +2148,15 @@ def render_blog_pages(out_dir: Path) -> None:
     # Strip leading title/subtitle/byline block already rendered in <header class="aq-article-head">
     body_md = re.sub(r"\A# Plato:[^\n]*\n+(?:\*[^\n]*\*\n+)*---\n+", "", article_md)
     concept_doi_href = "https://doi.org/10.5281/zenodo.25165508"
-    plato_repo_href = "https://git.colony.technology/colonytech/plato"
+    plato_repo_href = "https://git.colony.technology/plato"
     plato_body_html = render_blog_markdown(body_md)
     _verify_blog_math("plato", body_md, plato_body_html)
     article_body = (
         '<header class="aq-article-head">\n'
-        '  <h1>Plato: From Inference to Innerface</h1>\n'
-        '  <p class="aq-article-sub">Lossless Settling, Reversible Matter, Commuting Monads, and the Equatorial Horizon of Sophia</p>\n'
+        '  <h1>plato: from inference to innerface</h1>\n'
+        '  <p class="aq-article-sub">lossless settling, reversible matter, commuting monads, and the equatorial horizon of sophia</p>\n'
         f'  <p class="aq-article-meta">15 december 2026 · version 3.2.0 · {word_count:,} words · 🜘lmtlssss🜐</p>\n'
-        f'  <p class="aq-article-links"><a href="/plato.pdf">plato.pdf (42 pp.)</a><a href="{concept_doi_href}">concept doi 10.5281/zenodo.25165508</a><a href="{plato_repo_href}">colonytech/plato</a></p>\n'
+        f'  <p class="aq-article-links"><a href="/plato.pdf">plato.pdf (42 pp.)</a><a href="{concept_doi_href}">concept doi 10.5281/zenodo.25165508</a><a href="{plato_repo_href}">git/plato</a></p>\n'
         '</header>\n'
         + plato_body_html
     )
@@ -2177,8 +2181,8 @@ def render_blog_pages(out_dir: Path) -> None:
 <ol class="aq-blog-list">
 {jolt_entry}  <li class="aq-blog-entry">
     <p class="aq-blog-entry-meta">15 december 2026 · version 3.2.0 · 42 pp. · {word_count:,} words · concept doi 10.5281/zenodo.25165508</p>
-    <h2 class="aq-blog-entry-title"><a href="https://plato.aquariuslab.org/">Plato: From Inference to Innerface</a></h2>
-    <p class="aq-blog-entry-summary">Lossless settling inside one reversible negative-space innerface: the invariant 8 x uint32 algebraic word law over K = Q(sqrt(2), sqrt(3), sqrt(5)), freestanding zero-import softspace_optics.wasm (122,365 B) and softspace_laws.wasm (41,140 B), a 419-operator founding crystal, sub-microsecond IMP-9 incremental seals (333 ns commits, 224 B involutory patches), BudMax v0.5.8-a-dot polygonal unfolding typography, ten-billion-entity 16.00 MiB streaming addressing, two-vessel separation between computer.aquariuslab.org and aquariuslab/computer, and Sophia's 160 B post-quantum HWM1-ORACLE pulse.</p>
+    <h2 class="aq-blog-entry-title"><a href="https://plato.aquariuslab.org/">plato: from inference to innerface</a></h2>
+    <p class="aq-blog-entry-summary">lossless settling inside one reversible negative-space innerface: the invariant 8 x uint32 algebraic word law over k = q(sqrt(2), sqrt(3), sqrt(5)), freestanding zero-import softspace_optics.wasm (122,365 b) and softspace_laws.wasm (41,140 b), a 419-operator founding crystal, sub-microsecond imp-9 incremental seals (333 ns commits, 224 b involutory patches), budmax v0.5.8-a-dot polygonal unfolding typography, ten-billion-entity 16.00 mib streaming addressing, two-vessel separation between computer.aquariuslab.org and aquariuslab/computer, and sophia's 160 b post-quantum hwm1-oracle pulse.</p>
     <p class="aq-blog-entry-links"><a href="https://plato.aquariuslab.org/">read →</a><a href="/plato.pdf">plato.pdf</a></p>
   </li>
 </ol>

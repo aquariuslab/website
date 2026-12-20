@@ -17,6 +17,7 @@ import {
 } from './webgpuBitSlicedArray';
 import { throwIfAborted } from './deviceLimits';
 import type { Aq8rArrayBackend } from './cpuBitSlicedArray';
+import { loadSoftspaceCoreWasm, type SoftspaceCore } from '../runtime/engine/softspaceCoreWasm';
 
 export const AQTRACE_MAGIC = 'AQTRACE1';
 export const AQTRACE_VERSION = 1;
@@ -489,64 +490,471 @@ export function decodeAqTraceBinary(raw: Uint8Array): {
   };
 }
 
-export async function gzipCompress(data: Uint8Array): Promise<Uint8Array> {
-  if (typeof CompressionStream === 'function') {
-    const cs = new CompressionStream('gzip');
-    const writer = cs.writable.getWriter();
-    const input = toArrayBufferView(data);
-    void writer.write(input).then(() => writer.close());
-    const reader = cs.readable.getReader();
-    const chunks: Uint8Array[] = [];
-    let total = 0;
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      if (value) {
-        chunks.push(value);
-        total += value.byteLength;
-      }
-    }
-    if (chunks.length === 1) return chunks[0];
-    const out = new Uint8Array(total);
-    let off = 0;
-    for (let i = 0; i < chunks.length; i++) {
-      const c = chunks[i];
-      out.set(c, off);
-      off += c.byteLength;
-    }
-    return out;
+const AQSPN2_MAGIC = new Uint8Array([0x41, 0x51, 0x53, 0x50, 0x4e, 0x32, 0x30, 0x31]); // "AQSPN201"
+const AQSPN2_HEADER_BYTES = 28;
+const AQSPN2_SIP_KEY = new Uint8Array([
+  0x61, 0x71, 0x74, 0x72, 0x61, 0x63, 0x65, 0x31,
+  0x73, 0x70, 0x61, 0x72, 0x73, 0x65, 0x6e, 0x32,
+]);
+const AQSPN2_ARX_K0 = 0x5350415253454e32n;
+const AQSPN2_ARX_K1 = 0x4151545241434531n;
+const AQSPN2_DEFAULT_STRIDE = 65536;
+
+let cachedTraceWasmCore: Promise<SoftspaceCore> | null = null;
+
+async function getTraceWasmCore(): Promise<SoftspaceCore> {
+  if (!cachedTraceWasmCore) {
+    cachedTraceWasmCore = loadSoftspaceCoreWasm().catch((err) => {
+      cachedTraceWasmCore = null;
+      throw err;
+    });
   }
-  throw new Error('CompressionStream("gzip") is unavailable in this environment');
+  return cachedTraceWasmCore;
 }
 
-export async function gzipDecompress(data: Uint8Array): Promise<Uint8Array> {
-  if (typeof DecompressionStream === 'function') {
-    const ds = new DecompressionStream('gzip');
-    const writer = ds.writable.getWriter();
-    const input = toArrayBufferView(data);
-    void writer.write(input).then(() => writer.close());
-    const reader = ds.readable.getReader();
-    const chunks: Uint8Array[] = [];
-    let total = 0;
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      if (value) {
-        chunks.push(value);
-        total += value.byteLength;
+function detectSparseFramePlan(data: Uint8Array): {
+  prefixLen: number;
+  frameRawLen: number;
+  frameCount: number;
+  suffixLen: number;
+} {
+  const origLen = data.byteLength;
+  if (origLen >= 16) {
+    let isAqTrace = true;
+    for (let i = 0; i < 8; i++) {
+      if (data[i] !== AQTRACE_MAGIC_BYTES[i]) {
+        isAqTrace = false;
+        break;
       }
     }
-    if (chunks.length === 1) return chunks[0];
-    const out = new Uint8Array(total);
-    let off = 0;
-    for (let i = 0; i < chunks.length; i++) {
-      const c = chunks[i];
-      out.set(c, off);
-      off += c.byteLength;
+    if (isAqTrace) {
+      try {
+        const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+        const hdrLen = view.getUint32(8, true);
+        if (12 + hdrLen <= origLen) {
+          const hdr = JSON.parse(
+            SHARED_TEXT_DECODER.decode(data.subarray(12, 12 + hdrLen))
+          ) as AqTraceHeader;
+          const jOff = hdr.sections?.junctionStatesOffset ?? 0;
+          const jBytes = hdr.sections?.junctionStatesBytes ?? 0;
+          const cycles = hdr.cycles ?? 0;
+          const stride = (hdr.junctionWordsPerCycle ?? 0) * 4;
+          if (
+            cycles > 0 &&
+            stride > 0 &&
+            stride <= 524288 &&
+            jBytes === cycles * stride &&
+            jOff + jBytes <= origLen
+          ) {
+            return {
+              prefixLen: jOff,
+              frameRawLen: stride,
+              frameCount: cycles,
+              suffixLen: origLen - (jOff + jBytes),
+            };
+          }
+        }
+      } catch {
+        // fall through to uniform 64 KiB sparse slabs
+      }
     }
-    return out;
   }
-  throw new Error('DecompressionStream("gzip") is unavailable in this environment');
+  const stride = Math.min(Math.max(origLen, 16), AQSPN2_DEFAULT_STRIDE);
+  const frameCount = origLen === 0 ? 0 : Math.ceil(origLen / stride);
+  return { prefixLen: 0, frameRawLen: stride, frameCount, suffixLen: 0 };
+}
+
+const AQSPN2_MAX_DICT = 512;
+const AQSPN2_MAX_CARRIERS = 65535;
+
+function carrier16Key(slab: Uint8Array, off: number): string {
+  return String.fromCharCode(
+    slab[off] | (slab[off + 1] << 8),
+    slab[off + 2] | (slab[off + 3] << 8),
+    slab[off + 4] | (slab[off + 5] << 8),
+    slab[off + 6] | (slab[off + 7] << 8),
+    slab[off + 8] | (slab[off + 9] << 8),
+    slab[off + 10] | (slab[off + 11] << 8),
+    slab[off + 12] | (slab[off + 13] << 8),
+    slab[off + 14] | (slab[off + 15] << 8),
+  );
+}
+
+function frameProbeKey(core: SoftspaceCore, slab: Uint8Array, chunkLen: number): string {
+  const probeLen = Math.min(4096, chunkLen);
+  const probeOff = chunkLen > probeLen ? (chunkLen >>> 1) - (probeLen >>> 1) : 0;
+  const tag = core.siphash24_128(slab.subarray(probeOff, probeOff + probeLen), AQSPN2_SIP_KEY);
+  let k = '';
+  for (let i = 0; i < 16; i++) k += HEX_BYTE_LUT[tag[i]];
+  return k;
+}
+
+function encodeSparseSection(
+  core: SoftspaceCore,
+  src: Uint8Array,
+  srcOff: number,
+  totalBytes: number,
+  frameRawLen: number,
+  frameCount: number,
+  waveEnvInit: Uint8Array,
+  outChunks: Uint8Array[],
+): Uint8Array {
+  let waveEnv = waveEnvInit;
+  const slabBytes = (frameRawLen + 15) & ~15;
+  const carrierCountPerSlab = slabBytes >>> 4;
+  const vacuumSlab = new Uint8Array(slabBytes);
+  const curSlab = new Uint8Array(slabBytes);
+  const dictSlabs: Uint8Array[] = [];
+  const keyToSlot = new Map<string, number>();
+  const carrierMap = new Map<string, number>();
+  const carrierBytesList: Uint8Array[] = [];
+  const sectionFrames: Uint8Array[] = [];
+  let lastSlot = -1;
+
+  for (let i = 0; i < frameCount; i++) {
+    const start = srcOff + i * frameRawLen;
+    const end = Math.min(srcOff + totalBytes, start + frameRawLen);
+    const chunkLen = end - start;
+    curSlab.fill(0);
+    curSlab.set(src.subarray(start, end), 0);
+
+    const key = frameProbeKey(core, curSlab, chunkLen);
+    const matchedSlot = keyToSlot.get(key);
+    const refSlot = matchedSlot !== undefined ? matchedSlot : lastSlot;
+    const baseSlab = refSlot >= 0 ? dictSlabs[refSlot] : vacuumSlab;
+    const shouldStore = matchedSlot === undefined && dictSlabs.length < AQSPN2_MAX_DICT;
+    const storeFlag = shouldStore ? 0x80 : 0;
+
+    const packed = core.tunnelN2Pack(
+      baseSlab,
+      curSlab,
+      BigInt(i),
+      i & 0xffff,
+      waveEnv,
+      AQSPN2_SIP_KEY,
+      AQSPN2_ARX_K0,
+      AQSPN2_ARX_K1,
+    );
+    const paletteBudgetBytes = carrierCountPerSlab * 2;
+    if (packed !== null && packed.packet.byteLength < Math.min(chunkLen, paletteBudgetBytes)) {
+      waveEnv = packed.nextWaveEnv;
+      const rec = new Uint8Array(7 + packed.packet.byteLength);
+      rec[0] = storeFlag | 1;
+      const rdv = new DataView(rec.buffer);
+      rdv.setInt16(1, refSlot, true);
+      rdv.setUint32(3, packed.packet.byteLength, true);
+      rec.set(packed.packet, 7);
+      sectionFrames.push(rec);
+    } else if (
+      paletteBudgetBytes < chunkLen &&
+      carrierBytesList.length + carrierCountPerSlab <= AQSPN2_MAX_CARRIERS
+    ) {
+      const rec = new Uint8Array(7 + paletteBudgetBytes);
+      rec[0] = storeFlag | 2;
+      const rdv = new DataView(rec.buffer);
+      rdv.setInt16(1, -1, true);
+      rdv.setUint32(3, paletteBudgetBytes, true);
+      for (let c = 0; c < carrierCountPerSlab; c++) {
+        const off = c << 4;
+        const ck = carrier16Key(curSlab, off);
+        let cid = carrierMap.get(ck);
+        if (cid === undefined) {
+          cid = carrierBytesList.length;
+          carrierMap.set(ck, cid);
+          carrierBytesList.push(curSlab.slice(off, off + 16));
+        }
+        rdv.setUint16(7 + c * 2, cid, true);
+      }
+      sectionFrames.push(rec);
+    } else if (packed !== null && packed.packet.byteLength < chunkLen) {
+      waveEnv = packed.nextWaveEnv;
+      const rec = new Uint8Array(7 + packed.packet.byteLength);
+      rec[0] = storeFlag | 1;
+      const rdv = new DataView(rec.buffer);
+      rdv.setInt16(1, refSlot, true);
+      rdv.setUint32(3, packed.packet.byteLength, true);
+      rec.set(packed.packet, 7);
+      sectionFrames.push(rec);
+    } else {
+      const rec = new Uint8Array(7 + chunkLen);
+      rec[0] = storeFlag | 0;
+      const rdv = new DataView(rec.buffer);
+      rdv.setInt16(1, -1, true);
+      rdv.setUint32(3, chunkLen, true);
+      rec.set(src.subarray(start, end), 7);
+      sectionFrames.push(rec);
+    }
+
+    if (shouldStore) {
+      const slot = dictSlabs.length;
+      dictSlabs.push(curSlab.slice());
+      keyToSlot.set(key, slot);
+      lastSlot = slot;
+    } else if (matchedSlot !== undefined) {
+      lastSlot = matchedSlot;
+    }
+  }
+
+  // Emit sealed 16-byte carrier palette table for this section
+  const paletteBytes = new Uint8Array(carrierBytesList.length * 16);
+  for (let i = 0; i < carrierBytesList.length; i++) {
+    paletteBytes.set(carrierBytesList[i], i * 16);
+  }
+  const paletteTag = core.siphash24_128(paletteBytes, AQSPN2_SIP_KEY);
+  const paletteHdr = new Uint8Array(20);
+  new DataView(paletteHdr.buffer).setUint32(0, carrierBytesList.length >>> 0, true);
+  paletteHdr.set(paletteTag, 4);
+  outChunks.push(paletteHdr);
+  if (paletteBytes.byteLength > 0) {
+    outChunks.push(paletteBytes);
+  }
+  for (let i = 0; i < sectionFrames.length; i++) {
+    outChunks.push(sectionFrames[i]);
+  }
+  return waveEnv;
+}
+
+function decodeSparseSection(
+  core: SoftspaceCore,
+  data: Uint8Array,
+  cursor: number,
+  out: Uint8Array,
+  dstOff: number,
+  totalBytes: number,
+  frameRawLen: number,
+  frameCount: number,
+): number {
+  const slabBytes = (frameRawLen + 15) & ~15;
+  const carrierCountPerSlab = slabBytes >>> 4;
+  const workSlab = new Uint8Array(slabBytes);
+  const dictSlabs: Uint8Array[] = [];
+  const dv = new DataView(data.buffer, data.byteOffset, data.byteLength);
+
+  if (cursor + 20 > data.byteLength) {
+    throw new Error('AQSPN201 truncated carrier palette header');
+  }
+  const paletteCount = dv.getUint32(cursor, true);
+  const expectedTag = data.subarray(cursor + 4, cursor + 20);
+  cursor += 20;
+  const paletteByteLen = paletteCount * 16;
+  if (cursor + paletteByteLen > data.byteLength) {
+    throw new Error('AQSPN201 truncated carrier palette body');
+  }
+  const paletteBytes = data.subarray(cursor, cursor + paletteByteLen);
+  cursor += paletteByteLen;
+  const actualTag = core.siphash24_128(paletteBytes, AQSPN2_SIP_KEY);
+  for (let b = 0; b < 16; b++) {
+    if (actualTag[b] !== expectedTag[b]) {
+      throw new Error('AQSPN201 carrier palette SipHash-2-4 verification failed');
+    }
+  }
+
+  for (let i = 0; i < frameCount; i++) {
+    if (cursor + 7 > data.byteLength) {
+      throw new Error('AQSPN201 truncated sparse frame header');
+    }
+    const tagByte = data[cursor];
+    const shouldStore = (tagByte & 0x80) !== 0;
+    const kind = tagByte & 0x7f;
+    const refSlot = dv.getInt16(cursor + 1, true);
+    const len = dv.getUint32(cursor + 3, true);
+    cursor += 7;
+    if (cursor + len > data.byteLength) {
+      throw new Error('AQSPN201 truncated sparse frame payload');
+    }
+    const start = dstOff + i * frameRawLen;
+    const chunkLen = Math.min(dstOff + totalBytes, start + frameRawLen) - start;
+    if (kind === 1) {
+      if (refSlot >= 0) {
+        if (refSlot >= dictSlabs.length) {
+          throw new Error(`AQSPN201 invalid refSlot ${refSlot} at frame ${i}`);
+        }
+        workSlab.set(dictSlabs[refSlot], 0);
+      } else {
+        workSlab.fill(0);
+      }
+      const pkt = data.subarray(cursor, cursor + len);
+      const res = core.tunnelN2Apply(
+        pkt,
+        workSlab,
+        AQSPN2_SIP_KEY,
+        AQSPN2_ARX_K0,
+        AQSPN2_ARX_K1,
+      );
+      if (!res.ok) {
+        throw new Error(`AQSPN201 native wasm N2 delta verification failed at frame ${i}`);
+      }
+      out.set(workSlab.subarray(0, chunkLen), start);
+    } else if (kind === 2) {
+      if (len !== carrierCountPerSlab * 2) {
+        throw new Error(`AQSPN201 palette frame length mismatch at frame ${i}`);
+      }
+      for (let c = 0; c < carrierCountPerSlab; c++) {
+        const cid = dv.getUint16(cursor + c * 2, true);
+        if (cid >= paletteCount) {
+          throw new Error(`AQSPN201 out-of-range carrier id ${cid} at frame ${i}`);
+        }
+        const pOff = cid * 16;
+        workSlab.set(paletteBytes.subarray(pOff, pOff + 16), c << 4);
+      }
+      out.set(workSlab.subarray(0, chunkLen), start);
+    } else if (kind === 0) {
+      if (len !== chunkLen) {
+        throw new Error(`AQSPN201 raw frame length mismatch at frame ${i}`);
+      }
+      const rawSlice = data.subarray(cursor, cursor + len);
+      workSlab.fill(0);
+      workSlab.set(rawSlice, 0);
+      out.set(rawSlice, start);
+    } else {
+      throw new Error(`AQSPN201 invalid frame tag ${kind}`);
+    }
+    if (shouldStore) {
+      dictSlabs.push(workSlab.slice());
+    }
+    cursor += len;
+  }
+  return cursor;
+}
+
+/**
+ * Packs a trace snapshot into sealed native `softspace_core.wasm` N2 sparse XOR deltas
+ * (zero host CompressionStream / DecompressionStream).
+ */
+export async function gzipCompress(data: Uint8Array): Promise<Uint8Array> {
+  const core = await getTraceWasmCore();
+  const waveEnv = core.hwm1Sl2Init(
+    {
+      signedEpoch: 0,
+      sl2Q: 1,
+      sl2P: 0,
+      sl2A: 1,
+      sl2B: 0,
+      sl2C: 0,
+      sl2D: 1,
+      policyU64: 1n,
+      waveId: 0x415153504e323031n,
+    },
+    AQSPN2_SIP_KEY,
+    AQSPN2_ARX_K0,
+    AQSPN2_ARX_K1,
+  );
+  if (!waveEnv) {
+    throw new Error('softspace_core.wasm failed to initialize HWM1-SL2 wave envelope');
+  }
+  const plan = detectSparseFramePlan(data);
+  const header = new Uint8Array(AQSPN2_HEADER_BYTES);
+  header.set(AQSPN2_MAGIC, 0);
+  const hdv = new DataView(header.buffer);
+  hdv.setUint32(8, data.byteLength >>> 0, true);
+  hdv.setUint32(12, plan.prefixLen >>> 0, true);
+  hdv.setUint32(16, plan.frameRawLen >>> 0, true);
+  hdv.setUint32(20, plan.frameCount >>> 0, true);
+  hdv.setUint32(24, plan.suffixLen >>> 0, true);
+
+  const chunks: Uint8Array[] = [header];
+  if (plan.prefixLen > 0) {
+    chunks.push(data.subarray(0, plan.prefixLen));
+  }
+  const frameBytes = data.byteLength - plan.prefixLen - plan.suffixLen;
+  const nextEnv = encodeSparseSection(
+    core,
+    data,
+    plan.prefixLen,
+    frameBytes,
+    plan.frameRawLen,
+    plan.frameCount,
+    waveEnv,
+    chunks,
+  );
+  if (plan.suffixLen > 0) {
+    const suffixOff = plan.prefixLen + frameBytes;
+    const suffixStride = Math.min(plan.suffixLen, AQSPN2_DEFAULT_STRIDE);
+    const suffixCount = Math.ceil(plan.suffixLen / suffixStride);
+    encodeSparseSection(
+      core,
+      data,
+      suffixOff,
+      plan.suffixLen,
+      suffixStride,
+      suffixCount,
+      nextEnv,
+      chunks,
+    );
+  }
+  let total = 0;
+  for (let i = 0; i < chunks.length; i++) total += chunks[i].byteLength;
+  const out = new Uint8Array(total);
+  let off = 0;
+  for (let i = 0; i < chunks.length; i++) {
+    out.set(chunks[i], off);
+    off += chunks[i].byteLength;
+  }
+  return out;
+}
+
+/**
+ * Unpacks and cryptographically verifies a native `softspace_core.wasm` N2 sparse delta archive.
+ */
+export async function gzipDecompress(data: Uint8Array): Promise<Uint8Array> {
+  if (data.byteLength < AQSPN2_HEADER_BYTES) {
+    throw new Error('AQSPN201 archive too short');
+  }
+  for (let i = 0; i < 8; i++) {
+    if (data[i] !== AQSPN2_MAGIC[i]) {
+      throw new Error('Invalid AQSPN201 sparse native archive magic');
+    }
+  }
+  const core = await getTraceWasmCore();
+  const hdv = new DataView(data.buffer, data.byteOffset, AQSPN2_HEADER_BYTES);
+  const origLen = hdv.getUint32(8, true);
+  const prefixLen = hdv.getUint32(12, true);
+  const frameRawLen = hdv.getUint32(16, true);
+  const frameCount = hdv.getUint32(20, true);
+  const suffixLen = hdv.getUint32(24, true);
+
+  if (prefixLen + suffixLen > origLen) {
+    throw new Error('AQSPN201 invalid header extents');
+  }
+  const out = new Uint8Array(origLen);
+  let cursor = AQSPN2_HEADER_BYTES;
+  if (prefixLen > 0) {
+    if (cursor + prefixLen > data.byteLength) {
+      throw new Error('AQSPN201 truncated prefix');
+    }
+    out.set(data.subarray(cursor, cursor + prefixLen), 0);
+    cursor += prefixLen;
+  }
+  const frameBytes = origLen - prefixLen - suffixLen;
+  cursor = decodeSparseSection(
+    core,
+    data,
+    cursor,
+    out,
+    prefixLen,
+    frameBytes,
+    frameRawLen,
+    frameCount,
+  );
+  if (suffixLen > 0) {
+    const suffixOff = prefixLen + frameBytes;
+    const suffixStride = Math.min(suffixLen, AQSPN2_DEFAULT_STRIDE);
+    const suffixCount = Math.ceil(suffixLen / suffixStride);
+    cursor = decodeSparseSection(
+      core,
+      data,
+      cursor,
+      out,
+      suffixOff,
+      suffixLen,
+      suffixStride,
+      suffixCount,
+    );
+  }
+  if (cursor !== data.byteLength) {
+    throw new Error(`AQSPN201 trailing bytes (${data.byteLength - cursor})`);
+  }
+  return out;
 }
 
 export async function sha256Hex(data: Uint8Array): Promise<string> {

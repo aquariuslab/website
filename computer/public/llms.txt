@@ -1,8 +1,9 @@
 # computer / aquarius♒︎lab
 
-> substrate-first headless WebGPU particle computer: probes live Pass H device capacity, presents the Aquarius BIOS splash with custom OS sideloading, boots Linux 6.5.12 RV32IMA directly on GPU particle engines, and scales elastically with OS load. no account required for local execution.
+> substrate-first headless webgpu particle computer: probes live pass h device capacity, presents the aquarius bios splash with custom os sideloading, boots linux 6.5.12 rv32ima directly on gpu particle engines, and scales elastically with os load. no account required for local execution.
 
 - https://computer.aquariuslab.org/
+- leanonme: https://git.colony.technology/leanonme
 - terms: https://terms.aquariuslab.org/
 - privacy: https://privacy.aquariuslab.org/
 - paper (2.2.0): https://aquariuslab.org/ (doi:10.5281/zenodo.24958314)
@@ -10,15 +11,16 @@
 
 ## research
 
-- [research index](https://research.aquariuslab.org/) (manifest: https://aquariuslab.org/research.json, updated 2026-12-19): published papers, engines, simulations, benchmarks, live computers, and benchmark pull requests.
+- [research index](https://research.aquariuslab.org/) (manifest: https://aquariuslab.org/research.json, updated 2026-12-20): published papers, engines, simulations, benchmarks, live computers, and benchmark pull requests.
 - [aquarius: exact reading and writing in a closed circulation](https://aquariuslab.org/#paper) (version 2.2.0, proved, 2026-12-07, doi:10.5281/zenodo.24958314, concept:10.5281/zenodo.24620018, https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/paper)
-- [plato: from inference to innerface](https://plato.aquariuslab.org/) (version 3.2.0, measured, 2026-12-15, doi:10.5281/zenodo.25215175, concept:10.5281/zenodo.25165508, https://git.colony.technology/colonytech/plato)
-- [jolt: from warehouse to generator](https://jolt.aquariuslab.org/) (version 1.0.0, measured, 2026-12-16, https://git.colony.technology/colonytech/jolt)
+- [plato: from inference to innerface](https://plato.aquariuslab.org/) (version 3.2.0, measured, 2026-12-15, doi:10.5281/zenodo.25215175, concept:10.5281/zenodo.25165508, https://git.colony.technology/plato)
+- [jolt: from warehouse to generator](https://jolt.aquariuslab.org/) (version 1.0.0, measured, 2026-12-16, https://git.colony.technology/jolt)
 - [aquarius benchtop prototype and simulated fluidic gates](https://research.aquariuslab.org/benchtop-prototype/) (version 1.5.0, simulated, 2026-11-29, doi:10.5281/zenodo.24665054, concept:10.5281/zenodo.24644515, https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/prototype)
-- [softspace and softerspace: boundary-locked and nested reversible state spaces (draft-lmtlssss-softspace-04)](https://research.aquariuslab.org/draft-lmtlssss-softspace/) (version 04, submitted, 2026-12-17, https://git.colony.technology/colonytech/softspace)
-- [liquidlight: display-observer optical transport primitive over softspace and softerspace (draft-lmtlssss-liquidlight-00)](https://research.aquariuslab.org/draft-lmtlssss-liquidlight/) (version 00, submitted, 2026-12-19, https://git.colony.technology/colonytech/liquidlight)
+- [softspace and softerspace: boundary-locked and nested reversible state spaces (draft-lmtlssss-softspace-04)](https://research.aquariuslab.org/draft-lmtlssss-softspace/) (version 04, submitted, 2026-12-17, https://git.colony.technology/softspace)
+- [liquidlight: display-observer optical transport primitive over softspace and softerspace (draft-lmtlssss-liquidlight-00)](https://research.aquariuslab.org/draft-lmtlssss-liquidlight/) (version 00, submitted, 2026-12-19, https://git.colony.technology/liquidlight)
 - [ta. (taa): exact state contraction and source-bound exact-computation statements (draft-lmtlssss-exact-state-contraction-01)](https://research.aquariuslab.org/draft-lmtlssss-exact-state-contraction/) (version 01, submitted, 2026-11-28)
-- [shared-state mining, payback and keyless authority (bip draft v0.4.1)](https://research.aquariuslab.org/bip-shared-state-mining/) (version 0.4.1, submitted, 2026-12-03, doi:10.5281/zenodo.24793002, concept:10.5281/zenodo.24793001, https://git.colony.technology/colonytech/minefield)
+- [shared-state mining, payback and keyless authority (bip draft v0.4.1)](https://research.aquariuslab.org/bip-shared-state-mining/) (version 0.4.1, submitted, 2026-12-03, doi:10.5281/zenodo.24793002, concept:10.5281/zenodo.24793001, https://git.colony.technology/minefield)
+- [leanonme: universal lean 4.35.0 reverse-uno contract and architecture-lock specifications](https://git.colony.technology/leanonme) (version 1.0.0, proved, 2026-12-20)
 - [winding and mirrored: exact two-sheet geometry on the hilbert ring](https://research.aquariuslab.org/winding-and-mirrored/) (version 1.0.0, proved, 2026-11-28, doi:10.5281/zenodo.24618375, concept:10.5281/zenodo.24417766, https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/discrete-mathematics/winding-and-mirrored)
 - [the unifier: exact state contraction on the hydrostatic inertia plane](https://research.aquariuslab.org/the-unifier/) (version 1.0.0, proved, 2026-11-28, doi:10.5281/zenodo.24618372, concept:10.5281/zenodo.24415210, https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/discrete-mathematics/unifier)
 - [affine cycles: exact cut defects and minimal retained state](https://research.aquariuslab.org/affine-cycles/) (version 1.0.0, proved, 2026-11-28, doi:10.5281/zenodo.24618347, concept:10.5281/zenodo.23931721, https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/analysis/affine-cycles)
@@ -39,12 +41,12 @@
 - [principia computandi monadica: recursive computational closure, bidirectional logical evolution, and the structured transmission of da'at](https://research.aquariuslab.org/principia-computandi-monadica/) (version 1.0.0, proved, 2026-12-11, doi:10.5281/zenodo.25093974, concept:10.5281/zenodo.25093973)
 - [ars hermetica computandi: a mathematical construction of recursive computational geometry, logical time, and empirical metamathematics](https://research.aquariuslab.org/ars-hermetica-computandi/) (version 1.0.0, proved, 2026-12-11, doi:10.5281/zenodo.25093972, concept:10.5281/zenodo.25093971)
 - [native softspace execution through wolfram rule derivation: an algebraic binary interface for c, c++ and rust](https://research.aquariuslab.org/wolfram-rule-derivation/) (version 1.0.0, proved, 2026-12-11, doi:10.5281/zenodo.25093978, concept:10.5281/zenodo.25093977)
-- [certified math discovery over a pure-softspace (N2+N5) IPR hybrid swarm](https://github.com/libdense/softspace-ipr-math) (version 1.0, proved, 2026-12-07, receipt: https://github.com/libdense/softspace-ipr-math/blob/main/docs/CLAIMS.md)
-- [denserender & denserender-hybrid: 859× 4K analytic reversible phase rendering](https://research.aquariuslab.org/) (version 2.0, measured, 2026-12-07, https://git.colony.technology/colonytech/denserender)
-- [AquariusMark: standardized hardware proving ground](https://bench.aquariuslab.org/) (version 1.4.0, measured, 2026-12-01)
-- [Theorem A0 curved-target synthesis past 10¹⁵ junctions/J and compiled LUT-3 silicon](https://bench.aquariuslab.org/) (version 1.4.0, measured, 2026-12-01, https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/bench/engine-opt, receipt: https://bench.aquariuslab.org/repro/bench_epfl_twenty_10p15_results.json)
-- [multi-channel particle engine: Pass G/H state density & M1 encoded depth](https://bench.aquariuslab.org/) (version pass-h, measured, 2026-12-01, https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/bench/engine-opt, receipt: https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/bench/engine-opt/REPORT.md)
-- [RISC-V junction core and Linux 6.5.12 boot](https://boot.aquariuslab.org/) (version 5d5d6ec, measured, 2026-12-01, receipt: https://boot.aquariuslab.org/receipt.json)
-- [EPFL benchmarks round two](https://github.com/lsils/benchmarks/pull/101) (version round-2, submitted, 2026-11-29)
-- [EPFL benchmarks round one](https://github.com/lsils/benchmarks/pull/97) (version round-1, submitted, 2026-11-28)
-- [Aquarius Engine 1.4.0, Curved-Target Kernel Library v1 & @aquarius.kernel](https://git.aquariuslab.org/aquariuslab/computer) (version 1.4.0, measured, 2026-12-01)
+- [certified math discovery over a pure-softspace (n2+n5) ipr hybrid swarm](https://github.com/libdense/softspace-ipr-math) (version 1.0, proved, 2026-12-07, receipt: https://github.com/libdense/softspace-ipr-math/blob/main/docs/CLAIMS.md)
+- [denserender & denserender-hybrid: 859× 4k analytic reversible phase rendering](https://research.aquariuslab.org/) (version 2.0, measured, 2026-12-07, https://git.colony.technology/denserender)
+- [aquariusmark: standardized hardware proving ground](https://bench.aquariuslab.org/) (version 1.4.0, measured, 2026-12-01)
+- [theorem a0 curved-target synthesis past 10¹⁵ junctions/j and compiled lut-3 silicon](https://bench.aquariuslab.org/) (version 1.4.0, measured, 2026-12-01, https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/bench/engine-opt, receipt: https://bench.aquariuslab.org/repro/bench_epfl_twenty_10p15_results.json)
+- [multi-channel particle engine: pass g/h state density & m1 encoded depth](https://bench.aquariuslab.org/) (version pass-h, measured, 2026-12-01, https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/bench/engine-opt, receipt: https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/bench/engine-opt/REPORT.md)
+- [risc-v junction core and linux 6.5.12 boot](https://boot.aquariuslab.org/) (version 5d5d6ec, measured, 2026-12-01, receipt: https://boot.aquariuslab.org/receipt.json)
+- [epfl benchmarks round two](https://github.com/lsils/benchmarks/pull/101) (version round-2, submitted, 2026-11-29)
+- [epfl benchmarks round one](https://github.com/lsils/benchmarks/pull/97) (version round-1, submitted, 2026-11-28)
+- [aquarius engine 1.4.0, curved-target kernel library v1 & @aquarius.kernel](https://git.aquariuslab.org/aquariuslab/computer) (version 1.4.0, measured, 2026-12-01)

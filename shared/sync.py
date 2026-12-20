@@ -368,11 +368,12 @@ def generate_llms_and_sitemaps(site: dict, research: dict, sections: set[str]) -
     if "apex" in sections:
         apex_llms = (
             f"# {site_name}\n\n"
-            f"> version {paper_ver} of Aquarius: Exact Reading and Writing in a Closed Circulation, by {site['author']}.\n\n"
-            f"- paper (version {paper_ver}): https://aquariuslab.org/ (PDF: https://aquariuslab.org/aquarius.pdf?v={paper_ver.replace('.', '')}, doi:{paper_doi}, concept doi:{paper_concept})\n"
-            f"- research index: https://research.aquariuslab.org/ (JSON: https://aquariuslab.org/research.json)\n"
-            f"- bench (AquariusMark): https://bench.aquariuslab.org/\n"
-            f"- live RISC-V Linux boot: https://boot.aquariuslab.org/\n"
+            f"> version {paper_ver} of aquarius: exact reading and writing in a closed circulation, by {site['author']}.\n\n"
+            f"- paper (version {paper_ver}): https://aquariuslab.org/ (pdf: https://aquariuslab.org/aquarius.pdf?v={paper_ver.replace('.', '')}, doi:{paper_doi}, concept doi:{paper_concept})\n"
+            f"- research index: https://research.aquariuslab.org/ (json: https://aquariuslab.org/research.json)\n"
+            f"- leanonme (universal lean 4.35.0 contract & architecture locks): https://git.colony.technology/leanonme\n"
+            f"- bench (aquariusmark): https://bench.aquariuslab.org/\n"
+            f"- live risc-v linux boot: https://boot.aquariuslab.org/\n"
             f"- account (email sign-in for httpc-airgapped shell internet): https://account.aquariuslab.org/\n"
             f"- human value contribution & prosperity: https://hvcp.aquariuslab.org/\n"
             f"- terms: https://terms.aquariuslab.org/\n"
@@ -466,8 +467,9 @@ def generate_llms_and_sitemaps(site: dict, research: dict, sections: set[str]) -
     if "computer" in sections:
         computer_llms = (
             f"# computer / {site_name}\n\n"
-            "> substrate-first headless WebGPU particle computer: probes live Pass H device capacity, presents the Aquarius BIOS splash with custom OS sideloading, boots Linux 6.5.12 RV32IMA directly on GPU particle engines, and scales elastically with OS load. no account required for local execution.\n\n"
+            "> substrate-first headless webgpu particle computer: probes live pass h device capacity, presents the aquarius bios splash with custom os sideloading, boots linux 6.5.12 rv32ima directly on gpu particle engines, and scales elastically with os load. no account required for local execution.\n\n"
             "- https://computer.aquariuslab.org/\n"
+            "- leanonme: https://git.colony.technology/leanonme\n"
             "- terms: https://terms.aquariuslab.org/\n"
             "- privacy: https://privacy.aquariuslab.org/\n"
             f"- paper ({paper_ver}): https://aquariuslab.org/ (doi:{paper_doi})\n"
@@ -487,7 +489,7 @@ def generate_llms_and_sitemaps(site: dict, research: dict, sections: set[str]) -
 
         account_llms = (
             f"# account / {site_name}\n\n"
-            "> email sign-in to unlock httpc-airgapped internet access inside the browser Linux shell. the visualizer, bench, local particle computer, and BIOS OS sideloading need no account.\n\n"
+            "> email sign-in to unlock httpc-airgapped internet access inside the browser linux shell. the visualizer, bench, local particle computer, and bios os sideloading need no account.\n\n"
             "- https://account.aquariuslab.org/signin\n"
             "- https://account.aquariuslab.org/account\n"
             "- terms: https://terms.aquariuslab.org/\n"
@@ -514,7 +516,7 @@ def generate_llms_and_sitemaps(site: dict, research: dict, sections: set[str]) -
             f"# boot / {site_name}\n\n"
             f"> {boot_entry['summary']}\n\n"
             "- https://boot.aquariuslab.org/\n"
-            "- receipt JSON: https://boot.aquariuslab.org/receipt.json\n"
+            "- receipt json: https://boot.aquariuslab.org/receipt.json\n"
             "- reference provenance: https://boot.aquariuslab.org/vendor.md\n"
             "- terms: https://terms.aquariuslab.org/\n"
             "- privacy: https://privacy.aquariuslab.org/\n"
@@ -548,12 +550,12 @@ def generate_llms_and_sitemaps(site: dict, research: dict, sections: set[str]) -
             bench_entry = by_id.get("aquarius-mark")
             bench_lede = bench_entry["summary"] if bench_entry else site["pages"]["bench"]["description"]
             bench_llms = (
-                f"# bench (AquariusMark) / {site_name}\n\n"
+                f"# bench (aquariusmark) / {site_name}\n\n"
                 f"> {bench_lede}\n\n"
                 "- https://bench.aquariuslab.org/\n"
-                "- standalone CUDA/NVML CLI harness: https://bench.aquariuslab.org/aquarius-mark.py\n"
-                "- Apple M1 Metal 20-bit swirl depth kernel: https://bench.aquariuslab.org/repro/swirl_capacity.mm\n"
-                "- Pass H Reversible Capacity note: https://bench.aquariuslab.org/repro/Pass-H-Reversible-Capacity.pdf\n"
+                "- standalone cuda/nvml cli harness: https://bench.aquariuslab.org/aquarius-mark.py\n"
+                "- apple m1 metal 20-bit swirl depth kernel: https://bench.aquariuslab.org/repro/swirl_capacity.mm\n"
+                "- pass h reversible capacity note: https://bench.aquariuslab.org/repro/Pass-H-Reversible-Capacity.pdf\n"
                 "- terms: https://terms.aquariuslab.org/\n"
                 "- privacy: https://privacy.aquariuslab.org/\n"
                 f"- paper ({paper_ver}): https://aquariuslab.org/ (doi:{paper_doi})\n"
@@ -722,7 +724,7 @@ def main() -> None:
             css,
             site,
             current_id="bench",
-            primary_label="AquariusMark home",
+            primary_label="aquariusmark home",
             primary_href="https://bench.aquariuslab.org/",
             lede="that route does not exist on bench.aquariuslab.org.",
             title_prefix="not found / bench",

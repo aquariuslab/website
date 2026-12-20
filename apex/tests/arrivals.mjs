@@ -113,7 +113,6 @@ console.log('Verified independent output while Water arrived late, one source pe
 
 // Admission must deliver the exact authored bytes even when the paper
 // shares its opening and the tide arrives in its own native envelope.
-const {gunzipSync}=await import('node:zlib')
 const file=html.match(/<meta name="aq-edition" content="\/([^"]+)"/)[1]
 const program=await readFile(resolve(dir,file))
 assert.equal(file,'aquarius-'+createHash('sha256').update(program).digest('hex').slice(0,20)+'.aq')
@@ -122,9 +121,8 @@ const {segments}=JSON.parse(program.subarray(4,offset))
 function member(key){
  const [start,length,raw]=segments[key]
  const payload=program.subarray(offset+start,offset+start+length)
- const bytes=key===tide.url ? payload : gunzipSync(payload)
- assert.equal(bytes.length,raw)
- return bytes
+ assert.equal(length,raw)
+ return payload
 }
 assert.deepEqual(member(tide.url),await readFile(members+tide.url))
 const body=await readFile(resolve(dir,'paper-body.html'))

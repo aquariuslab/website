@@ -49,22 +49,16 @@ async function unpack(site,tag,arrivals){
  for(const [path,[off,n,len]] of Object.entries(segments)){
    if(start+off!==at||n<=0||len<=0||at+n>size)throw Error('Bad source extent')
    // The browser can lend the same immutable backing to workers,
-   // article fonts and code. Only a member being read is expanded.
+   // article fonts and code directly from raw native extents (no host gzip stream).
    const block=data.slice(at,at+n)
-   // The tide already carries its native gzip envelope. Keep handing
-   // older, double-packed editions through the original reader below.
-   if(path.endsWith('.tide') && n===len){
-     parts.set(path,()=>block.arrayBuffer())
-     at+=n
-     continue
-   }
-   if(path.endsWith('.woff2') && n===len){
+   if(n!==len)throw Error('Unsupported compressed source extent '+path)
+   if(path.endsWith('.woff2')){
      parts.set(path,()=>block.slice(0,n,'font/woff2'))
      at+=n
      continue
    }
    parts.set(path,async()=>{
-     const raw=await new Response(block.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+     const raw=await block.arrayBuffer()
      if(raw.byteLength!==len)throw Error('Incomplete source '+path)
      return raw
    })

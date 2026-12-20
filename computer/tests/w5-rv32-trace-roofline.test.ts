@@ -689,7 +689,7 @@ describe('Wave 5 Win 5D: RV32 persistent VRAM cavities, INV-003 HWM1-SL2 mailbox
   it('seals & verifies INV-003 HWM1-SL2 (88 B) + Daat-20 (20 B) mailbox waves via softspace_core.wasm, refusing 100% of single-bit altered frames (704/704 + 160/160) and invalid t < 0 sequences', async () => {
     const wasmBytes = readFileSync(resolve(__dir, '../public/space/softspace_core.wasm'));
     const wasmCore = await loadSoftspaceCoreWasm({ wasmBytes });
-    const jsCore = await loadSoftspaceCoreWasm({ forceFallback: true });
+    await expect(loadSoftspaceCoreWasm({ wasmBytes: new Uint8Array(0) })).rejects.toThrow(/softspace_core\.wasm/);
     expect(wasmCore.backend).toBe('wasm');
     expect(wasmCore.importCount).toBe(0);
 
@@ -725,18 +725,19 @@ describe('Wave 5 Win 5D: RV32 persistent VRAM cavities, INV-003 HWM1-SL2 mailbox
       expect(seal.signedEpoch).toBe(100 + t);
       expect(seal.backend).toBe('wasm');
 
-      // Byte-exact parity between freestanding softspace_core.wasm and JS fallback
-      const jsSeal = sealRv32MailboxWave({
+      // Deterministic repeatability across independent zero-import WASM instances
+      const wasmCore2 = await loadSoftspaceCoreWasm({ wasmBytes });
+      const seal2 = sealRv32MailboxWave({
         payload: payloads[t],
         mailboxPhysAddr,
         previousWave: prev,
         signedEpoch: t === 0 ? 100 : undefined,
         waveId: 0x525633320005n,
         keys,
-        core: jsCore,
+        core: wasmCore2,
       });
-      expect(Array.from(seal.hwm1Sl2)).toEqual(Array.from(jsSeal.hwm1Sl2));
-      expect(Array.from(seal.daat20)).toEqual(Array.from(jsSeal.daat20));
+      expect(Array.from(seal.hwm1Sl2)).toEqual(Array.from(seal2.hwm1Sl2));
+      expect(Array.from(seal.daat20)).toEqual(Array.from(seal2.daat20));
 
       const ver = verifyRv32MailboxWave(seal, {
         payload: payloads[t],

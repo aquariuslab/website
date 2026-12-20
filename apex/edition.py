@@ -28,15 +28,10 @@ def bundle(stage, programs, lens, modules):
             raise ValueError('Duplicate member ' + name)
         if raw is None:
             raw = (stage / name.lstrip('/')).read_bytes()
-        if name.endswith(('.woff2', '.tide')):
-            # The tide and fonts are already compressed. The reader borrows it directly.
-            packed = raw
-        else:
-            # Use the same gzip reader for code and paper. Keep the search at build time.
-            packed = subprocess.check_output([
-                "node", "-e", "require('@gfx/zopfli').gzipAsync(require('fs').readFileSync(0),"
-                "{numiterations:15}).then(data=>process.stdout.write(data))"
-            ], input=raw, cwd=Path(__file__).parent)
+        # Store every edition member natively uncompressed inside the sealed
+        # .aq bundle so admission slices raw linear bytes with zero host gzip
+        # decompression streams (edge HTTP transport already compresses on wire).
+        packed = raw
         index[name] = [len(data), len(packed), len(raw)]
         data.extend(packed)
 
