@@ -1,5 +1,35 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- research.aquariuslab.org/ (paper 2.2.2, engine 1.4.0, prototype 1.5.0, updated 2026-12-20) -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://computer.aquariuslab.org/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://aquariuslab.org/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://research.aquariuslab.org/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://blog.aquariuslab.org/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://aquariuslab.org/blog/pulsar</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://terms.aquariuslab.org/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://privacy.aquariuslab.org/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://research.aquariuslab.org/benchtop-prototype/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://research.aquariuslab.org/draft-lmtlssss-softspace/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://research.aquariuslab.org/draft-lmtlssss-liquidlight/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://research.aquariuslab.org/draft-lmtlssss-exact-state-contraction/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://research.aquariuslab.org/bip-shared-state-mining/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://research.aquariuslab.org/winding-and-mirrored/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://research.aquariuslab.org/the-unifier/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://research.aquariuslab.org/affine-cycles/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://research.aquariuslab.org/amplitude-elimination/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://research.aquariuslab.org/damped-recurrences/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://research.aquariuslab.org/cyclic-shift-energies/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://research.aquariuslab.org/two-stage-addition/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://research.aquariuslab.org/bounded-tap-span/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://research.aquariuslab.org/three-bit-boundary/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://research.aquariuslab.org/affine-fibers-fibonacci/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://research.aquariuslab.org/cascaded-addition/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://research.aquariuslab.org/ordered-carry-frontiers/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://research.aquariuslab.org/twenty-signed-products/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://research.aquariuslab.org/two-sparse-binary-operators/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://research.aquariuslab.org/exact-nonnegative-rank/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://research.aquariuslab.org/generating-functions-softspace/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://research.aquariuslab.org/computational-closure-recursion/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://research.aquariuslab.org/principia-computandi-monadica/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://research.aquariuslab.org/ars-hermetica-computandi/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://research.aquariuslab.org/wolfram-rule-derivation/</loc><lastmod>2026-12-20</lastmod></url>
 </urlset>

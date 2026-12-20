@@ -37,8 +37,7 @@ sources = {
     "apex": "apex/site/index.html", "donate": "apex/site/donate.html",
     "research": "apex/site/research.html", "privacy": "apex/site/privacy.html",
     "terms": "apex/site/terms.html", "blog": "apex/site/blog/index.html",
-    "plato": "apex/site/blog/plato-from-inference-to-innerface/index.html",
-    "jolt": "apex/site/blog/jolt-from-warehouse-to-generator/index.html",
+    "pulsar": "apex/site/blog/pulsar/index.html",
     "computer": "computer/src/client/index.html", "bench": "bench/index.html",
 }
 for name, source in sources.items():

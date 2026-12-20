@@ -408,9 +408,9 @@ index_html = f"""<!doctype html>
 </main>
 
 <footer id="pdf" class="pdf aq-colophon">
-  <div class="aq-colophon-col"><a href="/aquarius.pdf?v=222">aquarius.pdf</a><a href="/plato.pdf">plato.pdf (v3.3.0)</a><a href="https://doi.org/10.5281/zenodo.24620018">paper 2.2.2 · doi 10.5281/zenodo.24620018</a><a href="https://doi.org/10.5281/zenodo.25165508">plato 3.3.0 · doi 10.5281/zenodo.25165508</a></div>
-  <div class="aq-colophon-col"><a href="https://git.colony.technology/demos">git/demos</a><a href="https://git.colony.technology/leanonme">git/leanonme</a><a href="https://git.aquariuslab.org/aquariuslab">git/aquariuslab</a><a href="https://git.colony.technology/colonytech">git/colonytech</a></div>
-  <div class="aq-colophon-col"><a href="mailto:lmtlssss@colony.technology">lmtlssss@colony.technology</a><a href="/install.sh">curl -fsSL https://aquariuslab.org/install.sh | sh</a></div>
+  <div class="aq-colophon-col"><a href="/aquarius.pdf?v=222">aquarius.pdf</a><a href="/pulsar.pdf">pulsar.pdf (v1.0.0)</a><a href="https://doi.org/10.5281/zenodo.25464866">paper 2.2.2 · doi 10.5281/zenodo.25464866</a><a href="https://doi.org/10.5281/zenodo.25465349">pulsar 1.0.0 · doi 10.5281/zenodo.25465349</a></div>
+  <div class="aq-colophon-col"><a href="https://git.colony.technology/pulsar">git/pulsar</a><a href="https://github.com/aquariuslab/pulsar">github/pulsar</a><a href="https://git.colony.technology/leanonme">git/leanonme</a><a href="https://git.colony.technology/demos">git/demos</a></div>
+  <div class="aq-colophon-col"><a href="mailto:lmtlssss@colony.technology">lmtlssss@colony.technology</a><a href="/pulsar/install.sh">curl -fsSL https://aquariuslab.org/pulsar/install.sh | sh</a></div>
   <div class="aq-colophon-legal">© 2027 aquarius♒︎lab · a <a href="https://colony.technology/">colony.technology</a> lab · <a href="https://privacy.aquariuslab.org/">privacy</a> · <a href="https://terms.aquariuslab.org/">terms</a> · <a href="https://donate.aquariuslab.org/">donate</a></div>
 </footer>
 <script type="module">{(W / "apex-optical-hero.mjs").read_text(encoding="utf-8")}</script>
@@ -950,13 +950,15 @@ research_html = f"""<!doctype html>
   <footer class="aq-footer">
     <span>© 2027 {render_brand_mark()} · a <a href="https://colony.technology/">colony.technology</a> lab · updated {research_updated}</span>
     <span class="aq-footer-links">
+      <a href="https://git.colony.technology/pulsar">git/pulsar</a>
+      <a href="https://github.com/aquariuslab/pulsar">github/pulsar</a>
       <a href="https://git.colony.technology/demos">git/demos</a>
       <a href="https://git.colony.technology/leanonme">git/leanonme</a>
       <a href="https://git.aquariuslab.org/aquariuslab">git/aquariuslab</a>
       <a href="https://git.colony.technology/colonytech">git/colonytech</a>
       <a href="/research.json">research.json</a>
       <a href="/llms.txt">llms.txt</a>
-      <a href="/plato.pdf">plato.pdf</a>
+      <a href="/pulsar.pdf">pulsar.pdf</a>
       <a href="{html.escape(paper_pdf_href, quote=True)}">aquarius.pdf</a>
       <a href="mailto:lmtlssss@colony.technology">lmtlssss@colony.technology</a>
       <a href="https://donate.aquariuslab.org/">donate</a>
@@ -1990,12 +1992,13 @@ def _verify_blog_math(label: str, md_text: str, body_html: str) -> dict:
 
 
 BLOG_FOOTER_LINKS = """      <a href="https://colony.technology/">colony.technology</a>
-      <a href="https://git.aquariuslab.org/aquariuslab">git/aquariuslab</a>
+      <a href="https://git.colony.technology/pulsar">git/pulsar</a>
+      <a href="https://github.com/aquariuslab/pulsar">github/pulsar</a>
       <a href="https://git.colony.technology/leanonme">git/leanonme</a>
-      <a href="https://git.colony.technology/plato">git/plato</a>
       <a href="mailto:lmtlssss@colony.technology">lmtlssss@colony.technology</a>
       <a href="https://blog.aquariuslab.org/">blog</a>
-      <a href="/plato.pdf">plato.pdf</a>
+      <a href="/pulsar.pdf">pulsar.pdf</a>
+      <a href="/aquarius.pdf?v=222">aquarius.pdf</a>
       <a href="https://donate.aquariuslab.org/">donate</a>
       <a href="https://terms.aquariuslab.org/">terms</a>
       <a href="https://privacy.aquariuslab.org/">privacy</a>
@@ -2065,67 +2068,55 @@ def render_blog_shell(page_key: str, inner_html: str, footer_links: str | None =
 """
 
 
-JOLT_SLUG = "jolt-from-warehouse-to-generator"
-JOLT_PDF_PAGES = 42
-JOLT_INDEX_SUMMARY = (
-    "universal nested kinetic-pod host for any existing open-weight model (from 8b dense to 510.3 gb forty-layer moe): "
-    "replaces static dense tensors with local collision certificates inside infinite dyadic softerspace charts, separating deterministic generative manifold law "
-    "from sparse n2 boundary shannon surprise. one sovereign identity scales across pod clusters through school-of-fish unified movement over highwayman grp1 round points "
-    "inside constant pbit and pass h slabs (0 b external disk staging, {1,1,1,1} xor vacuum unwind, 224 b imp-9 seals), while softshell shields quiescent subtrees at n3a = 0 "
-    "at the outer language entrance and exit boundary."
+PULSAR_SLUG = "pulsar"
+PULSAR_PDF_PAGES = 9
+PULSAR_INDEX_SUMMARY = (
+    "sovereign nested kinetic pod engine on softerspace, constant 237,600 b pbit slabs, and highwayman grp1 round points: "
+    "unifies hosted open-weight models (warm-once trigonometric generator images, 0 b disk staging, 224 b imp-9 seals) "
+    "and native innerface settling (lossless d_t = f_t cap r_t, commuting u(32) walsh-hadamard monads, aquarius 2.2.2) "
+    "under one lean 4.35.0 verified cavity law (659 theorems, 0 sorry) and one 136,604 b zero-import wasm32-simd128 core."
 )
-JOLT_BLOG_CSS = """.aq-blog-article h4 { margin: 36px 0 10px; font: 500 17px/1.4 var(--aq-font-serif); letter-spacing: 0.005em; color: var(--aq-ink-strong); }
+PULSAR_BLOG_CSS = """.aq-blog-article h4 { margin: 36px 0 10px; font: 500 17px/1.4 var(--aq-font-serif); letter-spacing: 0.005em; color: var(--aq-ink-strong); }
 """
-JOLT_FOOTER_LINKS = """      <a href="https://colony.technology/">colony.technology</a>
-      <a href="https://git.aquariuslab.org/aquariuslab">git/aquariuslab</a>
-      <a href="https://git.colony.technology/jolt">git/jolt</a>
-      <a href="https://git.colony.technology/leanonme">git/leanonme</a>
-      <a href="mailto:lmtlssss@colony.technology">lmtlssss@colony.technology</a>
-      <a href="https://blog.aquariuslab.org/">blog</a>
-      <a href="/jolt.pdf">jolt.pdf</a>
-      <a href="/plato.pdf">plato.pdf</a>
-      <a href="https://donate.aquariuslab.org/">donate</a>
-      <a href="https://terms.aquariuslab.org/">terms</a>
-      <a href="https://privacy.aquariuslab.org/">privacy</a>
-"""
-BLOG_INDEX_FOOTER_LINKS = BLOG_FOOTER_LINKS.replace(
-    '      <a href="/plato.pdf">plato.pdf</a>\n',
-    '      <a href="/jolt.pdf">jolt.pdf</a>\n      <a href="/plato.pdf">plato.pdf</a>\n',
-)
 
 
-def render_jolt_page(out_dir: Path) -> dict | None:
-    src = BASE / "blog" / f"{JOLT_SLUG}.md"
+def render_pulsar_page(out_dir: Path) -> dict:
+    src = BASE / "blog" / "pulsar.md"
     if not src.is_file():
-        return None
+        raise SystemExit("missing apex/blog/pulsar.md")
     article_md = src.read_text(encoding="utf-8")
     word_count = len(article_md.split())
     head = re.match(
-        r"\A# (jolt:[^\n]+)\n+\*([^*\n]+)\*\n+\*By [^\n]*?·\s*(\d{1,2} [A-Za-z]+ \d{4})\s*·\s*Version ([0-9.]+)[^\n]*\*\n+---\n+",
+        r"\A# (pulsar:[^\n]+)\n+\*([^*\n]+)\*\n+\*by [^\n]*?·\s*(\d{1,2} [A-Za-z]+ \d{4})\s*·\s*version ([0-9.]+)[^\n]*\*\n+---\n+",
         article_md,
+        re.IGNORECASE,
     )
     if not head:
-        raise SystemExit("jolt blog source: title / subtitle / byline block not recognised")
+        raise SystemExit("pulsar blog source: title / subtitle / byline block not recognised")
     title, subtitle, date_label, version = (g.strip() for g in head.groups())
     title = title.lower()
     subtitle = subtitle.lower()
     body_md = article_md[head.end():]
-    body_html = render_blog_markdown(body_md, _render_jolt_vector_plate, ("2", "4", "5", "6"))
-    math_check = _verify_blog_math("jolt", body_md, body_html)
-    plates = body_html.count('<figure class="aq-blog-plate">')
-    if plates != 4 or JOLT_PDF_PAGES <= 0:
-        raise SystemExit(f"jolt blog: expected 4 plates and a page count (plates={plates}, pages={JOLT_PDF_PAGES})")
+    body_html = render_blog_markdown(body_md)
+    math_check = _verify_blog_math("pulsar", body_md, body_html)
     article_body = (
         '<header class="aq-article-head">\n'
         f'  <h1>{html.escape(title)}</h1>\n'
         f'  <p class="aq-article-sub">{html.escape(subtitle)}</p>\n'
         f'  <p class="aq-article-meta">{html.escape(date_label.lower())} · version {html.escape(version)} · {word_count:,} words · 🜘lmtlssss🜐</p>\n'
-        f'  <p class="aq-article-links"><a href="/jolt.pdf">jolt.pdf ({JOLT_PDF_PAGES} pp.)</a><a href="https://doi.org/10.5281/zenodo.25455773">concept doi 10.5281/zenodo.25455773</a><a href="https://git.colony.technology/jolt">git/jolt</a><a href="https://plato.aquariuslab.org/">sister monograph: plato</a></p>\n'
+        f'  <p class="aq-article-links">'
+        f'<a href="/pulsar.pdf">pulsar.pdf ({PULSAR_PDF_PAGES} pp.)</a>'
+        f'<a href="https://doi.org/10.5281/zenodo.25465349">doi 10.5281/zenodo.25465349</a>'
+        f'<a href="https://doi.org/10.5281/zenodo.25464866">aquarius 2.2.2 doi</a>'
+        f'<a href="https://git.colony.technology/pulsar">git/pulsar</a>'
+        f'<a href="https://github.com/aquariuslab/pulsar">github/pulsar</a>'
+        f'<a href="/pulsar/install.sh">install.sh</a>'
+        f'</p>\n'
         '</header>\n'
         + body_html
     )
-    article_html = render_blog_shell("jolt", article_body, footer_links=JOLT_FOOTER_LINKS, extra_css=JOLT_BLOG_CSS)
-    article_dir = out_dir / "blog" / JOLT_SLUG
+    article_html = render_blog_shell("pulsar", article_body, footer_links=BLOG_FOOTER_LINKS, extra_css=PULSAR_BLOG_CSS)
+    article_dir = out_dir / "blog" / PULSAR_SLUG
     article_dir.mkdir(parents=True, exist_ok=True)
     (article_dir / "index.html").write_text(article_html, encoding="utf-8")
     return {
@@ -2133,60 +2124,31 @@ def render_jolt_page(out_dir: Path) -> dict | None:
         "date": html.escape(date_label.lower()),
         "version": html.escape(version),
         "words": word_count,
-        "plates": plates,
         **math_check,
     }
 
 
 def render_blog_pages(out_dir: Path) -> None:
-    blog_src = BASE / "blog" / "plato-from-inference-to-innerface.md"
-    if not blog_src.is_file():
-        return
-    article_md = blog_src.read_text(encoding="utf-8")
-    word_count = len(article_md.split())
-    # Strip leading title/subtitle/byline block already rendered in <header class="aq-article-head">
-    body_md = re.sub(r"\A# Plato:[^\n]*\n+(?:\*[^\n]*\*\n+)*---\n+", "", article_md)
-    concept_doi_href = "https://doi.org/10.5281/zenodo.25165508"
-    plato_repo_href = "https://git.colony.technology/plato"
-    plato_body_html = render_blog_markdown(body_md)
-    _verify_blog_math("plato", body_md, plato_body_html)
-    article_body = (
-        '<header class="aq-article-head">\n'
-        '  <h1>plato: from inference to innerface</h1>\n'
-        '  <p class="aq-article-sub">lossless settling, reversible matter, commuting monads, and the equatorial horizon of sophia</p>\n'
-        f'  <p class="aq-article-meta">20 december 2026 · version 3.3.0 · {word_count:,} words · 🜘lmtlssss🜐</p>\n'
-        f'  <p class="aq-article-links"><a href="/plato.pdf">plato.pdf (42 pp.)</a><a href="{concept_doi_href}">concept doi 10.5281/zenodo.25165508</a><a href="{plato_repo_href}">git/plato</a></p>\n'
-        '</header>\n'
-        + plato_body_html
-    )
-    article_html = render_blog_shell("plato", article_body)
-    article_dir = out_dir / "blog" / "plato-from-inference-to-innerface"
-    article_dir.mkdir(parents=True, exist_ok=True)
-    (article_dir / "index.html").write_text(article_html, encoding="utf-8")
-
-    jolt = render_jolt_page(out_dir)
-    jolt_entry = ""
-    if jolt is not None:
-        jolt_entry = f"""  <li class="aq-blog-entry">
-    <p class="aq-blog-entry-meta">{jolt['date']} · version {jolt['version']} · {JOLT_PDF_PAGES} pp. · {jolt['words']:,} words · concept doi 10.5281/zenodo.25455773</p>
-    <h2 class="aq-blog-entry-title"><a href="https://jolt.aquariuslab.org/">{jolt['title']}</a></h2>
-    <p class="aq-blog-entry-summary">{JOLT_INDEX_SUMMARY}</p>
-    <p class="aq-blog-entry-links"><a href="https://jolt.aquariuslab.org/">read →</a><a href="/jolt.pdf">jolt.pdf</a><a href="https://git.colony.technology/jolt">git/jolt</a></p>
-  </li>
-"""
+    pulsar = render_pulsar_page(out_dir)
+    # Remove retired legacy static blog subdirectories (served via 301 redirects in worker)
+    import shutil as _sh
+    for stale in ("jolt-from-warehouse-to-generator", "plato-from-inference-to-innerface"):
+        stale_dir = out_dir / "blog" / stale
+        if stale_dir.exists():
+            _sh.rmtree(stale_dir)
 
     index_inner = f"""<h1>blog</h1>
 <p class="aq-blog-lede">technical monographs and engineering essays from aquarius♒︎lab and <a href="https://colony.technology/">colony.technology</a>.</p>
 <ol class="aq-blog-list">
-{jolt_entry}  <li class="aq-blog-entry">
-    <p class="aq-blog-entry-meta">20 december 2026 · version 3.3.0 · 42 pp. · {word_count:,} words · concept doi 10.5281/zenodo.25165508</p>
-    <h2 class="aq-blog-entry-title"><a href="https://plato.aquariuslab.org/">plato: from inference to innerface</a></h2>
-    <p class="aq-blog-entry-summary">our own developed native innerface model inhabiting dynamically scaled nested kinetic pods inside infinite dyadic softerspace charts: school-of-fish unified movement over highwayman grp1 round points without an external wire, deterministic generative manifold law separated from sparse n2 boundary shannon surprise, softshell outer language boundary membrane shielding quiescent subtrees at n3a = 0, constant 237,600 b pbit slab, 419-operator founding crystal, 333 ns imp-9 incremental seals, budmax polygonal typography, and sophia 160 b post-quantum hwm1-oracle pulses.</p>
-    <p class="aq-blog-entry-links"><a href="https://plato.aquariuslab.org/">read →</a><a href="/plato.pdf">plato.pdf</a><a href="https://git.colony.technology/plato">git/plato</a></p>
+  <li class="aq-blog-entry">
+    <p class="aq-blog-entry-meta">{pulsar['date']} · version {pulsar['version']} · {PULSAR_PDF_PAGES} pp. · {pulsar['words']:,} words · doi 10.5281/zenodo.25465349</p>
+    <h2 class="aq-blog-entry-title"><a href="https://aquariuslab.org/blog/pulsar">{pulsar['title']}</a></h2>
+    <p class="aq-blog-entry-summary">{PULSAR_INDEX_SUMMARY}</p>
+    <p class="aq-blog-entry-links"><a href="https://aquariuslab.org/blog/pulsar">read →</a><a href="/pulsar.pdf">pulsar.pdf</a><a href="https://doi.org/10.5281/zenodo.25465349">zenodo</a><a href="https://git.colony.technology/pulsar">git/pulsar</a><a href="https://github.com/aquariuslab/pulsar">github/pulsar</a></p>
   </li>
 </ol>
 """
-    blog_index_html = render_blog_shell("blog", index_inner, footer_links=BLOG_INDEX_FOOTER_LINKS if jolt is not None else None)
+    blog_index_html = render_blog_shell("blog", index_inner, footer_links=BLOG_FOOTER_LINKS)
     (out_dir / "blog" / "index.html").write_text(blog_index_html, encoding="utf-8")
 
 privacy_html = render_doc_page("privacy", "privacy.md")

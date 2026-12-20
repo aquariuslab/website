@@ -71,8 +71,6 @@ def verified_entry(host, path, body):
 PAGES = {
     "research": "research.html", "donate": "donate.html", "terms": "terms.html",
     "privacy": "privacy.html", "blog": "blog/index.html",
-    "plato": "blog/plato-from-inference-to-innerface/index.html",
-    "jolt": "blog/jolt-from-warehouse-to-generator/index.html",
 }
 
 

@@ -85,7 +85,7 @@ export default {
     const route = pageRoute(url);
     if (route.status) return new Response(null, {status:route.status});
     if (route.temporary) return new Response(null, {status:302, headers:{location:route.location,'cache-control':'no-store'}});
-    if (route.location) return Response.redirect(route.location, 308);
+    if (route.location) return Response.redirect(route.location, route.redirectStatus || 308);
     if (route.asset) {
       url.pathname = route.asset;
       return env.ASSETS.fetch(new Request(url, request));

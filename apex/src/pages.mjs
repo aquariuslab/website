@@ -3,9 +3,7 @@
 const apex = 'aquariuslab.org'
 export const pages = new Map([
   ['research', '/research'], ['donate', '/donate'],
-  ['terms', '/terms'], ['privacy', '/privacy'], ['blog', '/blog/'],
-  ['plato', '/blog/plato-from-inference-to-innerface/'],
-  ['jolt', '/blog/jolt-from-warehouse-to-generator/']
+  ['terms', '/terms'], ['privacy', '/privacy'], ['blog', '/blog/']
 ])
 export const paperSlugs = new Set([
   'benchtop-prototype',
@@ -40,13 +38,43 @@ for (const [name, asset] of pages) former.set(asset.replace(/\/$/, ''), name)
 for (const name of [...pages.keys(), 'water', 'beach', 'brot', 'fluid', 'computer',
                     'account', 'bench', 'boot', 'visualizer']) former.set('/' + name, name)
 
+const RETIRED_BLOG_KEYS = new Set([
+  '/blog/jolt-from-warehouse-to-generator',
+  '/blog/plato-from-inference-to-innerface',
+  '/jolt',
+  '/plato',
+  '/jolt-from-warehouse-to-generator',
+  '/plato-from-inference-to-innerface'
+])
+
 export function pageRoute(url) {
   const {hostname, search} = url
   let path
   try { path = decodeURIComponent(url.pathname).replace(/\/{2,}/g, '/') }
   catch { return {status:400} }
-  const asset = hosts.get(hostname)
+  const lowerPath = path.toLowerCase()
   const key = path.replace(/\/$/, '').replace(/\/index(?:\.html)?$|\.html$/i, '').toLowerCase()
+
+  // Retired jolt installer -> canonical /pulsar/install.sh (HTTP 301)
+  if (lowerPath === '/jolt/install.sh' || (hostname === 'jolt.' + apex && lowerPath === '/install.sh')) {
+    return {location: 'https://' + apex + '/pulsar/install.sh' + search, redirectStatus: 301}
+  }
+  // Retired jolt & plato monographs and subdomains -> unified /blog/pulsar (HTTP 301)
+  if (hostname === 'jolt.' + apex || hostname === 'plato.' + apex || RETIRED_BLOG_KEYS.has(key)) {
+    return {location: 'https://' + apex + '/blog/pulsar' + search, redirectStatus: 301}
+  }
+  // Unified pulsar monograph served directly at https://aquariuslab.org/blog/pulsar (HTTP 200)
+  if (key === '/blog/pulsar' || (hostname === 'blog.' + apex && key === '/pulsar')) {
+    if (hostname !== apex) {
+      return {location: 'https://' + apex + '/blog/pulsar' + search, redirectStatus: 301}
+    }
+    return {asset: '/blog/pulsar/'}
+  }
+  if (key === '/pulsar') {
+    return {location: 'https://' + apex + '/blog/pulsar' + search, redirectStatus: 301}
+  }
+
+  const asset = hosts.get(hostname)
   const page = former.get(key)
   if (page === 'computer' || page === 'visualizer') return {location:'https://' + apex + '/', temporary:true}
   if (page) return {location: 'https://' + page + '.' + apex + '/' + search}

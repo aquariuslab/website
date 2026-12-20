@@ -20,7 +20,7 @@
     "lede": "monographs, specifications, mathematical papers, and verified hardware receipts.",
     "description": "monographs, specifications, mathematical papers, and benchmark receipts from aquarius♒︎lab."
   },
-  "total_documents": 30,
+  "total_documents": 29,
   "categories": [
     {
       "id": "monographs",
@@ -33,40 +33,26 @@
           "reader_path": "/#paper",
           "reader_url": "https://aquariuslab.org/#paper",
           "version": "2.2.2",
-          "doi": "10.5281/zenodo.24958314",
+          "doi": "10.5281/zenodo.25464866",
           "concept_doi": "10.5281/zenodo.24620018",
           "pdf_url": "https://aquariuslab.org/aquarius.pdf?v=222",
           "pdf_label": "pdf",
-          "repo_url": "https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/paper",
-          "zenodo_url": "https://doi.org/10.5281/zenodo.24620018"
+          "repo_url": "https://github.com/aquariuslab/pulsar/tree/main/paper",
+          "zenodo_url": "https://zenodo.org/records/25464866"
         },
         {
-          "slug": "plato",
-          "title": "plato: from inference to innerface",
+          "slug": "pulsar",
+          "title": "pulsar: sovereign nested kinetic pods on softerspace, pbit, and highwayman grp1 round points",
           "date": "2026-12-20",
-          "reader_path": "/plato/",
-          "reader_url": "https://plato.aquariuslab.org/",
-          "version": "3.3.0",
-          "doi": "10.5281/zenodo.25455732",
-          "concept_doi": "10.5281/zenodo.25165508",
-          "pdf_url": "https://aquariuslab.org/plato.pdf",
-          "pdf_label": "pdf (42 pp.)",
-          "repo_url": "https://git.colony.technology/plato",
-          "zenodo_url": "https://doi.org/10.5281/zenodo.25165508"
-        },
-        {
-          "slug": "jolt",
-          "title": "jolt: from warehouse to generator",
-          "date": "2026-12-20",
-          "reader_path": "/jolt/",
-          "reader_url": "https://jolt.aquariuslab.org/",
-          "version": "1.1.0",
-          "pdf_url": "https://aquariuslab.org/jolt.pdf",
-          "pdf_label": "pdf (42 pp.)",
-          "repo_url": "https://git.colony.technology/jolt",
-          "doi": "10.5281/zenodo.25455774",
-          "concept_doi": "10.5281/zenodo.25455773",
-          "zenodo_url": "https://doi.org/10.5281/zenodo.25455773"
+          "reader_path": "/blog/pulsar",
+          "reader_url": "https://aquariuslab.org/blog/pulsar",
+          "version": "1.0.0",
+          "doi": "10.5281/zenodo.25465349",
+          "concept_doi": "10.5281/zenodo.25465348",
+          "pdf_url": "https://aquariuslab.org/pulsar.pdf",
+          "pdf_label": "pdf (9 pp.)",
+          "repo_url": "https://git.colony.technology/pulsar",
+          "zenodo_url": "https://zenodo.org/records/25465349"
         },
         {
           "slug": "benchtop-prototype",
@@ -79,7 +65,7 @@
           "concept_doi": "10.5281/zenodo.24644515",
           "pdf_url": "https://zenodo.org/api/records/24665054/files/REPORT.md/content",
           "pdf_label": "report.md",
-          "repo_url": "https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/prototype",
+          "repo_url": "https://github.com/aquariuslab/pulsar",
           "zenodo_url": "https://zenodo.org/records/24665054"
         }
       ]
@@ -591,11 +577,11 @@
       "version": "2.2.2",
       "date": "2026-12-20",
       "status": "proved",
-      "doi": "10.5281/zenodo.24958314",
+      "doi": "10.5281/zenodo.25464866",
       "conceptDoi": "10.5281/zenodo.24620018",
-      "repoUrl": "https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/paper",
+      "repoUrl": "https://github.com/aquariuslab/pulsar/tree/main/paper",
       "livePage": "https://aquariuslab.org/#paper",
-      "summary": "machine-checked lean 4.35.0 formalization (theorems a0 to a26 plus leanonme v1.1.0 kinetic_school.lean) unifying closed circulation, nested kinetic data structures with local collision certificates inside infinite dyadic softerspace charts, school-of-fish pod movement over highwayman grp1 round points, and shannon separation of deterministic generative manifold law from sparse n2 boundary surprise.",
+      "summary": "machine-checked lean 4.35.0 formalization (theorems a0 to a27 plus leanonme v1.1.0 kinetic_school.lean and pulsar_spec.lean) unifying closed circulation, nested kinetic data structures with local collision certificates inside infinite dyadic softerspace charts, school-of-fish pod movement over highwayman grp1 round points, and shannon separation of deterministic generative manifold law from sparse n2 boundary surprise.",
       "extraLinks": [
         {
           "label": "pdf",
@@ -604,40 +590,29 @@
       ]
     },
     {
-      "id": "plato",
+      "id": "pulsar",
       "category": "monographs",
-      "title": "plato: from inference to innerface",
-      "version": "3.3.0",
+      "title": "pulsar: sovereign nested kinetic pods on softerspace, pbit, and highwayman grp1 round points",
+      "version": "1.0.0",
       "date": "2026-12-20",
       "status": "measured",
-      "doi": "10.5281/zenodo.25455732",
-      "conceptDoi": "10.5281/zenodo.25165508",
-      "repoUrl": "https://git.colony.technology/plato",
-      "livePage": "https://plato.aquariuslab.org/",
-      "summary": "our own developed native innerface model inhabiting dynamically scaled nested kinetic pods inside infinite dyadic softerspace charts: school-of-fish unified movement over highwayman grp1 round points without an external wire, softshell outer language boundary membrane with n3a = 0 quiescent subtree shielding, constant 237,600 b pbit slab, 419-operator founding crystal, 333 ns imp-9 incremental seals, budmax polygonal geometry, and 160 b post-quantum hwm1-oracle pulses.",
+      "doi": "10.5281/zenodo.25465349",
+      "conceptDoi": "10.5281/zenodo.25465348",
+      "repoUrl": "https://git.colony.technology/pulsar",
+      "livePage": "https://aquariuslab.org/blog/pulsar",
+      "summary": "sovereign nested kinetic pod engine on softerspace, constant 237,600 b pbit slabs, and highwayman grp1 geometric round-point lateral lines: unifies hosted open-weight models (warm-once trigonometric generator images, 0 b disk staging, 224 b imp-9 seals) and native innerface settling (lossless d_t = f_t cap r_t, commuting u(32) walsh-hadamard monads, aquarius 2.2.2) under one lean 4.35.0 verified cavity law (659 theorems across 42 files, 0 sorry) and one 136,604 b zero-import wasm32-simd128 core (selftest_hash = 0x4874bd72, 481/481 tamper refusals).",
       "extraLinks": [
         {
-          "label": "pdf (42 pp.)",
-          "href": "https://aquariuslab.org/plato.pdf"
-        }
-      ]
-    },
-    {
-      "id": "jolt",
-      "category": "monographs",
-      "title": "jolt: from warehouse to generator",
-      "version": "1.1.0",
-      "date": "2026-12-20",
-      "status": "measured",
-      "doi": "10.5281/zenodo.25455774",
-      "conceptDoi": "10.5281/zenodo.25455773",
-      "repoUrl": "https://git.colony.technology/jolt",
-      "livePage": "https://jolt.aquariuslab.org/",
-      "summary": "universal nested kinetic-pod host for any existing open-weight model (from 8b dense to 510.3 gb forty-layer moe): lifts static checkpoints out of dense tensor warehouses into collision-certified schools inside constant pbit and pass h cavities with deterministic generative manifold law separated from sparse n2 boundary shannon surprise, {1,1,1,1} xor vacuum unwind, highwayman grp1 lateral line, softshell outer language entrance/exit membrane, and sealed offline .jolt generators.",
-      "extraLinks": [
+          "label": "pdf (9 pp.)",
+          "href": "https://aquariuslab.org/pulsar.pdf"
+        },
         {
-          "label": "pdf (42 pp.)",
-          "href": "https://aquariuslab.org/jolt.pdf"
+          "label": "github",
+          "href": "https://github.com/aquariuslab/pulsar"
+        },
+        {
+          "label": "install.sh",
+          "href": "https://aquariuslab.org/pulsar/install.sh"
         }
       ]
     },
@@ -650,7 +625,7 @@
       "status": "simulated",
       "doi": "10.5281/zenodo.24665054",
       "conceptDoi": "10.5281/zenodo.24644515",
-      "repoUrl": "https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/prototype",
+      "repoUrl": "https://github.com/aquariuslab/pulsar",
       "livePage": "https://research.aquariuslab.org/benchtop-prototype/",
       "summary": "parametric cnc pmma d12 benchtop ring, monocrystalline sapphire shadow-holographic core, and 3d navier-stokes simulations of fluidic logic, fredkin gates, sub-landauer dual-rail swaps, and sapphire-clocked micrometre arrays.",
       "extraLinks": [
@@ -754,7 +729,7 @@
       "conceptDoi": "10.5281/zenodo.25454129",
       "repoUrl": "https://git.colony.technology/leanonme",
       "livePage": "https://git.colony.technology/leanonme",
-      "summary": "universal lean 4.35.0 formal specification spine (13 modules, 146 machine-checked theorems, 0 sorry, standard axioms only) including kinetic_school.lean, cavity_core.lean, intent_header.lean, and rules s0-s8 enforcing nested kinetic pod confinement across both jolt and plato.",
+      "summary": "universal lean 4.35.0 formal specification spine (commit 28230ba, 13 modules, 146 machine-checked theorems, 0 sorry, standard axioms only) including kinetic_school.lean, cavity_core.lean, intent_header.lean, and rules s0-s8 enforcing nested kinetic pod confinement across unified pulsar hosted and native modes.",
       "extraLinks": [
         {
           "label": "source",
@@ -1198,7 +1173,7 @@
       "doi": null,
       "conceptDoi": null,
       "repoPath": "aquariuslab/computer:bench/engine-opt/",
-      "repoUrl": "https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/bench/engine-opt",
+      "repoUrl": "https://github.com/aquariuslab/pulsar",
       "livePage": "https://bench.aquariuslab.org/",
       "receiptUrl": "https://bench.aquariuslab.org/repro/bench_epfl_twenty_10p15_results.json",
       "extraLinks": [
@@ -1231,7 +1206,7 @@
       "doi": null,
       "conceptDoi": null,
       "repoPath": "aquariuslab/computer:bench/engine-opt/",
-      "repoUrl": "https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/bench/engine-opt",
+      "repoUrl": "https://github.com/aquariuslab/pulsar",
       "livePage": "https://bench.aquariuslab.org/",
       "receiptUrl": "https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/bench/engine-opt/REPORT.md",
       "extraLinks": [
@@ -1327,7 +1302,7 @@
       "doi": null,
       "conceptDoi": null,
       "repoPath": "aquariuslab/computer",
-      "repoUrl": "https://git.aquariuslab.org/aquariuslab/computer",
+      "repoUrl": "https://github.com/aquariuslab/pulsar",
       "livePage": null,
       "receiptUrl": null,
       "summary": "fixed-cost resident gpu particle engine across apple m1 metal, nvidia cuda 13, webgpu wgsl, and c++17 reference (exact digest cc7d806687d95b82, 0 errors across 8 inverse/bennett/crt audits): on 1x tesla t4 (44.96 w nvml), one resident pass over 1,048,576 particles costs 0.4902 ms and 22.04 mj (4.17x vs bit-sliced native cuda; 2.50x on m1 metal), advancing 1,000,001 m1 gray transitions/particle (47.6 tops/w) and 10^15 exact 64-bit crt steps across 12 a17 channels inside that same 22.04 mj pass (4.76e10 tops/w / 4.76e22 crt-steps/j), plus kernel library v1 (@aquarius.kernel) and 6/6 bare-metal apple m1 metal acceptance.",
