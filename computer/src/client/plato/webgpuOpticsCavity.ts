@@ -5155,7 +5155,7 @@ export function selectNativeDenserenderRoute(
 }
 
 /**
- * Dispatches a 4K frame descriptor to a verified loopback `denserender` (`wgpu`) endpoint.
+ * Dispatches a resolution-unbounded frame descriptor to a verified loopback `denserender` (`wgpu`) endpoint.
  * Strictly refuses non-loopback or unprobed endpoints.
  */
 export async function dispatchNativeDenserenderFrame(

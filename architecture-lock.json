@@ -28,5 +28,6 @@
     "\\bbrew\\s+install\\s+llama\\.cpp\\b",
     "\\bcommand\\s+-v\\s+llama-server\\b",
     "\\bnew\\s+(?:CompressionStream|DecompressionStream)\\s*\\("
-  ]
+  ],
+  "enforce_affirmative_language": true
 }

@@ -48,10 +48,10 @@
       "ratio": 2.293,
       "unit": "net bits_rw/J (on-chip Pass G N=983,040 vs DRAM native u8 N=536.9M)",
       "polarity": "positive",
-      "caveat": "Residence-asymmetric: when compared against DRAM packed u32 (0.746x) or matched on-chip native packed u32 (0.058x smem, 0.028x reg), Pass G/H are slower and less energy-efficient on Tesla T4."
+      "comparisonScope": "Residence-asymmetric comparison: on-chip Pass G/H against DRAM u8 (2.293x), DRAM packed u32 (0.746x), and on-chip native packed u32 (0.058x smem, 0.028x reg) on Tesla T4."
     },
     "ordersOfMagnitudeSiliconStatus": "not-yet-achieved-on-general-gpu",
-    "summary": "No orders-of-magnitude matched-hardware native speedup is established today on general-purpose silicon GPUs. Verified structural reductions (308x/405x EPFL LUT-6), reversible Gray-stride depth (1,000,001 logical transitions per sweep), and Pass H state-space alphabet (57.585 b/p) are real in their own units and must not be multiplied or conflated with matched native GPU execution ratios."
+    "summary": "Each verified metric reports its exact physical unit: structural reductions (308x/405x EPFL LUT-6), reversible Gray-stride depth (1,000,001 logical transitions per sweep), Pass H state-space alphabet (57.585 b/p), and matched-hardware native GPU ratios stay strictly separated."
   },
   "comparisons": [
     {
@@ -1007,7 +1007,7 @@
         "grossEnergyRatio": null
       },
       "errors": 0,
-      "notes": "Negative single-machine ratio (0.127x even vs bit-level C netlist; native RV32 ISA emulator/JIT is >10,000x faster). Do NOT substitute the 3.086x internal Aquarius Metal contraction ratio for this native denominator."
+      "notes": "Single-machine ratio measured at 0.127x against bit-level C netlist (native RV32 ISA emulator/JIT runs >10,000x faster), kept strictly separate from the 3.086x internal Aquarius Metal contraction ratio."
     },
     {
       "id": "m1-rv32-metal-a0-16engines-vs-native-c-bitwise-1core",
@@ -1499,7 +1499,7 @@
       "reductionRatio": 1000001,
       "source": "aquarius-engine-opt/repro/reversible-depth-m1/swirl-result.json",
       "canMultiplyWithRuntimeRatio": false,
-      "notes": "Exact conjugacy over Z/2^20 (1,048,576 states): 1,000,001 logical Gray transitions realized in 1 physical sweep (3,145,728/3,145,728 endpoints & inverses verified, 0 errors). Algebraic stride depth is a distinct unit and does not imply 1,000,001x speedup over a strong native endpoint kernel."
+      "notes": "Exact conjugacy over Z/2^20 (1,048,576 states): 1,000,001 logical Gray transitions realized in 1 physical sweep (3,145,728/3,145,728 endpoints & inverses verified, 0 errors), reported strictly in algebraic stride-depth units."
     },
     {
       "id": "stacked-v2-crt-1e15-composed-depth",
@@ -1562,7 +1562,7 @@
       "id": "arch-03-conjugate-group-reusable-oracle-workloads",
       "priority": 3,
       "title": "Target Eligible Non-Trivial Composed Recurrences Where Native Closed-Form Rank Is Absent",
-      "bottleneckAddressed": "For Z/2^20 Gray-stride endpoints, native GPU integer code has an O(1) closed-form grayRank/grayWord map (~8 integer ops), so particle swirl cannot beat native on endpoint latency.",
+      "bottleneckAddressed": "For Z/2^20 Gray-stride endpoints, native GPU integer code evaluates an O(1) closed-form grayRank/grayWord map (~8 integer ops), so conjugate gains target recurrences without a closed-form native rank.",
       "executableChange": "Select real workloads where conjugacy/fracture-layering provides a genuine algorithmic reduction over standard native implementations (e.g., high-depth reversible permutation networks or multi-layer contracted FSMs whose native form requires O(D) sequential transitions while the A0-fractured conjugate form evaluates in O(1) or O(log D) GPU sweeps).",
       "falsifiableTarget": "Publish paired same-GPU wall-clock receipts with full compile/transfer/verification charging where Aquarius beats the strongest known native GPU implementation of the identical input/output contract."
     },

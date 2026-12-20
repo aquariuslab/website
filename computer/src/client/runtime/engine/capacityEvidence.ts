@@ -20,7 +20,7 @@
  *        absolute physical resident host/GPU bytes, allocated GPU pool bytes, shared tables,
  *        workgroup SRAM, device memory utilization fraction, `24 B/word` Pass H vs `4 B/word`
  *        packed `uint32` physical byte accounting, and explicit `"missing-same-device-native-rv32-gpu-lowline"`
- *        when a same-device native GPU RV32 lowline receipt is not yet established.
+ *        when a same-device native GPU RV32 lowline receipt is absent from the measurement payload.
  *      - `highline`: fixed physical device, power/time/VRAM budget & output contract ->
  *        all established A0–A19 native receipts at full magnitude and exact denominator (`u8` DRAM,
  *        packed `u32` DRAM, on-chip registers, LUT-6 gates, NVML net bits/J & ticks/J, independent
@@ -813,7 +813,7 @@ export interface CapacityEvidenceReport {
         };
         readonly sameDeviceNativeComparatorInsnsPerSec: number | null;
         readonly sameDeviceNativeComparatorSource: string | null;
-        /** `null` whenever a validated typed same-device RV32 native measurement is not established. */
+        /** `null` whenever a validated typed same-device RV32 native measurement is absent. */
         readonly matchedWorkRatio: number | null;
       };
       readonly elasticPopulation: {
@@ -1019,7 +1019,7 @@ function looksLikeInternalAquariusContraction(source: string): boolean {
 
 /**
  * Validate a typed same-device native RV32 comparator against live observation provenance.
- * Rejects loose numbers, internal Aquarius contractions, CPU-vs-GPU mismatches, and unverified parity.
+ * Rejects loose numbers, internal Aquarius contractions, CPU-vs-GPU mismatches, and mismatched parity.
  */
 export function validateRv32NativeComparator(
   obs: Pick<CapacityObservationInput, "backend" | "deviceName" | "counts">,

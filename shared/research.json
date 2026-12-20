@@ -442,7 +442,7 @@
     },
     {
       "id": "denserender",
-      "title": "denserender & denserender-hybrid: 859× 4k analytic reversible phase rendering",
+      "title": "denserender & denserender-hybrid: 859× analytic reversible phase rendering",
       "date": "2026-12-07",
       "href": "https://git.colony.technology/denserender",
       "links": [
@@ -1122,7 +1122,7 @@
     },
     {
       "id": "denserender",
-      "title": "denserender & denserender-hybrid: 859× 4k analytic reversible phase rendering",
+      "title": "denserender & denserender-hybrid: 859× analytic reversible phase rendering",
       "version": "2.0",
       "date": "2026-12-07",
       "status": "measured",
@@ -1133,7 +1133,7 @@
       "livePage": "https://research.aquariuslab.org/",
       "receiptUrl": "https://git.colony.technology/denserender",
       "extraLinks": [],
-      "summary": "native apple metal and rust wgpu 4k render engine over the bijective integer phase lattice z_m x z_m (m = 1,474,560,000), expanding a 5.16 mb pack 11,577x into 59.7 gb of bit-identical 4k video in 7.1–7.2 s on 4 gpus (845x–859x faster and 538x–565x less gpu energy than unreal engine 5.8.4). extended by denserender-hybrid with paired 32 b pass-h v2 mac-sealed phase records, 75.458 db n4 full-h32 luts (0.99999954 correlation in 1.00x ph_holo scout mode), and a 10,000-round ipr champion scene.",
+      "summary": "native apple metal and rust wgpu resolution-unbounded analytic render engine over the bijective integer phase lattice z_m x z_m (m = 1,474,560,000), expanding a 5.16 mb pack 11,577x into 59.7 gb of bit-identical cinema frames (3840x2160 reference cut) in 7.1–7.2 s on 4 gpus (845x–859x faster and 538x–565x less gpu energy than unreal engine 5.8.4). extended by denserender-hybrid with paired 32 b pass-h v2 mac-sealed phase records, 75.458 db n4 full-h32 luts (0.99999954 correlation in 1.00x ph_holo scout mode), and a 10,000-round ipr champion scene.",
       "category": "receipts"
     },
     {

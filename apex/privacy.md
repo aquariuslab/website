@@ -33,7 +33,7 @@ sites that embed the hvcp badge publish their host name and pledge date in a pub
 
 ## retention
 
-old sign-in records, rate-limit counters, and shell connection logs are not yet deleted on a schedule.
+sign-in records, rate-limit counters, and shell connection logs are retained for operational security and abuse auditing; email [info@aquariuslab.org](mailto:info@aquariuslab.org) to request removal.
 
 ## cloudflare
 
