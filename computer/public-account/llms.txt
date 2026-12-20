@@ -6,21 +6,22 @@
 - https://account.aquariuslab.org/account
 - terms: https://terms.aquariuslab.org/
 - privacy: https://privacy.aquariuslab.org/
-- paper (2.2.0): https://aquariuslab.org/ (doi:10.5281/zenodo.24958314)
+- paper (2.2.2): https://aquariuslab.org/ (doi:10.5281/zenodo.24958314)
 - research index: https://research.aquariuslab.org/
 
 ## research
 
 - [research index](https://research.aquariuslab.org/) (manifest: https://aquariuslab.org/research.json, updated 2026-12-20): published papers, engines, simulations, benchmarks, live computers, and benchmark pull requests.
-- [aquarius: exact reading and writing in a closed circulation](https://aquariuslab.org/#paper) (version 2.2.0, proved, 2026-12-07, doi:10.5281/zenodo.24958314, concept:10.5281/zenodo.24620018, https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/paper)
-- [plato: from inference to innerface](https://plato.aquariuslab.org/) (version 3.2.0, measured, 2026-12-15, doi:10.5281/zenodo.25215175, concept:10.5281/zenodo.25165508, https://git.colony.technology/plato)
-- [jolt: from warehouse to generator](https://jolt.aquariuslab.org/) (version 1.0.0, measured, 2026-12-16, https://git.colony.technology/jolt)
+- [aquarius: exact reading and writing in a closed circulation](https://aquariuslab.org/#paper) (version 2.2.2, proved, 2026-12-20, doi:10.5281/zenodo.24958314, concept:10.5281/zenodo.24620018, https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/paper)
+- [plato: from inference to innerface](https://plato.aquariuslab.org/) (version 3.3.0, measured, 2026-12-20, doi:10.5281/zenodo.25455732, concept:10.5281/zenodo.25165508, https://git.colony.technology/plato)
+- [jolt: from warehouse to generator](https://jolt.aquariuslab.org/) (version 1.1.0, measured, 2026-12-20, doi:10.5281/zenodo.25455774, concept:10.5281/zenodo.25455773, https://git.colony.technology/jolt)
 - [aquarius benchtop prototype and simulated fluidic gates](https://research.aquariuslab.org/benchtop-prototype/) (version 1.5.0, simulated, 2026-11-29, doi:10.5281/zenodo.24665054, concept:10.5281/zenodo.24644515, https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/prototype)
-- [softspace and softerspace: boundary-locked and nested reversible state spaces (draft-lmtlssss-softspace-04)](https://research.aquariuslab.org/draft-lmtlssss-softspace/) (version 04, submitted, 2026-12-17, https://git.colony.technology/softspace)
-- [liquidlight: display-observer optical transport primitive over softspace and softerspace (draft-lmtlssss-liquidlight-00)](https://research.aquariuslab.org/draft-lmtlssss-liquidlight/) (version 00, submitted, 2026-12-19, https://git.colony.technology/liquidlight)
+- [softspace and softerspace: boundary-locked and nested kinetic reversible state spaces (draft-lmtlssss-softspace-05)](https://research.aquariuslab.org/draft-lmtlssss-softspace/) (version 05, submitted, 2026-12-20, doi:10.5281/zenodo.25464671, concept:10.5281/zenodo.24782016, https://git.colony.technology/softspace)
+- [highwayman: form-locked geometric round-point lateral-line exchange (grp1) and binary transport quartet (draft-lmtlssss-highwayman-00)](https://git.colony.technology/highwayman) (version 00, submitted, 2026-12-20, doi:10.5281/zenodo.25464654, concept:10.5281/zenodo.25464653)
+- [liquidlight: display-observer optical transport primitive and kinetic collision-front illumination (draft-lmtlssss-liquidlight-01)](https://research.aquariuslab.org/draft-lmtlssss-liquidlight/) (version 01, submitted, 2026-12-20, doi:10.5281/zenodo.25464699, concept:10.5281/zenodo.25454008, https://git.colony.technology/liquidlight)
 - [ta. (taa): exact state contraction and source-bound exact-computation statements (draft-lmtlssss-exact-state-contraction-01)](https://research.aquariuslab.org/draft-lmtlssss-exact-state-contraction/) (version 01, submitted, 2026-11-28)
 - [shared-state mining, payback and keyless authority (bip draft v0.4.1)](https://research.aquariuslab.org/bip-shared-state-mining/) (version 0.4.1, submitted, 2026-12-03, doi:10.5281/zenodo.24793002, concept:10.5281/zenodo.24793001, https://git.colony.technology/minefield)
-- [leanonme: universal lean 4.35.0 reverse-uno contract and architecture-lock specifications](https://git.colony.technology/leanonme) (version 1.0.0, proved, 2026-12-20)
+- [leanonme: universal lean 4.35.0 formal specification spine and architecture-lock contract (13 modules, 146 theorems)](https://git.colony.technology/leanonme) (version 1.1.0, proved, 2026-12-20, doi:10.5281/zenodo.25464635, concept:10.5281/zenodo.25454129)
 - [winding and mirrored: exact two-sheet geometry on the hilbert ring](https://research.aquariuslab.org/winding-and-mirrored/) (version 1.0.0, proved, 2026-11-28, doi:10.5281/zenodo.24618375, concept:10.5281/zenodo.24417766, https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/discrete-mathematics/winding-and-mirrored)
 - [the unifier: exact state contraction on the hydrostatic inertia plane](https://research.aquariuslab.org/the-unifier/) (version 1.0.0, proved, 2026-11-28, doi:10.5281/zenodo.24618372, concept:10.5281/zenodo.24415210, https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/discrete-mathematics/unifier)
 - [affine cycles: exact cut defects and minimal retained state](https://research.aquariuslab.org/affine-cycles/) (version 1.0.0, proved, 2026-11-28, doi:10.5281/zenodo.24618347, concept:10.5281/zenodo.23931721, https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/analysis/affine-cycles)

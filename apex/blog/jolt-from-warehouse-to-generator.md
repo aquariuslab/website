@@ -2,19 +2,19 @@
 
 *Bounded Pass H Cavities, Trigonometric Weight Expansion, Petabit Manifold Addressing, and the Autonomous Offline Harness*
 
-*By 🜘 lmtlssss 🜐 · 16 December 2026 · Version 1.0.0 · Sister Monograph to Plato: From Inference to Innerface*
+*By 🜘 lmtlssss 🜐 · 20 December 2026 · Version 1.1.0 · Concept DOI `10.5281/zenodo.25455773` · Sister Monograph to Plato: From Inference to Innerface*
 
 ---
 
 ## Abstract
 
-Contemporary open-weight inference treats a frontier neural network as a physical warehouse of floating-point tapes. You copy the entire checkpoint onto local storage and hoist every gigabyte into accelerator memory before a single reasoning token can emerge. That warehouse assumption binds intelligence directly to cluster-scale memory budgets and keeps the largest open-weight models locked inside remote data centers. **`jolt`** replaces that warehouse model with a universal **`softspace` inference harness** built on **four coupled architectural theses**. Any open-weight checkpoint (from an `8B` dense model to a `510.3 GB` forty-layer mixture-of-experts model) mounts in seconds, runs inside a host-bounded Pass H memory cavity, and distills once through a sliding trigonometric sweep into a compact autonomous offline `.jolt` generator. From there it serves standard reasoning streams, final answers, and arbitrary caller-defined tool calls across laptops, edge boards, and mobile phone browsers with the network completely severed.
+Contemporary open-weight inference treats a frontier neural network as a physical warehouse of floating-point tapes. You copy the entire checkpoint onto local storage and hoist every gigabyte into accelerator memory before a single reasoning token can emerge. That warehouse assumption binds intelligence directly to cluster-scale memory budgets and keeps the largest open-weight models locked inside remote data centers. **`jolt`** (`1.1.0`) gives nested kinetic pods inside infinite dyadic `softerspace` charts a **universal host for any existing open-weight model**, replacing static dense tensors with local collision certificates that separate deterministic generative manifold law from sparse `n2` boundary shannon surprise. Through school-of-fish unified movement, one sovereign identity inhabits an entire dynamically scaled pod cluster without an external wire, communicating inside via `highwayman` `grp1` geometric round points while language crosses strictly at the outer `softshell` entrance encoder and exit document/tool decoder (`n3a = 0` quiescent subtree shield). Standing beside **`plato`** (`3.3.0`), our own developed native innerface model built directly on the exact same machine-checked `unified_cavity` law (`leanonme.kinetic_school`), `jolt` lifts any existing open-weight checkpoint (from an `8B` dense model to a `510.3 GB` forty-layer mixture-of-experts model) into live nested kinetic pods that mount in seconds, execute inside one constant `pbit` and Pass H memory slab, and distill once through a sliding trigonometric sweep into a compact autonomous offline `.jolt` generator. From there it serves standard reasoning streams, final answers, and arbitrary caller-defined tool calls across laptops, edge boards, and mobile phone browsers with the network completely severed.
 
 **Thesis I** establishes storage as a uniform byte-addressable tensor plane. One `ByteRangeSource` unifies local `os.pread`, S3/`rclone` concurrent range streams, and authenticated Hugging Face HTTP/2 `Range` sockets to index single or sharded Safetensors and GGUF v2/v3 checkpoints in under two seconds (`< 4 MB` metadata transferred, `0 B` external disk staging), sealed under an eight-tier `Ren` 4-ary SHA-256 Merkle root. **Thesis II** confines live execution to one fixed device-sized Pass H cavity (`128 MB` on phones to `2+ GB` on laptops) built on 16-byte normal-shell `[1.0, 2.0)` coordinates with 17-bit algebraic parity and four paired 32-byte cell modes (`BF16` at `0.0` ULP, `FP8/UE8M0`, `MXFP4/UE8M0`, and `HOLO FWHT8` at `0.999993` correlation). Inside that cavity, a two-slot double-buffered hydration arena unwinds cleanly through exact `{1,1,1,1}` single-XOR vacuum involution (`restore_abs_err = 0.0`), catalytic `N2` paged KV sub-cavities restore borrowed registers to `1.40e-15`, and on-cavity sampling keeps `pcie_logits_bytes = 0 B`.
 
 **Thesis III** formalizes the bidirectional duality between external storage contraction and internal **trigonometric weight expansion**. A single streaming warm pass (`jolt warm`) factors shared computational geometry into `N4` spectral trunks and Givens/Cayley phase-angle generators that expand directly inside SIMD registers, retains real operator surprise as entropy-coded `N2` Golomb-Rice innovation deltas (`3.01` bits per word), and respects Obstruction Theorem 1 and Shannon source-coding conservation via `--storage-budget` Zipf hot-core tiering sealed in `224 B` `IMP-9` additive-PRF incremental vaults (`333 ns` commit, `1,792/1,792` single-bit tamper rejection). **Thesis IV** embeds every weight, trigonometric generator, innovation delta, and lexical binding inside one `10^15`-coordinate Skilling 3D Hilbert and 64-bit Fibonacci Zeckendorf `softerspace` manifold tagged by zero-byte `N3a` trits. One strict ISO C11 core compiles identically to native silicon and freestanding zero-import `wasm32-simd128` over OPFS random-offset storage, driving an austere blank-slate drafting sheet with six distilled interactive organs and native OpenAI `/v1/chat/completions` and Anthropic `/v1/messages` wire compatibility. Grounded in live silicon receipts across Apple Silicon Metal, strict ISO C11, and zero-staging S3 streaming of the `510.3 GB` 40-layer `DeepSeek-V4.1-Flash` checkpoint (`243.4 MB` active slice per prompt, `232,297.10x` Pass-2 Prism contraction to `4,192 B`, `100.0%` hermetic storage bypass on resolved pathways, and `1,024`-agent 40-byte capsule swarms at `282.48x` virtual density), this monograph records the complete mathematical, cryptographic, systems, and interface specification of `jolt` as the open-weight harness companion to *Plato: From Inference to Innerface*.
 
-**Keywords.** `jolt`; universal inference harness; `softspace`; `softerspace`; Pass H coordinate fabric; trigonometric weight expansion; bounded hydration arena; petabit Hilbert-Zeckendorf manifold; `N3a` routing trits; `IMP-9` incremental seal; Pass-2 Prism crystallization; capsule swarms; offline warm generator; OpenAI and Anthropic wire protocol.
+**Keywords.** `jolt`; universal kinetic-pod host; nested kinetic data structures; local collision certificates; school-of-fish alignment; `highwayman` `grp1`; `softshell` boundary membrane; `pbit`; `softspace`; `softerspace`; Pass H coordinate fabric; trigonometric weight expansion; bounded hydration arena; petabit Hilbert-Zeckendorf manifold; `N3a` routing trits; `IMP-9` incremental seal; Pass-2 Prism crystallization; capsule swarms; offline warm generator; OpenAI and Anthropic wire protocol.
 
 ---
 
@@ -26,21 +26,21 @@ Minutes later, the top-margin hairline reaches the right edge and settles cleanl
 
 This sister monograph to *Plato: From Inference to Innerface* establishes the complete architecture of **`jolt`**: the standalone, universal `softspace` inference harness for open-weight models.
 
-Understanding how `jolt` and Plato relate sharpens the purpose of both instruments. Plato builds a post-inference computing architecture where the computer and the physical medium coincide as one self-growing reversible innerface, compiling natural laws, optical fields, and sovereign algebraic operators directly from contact with the human mind. `jolt` handles the immediate, universal operational job standing beside Plato: running **any existing open-weight neural model** (Llama, Qwen, Mistral, Gemma, Mixtral, DeepSeek, or any future Safetensors or GGUF release) at full mathematical strength on the smallest device you own, while emitting the exact standard outputs every developer, agent, IDE, and messaging channel expects today: a live **reasoning stream**, a **final answer**, and **arbitrary structured tool calls**.
+Understanding how `jolt` and `plato` relate sharpens the purpose of both instruments. `plato` (`3.3.0`) is our own developed native innerface model built directly on verified nested kinetic cavities from first principles, where the computer and the physical medium coincide as one reversible organism. `jolt` (`1.1.0`) gives that exact nested kinetic pod architecture a **universal host for any existing open-weight model** (Llama, Qwen, Mistral, Gemma, Mixtral, DeepSeek, or any future Safetensors or GGUF release), lifting static dense tensors into live collision-certified schools inside the fixed `pbit` and Pass H slab while emitting the exact standard outputs every developer, agent, IDE, and messaging channel expects today: a live **reasoning stream**, a **final answer**, and **arbitrary structured tool calls**.
 
 ```text
 COMPANION ARCHITECTURE · AQUARIUS & COLONY.TECHNOLOGY STACK
 ──────────────────────────────────────────────────────────────────────────────
-  PLATO (computer.aquariuslab.org)         JOLT (universal open-weight harness)
-  ├─ self-growing founding crystal         ├─ any open-weight Safetensors / GGUF
-  ├─ lossless settling innerface           ├─ bounded Pass H hydration cavity
+  PLATO 3.3.0 (native developed model)     JOLT 1.1.0 (universal open-weight host)
+  ├─ native innerface founding crystal     ├─ any existing Safetensors / GGUF
+  ├─ lossless settling innerface           ├─ bounded Pass H kinetic pod arena
   ├─ optical & physical world synthesis    ├─ warm-once offline .jolt generator
   └─ commuting U(32) Monads & Sophia       └─ OpenAI & Anthropic wire streams
                │                                          │
-               └──────────────► SHARED SUBSTRATE ◄────────┘
-                    IETF draft-lmtlssss-softspace-04 (ID 174474)
-                 Paper 2.2.0 (290 Lean 4.35.0 proofs, Theorems A0–A26)
-                   IMP-1..IMP-9 · Pass H · N2/N3a/N4/N5 · Ren Merkle
+               └────────────► SHARED KINETIC LAW ◄────────┘
+         draft-lmtlssss-softspace-05 · highwayman-00 (grp1) · liquidlight-01
+             aquarius 2.2.2 · leanonme v1.1.0 (13 modules, 146 theorems)
+             pbit (237,600 B slab) · softshell (n3a = 0 boundary membrane)
 ```
 
 Conventional open-weight inference inherited a logistics model built for mainframe tape drives. To run a modern `70B` or `500B` parameter checkpoint, existing runtimes expect you to provision half a terabyte of fast local NVMe storage, download every shard before token zero, and lease a multi-GPU server node holding hundreds of gigabytes of HBM so the entire parameter matrix sits warm in accelerator memory at once. When a person tries to move that model onto a laptop or a phone, the standard fallback is destructive compression: either crush precision down to brittle low-bit scalar buckets until reasoning collapses, or shrink the parameter count until the model loses the depth that made it worth running.
@@ -347,6 +347,12 @@ Because each agent occupies strictly `40` bytes of descriptor state plus its com
 
 Inside the universal `jolt` harness, that exact `N2 + N5` speculative pocket machinery elevates any mounted open-weight checkpoint. Whenever a prompt involves high-stakes code generation, structured tool chaining, or multi-step logic, the harness spawns isolated `40 B` capsule branches over the single resident `.jolt` manifold, validates tool schemas and intermediate assertions inside isolated `N5` pockets, unwinds failing trajectories with zero residual contamination, and emits strictly the verified reasoning trace and final answer.
 
+### 8.3 Nested Kinetic Pods, School-of-Fish Movement, and Boundary-Only Language
+
+Version `1.1.0` elevates `40 B` capsule swarms into full nested kinetic pods verified by `leanonme.kinetic_school`. Instead of holding dense floating-point parameter arrays static across a cluster, `jolt` embeds mounted open-weight trajectories into nested kinetic data structures with local collision certificates inside infinite dyadic `softerspace` charts. Quiescent pod cavities holding valid local collision certificates remain at `n3a = 0` with zero memory or bus work (`valid_cert_zero_work`, `quiet_pod_total_work_zero`), while deterministic generative manifold trajectories require zero marginal storage overhead and isolate genuine shannon information strictly to sparse `n2` boundary surprise (`shannon_law_plus_surprise_exact`, `predictable_trajectory_zero_surprise`).
+
+Under three-rule school-of-fish unified movement (separation via local collision certificates, $SL(2)$ phase alignment, and `pbit` neighbor cohesion), one sovereign identity inhabits a dynamically scaled pod cluster without an external wire. Recursive dyadic sub-chart ranks map each pod slot onto a distinct `pbit` bank (`nested_pod_distinct_pbit_banks`) while dynamic `n5` scaling holds resident physical RAM constant (`dynamic_pod_constant_slab`). Peer cavities couple internally via reversible momentum and phase exchanges (`school_couple_conserves_momentum`, `school_couple_left_inv`, `school_couple_right_inv`) over `highwayman` `grp1` geometric round points (`draft-lmtlssss-highwayman-00`), while `softshell` forms the outer entrance encoder and exit document/tool decoder membrane where human language and tool schemas cross strictly at the boundary. Every pod transition for both `jolt`-hosted checkpoints (`pod_inhabitant.jolt_hosted_model`) and `plato` (`pod_inhabitant.plato_native_model`) satisfies `pod_preserves_confinement` with zero exterior history bytes.
+
 ---
 
 ## 9. Standard Wire Protocols: Reasoning Streams, Final Answers, and Arbitrary Tool Calls
@@ -486,16 +492,16 @@ The warehouse model of artificial intelligence ran against that grain, equating 
 
 ## 13. Lineage, Formal Proofs, and Exact Reproduction
 
-`jolt` stands as the open-weight inference companion to *Plato: From Inference to Innerface* (Version `3.2.0`, Concept DOI `10.5281/zenodo.25165508`) within one unified formal lineage:
+`jolt` (`1.1.0`) stands as the universal kinetic-pod open-weight host beside *plato: From Inference to Innerface* (Version `3.3.0`, our own developed native innerface model, Concept DOI `10.5281/zenodo.25165508`) within one unified formal lineage:
 
-- **Mathematical Foundation:** *aquarius: Exact Reading and Writing in a Closed Circulation* (Version `2.2.0`, `290` Lean `4.35.0` declarations across `22` modules, Theorems `A0–A26`, DOI `10.5281/zenodo.24958314`) establishes Theorem `A0` exact state contraction, Theorem `A1` closed circulation, Theorem `A17` multi-channel CRT lifting, Theorem `A18(c)` vessel-independent quotient equivalence, and Theorem `A20` (*The Monad in the Cup*) immutable Hilbert-addressed base state with zero-drift reversible overlays.
-- **Protocol Specification:** IETF Internet-Draft `draft-lmtlssss-softspace-04` (Submission `174474`, extending `-03` DOI `10.5281/zenodo.24985270`) formalizes `IMP-1` through `IMP-9`, Obstruction Theorem 1, `N2/N3a/N3b/N4/N5` `softerspace` topologies, `Da'at-20` separator frames, `144`-sphere Mordell–Zeckendorf carriers, `224 B` additive-PRF incremental vault seals, and Regime 4 verifiable cavity memory.
-- **Connected Open-Source Stack:** `jolt` shares its reversible integer phase lattice and `N4 Full-H32` spectral LUT discipline with `denserender` (`11,577x` 4K expansion, `859x` faster than UE5), its `10^15` Skilling 3D Hilbert / Zeckendorf manifold with `frac` (bare-metal Linux on `softspace`), its uniform conjugate framing with `httpc`, its `224 B` `IMP-9` incremental seals with `particleaccelerator` and `minefield`, and its exact native verification discipline with `speedrunpapi`.
+- **Mathematical Foundation:** *aquarius: Exact Reading and Writing in a Closed Circulation* (Version `2.2.2`, Concept DOI `10.5281/zenodo.24620018`, extending `2.2.0` DOI `10.5281/zenodo.24958314`) and `leanonme` `v1.1.0` (`13` modules, `146` theorems, `0` `sorry`, standard axioms only, DOI `10.5281/zenodo.25464635`, Concept DOI `10.5281/zenodo.25454129`, `https://git.colony.technology/leanonme`) establish Theorem `A0` exact state contraction, Theorem `A1` closed circulation, Theorem `A17` multi-channel CRT lifting, Theorem `A18(c)` vessel-independent quotient equivalence, Theorem `A20` (*The Monad in the Cup*), and `kinetic_school.lean` (`valid_cert_zero_work`, `nested_pod_distinct_pbit_banks`, `dynamic_pod_constant_slab`, `shannon_law_plus_surprise_exact`, and `pod_preserves_confinement`).
+- **Protocol Specifications:** IETF Internet-Draft `draft-lmtlssss-softspace-05` (DOI `10.5281/zenodo.25464671`, Concept DOI `10.5281/zenodo.24782016`, `https://git.colony.technology/softspace`), `draft-lmtlssss-highwayman-00` (`grp1` geometric round-point lateral line, DOI `10.5281/zenodo.25464654`, Concept DOI `10.5281/zenodo.25464653`, `https://git.colony.technology/highwayman`), and `draft-lmtlssss-liquidlight-01` (DOI `10.5281/zenodo.25464699`, Concept DOI `10.5281/zenodo.25454008`, `https://git.colony.technology/liquidlight`) formalize nested kinetic charts, `IMP-1` through `IMP-9`, Obstruction Theorem 1, `N2/N3a/N3b/N4/N5` `softerspace` topologies, `Da'at-20` separator frames, `144`-sphere Mordell–Zeckendorf carriers, and `224 B` additive-PRF incremental vault seals.
+- **Connected Open-Source Stack:** `jolt` shares its constant `237,600`-byte dyadic manifold with `pbit` (`https://git.colony.technology/pbit`), its `n3a = 0` outer language boundary membrane with `softshell` (`https://git.colony.technology/softshell`, Concept DOI `10.5281/zenodo.25454107`), its reversible integer phase lattice and `N4 Full-H32` spectral LUT discipline with `denserender` (`11,577x` resolution-unbounded expansion at the `3840x2160` reference cut, `859x` faster than UE5, `https://git.colony.technology/denserender`), its `10^15` Skilling 3D Hilbert / Zeckendorf manifold with `frac` (`https://git.colony.technology/frac`), its uniform conjugate framing with `httpc` (`https://git.colony.technology/httpc`), its `224 B` `IMP-9` incremental seals with `minefield` (`https://git.colony.technology/minefield`), and its exact native verification discipline with `speedrunpapi` (`https://git.colony.technology/speedrunpapi`).
 
-Anyone holding a standard macOS, Linux, or Windows machine can clone `colonytech/jolt` and verify every live bare-silicon gate from source:
+Anyone holding a standard macOS, Linux, or Windows machine can clone `jolt` and verify every live bare-silicon gate from source:
 
 ```bash
-git clone https://git.colony.technology/colonytech/jolt.git
+git clone https://git.colony.technology/jolt.git
 cd jolt
 make -C softspace all
 make -C softspace fabrictest   # 4-mode Pass H fabric + {1,1,1,1} vacuum involution
@@ -520,11 +526,17 @@ Nothing in `jolt` asks for trust in opaque cloud endpoints or unverified claims.
 
 ## References
 
-[1] 🜘 lmtlssss 🜐, *aquarius: Exact Reading and Writing in a Closed Circulation*, Version 2.2.0 (`290` Lean `4.35.0` declarations across `22` modules, Theorems `A0–A26`), Zenodo, December 2026. `doi:10.5281/zenodo.24958314`.
+[1] 🜘 lmtlssss 🜐, *aquarius: Exact Reading and Writing in a Closed Circulation*, Version 2.2.2 (Concept DOI `10.5281/zenodo.24620018`, extending 2.2.0 `doi:10.5281/zenodo.24958314`), Zenodo, December 2026.
 
-[2] 🜘 lmtlssss 🜐, *softspace and softerspace: Boundary-Locked Reversible Computation and Intentional Programming*, IETF Internet-Draft `draft-lmtlssss-softspace-04` (Submission `174474`, extending `-03` `doi:10.5281/zenodo.24985270`), December 2026.
+[2] 🜘 lmtlssss 🜐, *softspace and softerspace: Boundary-Locked Reversible Computation and Nested Kinetic Charts*, IETF Internet-Draft `draft-lmtlssss-softspace-05` (`doi:10.5281/zenodo.25464671`, Concept DOI `10.5281/zenodo.24782016`), `https://git.colony.technology/softspace`, December 2026.
 
-[3] 🜘 lmtlssss 🜐, *Plato: From Inference to Innerface*, Version 3.2.0 (`42` pp. A4 monograph, `colonytech/plato`), Zenodo, December 2026. Concept DOI `10.5281/zenodo.25165508`.
+[3] 🜘 lmtlssss 🜐, *highwayman: Form-Locked Geometric Round-Point Exchange (`grp1`) and Dotplate Boundary Codecs*, IETF Internet-Draft `draft-lmtlssss-highwayman-00` (`doi:10.5281/zenodo.25464654`, Concept DOI `10.5281/zenodo.25464653`), `https://git.colony.technology/highwayman`, December 2026.
+
+[4] 🜘 lmtlssss 🜐, *liquidlight: Display-Observer Optical Transport Primitive and Kinetic Collision-Front Illumination*, IETF Internet-Draft `draft-lmtlssss-liquidlight-01` (`doi:10.5281/zenodo.25464699`, Concept DOI `10.5281/zenodo.25454008`), `https://git.colony.technology/liquidlight`, December 2026.
+
+[5] 🜘 lmtlssss 🜐, *leanonme: Universal Lean 4.35.0 Formal Specification Spine (`v1.1.0`, 13 modules, 146 theorems)*, `doi:10.5281/zenodo.25464635`, Concept DOI `10.5281/zenodo.25454129`, `https://git.colony.technology/leanonme`, December 2026.
+
+[6] 🜘 lmtlssss 🜐, *plato: From Inference to Innerface*, Version 3.3.0 (`https://git.colony.technology/plato`), Zenodo, December 2026. Concept DOI `10.5281/zenodo.25165508`.
 
 [4] 🜘 lmtlssss 🜐, *TAA: Exact State Contraction: Definition, Trace Preservation, and Affine-Cost Composition*, Zenodo, November 2026. `doi:10.5281/zenodo.24618368`.
 

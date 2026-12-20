@@ -77,7 +77,7 @@
       "title": "aquarius♒︎lab",
       "url": "https://aquariuslab.org/",
       "type": "article",
-      "description": "aquarius separates computational depth from physical execution depth inside one fixed boundary cut. paper 2.2.0 holds 290 lean 4.35.0 proofs.",
+      "description": "aquarius 2.2.2 separates computational depth from physical execution depth inside nested kinetic softerspace pods and one fixed boundary cut, backed by leanonme v1.1.0 (13 modules, 146 theorems).",
       "ogImage": "https://aquariuslab.org/og/apex-95a7c5e2dcd9.png",
       "ogImageAlt": "aquarius♒︎lab. twelve circulating modes traced in blue and copper."
     },
@@ -221,23 +221,23 @@
       "title": "blog / aquarius♒︎lab",
       "url": "https://blog.aquariuslab.org/",
       "type": "website",
-      "description": "technical monographs from aquarius♒︎lab and colony.technology: jolt v1.0.0 and plato v3.2.0, each with its pdf and markdown edition.",
+      "description": "technical monographs from aquarius♒︎lab and colony.technology: jolt v1.1.0 (universal kinetic-pod host for any existing open-weight model) and plato v3.3.0 (our own developed native innerface model).",
       "ogImage": "https://aquariuslab.org/og/blog-198b1478580b.png",
       "ogImageAlt": "blog / darkroom plate of two a-series monographs side by side, jolt and plato, each with its construction in miniature."
     },
     "plato": {
-      "title": "plato: from inference to innerface (v3.2.0) / aquarius♒︎lab",
+      "title": "plato: from inference to innerface (v3.3.0) / aquarius♒︎lab",
       "url": "https://plato.aquariuslab.org/",
       "type": "article",
-      "description": "plato v3.2.0 (42 pp.): lossless settling inside one reversible innerface, from a 419-operator founding crystal. doi 10.5281/zenodo.25165508.",
+      "description": "plato v3.3.0: our own developed native innerface model inhabiting dynamically scaled nested kinetic pods over highwayman grp1 and pbit. concept doi 10.5281/zenodo.25165508.",
       "ogImage": "https://aquariuslab.org/og/plato-1dc3b0bac74d.png",
       "ogImageAlt": "plato: from inference to innerface / darkroom plate ii: twelve vessels on a ring with bridges at distance 1 and chords at distances 3 and 5, on obsidian."
     },
     "jolt": {
-      "title": "jolt: from warehouse to generator (v1.0.0) / aquarius♒︎lab",
+      "title": "jolt: from warehouse to generator (v1.1.0) / aquarius♒︎lab",
       "url": "https://jolt.aquariuslab.org/",
       "type": "article",
-      "description": "jolt v1.0.0: one softspace harness mounts any open-weight checkpoint in a bounded pass h cavity and distills it into a sealed offline generator.",
+      "description": "jolt v1.1.0: universal nested kinetic-pod host for any existing open-weight model inside constant pbit and pass h slabs. concept doi 10.5281/zenodo.25455773.",
       "ogImage": "https://aquariuslab.org/og/jolt-ecb85f3cb369.png",
       "ogImageAlt": "jolt: from warehouse to generator / darkroom plate: a phase dial projecting sin theta into a bounded cavity of standing-wave modes, on obsidian."
     }

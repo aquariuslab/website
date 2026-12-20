@@ -12,7 +12,7 @@
     "omit_author_designations": true,
     "omit_status_badges_and_label_soup": true,
     "reader_experience": "opening any document loads it in the same clean newsreader/katex aquarius paper reading view (with quiet pdf download link, never raw unstyled walls or cluttered metadata cards)",
-    "deduplication_rule": "one canonical entry per work. where an ietf internet-draft exists (draft-lmtlssss-softspace-04, draft-lmtlssss-exact-state-contraction-01, draft-lmtlssss-liquidlight-00), publish strictly the ietf draft and hold any duplicate zenodo/preprint paper."
+    "deduplication_rule": "one canonical entry per work. where an ietf internet-draft exists (draft-lmtlssss-softspace-05, draft-lmtlssss-highwayman-00, draft-lmtlssss-liquidlight-01, draft-lmtlssss-exact-state-contraction-01), publish strictly the canonical draft and its verified zenodo doi."
   },
   "page": {
     "kicker": "aquarius♒︎lab",
@@ -20,7 +20,7 @@
     "lede": "monographs, specifications, mathematical papers, and verified hardware receipts.",
     "description": "monographs, specifications, mathematical papers, and benchmark receipts from aquarius♒︎lab."
   },
-  "total_documents": 29,
+  "total_documents": 30,
   "categories": [
     {
       "id": "monographs",
@@ -29,41 +29,44 @@
         {
           "slug": "aquarius",
           "title": "aquarius: exact reading and writing in a closed circulation",
-          "date": "2026-12-07",
+          "date": "2026-12-20",
           "reader_path": "/#paper",
           "reader_url": "https://aquariuslab.org/#paper",
-          "version": "2.2.0",
+          "version": "2.2.2",
           "doi": "10.5281/zenodo.24958314",
           "concept_doi": "10.5281/zenodo.24620018",
-          "pdf_url": "https://aquariuslab.org/aquarius.pdf?v=220",
+          "pdf_url": "https://aquariuslab.org/aquarius.pdf?v=222",
           "pdf_label": "pdf",
           "repo_url": "https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/paper",
-          "zenodo_url": "https://zenodo.org/records/24958314"
+          "zenodo_url": "https://doi.org/10.5281/zenodo.24620018"
         },
         {
           "slug": "plato",
           "title": "plato: from inference to innerface",
-          "date": "2026-12-15",
+          "date": "2026-12-20",
           "reader_path": "/plato/",
           "reader_url": "https://plato.aquariuslab.org/",
-          "version": "3.2.0",
-          "doi": "10.5281/zenodo.25215175",
+          "version": "3.3.0",
+          "doi": "10.5281/zenodo.25455732",
           "concept_doi": "10.5281/zenodo.25165508",
           "pdf_url": "https://aquariuslab.org/plato.pdf",
           "pdf_label": "pdf (42 pp.)",
           "repo_url": "https://git.colony.technology/plato",
-          "zenodo_url": "https://zenodo.org/records/25215175"
+          "zenodo_url": "https://doi.org/10.5281/zenodo.25165508"
         },
         {
           "slug": "jolt",
           "title": "jolt: from warehouse to generator",
-          "date": "2026-12-16",
+          "date": "2026-12-20",
           "reader_path": "/jolt/",
           "reader_url": "https://jolt.aquariuslab.org/",
-          "version": "1.0.0",
+          "version": "1.1.0",
           "pdf_url": "https://aquariuslab.org/jolt.pdf",
           "pdf_label": "pdf (42 pp.)",
-          "repo_url": "https://git.colony.technology/jolt"
+          "repo_url": "https://git.colony.technology/jolt",
+          "doi": "10.5281/zenodo.25455774",
+          "concept_doi": "10.5281/zenodo.25455773",
+          "zenodo_url": "https://doi.org/10.5281/zenodo.25455773"
         },
         {
           "slug": "benchtop-prototype",
@@ -87,25 +90,44 @@
       "items": [
         {
           "slug": "draft-lmtlssss-softspace",
-          "title": "softspace and softerspace: boundary-locked and nested reversible state spaces (draft-lmtlssss-softspace-04)",
-          "date": "2026-12-17",
+          "title": "softspace and softerspace: boundary-locked and nested kinetic reversible state spaces (draft-lmtlssss-softspace-05)",
+          "date": "2026-12-20",
           "reader_path": "/draft-lmtlssss-softspace/",
           "reader_url": "https://research.aquariuslab.org/draft-lmtlssss-softspace/",
-          "version": "04",
-          "spec_id": "draft-lmtlssss-softspace-04",
-          "datatracker_url": "https://datatracker.ietf.org/doc/draft-lmtlssss-softspace/04/",
-          "txt_url": "https://www.ietf.org/archive/id/draft-lmtlssss-softspace-04.txt",
-          "repo_url": "https://git.colony.technology/softspace"
+          "version": "05",
+          "spec_id": "draft-lmtlssss-softspace-05",
+          "datatracker_url": "https://datatracker.ietf.org/doc/draft-lmtlssss-softspace/",
+          "txt_url": "https://zenodo.org/api/records/25464671/files/draft-lmtlssss-softspace-05.txt/content",
+          "repo_url": "https://git.colony.technology/softspace",
+          "doi": "10.5281/zenodo.25464671",
+          "concept_doi": "10.5281/zenodo.24782016",
+          "zenodo_url": "https://zenodo.org/records/25464671"
+        },
+        {
+          "slug": "draft-lmtlssss-highwayman",
+          "title": "highwayman: form-locked geometric round-point lateral-line exchange (grp1) and binary transport quartet (draft-lmtlssss-highwayman-00)",
+          "date": "2026-12-20",
+          "reader_path": "/draft-lmtlssss-highwayman/",
+          "reader_url": "https://git.colony.technology/highwayman",
+          "version": "00",
+          "spec_id": "draft-lmtlssss-highwayman-00",
+          "doi": "10.5281/zenodo.25464654",
+          "concept_doi": "10.5281/zenodo.25464653",
+          "zenodo_url": "https://zenodo.org/records/25464654",
+          "repo_url": "https://git.colony.technology/highwayman"
         },
         {
           "slug": "draft-lmtlssss-liquidlight",
-          "title": "liquidlight: display-observer optical transport primitive over softspace and softerspace (draft-lmtlssss-liquidlight-00)",
-          "date": "2026-12-19",
+          "title": "liquidlight: display-observer optical transport primitive and kinetic collision-front illumination (draft-lmtlssss-liquidlight-01)",
+          "date": "2026-12-20",
           "reader_path": "/draft-lmtlssss-liquidlight/",
           "reader_url": "https://research.aquariuslab.org/draft-lmtlssss-liquidlight/",
-          "version": "00",
-          "spec_id": "draft-lmtlssss-liquidlight-00",
-          "repo_url": "https://git.colony.technology/liquidlight"
+          "version": "01",
+          "spec_id": "draft-lmtlssss-liquidlight-01",
+          "repo_url": "https://git.colony.technology/liquidlight",
+          "doi": "10.5281/zenodo.25464699",
+          "concept_doi": "10.5281/zenodo.25454008",
+          "zenodo_url": "https://zenodo.org/records/25464699"
         },
         {
           "slug": "draft-lmtlssss-exact-state-contraction",
@@ -134,13 +156,16 @@
         },
         {
           "slug": "leanonme",
-          "title": "leanonme: universal lean 4.35.0 reverse-uno contract and architecture-lock specifications",
+          "title": "leanonme: universal lean 4.35.0 formal specification spine and architecture-lock contract (13 modules, 146 theorems)",
           "date": "2026-12-20",
           "reader_path": "/leanonme/",
           "reader_url": "https://git.colony.technology/leanonme",
-          "version": "1.0.0",
+          "version": "1.1.0",
           "spec_id": "colony.architecture_lock.v1",
-          "repo_url": "https://git.colony.technology/leanonme"
+          "repo_url": "https://git.colony.technology/leanonme",
+          "doi": "10.5281/zenodo.25464635",
+          "concept_doi": "10.5281/zenodo.25454129",
+          "zenodo_url": "https://zenodo.org/records/25464635"
         }
       ]
     },
@@ -563,18 +588,18 @@
       "id": "paper",
       "category": "monographs",
       "title": "aquarius: exact reading and writing in a closed circulation",
-      "version": "2.2.0",
-      "date": "2026-12-07",
+      "version": "2.2.2",
+      "date": "2026-12-20",
       "status": "proved",
       "doi": "10.5281/zenodo.24958314",
       "conceptDoi": "10.5281/zenodo.24620018",
       "repoUrl": "https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/paper",
       "livePage": "https://aquariuslab.org/#paper",
-      "summary": "290 machine-checked lean 4.35.0 declarations across 22 modules (theorems a0 to a26) unifying one closed circulation from steady navier-stokes and magneto-thermal coupling through reversible networks, boundary-locked erasure nesting, co-rotating conjugate transport, dual-lens dyadic partitions, and k_8 cycle-space resonance.",
+      "summary": "machine-checked lean 4.35.0 formalization (theorems a0 to a26 plus leanonme v1.1.0 kinetic_school.lean) unifying closed circulation, nested kinetic data structures with local collision certificates inside infinite dyadic softerspace charts, school-of-fish pod movement over highwayman grp1 round points, and shannon separation of deterministic generative manifold law from sparse n2 boundary surprise.",
       "extraLinks": [
         {
           "label": "pdf",
-          "href": "https://aquariuslab.org/aquarius.pdf?v=220"
+          "href": "https://aquariuslab.org/aquarius.pdf?v=222"
         }
       ]
     },
@@ -582,14 +607,14 @@
       "id": "plato",
       "category": "monographs",
       "title": "plato: from inference to innerface",
-      "version": "3.2.0",
-      "date": "2026-12-15",
+      "version": "3.3.0",
+      "date": "2026-12-20",
       "status": "measured",
-      "doi": "10.5281/zenodo.25215175",
+      "doi": "10.5281/zenodo.25455732",
       "conceptDoi": "10.5281/zenodo.25165508",
       "repoUrl": "https://git.colony.technology/plato",
       "livePage": "https://plato.aquariuslab.org/",
-      "summary": "42-page a4 architectural monograph detailing lossless settling inside one reversible negative-space innerface: 419-operator founding crystal, zero-import softspace_optics.wasm and softspace_laws.wasm, 333 ns imp-9 incremental seals, budmax polygonal geometry, and 160 b post-quantum hwm1-oracle pulses.",
+      "summary": "our own developed native innerface model inhabiting dynamically scaled nested kinetic pods inside infinite dyadic softerspace charts: school-of-fish unified movement over highwayman grp1 round points without an external wire, softshell outer language boundary membrane with n3a = 0 quiescent subtree shielding, constant 237,600 b pbit slab, 419-operator founding crystal, 333 ns imp-9 incremental seals, budmax polygonal geometry, and 160 b post-quantum hwm1-oracle pulses.",
       "extraLinks": [
         {
           "label": "pdf (42 pp.)",
@@ -601,14 +626,14 @@
       "id": "jolt",
       "category": "monographs",
       "title": "jolt: from warehouse to generator",
-      "version": "1.0.0",
-      "date": "2026-12-16",
+      "version": "1.1.0",
+      "date": "2026-12-20",
       "status": "measured",
-      "doi": null,
-      "conceptDoi": null,
+      "doi": "10.5281/zenodo.25455774",
+      "conceptDoi": "10.5281/zenodo.25455773",
       "repoUrl": "https://git.colony.technology/jolt",
       "livePage": "https://jolt.aquariuslab.org/",
-      "summary": "42-page a4 monograph specifying jolt, the universal bounded pass h softspace inference harness: header-only byte-range mounting, {1,1,1,1} xor vacuum involution, trigonometric weight expansion into sealed offline .jolt generators, and pass-2 prism replay.",
+      "summary": "universal nested kinetic-pod host for any existing open-weight model (from 8b dense to 510.3 gb forty-layer moe): lifts static checkpoints out of dense tensor warehouses into collision-certified schools inside constant pbit and pass h cavities with deterministic generative manifold law separated from sparse n2 boundary shannon surprise, {1,1,1,1} xor vacuum unwind, highwayman grp1 lateral line, softshell outer language entrance/exit membrane, and sealed offline .jolt generators.",
       "extraLinks": [
         {
           "label": "pdf (42 pp.)",
@@ -638,34 +663,47 @@
     {
       "id": "softspace-ietf",
       "category": "specifications",
-      "title": "softspace and softerspace: boundary-locked and nested reversible state spaces (draft-lmtlssss-softspace-04)",
-      "version": "04",
-      "date": "2026-12-17",
+      "title": "softspace and softerspace: boundary-locked and nested kinetic reversible state spaces (draft-lmtlssss-softspace-05)",
+      "version": "05",
+      "date": "2026-12-20",
       "status": "submitted",
-      "doi": null,
-      "conceptDoi": null,
+      "doi": "10.5281/zenodo.25464671",
+      "conceptDoi": "10.5281/zenodo.24782016",
       "repoUrl": "https://git.colony.technology/softspace",
       "livePage": "https://research.aquariuslab.org/draft-lmtlssss-softspace/",
-      "summary": "ietf internet-draft revision 04 specifying boundary-locked and nested reversible state spaces, imp-9 incremental seals, intentional softspace programming, and mordell-zeckendorf dual carriers.",
+      "summary": "ietf internet-draft revision 05 specifying boundary-locked reversible state spaces, nested kinetic charts with local collision certificates, school-of-fish pod alignment, shannon generative-law versus sparse n2 boundary-surprise separation, boundary-only language membranes, and imp-9 incremental seals.",
       "extraLinks": [
         {
           "label": "datatracker",
-          "href": "https://datatracker.ietf.org/doc/draft-lmtlssss-softspace/04/"
+          "href": "https://datatracker.ietf.org/doc/draft-lmtlssss-softspace/"
         }
       ]
     },
     {
+      "id": "draft-lmtlssss-highwayman",
+      "category": "specifications",
+      "title": "highwayman: form-locked geometric round-point lateral-line exchange (grp1) and binary transport quartet (draft-lmtlssss-highwayman-00)",
+      "version": "00",
+      "date": "2026-12-20",
+      "status": "submitted",
+      "doi": "10.5281/zenodo.25464654",
+      "conceptDoi": "10.5281/zenodo.25464653",
+      "repoUrl": "https://git.colony.technology/highwayman",
+      "livePage": "https://git.colony.technology/highwayman",
+      "summary": "ietf internet-draft revision 00 specifying highwayman binary transport quartet, 16 kib rcu blackboard, rs [16,12,5] healing, and form-locked grp1 geometric round-point lateral-line exchange inside nested kinetic pod clusters without an external wire."
+    },
+    {
       "id": "draft-lmtlssss-liquidlight",
       "category": "specifications",
-      "title": "liquidlight: display-observer optical transport primitive over softspace and softerspace (draft-lmtlssss-liquidlight-00)",
-      "version": "00",
-      "date": "2026-12-19",
+      "title": "liquidlight: display-observer optical transport primitive and kinetic collision-front illumination (draft-lmtlssss-liquidlight-01)",
+      "version": "01",
+      "date": "2026-12-20",
       "status": "submitted",
-      "doi": null,
-      "conceptDoi": null,
+      "doi": "10.5281/zenodo.25464699",
+      "conceptDoi": "10.5281/zenodo.25454008",
       "repoUrl": "https://git.colony.technology/liquidlight",
       "livePage": "https://research.aquariuslab.org/draft-lmtlssss-liquidlight/",
-      "summary": "ietf internet-draft revision 00 specifying liquidlight, a display-observer optical transport primitive over softspace and softerspace."
+      "summary": "ietf internet-draft revision 01 specifying liquidlight display-observer optical transport bound to nested kinetic collision fronts, n3a = 0 quiescent school sleep, and grp1 concentric round-point plates over softspace and softerspace."
     },
     {
       "id": "draft-lmtlssss-exact-state-contraction",
@@ -708,15 +746,15 @@
     {
       "id": "leanonme",
       "category": "specifications",
-      "title": "leanonme: universal lean 4.35.0 reverse-uno contract and architecture-lock specifications",
-      "version": "1.0.0",
+      "title": "leanonme: universal lean 4.35.0 formal specification spine and architecture-lock contract (13 modules, 146 theorems)",
+      "version": "1.1.0",
       "date": "2026-12-20",
       "status": "proved",
-      "doi": null,
-      "conceptDoi": null,
+      "doi": "10.5281/zenodo.25464635",
+      "conceptDoi": "10.5281/zenodo.25454129",
       "repoUrl": "https://git.colony.technology/leanonme",
       "livePage": "https://git.colony.technology/leanonme",
-      "summary": "universal lean 4.35.0 formal contract (0 sorry, standard axioms only) enforcing full-domain refinement, observational faithfulness, strip-ablation fail-closed soundness, zero-history involution bijectivity, and architecture-lock invariants across colony.technology and aquariuslab repositories.",
+      "summary": "universal lean 4.35.0 formal specification spine (13 modules, 146 machine-checked theorems, 0 sorry, standard axioms only) including kinetic_school.lean, cavity_core.lean, intent_header.lean, and rules s0-s8 enforcing nested kinetic pod confinement across both jolt and plato.",
       "extraLinks": [
         {
           "label": "source",

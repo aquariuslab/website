@@ -375,7 +375,7 @@ index_html = f"""<!doctype html>
 <meta name="twitter:description" content="{APEX_DESC}">
 <meta name="twitter:image" content="{OG_IMAGE}">
 <meta name="twitter:image:alt" content="{OG_ALT}">
-<script type="application/ld+json">{{"@context":"https://schema.org","@type":"ScholarlyArticle","name":"aquarius: exact reading and writing in a closed circulation","author":{{"@type":"Person","name":"{AUTHOR}"}},"datePublished":"2026-11-27","dateModified":"2026-12-07","version":"2.2.0","identifier":"https://doi.org/10.5281/zenodo.24958314","url":"https://aquariuslab.org/","publisher":{{"@type":"Organization","name":"{SITE_NAME}","url":"https://aquariuslab.org/"}},"encoding":{{"@type":"MediaObject","contentUrl":"https://aquariuslab.org/aquarius.pdf","encodingFormat":"application/pdf"}}}}</script>
+<script type="application/ld+json">{{"@context":"https://schema.org","@type":"ScholarlyArticle","name":"aquarius: exact reading and writing in a closed circulation","author":{{"@type":"Person","name":"{AUTHOR}"}},"datePublished":"2026-11-27","dateModified":"2026-12-20","version":"2.2.2","identifier":"https://doi.org/10.5281/zenodo.24620018","url":"https://aquariuslab.org/","publisher":{{"@type":"Organization","name":"{SITE_NAME}","url":"https://aquariuslab.org/"}},"encoding":{{"@type":"MediaObject","contentUrl":"https://aquariuslab.org/aquarius.pdf","encodingFormat":"application/pdf"}}}}</script>
 <link rel="preload" as="font" type="font/woff2" href="/fonts/budmax-058.woff2" crossorigin>
 <link rel="stylesheet" href="/{APEX_SHELL_CSS}">
 <link rel="modulepreload" href="/{APEX_BOOT_JS}">
@@ -404,11 +404,11 @@ index_html = f"""<!doctype html>
 </section>
 {HOME}
 <main id="paper" class="paper" tabindex="-1" data-paper-src="/paper-body.html">
-  <p><a href="/paper-body.html">paper 2.2.0</a> · <a href="/aquarius.pdf?v=220">aquarius.pdf</a></p>
+  <p><a href="/paper-body.html">paper 2.2.2</a> · <a href="/aquarius.pdf?v=222">aquarius.pdf</a></p>
 </main>
 
 <footer id="pdf" class="pdf aq-colophon">
-  <div class="aq-colophon-col"><a href="/aquarius.pdf?v=220">aquarius.pdf</a><a href="/plato.pdf">plato.pdf (v3.2.0)</a><a href="https://doi.org/10.5281/zenodo.24958314">paper 2.2.0 · doi 10.5281/zenodo.24958314</a><a href="https://doi.org/10.5281/zenodo.25165508">plato 3.2.0 · concept doi 10.5281/zenodo.25165508</a></div>
+  <div class="aq-colophon-col"><a href="/aquarius.pdf?v=222">aquarius.pdf</a><a href="/plato.pdf">plato.pdf (v3.3.0)</a><a href="https://doi.org/10.5281/zenodo.24620018">paper 2.2.2 · doi 10.5281/zenodo.24620018</a><a href="https://doi.org/10.5281/zenodo.25165508">plato 3.3.0 · doi 10.5281/zenodo.25165508</a></div>
   <div class="aq-colophon-col"><a href="https://git.colony.technology/demos">git/demos</a><a href="https://git.colony.technology/leanonme">git/leanonme</a><a href="https://git.aquariuslab.org/aquariuslab">git/aquariuslab</a><a href="https://git.colony.technology/colonytech">git/colonytech</a></div>
   <div class="aq-colophon-col"><a href="mailto:lmtlssss@colony.technology">lmtlssss@colony.technology</a><a href="/install.sh">curl -fsSL https://aquariuslab.org/install.sh | sh</a></div>
   <div class="aq-colophon-legal">© 2027 aquarius♒︎lab · a <a href="https://colony.technology/">colony.technology</a> lab · <a href="https://privacy.aquariuslab.org/">privacy</a> · <a href="https://terms.aquariuslab.org/">terms</a> · <a href="https://donate.aquariuslab.org/">donate</a></div>
@@ -2068,12 +2068,11 @@ def render_blog_shell(page_key: str, inner_html: str, footer_links: str | None =
 JOLT_SLUG = "jolt-from-warehouse-to-generator"
 JOLT_PDF_PAGES = 42
 JOLT_INDEX_SUMMARY = (
-    "any open-weight checkpoint, from an 8b dense model to a 510.3 gb forty-layer mixture-of-experts model, "
-    "mounts in under two seconds from a byte-addressable tensor plane (< 4 mb metadata, 0 b external disk staging), "
-    "runs inside one bounded pass h cavity (128 mb on phones to 2+ gb on laptops) unwound by exact {1,1,1,1} xor vacuum involution, "
-    "and distills once by trigonometric weight expansion into a sealed offline .jolt generator (3.01 bits per word n2 deltas, 224 b imp-9 seals) "
-    "addressed through a 10^15-coordinate hilbert-zeckendorf manifold; live silicon receipts include a 243.4 mb active slice per prompt "
-    "and 232,297.10x pass-2 prism contraction to 4,192 b."
+    "universal nested kinetic-pod host for any existing open-weight model (from 8b dense to 510.3 gb forty-layer moe): "
+    "replaces static dense tensors with local collision certificates inside infinite dyadic softerspace charts, separating deterministic generative manifold law "
+    "from sparse n2 boundary shannon surprise. one sovereign identity scales across pod clusters through school-of-fish unified movement over highwayman grp1 round points "
+    "inside constant pbit and pass h slabs (0 b external disk staging, {1,1,1,1} xor vacuum unwind, 224 b imp-9 seals), while softshell shields quiescent subtrees at n3a = 0 "
+    "at the outer language entrance and exit boundary."
 )
 JOLT_BLOG_CSS = """.aq-blog-article h4 { margin: 36px 0 10px; font: 500 17px/1.4 var(--aq-font-serif); letter-spacing: 0.005em; color: var(--aq-ink-strong); }
 """
@@ -2121,7 +2120,7 @@ def render_jolt_page(out_dir: Path) -> dict | None:
         f'  <h1>{html.escape(title)}</h1>\n'
         f'  <p class="aq-article-sub">{html.escape(subtitle)}</p>\n'
         f'  <p class="aq-article-meta">{html.escape(date_label.lower())} · version {html.escape(version)} · {word_count:,} words · 🜘lmtlssss🜐</p>\n'
-        f'  <p class="aq-article-links"><a href="/jolt.pdf">jolt.pdf ({JOLT_PDF_PAGES} pp.)</a><a href="https://plato.aquariuslab.org/">sister monograph: plato</a></p>\n'
+        f'  <p class="aq-article-links"><a href="/jolt.pdf">jolt.pdf ({JOLT_PDF_PAGES} pp.)</a><a href="https://doi.org/10.5281/zenodo.25455773">concept doi 10.5281/zenodo.25455773</a><a href="https://git.colony.technology/jolt">git/jolt</a><a href="https://plato.aquariuslab.org/">sister monograph: plato</a></p>\n'
         '</header>\n'
         + body_html
     )
@@ -2155,7 +2154,7 @@ def render_blog_pages(out_dir: Path) -> None:
         '<header class="aq-article-head">\n'
         '  <h1>plato: from inference to innerface</h1>\n'
         '  <p class="aq-article-sub">lossless settling, reversible matter, commuting monads, and the equatorial horizon of sophia</p>\n'
-        f'  <p class="aq-article-meta">15 december 2026 · version 3.2.0 · {word_count:,} words · 🜘lmtlssss🜐</p>\n'
+        f'  <p class="aq-article-meta">20 december 2026 · version 3.3.0 · {word_count:,} words · 🜘lmtlssss🜐</p>\n'
         f'  <p class="aq-article-links"><a href="/plato.pdf">plato.pdf (42 pp.)</a><a href="{concept_doi_href}">concept doi 10.5281/zenodo.25165508</a><a href="{plato_repo_href}">git/plato</a></p>\n'
         '</header>\n'
         + plato_body_html
@@ -2169,10 +2168,10 @@ def render_blog_pages(out_dir: Path) -> None:
     jolt_entry = ""
     if jolt is not None:
         jolt_entry = f"""  <li class="aq-blog-entry">
-    <p class="aq-blog-entry-meta">{jolt['date']} · version {jolt['version']} · {JOLT_PDF_PAGES} pp. · {jolt['words']:,} words</p>
+    <p class="aq-blog-entry-meta">{jolt['date']} · version {jolt['version']} · {JOLT_PDF_PAGES} pp. · {jolt['words']:,} words · concept doi 10.5281/zenodo.25455773</p>
     <h2 class="aq-blog-entry-title"><a href="https://jolt.aquariuslab.org/">{jolt['title']}</a></h2>
     <p class="aq-blog-entry-summary">{JOLT_INDEX_SUMMARY}</p>
-    <p class="aq-blog-entry-links"><a href="https://jolt.aquariuslab.org/">read →</a><a href="/jolt.pdf">jolt.pdf</a></p>
+    <p class="aq-blog-entry-links"><a href="https://jolt.aquariuslab.org/">read →</a><a href="/jolt.pdf">jolt.pdf</a><a href="https://git.colony.technology/jolt">git/jolt</a></p>
   </li>
 """
 
@@ -2180,10 +2179,10 @@ def render_blog_pages(out_dir: Path) -> None:
 <p class="aq-blog-lede">technical monographs and engineering essays from aquarius♒︎lab and <a href="https://colony.technology/">colony.technology</a>.</p>
 <ol class="aq-blog-list">
 {jolt_entry}  <li class="aq-blog-entry">
-    <p class="aq-blog-entry-meta">15 december 2026 · version 3.2.0 · 42 pp. · {word_count:,} words · concept doi 10.5281/zenodo.25165508</p>
+    <p class="aq-blog-entry-meta">20 december 2026 · version 3.3.0 · 42 pp. · {word_count:,} words · concept doi 10.5281/zenodo.25165508</p>
     <h2 class="aq-blog-entry-title"><a href="https://plato.aquariuslab.org/">plato: from inference to innerface</a></h2>
-    <p class="aq-blog-entry-summary">lossless settling inside one reversible negative-space innerface: the invariant 8 x uint32 algebraic word law over k = q(sqrt(2), sqrt(3), sqrt(5)), freestanding zero-import softspace_optics.wasm (122,365 b) and softspace_laws.wasm (41,140 b), a 419-operator founding crystal, sub-microsecond imp-9 incremental seals (333 ns commits, 224 b involutory patches), budmax v0.5.8-a-dot polygonal unfolding typography, ten-billion-entity 16.00 mib streaming addressing, two-vessel separation between computer.aquariuslab.org and aquariuslab/computer, and sophia's 160 b post-quantum hwm1-oracle pulse.</p>
-    <p class="aq-blog-entry-links"><a href="https://plato.aquariuslab.org/">read →</a><a href="/plato.pdf">plato.pdf</a></p>
+    <p class="aq-blog-entry-summary">our own developed native innerface model inhabiting dynamically scaled nested kinetic pods inside infinite dyadic softerspace charts: school-of-fish unified movement over highwayman grp1 round points without an external wire, deterministic generative manifold law separated from sparse n2 boundary shannon surprise, softshell outer language boundary membrane shielding quiescent subtrees at n3a = 0, constant 237,600 b pbit slab, 419-operator founding crystal, 333 ns imp-9 incremental seals, budmax polygonal typography, and sophia 160 b post-quantum hwm1-oracle pulses.</p>
+    <p class="aq-blog-entry-links"><a href="https://plato.aquariuslab.org/">read →</a><a href="/plato.pdf">plato.pdf</a><a href="https://git.colony.technology/plato">git/plato</a></p>
   </li>
 </ol>
 """
