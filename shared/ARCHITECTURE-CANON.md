@@ -6,7 +6,7 @@
 
 ## Current release · 20 December 2026
 
-[Aquarius 2.2.2](https://doi.org/10.5281/zenodo.25464866) covers A0 through A27. The [combined proof ledger](https://github.com/aquariuslab/pulsar) records 659 theorems and lemmas across 42 Lean 4.35.0 files. A27 accounts for work under a local collision certificate, momentum conservation, predictable motion and boundary surprise.
+[Aquarius 2.2.2](https://doi.org/10.5281/zenodo.25464866) covers A0 through A27. The [pulsar 1.0.0 release](https://github.com/aquariuslab/pulsar/tree/0db53aebb83324ff31d85c77280a76dac56b9aee) records 659 theorem and lemma entries across 42 Lean 4.35.0 files in the combined proof trees. A27 accounts for work under a local collision certificate, momentum conservation, predictable motion and boundary surprise.
 
 The [site map](../README.md) gives the active domains. The [catalogue guide](RESEARCH.md) gives the publication procedure. The dated sections below preserve the earlier designs, their measurements and the assumptions for each comparison.
 

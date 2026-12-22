@@ -616,7 +616,7 @@
       "conceptDoi": "10.5281/zenodo.24620018",
       "repoUrl": "https://github.com/aquariuslab/pulsar/tree/main/paper",
       "livePage": "https://aquariuslab.org/#paper",
-      "summary": "theorems a0 through a27 give the conditions for reading, writing and reversible computation in a closed circulation. theorem a27 separates predictable motion from new information at the boundary. the combined aquarius and pulsar ledger contains 659 theorems and lemmas in 42 lean 4.35.0 files.",
+      "summary": "theorems a0 through a27 give the conditions for reading, writing and reversible computation in a closed circulation. theorem a27 separates predictable motion from new information at the boundary. the pulsar 1.0.0 release records 659 theorem and lemma entries across 42 lean 4.35.0 files in the combined proof trees.",
       "extraLinks": [
         {
           "label": "pdf",
@@ -635,7 +635,7 @@
       "conceptDoi": "10.5281/zenodo.25465348",
       "repoUrl": "https://git.colony.technology/pulsar",
       "livePage": "https://aquariuslab.org/blog/pulsar",
-      "summary": "sovereign nested kinetic pod engine on softerspace, constant 237,600 b pbit slabs, and highwayman grp1 geometric round-point lateral lines: unifies hosted open-weight models (warm-once trigonometric generator images, 0 b disk staging, 224 b imp-9 seals) and native innerface settling (lossless d_t = f_t cap r_t, commuting u(32) walsh-hadamard monads, aquarius 2.2.2) under one lean 4.35.0 verified cavity law (659 theorems and lemmas across 42 files, 0 sorry) and one 136,604 b zero-import wasm32-simd128 core (selftest_hash = 0x4874bd72, 481/481 tamper refusals).",
+      "summary": "sovereign nested kinetic pod engine on softerspace, constant 237,600 b pbit slabs, and highwayman grp1 geometric round-point lateral lines: unifies hosted open-weight models (warm-once trigonometric generator images, 0 b disk staging, 224 b imp-9 seals) and native innerface settling (lossless d_t = f_t cap r_t, commuting u(32) walsh-hadamard monads, aquarius 2.2.2) under one lean 4.35.0 verified cavity law (659 theorem and lemma entries across 42 files, 0 sorry) and one 136,604 b zero-import wasm32-simd128 core (selftest_hash = 0x4874bd72, 481/481 tamper refusals).",
       "extraLinks": [
         {
           "label": "pdf (9 pp.)",
