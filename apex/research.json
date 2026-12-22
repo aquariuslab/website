@@ -487,7 +487,7 @@
         },
         {
           "label": "report.md",
-          "href": "https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/bench/engine-opt/REPORT.md"
+          "href": "https://git.aquariuslab.org/aquariuslab/plato/src/branch/main/bench/engine-opt/REPORT.md"
         }
       ]
     },
@@ -503,7 +503,7 @@
         },
         {
           "label": "report.md",
-          "href": "https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/bench/engine-opt/REPORT.md"
+          "href": "https://git.aquariuslab.org/aquariuslab/plato/src/branch/main/bench/engine-opt/REPORT.md"
         }
       ]
     },
@@ -1179,11 +1179,11 @@
       "extraLinks": [
         {
           "label": "engine-opt/report.md",
-          "href": "https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/bench/engine-opt/REPORT.md"
+          "href": "https://git.aquariuslab.org/aquariuslab/plato/src/branch/main/bench/engine-opt/REPORT.md"
         },
         {
           "label": "bench_full_results.json",
-          "href": "https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/bench/engine-opt/results/bench_full_results.json"
+          "href": "https://git.aquariuslab.org/aquariuslab/plato/src/branch/main/bench/engine-opt/results/bench_full_results.json"
         },
         {
           "label": "lsils/benchmarks#97",
@@ -1208,7 +1208,7 @@
       "repoPath": "aquariuslab/computer:bench/engine-opt/",
       "repoUrl": "https://github.com/aquariuslab/pulsar",
       "livePage": "https://bench.aquariuslab.org/",
-      "receiptUrl": "https://git.aquariuslab.org/aquariuslab/computer/src/branch/main/bench/engine-opt/REPORT.md",
+      "receiptUrl": "https://git.aquariuslab.org/aquariuslab/plato/src/branch/main/bench/engine-opt/REPORT.md",
       "extraLinks": [
         {
           "label": "bench_pass_h_results.json",
@@ -1216,27 +1216,27 @@
         },
         {
           "label": "bench_pass_g_results.json",
-          "href": "https://git.aquariuslab.org/aquariuslab/computer/src/commit/689d62f/bench/engine-opt/results/bench_pass_g_results.json"
+          "href": "https://git.aquariuslab.org/aquariuslab/plato/src/commit/689d62f/bench/engine-opt/results/bench_pass_g_results.json"
         },
         {
           "label": "bench_pass_f_results.json",
-          "href": "https://git.aquariuslab.org/aquariuslab/computer/src/commit/689d62f/bench/engine-opt/results/bench_pass_f_results.json"
+          "href": "https://git.aquariuslab.org/aquariuslab/plato/src/commit/689d62f/bench/engine-opt/results/bench_pass_f_results.json"
         },
         {
           "label": "bench_pass_e_results.json",
-          "href": "https://git.aquariuslab.org/aquariuslab/computer/src/commit/689d62f/bench/engine-opt/results/bench_pass_e_results.json"
+          "href": "https://git.aquariuslab.org/aquariuslab/plato/src/commit/689d62f/bench/engine-opt/results/bench_pass_e_results.json"
         },
         {
           "label": "bench_pass_c_results.json",
-          "href": "https://git.aquariuslab.org/aquariuslab/computer/src/commit/689d62f/bench/engine-opt/results/bench_pass_c_results.json"
+          "href": "https://git.aquariuslab.org/aquariuslab/plato/src/commit/689d62f/bench/engine-opt/results/bench_pass_c_results.json"
         },
         {
           "label": "bench_dram_537m_results.json",
-          "href": "https://git.aquariuslab.org/aquariuslab/computer/src/commit/689d62f/bench/engine-opt/results/bench_dram_537m_results.json"
+          "href": "https://git.aquariuslab.org/aquariuslab/plato/src/commit/689d62f/bench/engine-opt/results/bench_dram_537m_results.json"
         },
         {
           "label": "bench_particles_results.json",
-          "href": "https://git.aquariuslab.org/aquariuslab/computer/src/commit/689d62f/bench/engine-opt/results/bench_particles_results.json"
+          "href": "https://git.aquariuslab.org/aquariuslab/plato/src/commit/689d62f/bench/engine-opt/results/bench_particles_results.json"
         }
       ],
       "summary": "52.00 bits/particle at 1.843 × 10¹⁰ net bits/j on dual tesla t4s (pass g efficiency peak), 57.585 bits/particle (216,172,782,113,783,808 or 216.2 quadrillion distinguishable states) with error-free transformations (pass h density ceiling), and 1,000,001 reversible gray-code steps verified from one unchanged 20-bit apple m1 metal position sweep (encoded computational depth), all measured with zero errors. pass g 3-channel local-frame coordinates (131072, 1048576, 32768; bench/engine-opt/report.md section 8) deliver 1.841 × 10¹⁰ net bits/j on one t4 (1.191 × 10¹⁰ updates/s, 2.095× native uint8 gpu dram) and 1.843 × 10¹⁰ net bits/j on two t4s (2.380 × 10¹⁰ updates/s, 2.293× native uint8 gpu dram, 269× the original particle baseline), with 0 errors across 8.437 × 10¹³ checks and every decode margin at least 8.61× (55.58 b/p 4-ch). pass h eft (section 9) adds fma twoprod/fasttwosum error-free transforms to reach 57.585 bits/particle in 4 channels (262144, 1048576, 65536, z/12) at 1.483 × 10¹⁰ net bits/j on one t4 (9.303 × 10⁹ updates/s) and 1.464 × 10¹⁰ on two (1.849 × 10¹⁰ updates/s), min_margin 9.51× and 0 errors across 8.357 × 10¹³ checks (6.88–7.21 nj gross/update), with 54.00 b/p 3-channel reaching 1.488 × 10¹⁰ net bits/j on one t4. on the encoded computational depth axis (repro/reversible-depth-m1/, measured on apple m1 metal), one unchanged 20-bit position sweep (1,048,576 materialized float2 coordinates, 0 geometry mismatches) recovers exact endpoints and exact inverses for 1, 1,001, and 1,000,001 reversible gray-code steps across every starting state (3,145,728 / 3,145,728 exact), paired with 20-bit theorem a14 cswap verification across 2,097,150 controlled swaps (0 mismatches). earlier passes scale monotonically on the same fixed board-power ceiling: pass f 49.58 b/p (1.703 × 10¹⁰ net b/j, 0 errors across 8.35 × 10¹³ checks), pass e 36.00 b/p (8.96 × 10⁹ net b/j, 0 errors across 6.26 × 10¹³ checks), pass c 30.00 b/p (6.13 × 10⁹ net b/j, 0 errors across 1.042 × 10¹⁴ checks), and 1-channel k = 12 (3.431 × 10⁹ net b/j, 0 errors across 6.805 × 10¹³ checks).",

@@ -4,7 +4,7 @@
 #
 # Usage:
 #   curl -fsSL https://aquariuslab.org/install.sh | sh
-#   curl -fsSL https://raw.githubusercontent.com/aquariuslab/computer/main/install.sh | sh -s -- --desktop-only
+#   curl -fsSL https://raw.githubusercontent.com/aquariuslab/plato/main/install.sh | sh -s -- --desktop-only
 #
 # Guarantees:
 #   - User-local install to ~/.local (~/.local/bin/aq, ~/.local/lib/libaquarius.{dylib,so},
@@ -22,7 +22,7 @@ set -eu
 
 VERSION="1.4.0"
 BASE_URL="https://aquariuslab.org/releases"
-GITHUB_RELEASE_BASE="https://github.com/aquariuslab/computer/releases/download"
+GITHUB_RELEASE_BASE="https://github.com/aquariuslab/plato/releases/download"
 PREFIX="${HOME}/.local"
 BIN_DIR=""
 LIB_DIR=""
@@ -38,8 +38,8 @@ ACTION="install"
 DESKTOP=1
 DESKTOP_ONLY=0
 DESKTOP_SOURCE=""
-DESKTOP_REPO_URL="https://git.aquariuslab.org/aquariuslab/computer.git"
-DESKTOP_TARBALL_URL="https://codeload.github.com/aquariuslab/computer/tar.gz/refs/heads/main"
+DESKTOP_REPO_URL="https://git.aquariuslab.org/aquariuslab/plato.git"
+DESKTOP_TARBALL_URL="https://codeload.github.com/aquariuslab/plato/tar.gz/refs/heads/main"
 MAC_APP_DIR="${HOME}/Applications/Aquarius Computer.app"
 LINUX_DESKTOP_FILE="${XDG_DATA_HOME:-${HOME}/.local/share}/applications/aquarius-computer.desktop"
 
