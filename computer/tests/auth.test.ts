@@ -255,14 +255,14 @@ describe('Sign-in magic link flow', () => {
     expect(privacy).toContain('shared crystal');
     expect(privacy).toContain('need no account');
     expect(privacy).toContain('browser tab');
-    expect(privacy).toContain('Resend');
-    expect(privacy).toContain('Cloudflare');
+    expect(privacy).toContain('sign-in links are delivered by resend.');
+    expect(privacy).toContain('the sign-in form uses cloudflare turnstile');
     expect(privacy).not.toContain('api.aquariuslab.org');
     expect(privacy).not.toContain('mcp.aquariuslab.org');
 
     expect(terms).toContain('need no account');
     expect(terms).toContain('httpc-airgapped shell internet');
-    expect(terms).toContain('raw TCP and UDP sockets are never exposed');
+    expect(terms).toContain('raw tcp and udp sockets are never exposed to the guest os.');
     expect(terms).toContain('relay_connections');
     expect(terms).toContain('https://terms.aquariuslab.org/');
     expect(terms).toContain('https://privacy.aquariuslab.org/');

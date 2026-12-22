@@ -789,6 +789,15 @@ def render_research_papers(out_dir: Path) -> int:
                 for lbl, href in _research_item_links(item)
             )
             desc = f"{title_raw} ({date_str})."
+            image_url, image_alt = RESEARCH_IMAGE, RESEARCH_ALT
+            image_width, image_height, image_type = OG_W, OG_H, OG_MIME
+            plate = item.get("plate")
+            if plate:
+                desc = next(e["summary"] for e in research["entries"] if e["id"] == slug)
+                image_url = f"https://research.aquariuslab.org{plate['path']}"
+                image_alt = title_raw
+                image_width, image_height = int(plate["width"]), int(plate["height"])
+                image_type = html.escape(plate["type"], quote=True)
 
             page_html = f"""<!doctype html>
 <html lang="en" class="aq-adaptive aq-doc-transitions">
@@ -811,16 +820,16 @@ def render_research_papers(out_dir: Path) -> int:
 <meta property="og:title" content="{html.escape(page_title, quote=True)}">
 <meta property="og:description" content="{html.escape(desc, quote=True)}">
 <meta property="og:url" content="{html.escape(canonical, quote=True)}">
-<meta property="og:image" content="{html.escape(RESEARCH_IMAGE, quote=True)}">
-<meta property="og:image:width" content="{OG_W}">
-<meta property="og:image:height" content="{OG_H}">
-<meta property="og:image:type" content="{OG_MIME}">
-<meta property="og:image:alt" content="{html.escape(RESEARCH_ALT, quote=True)}">
+<meta property="og:image" content="{html.escape(image_url, quote=True)}">
+<meta property="og:image:width" content="{image_width}">
+<meta property="og:image:height" content="{image_height}">
+<meta property="og:image:type" content="{image_type}">
+<meta property="og:image:alt" content="{html.escape(image_alt, quote=True)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{html.escape(page_title, quote=True)}">
 <meta name="twitter:description" content="{html.escape(desc, quote=True)}">
-<meta name="twitter:image" content="{html.escape(RESEARCH_IMAGE, quote=True)}">
-<meta name="twitter:image:alt" content="{html.escape(RESEARCH_ALT, quote=True)}">
+<meta name="twitter:image" content="{html.escape(image_url, quote=True)}">
+<meta name="twitter:image:alt" content="{html.escape(image_alt, quote=True)}">
 <link rel="stylesheet" href="/katex/katex.min.css">
 <link rel="stylesheet" href="/aquarius.css">
 <link rel="stylesheet" href="/paper.css">

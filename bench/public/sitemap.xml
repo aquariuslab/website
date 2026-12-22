@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- research.aquariuslab.org/ (paper 2.2.2, engine 1.4.0, prototype 1.5.0, updated 2026-12-20) -->
+<!-- research.aquariuslab.org/ (paper 2.2.2, engine 1.4.0, prototype 1.5.0, updated 2026-12-22) -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://aquariuslab.org/</loc><lastmod>2026-12-20</lastmod></url>
-  <url><loc>https://research.aquariuslab.org/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://research.aquariuslab.org/</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://blog.aquariuslab.org/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://aquariuslab.org/blog/pulsar</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://terms.aquariuslab.org/</loc><lastmod>2026-12-20</lastmod></url>
@@ -12,6 +12,7 @@
   <url><loc>https://research.aquariuslab.org/draft-lmtlssss-liquidlight/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://research.aquariuslab.org/draft-lmtlssss-exact-state-contraction/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://research.aquariuslab.org/bip-shared-state-mining/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://research.aquariuslab.org/hyper-organization-via-bijective-abilitesophi/</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://research.aquariuslab.org/winding-and-mirrored/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://research.aquariuslab.org/the-unifier/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://research.aquariuslab.org/affine-cycles/</loc><lastmod>2026-12-20</lastmod></url>
