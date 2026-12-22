@@ -11,6 +11,7 @@ export const paperSlugs = new Set([
   'draft-lmtlssss-liquidlight',
   'draft-lmtlssss-exact-state-contraction',
   'bip-shared-state-mining',
+  'hyper-organization-via-bijective-abilitesophi',
   'winding-and-mirrored',
   'the-unifier',
   'affine-cycles',

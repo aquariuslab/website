@@ -1,6 +1,6 @@
 {
   "schema": "aquarius.research.catalogue.v2",
-  "updated": "2026-12-20",
+  "updated": "2026-12-22",
   "allowedStatuses": [
     "proved",
     "measured",
@@ -20,7 +20,7 @@
     "lede": "monographs, specifications, mathematical papers, and verified hardware receipts.",
     "description": "monographs, specifications, mathematical papers, and benchmark receipts from aquarius♒︎lab."
   },
-  "total_documents": 29,
+  "total_documents": 30,
   "categories": [
     {
       "id": "monographs",
@@ -159,6 +159,21 @@
       "id": "geometry-contraction",
       "title": "exact state contraction & geometry",
       "items": [
+        {
+          "slug": "hyper-organization-via-bijective-abilitesophi",
+          "title": "hyper-organization via bijective abilitesophi",
+          "date": "2026-12-22",
+          "reader_path": "/hyper-organization-via-bijective-abilitesophi/",
+          "reader_url": "https://research.aquariuslab.org/hyper-organization-via-bijective-abilitesophi/",
+          "version": "1.0.0",
+          "doi": "10.5281/zenodo.25530704",
+          "concept_doi": "10.5281/zenodo.25530703",
+          "pdf_url": "https://zenodo.org/api/records/25530704/files/paper.pdf/content",
+          "pdf_label": "pdf (10 pp.)",
+          "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/hyper-organization-via-bijective-abilitesophi",
+          "zenodo_url": "https://zenodo.org/records/25530704",
+          "pages": 10
+        },
         {
           "slug": "winding-and-mirrored",
           "title": "winding and mirrored: exact two-sheet geometry on the hilbert ring",
@@ -734,6 +749,25 @@
         {
           "label": "source",
           "href": "https://git.colony.technology/leanonme"
+        }
+      ]
+    },
+    {
+      "id": "hyper-organization-via-bijective-abilitesophi",
+      "category": "geometry-contraction",
+      "title": "hyper-organization via bijective abilitesophi",
+      "version": "1.0.0",
+      "date": "2026-12-22",
+      "status": "proved",
+      "doi": "10.5281/zenodo.25530704",
+      "conceptDoi": "10.5281/zenodo.25530703",
+      "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/hyper-organization-via-bijective-abilitesophi",
+      "livePage": "https://research.aquariuslab.org/hyper-organization-via-bijective-abilitesophi/",
+      "summary": "A reversible machine moves a single constraint from one wire to a relation among all its wires. The paper bounds how fast that observation grows, gives a circuit that attains the bound and determines what can remain hidden when every proper selection is uniform.",
+      "extraLinks": [
+        {
+          "label": "pdf",
+          "href": "https://zenodo.org/api/records/25530704/files/paper.pdf/content"
         }
       ]
     },
