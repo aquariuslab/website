@@ -165,13 +165,13 @@
           "date": "2026-12-22",
           "reader_path": "/hyper-organization-via-bijective-abilitesophi/",
           "reader_url": "https://research.aquariuslab.org/hyper-organization-via-bijective-abilitesophi/",
-          "version": "1.0.0",
-          "doi": "10.5281/zenodo.25530704",
+          "version": "1.0.1",
+          "doi": "10.5281/zenodo.25532990",
           "concept_doi": "10.5281/zenodo.25530703",
-          "pdf_url": "https://zenodo.org/api/records/25530704/files/paper.pdf/content",
+          "pdf_url": "https://zenodo.org/api/records/25532990/files/paper.pdf/content",
           "pdf_label": "pdf (10 pp.)",
           "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/hyper-organization-via-bijective-abilitesophi",
-          "zenodo_url": "https://zenodo.org/records/25530704",
+          "zenodo_url": "https://zenodo.org/records/25532990",
           "pages": 10
         },
         {
@@ -756,10 +756,10 @@
       "id": "hyper-organization-via-bijective-abilitesophi",
       "category": "geometry-contraction",
       "title": "hyper-organization via bijective abilitesophi",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "date": "2026-12-22",
       "status": "proved",
-      "doi": "10.5281/zenodo.25530704",
+      "doi": "10.5281/zenodo.25532990",
       "conceptDoi": "10.5281/zenodo.25530703",
       "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/hyper-organization-via-bijective-abilitesophi",
       "livePage": "https://research.aquariuslab.org/hyper-organization-via-bijective-abilitesophi/",
@@ -767,7 +767,7 @@
       "extraLinks": [
         {
           "label": "pdf",
-          "href": "https://zenodo.org/api/records/25530704/files/paper.pdf/content"
+          "href": "https://zenodo.org/api/records/25532990/files/paper.pdf/content"
         }
       ]
     },
