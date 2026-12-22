@@ -191,7 +191,8 @@
           "pdf_url": "https://zenodo.org/api/records/24618375/files/paper.pdf/content",
           "pdf_label": "pdf",
           "repo_url": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/discrete-mathematics/winding-and-mirrored",
-          "zenodo_url": "https://zenodo.org/records/24618375"
+          "zenodo_url": "https://zenodo.org/records/24618375",
+          "version": "1.1.0"
         },
         {
           "slug": "the-unifier",
@@ -204,7 +205,8 @@
           "pdf_url": "https://zenodo.org/api/records/24618372/files/paper.pdf/content",
           "pdf_label": "pdf",
           "repo_url": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/discrete-mathematics/unifier",
-          "zenodo_url": "https://zenodo.org/records/24618372"
+          "zenodo_url": "https://zenodo.org/records/24618372",
+          "version": "1.1.0"
         },
         {
           "slug": "affine-cycles",
@@ -217,7 +219,8 @@
           "pdf_url": "https://zenodo.org/api/records/24618347/files/paper.pdf/content",
           "pdf_label": "pdf",
           "repo_url": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/analysis/affine-cycles",
-          "zenodo_url": "https://zenodo.org/records/24618347"
+          "zenodo_url": "https://zenodo.org/records/24618347",
+          "version": "1.1.0"
         },
         {
           "slug": "amplitude-elimination",
@@ -230,7 +233,8 @@
           "pdf_url": "https://zenodo.org/api/records/24618350/files/paper.pdf/content",
           "pdf_label": "pdf",
           "repo_url": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/analysis/homogeneous-amplitude-elimination",
-          "zenodo_url": "https://zenodo.org/records/24618350"
+          "zenodo_url": "https://zenodo.org/records/24618350",
+          "version": "1.1.0"
         },
         {
           "slug": "damped-recurrences",
@@ -243,7 +247,8 @@
           "pdf_url": "https://zenodo.org/api/records/23900237/files/paper.pdf/content",
           "pdf_label": "pdf",
           "repo_url": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/analysis/damped-recurrence-certificates",
-          "zenodo_url": "https://zenodo.org/records/23900237"
+          "zenodo_url": "https://zenodo.org/records/23900237",
+          "version": "1.0.1"
         },
         {
           "slug": "cyclic-shift-energies",
@@ -256,7 +261,8 @@
           "pdf_url": "https://zenodo.org/api/records/23897127/files/paper.pdf/content",
           "pdf_label": "pdf",
           "repo_url": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/analysis/cyclic-shift-energies",
-          "zenodo_url": "https://zenodo.org/records/23897127"
+          "zenodo_url": "https://zenodo.org/records/23897127",
+          "version": "1.0.0"
         }
       ]
     },
@@ -275,7 +281,8 @@
           "pdf_url": "https://zenodo.org/api/records/24618293/files/paper.pdf/content",
           "pdf_label": "pdf",
           "repo_url": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/discrete-mathematics/two-stage-addition",
-          "zenodo_url": "https://zenodo.org/records/24618293"
+          "zenodo_url": "https://zenodo.org/records/24618293",
+          "version": "1.1.0"
         },
         {
           "slug": "bounded-tap-span",
@@ -288,7 +295,8 @@
           "pdf_url": "https://zenodo.org/api/records/24618362/files/paper.pdf/content",
           "pdf_label": "pdf",
           "repo_url": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/discrete-mathematics/bounded-tap-span-counting",
-          "zenodo_url": "https://zenodo.org/records/24618362"
+          "zenodo_url": "https://zenodo.org/records/24618362",
+          "version": "1.1.0"
         },
         {
           "slug": "three-bit-boundary",
@@ -301,7 +309,8 @@
           "pdf_url": "https://zenodo.org/api/records/24618370/files/paper.pdf/content",
           "pdf_label": "pdf",
           "repo_url": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/discrete-mathematics/three-bit-cyclic-inversion",
-          "zenodo_url": "https://zenodo.org/records/24618370"
+          "zenodo_url": "https://zenodo.org/records/24618370",
+          "version": "1.1.0"
         },
         {
           "slug": "affine-fibers-fibonacci",
@@ -314,7 +323,8 @@
           "pdf_url": "https://zenodo.org/api/records/24618357/files/paper.pdf/content",
           "pdf_label": "pdf",
           "repo_url": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/discrete-mathematics/affine-carry-inversion",
-          "zenodo_url": "https://zenodo.org/records/24618357"
+          "zenodo_url": "https://zenodo.org/records/24618357",
+          "version": "1.1.0"
         },
         {
           "slug": "cascaded-addition",
@@ -327,7 +337,8 @@
           "pdf_url": "https://zenodo.org/api/records/24618367/files/paper.pdf/content",
           "pdf_label": "pdf",
           "repo_url": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/discrete-mathematics/cascaded-sum-carry",
-          "zenodo_url": "https://zenodo.org/records/24618367"
+          "zenodo_url": "https://zenodo.org/records/24618367",
+          "version": "1.1.0"
         },
         {
           "slug": "ordered-carry-frontiers",
@@ -340,7 +351,8 @@
           "pdf_url": "https://zenodo.org/api/records/24618369/files/paper.pdf/content",
           "pdf_label": "pdf",
           "repo_url": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/discrete-mathematics/shared-input-carry-frontiers",
-          "zenodo_url": "https://zenodo.org/records/24618369"
+          "zenodo_url": "https://zenodo.org/records/24618369",
+          "version": "1.1.0"
         },
         {
           "slug": "twenty-signed-products",
@@ -353,7 +365,8 @@
           "pdf_url": "https://zenodo.org/api/records/24618344/files/paper.pdf/content",
           "pdf_label": "pdf",
           "repo_url": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/algebra/twenty-signed-products",
-          "zenodo_url": "https://zenodo.org/records/24618344"
+          "zenodo_url": "https://zenodo.org/records/24618344",
+          "version": "1.1.0"
         },
         {
           "slug": "two-sparse-binary-operators",
@@ -366,7 +379,8 @@
           "pdf_url": "https://zenodo.org/api/records/24618340/files/paper.pdf/content",
           "pdf_label": "pdf",
           "repo_url": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/algebra/binary-operator-algebra",
-          "zenodo_url": "https://zenodo.org/records/24618340"
+          "zenodo_url": "https://zenodo.org/records/24618340",
+          "version": "1.1.0"
         },
         {
           "slug": "exact-nonnegative-rank",
@@ -602,7 +616,7 @@
       "conceptDoi": "10.5281/zenodo.24620018",
       "repoUrl": "https://github.com/aquariuslab/pulsar/tree/main/paper",
       "livePage": "https://aquariuslab.org/#paper",
-      "summary": "machine-checked lean 4.35.0 formalization (theorems a0 to a27 plus leanonme v1.1.0 kinetic_school.lean and pulsar_spec.lean) unifying closed circulation, nested kinetic data structures with local collision certificates inside infinite dyadic softerspace charts, school-of-fish pod movement over highwayman grp1 round points, and shannon separation of deterministic generative manifold law from sparse n2 boundary surprise.",
+      "summary": "theorems a0 through a27 give the conditions for reading, writing and reversible computation in a closed circulation. theorem a27 separates predictable motion from new information at the boundary. the combined aquarius and pulsar ledger contains 659 theorems and lemmas in 42 lean 4.35.0 files.",
       "extraLinks": [
         {
           "label": "pdf",
@@ -621,7 +635,7 @@
       "conceptDoi": "10.5281/zenodo.25465348",
       "repoUrl": "https://git.colony.technology/pulsar",
       "livePage": "https://aquariuslab.org/blog/pulsar",
-      "summary": "sovereign nested kinetic pod engine on softerspace, constant 237,600 b pbit slabs, and highwayman grp1 geometric round-point lateral lines: unifies hosted open-weight models (warm-once trigonometric generator images, 0 b disk staging, 224 b imp-9 seals) and native innerface settling (lossless d_t = f_t cap r_t, commuting u(32) walsh-hadamard monads, aquarius 2.2.2) under one lean 4.35.0 verified cavity law (659 theorems across 42 files, 0 sorry) and one 136,604 b zero-import wasm32-simd128 core (selftest_hash = 0x4874bd72, 481/481 tamper refusals).",
+      "summary": "sovereign nested kinetic pod engine on softerspace, constant 237,600 b pbit slabs, and highwayman grp1 geometric round-point lateral lines: unifies hosted open-weight models (warm-once trigonometric generator images, 0 b disk staging, 224 b imp-9 seals) and native innerface settling (lossless d_t = f_t cap r_t, commuting u(32) walsh-hadamard monads, aquarius 2.2.2) under one lean 4.35.0 verified cavity law (659 theorems and lemmas across 42 files, 0 sorry) and one 136,604 b zero-import wasm32-simd128 core (selftest_hash = 0x4874bd72, 481/481 tamper refusals).",
       "extraLinks": [
         {
           "label": "pdf (9 pp.)",
@@ -769,7 +783,7 @@
       "conceptDoi": "10.5281/zenodo.25530703",
       "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/hyper-organization-via-bijective-abilitesophi",
       "livePage": "https://research.aquariuslab.org/hyper-organization-via-bijective-abilitesophi/",
-      "summary": "I set one wire and toss a fair coin for each of the others. I can arrange the wires reversibly so that you can leave any one of them out and read independent fair coins on all the rest. One complete reading tells you which way I set the first wire.",
+      "summary": "For N ≥ 2 labels and additive error 0 < ε ≤ 1/32 bits, the tight quantum query bound for Shannon entropy is Θ(√(N/ε) + (ln N)/ε). At fixed ε this gives Θ(√N). Each query calls the purification unitary or its inverse. The success probability is at least 2/3. I set one wire and toss a fair coin for each of the others. I can arrange the wires reversibly so that you can leave any one of them out and read independent fair coins on all the rest. One complete reading tells you which way I set the first wire.",
       "extraLinks": [
         {
           "label": "pdf",
@@ -781,7 +795,7 @@
       "id": "winding-and-mirrored",
       "category": "geometry-contraction",
       "title": "winding and mirrored: exact two-sheet geometry on the hilbert ring",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "date": "2026-11-28",
       "status": "proved",
       "doi": "10.5281/zenodo.24618375",
@@ -800,7 +814,7 @@
       "id": "the-unifier",
       "category": "geometry-contraction",
       "title": "the unifier: exact state contraction on the hydrostatic inertia plane",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "date": "2026-11-28",
       "status": "proved",
       "doi": "10.5281/zenodo.24618372",
@@ -819,7 +833,7 @@
       "id": "affine-cycles",
       "category": "geometry-contraction",
       "title": "affine cycles: exact cut defects and minimal retained state",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "date": "2026-11-28",
       "status": "proved",
       "doi": "10.5281/zenodo.24618347",
@@ -838,7 +852,7 @@
       "id": "amplitude-elimination",
       "category": "geometry-contraction",
       "title": "homogeneous amplitude elimination and exact lattice-phase selection",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "date": "2026-11-28",
       "status": "proved",
       "doi": "10.5281/zenodo.24618350",
@@ -857,7 +871,7 @@
       "id": "damped-recurrences",
       "category": "geometry-contraction",
       "title": "sharp observation bounds and minimal peak horizons for damped recurrences",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "date": "2026-11-02",
       "status": "proved",
       "doi": "10.5281/zenodo.23900237",
@@ -895,7 +909,7 @@
       "id": "two-stage-addition",
       "category": "boolean-modular",
       "title": "exact state complexity of two-stage addition",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "date": "2026-11-28",
       "status": "proved",
       "doi": "10.5281/zenodo.24618293",
@@ -914,7 +928,7 @@
       "id": "bounded-tap-span",
       "category": "boolean-modular",
       "title": "exact counting for a boolean-modular equation with bounded tap span",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "date": "2026-11-28",
       "status": "proved",
       "doi": "10.5281/zenodo.24618362",
@@ -933,7 +947,7 @@
       "id": "three-bit-boundary",
       "category": "boolean-modular",
       "title": "a three-bit boundary for cyclic boolean-modular inversion",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "date": "2026-11-28",
       "status": "proved",
       "doi": "10.5281/zenodo.24618370",
@@ -952,7 +966,7 @@
       "id": "affine-fibers-fibonacci",
       "category": "boolean-modular",
       "title": "affine fibers and a fibonacci bound for boolean-modular inversion",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "date": "2026-11-28",
       "status": "proved",
       "doi": "10.5281/zenodo.24618357",
@@ -971,7 +985,7 @@
       "id": "cascaded-addition",
       "category": "boolean-modular",
       "title": "exact counts of sum-and-carry functions for cascaded addition",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "date": "2026-11-28",
       "status": "proved",
       "doi": "10.5281/zenodo.24618367",
@@ -990,7 +1004,7 @@
       "id": "ordered-carry-frontiers",
       "category": "boolean-modular",
       "title": "ordered carry frontiers for parallel addition",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "date": "2026-11-28",
       "status": "proved",
       "doi": "10.5281/zenodo.24618369",
@@ -1009,7 +1023,7 @@
       "id": "twenty-signed-products",
       "category": "boolean-modular",
       "title": "twenty signed products for a twelve-state composition tensor",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "date": "2026-11-28",
       "status": "proved",
       "doi": "10.5281/zenodo.24618344",
@@ -1028,7 +1042,7 @@
       "id": "two-sparse-binary-operators",
       "category": "boolean-modular",
       "title": "two sparse binary operators with optimal generating length",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "date": "2026-11-28",
       "status": "proved",
       "doi": "10.5281/zenodo.24618340",

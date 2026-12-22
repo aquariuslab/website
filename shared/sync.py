@@ -370,6 +370,7 @@ def generate_llms_and_sitemaps(site: dict, research: dict, sections: set[str]) -
             f"# {site_name}\n\n"
             f"> version {paper_ver} of aquarius: exact reading and writing in a closed circulation, by {site['author']}.\n\n"
             f"- paper (version {paper_ver}): https://aquariuslab.org/ (pdf: https://aquariuslab.org/aquarius.pdf?v={paper_ver.replace('.', '')}, doi:{paper_doi}, concept doi:{paper_concept})\n"
+            f"- pulsar (version {by_id['pulsar']['version']}): {by_id['pulsar']['livePage']} (pdf: https://aquariuslab.org/pulsar.pdf, doi:{by_id['pulsar']['doi']}, concept doi:{by_id['pulsar']['conceptDoi']}, installer: https://aquariuslab.org/pulsar/install.sh)\n"
             f"- research index: https://research.aquariuslab.org/ (json: https://aquariuslab.org/research.json)\n"
             f"- leanonme (universal lean 4.35.0 contract & architecture locks): https://git.colony.technology/leanonme\n"
             f"- bench (aquariusmark): https://bench.aquariuslab.org/\n"
@@ -378,7 +379,8 @@ def generate_llms_and_sitemaps(site: dict, research: dict, sections: set[str]) -
             f"- human value contribution & prosperity: https://hvcp.aquariuslab.org/\n"
             f"- terms: https://terms.aquariuslab.org/\n"
             f"- privacy: https://privacy.aquariuslab.org/\n"
-            f"- computer repository (engine + desktop app): https://git.aquariuslab.org/aquariuslab/computer\n\n"
+            f"- site source: https://github.com/aquariuslab/website\n"
+            f"- pulsar source: https://git.colony.technology/pulsar · https://github.com/aquariuslab/pulsar\n\n"
             f"{research_index_lines(research, include_summaries=True)}\n"
         )
         apex_site = section_path("aquariuslab-site/apex/site")
@@ -387,8 +389,8 @@ def generate_llms_and_sitemaps(site: dict, research: dict, sections: set[str]) -
             "https://aquariuslab.org/",
             "https://research.aquariuslab.org/",
             "https://blog.aquariuslab.org/",
-            "https://plato.aquariuslab.org/",
-            "https://jolt.aquariuslab.org/",
+            "https://donate.aquariuslab.org/",
+            "https://aquariuslab.org/blog/pulsar",
             "https://terms.aquariuslab.org/",
             "https://privacy.aquariuslab.org/",
         ]
@@ -413,18 +415,17 @@ def generate_llms_and_sitemaps(site: dict, research: dict, sections: set[str]) -
             "- https://bench.aquariuslab.org/ (AquariusMark)\n"
             "- https://terms.aquariuslab.org/\n"
             "- https://privacy.aquariuslab.org/\n\n"
-            "## pledge\n"
-            '- embed: <div data-hvc-pledge></div><script src="https://hvcp.aquariuslab.org/embed.js" async></script>\n'
+            "## hvcp\n"
+            '- embed: <div data-hvcp></div><script src="https://hvcp.aquariuslab.org/embed.js" async></script>\n'
             "- badge: https://hvcp.aquariuslab.org/badge.svg\n"
-            "- wordpress: https://hvcp.aquariuslab.org/wordpress/hvc-pledge.zip\n"
-            "- cloudflare template: https://git.aquariuslab.org/aquariuslab/hvc-pledge\n\n"
+            "- cloudflare template: https://git.aquariuslab.org/aquariuslab/hvcp\n\n"
             "## links\n"
             "- https://research.aquariuslab.org/ : published research\n"
             "- https://git.colony.technology/lmtlssss/math : mathematics\n"
             "- https://github.com/lsils/benchmarks/pull/97 : engineering\n"
             "- https://agmai.org/ : academic dialogue\n"
             "- contact: mailto:info@hvcp.aquariuslab.org\n\n"
-            f"{research_index_lines(research)}\n"
+            f"{research_index_lines(research, include_summaries=True)}\n"
         )
         hvc_site = section_path("aquariuslab-site/hvc/site")
         (hvc_site / "llms.txt").write_text(hvc_llms, encoding="utf-8")
@@ -467,14 +468,14 @@ def generate_llms_and_sitemaps(site: dict, research: dict, sections: set[str]) -
     if "computer" in sections:
         computer_llms = (
             f"# computer / {site_name}\n\n"
-            "> substrate-first headless webgpu particle computer: probes live pass h device capacity, presents the aquarius bios splash with custom os sideloading, boots linux 6.5.12 rv32ima directly on gpu particle engines, and scales elastically with os load. no account required for local execution.\n\n"
+            "> the public computer entry opens aquariuslab.org. the local computer build contains the webgpu particle engine, linux 6.5.12 runtime and embedded visualizer.\n\n"
             "- https://computer.aquariuslab.org/\n"
             "- leanonme: https://git.colony.technology/leanonme\n"
             "- terms: https://terms.aquariuslab.org/\n"
             "- privacy: https://privacy.aquariuslab.org/\n"
             f"- paper ({paper_ver}): https://aquariuslab.org/ (doi:{paper_doi})\n"
             "- research index: https://research.aquariuslab.org/\n\n"
-            f"{research_index_lines(research)}\n"
+            f"{research_index_lines(research, include_summaries=True)}\n"
         )
         computer_public = section_path("aquarius-computer/public")
         if computer_public.is_dir():
@@ -489,14 +490,14 @@ def generate_llms_and_sitemaps(site: dict, research: dict, sections: set[str]) -
 
         account_llms = (
             f"# account / {site_name}\n\n"
-            "> email sign-in to unlock httpc-airgapped internet access inside the browser linux shell. the visualizer, bench, local particle computer, and bios os sideloading need no account.\n\n"
+            "> email sign-in for aquarius accounts and httpc access. the benchmark and local particle engine run independently of sign-in.\n\n"
             "- https://account.aquariuslab.org/signin\n"
             "- https://account.aquariuslab.org/account\n"
             "- terms: https://terms.aquariuslab.org/\n"
             "- privacy: https://privacy.aquariuslab.org/\n"
             f"- paper ({paper_ver}): https://aquariuslab.org/ (doi:{paper_doi})\n"
             "- research index: https://research.aquariuslab.org/\n\n"
-            f"{research_index_lines(research)}\n"
+            f"{research_index_lines(research, include_summaries=True)}\n"
         )
         account_public = section_path("aquarius-computer/public-account")
         if account_public.is_dir():
@@ -522,7 +523,7 @@ def generate_llms_and_sitemaps(site: dict, research: dict, sections: set[str]) -
             "- privacy: https://privacy.aquariuslab.org/\n"
             f"- paper ({paper_ver}): https://aquariuslab.org/ (doi:{paper_doi})\n"
             "- research index: https://research.aquariuslab.org/\n\n"
-            f"{research_index_lines(research)}\n"
+            f"{research_index_lines(research, include_summaries=True)}\n"
         )
         boot_sitemap = render_sitemap_xml(
             [
@@ -560,7 +561,7 @@ def generate_llms_and_sitemaps(site: dict, research: dict, sections: set[str]) -
                 "- privacy: https://privacy.aquariuslab.org/\n"
                 f"- paper ({paper_ver}): https://aquariuslab.org/ (doi:{paper_doi})\n"
                 "- research index: https://research.aquariuslab.org/\n\n"
-                f"{research_index_lines(research)}\n"
+                f"{research_index_lines(research, include_summaries=True)}\n"
             )
             (bench_public / "llms.txt").write_text(bench_llms, encoding="utf-8")
             (bench_public / "sitemap.xml").write_text(
@@ -599,6 +600,10 @@ def main() -> None:
         action="store_true",
         help="Skip rewriting index.html meta/nav blocks (preserve lane-owned HTML edits).",
     )
+    parser.add_argument(
+        "--research-only", action="store_true",
+        help="Sync catalogue metadata and discovery files, keeping page design and copy intact.",
+    )
     args = parser.parse_args()
     sections = parse_sections(args.targets)
 
@@ -606,6 +611,12 @@ def main() -> None:
     site = json.loads(SITE_PATH.read_text(encoding="utf-8"))
     research = json.loads(RESEARCH_PATH.read_text(encoding="utf-8"))
     validate_research(research)
+    if args.research_only:
+        if "apex" in sections:
+            shutil.copyfile(RESEARCH_PATH, TARGETS["apex_research_json"])
+        generate_llms_and_sitemaps(site, research, sections)
+        print(f"synced {len(research['entries'])} entries across {sorted(sections)}")
+        return
 
     css_map = {
         "apex": ("apex_css", "apex_public_css"),

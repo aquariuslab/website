@@ -4,6 +4,12 @@
 **Date:** 30 November 2026  
 **Authority:** Canonical upstream architectural standard for every `aquariuslab.org` surface, benchmark, engine package, and publication.
 
+## Current release · 20 December 2026
+
+[Aquarius 2.2.2](https://doi.org/10.5281/zenodo.25464866) covers A0 through A27. The [combined proof ledger](https://github.com/aquariuslab/pulsar) records 659 theorems and lemmas across 42 Lean 4.35.0 files. A27 accounts for work under a local collision certificate, momentum conservation, predictable motion and boundary surprise.
+
+The [site map](../README.md) gives the active domains. The [catalogue guide](RESEARCH.md) gives the publication procedure. The dated sections below preserve the earlier designs, their measurements and the assumptions for each comparison.
+
 ---
 
 ## 1. The Invariant Mathematical Spine (Virtualized and Physical Media)

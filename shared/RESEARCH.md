@@ -1,157 +1,25 @@
-# publishing research updates on aquarius♒︎lab
+# publishing research at aquarius♒︎lab
 
-`research.json` is the single source of truth.
+[research.aquariuslab.org](https://research.aquariuslab.org/) and the [machine-readable catalogue](https://aquariuslab.org/research.json) share one source, `shared/research.json`. the public reader uses `categories[].items`. the summaries and discovery files use `entries`.
 
-```text
-research.json
-   │
-   ├─ aquariuslab.org/research
-   ├─ aquariuslab.org/research.json
-   ├─ aquariuslab.org/og/research.jpg
-   └─ every section
-      ├─ llms.txt
-      └─ sitemap.xml
+## record a result
+
+1. open the paper, its citation file and its proof or measurement record. match the version, date and DOI to the same release.
+2. state the result first. name the model, assumptions and quantity that establish its scope. give the hardware, workload and baseline for measurements. keep the original record intact.
+3. use `proved` for a checked theorem, `measured` for an observation, `simulated` for a model run and `submitted` for a submission. use the same status and scope wherever the result appears.
+4. update the matching entry and reader item. keep the DOI, version, date, public URL and source link in agreement. set `updated` to the catalogue date.
+5. for a new reader, put the typeset body in `apex/papers/<slug>.html` and register the slug in `apex/src/pages.mjs`. check the paper, its links and its preview from the public reader URL.
+
+## build
+
+run the [local checks](../README.md#working-locally) from the repository root. the research sync copies the catalogue to `apex/research.json` and writes the section indexes. `apex/build.py` builds the public JSON, catalogue, reader pages and their social descriptions. review the diff after generation.
+
+```sh
+(cd apex && node tests/surface.mjs && node tests/landing.mjs && node tests/pages.mjs && node tests/aperture.mjs)
+python3 shared/check_previews.py
+git diff --check
 ```
 
 ## publish
 
-```sh
-./publish-research
-```
-
-```text
-flag          action
-──────────────────────────────────────────────────────────────
---no-deploy   validate research.json, run sync.py, regenerate
-              og/research.jpg, and build every section locally
-              without deploying to Cloudflare
---skip-og     skip regenerating <site-repo>/apex/site/og/research.jpg
-```
-
-## add or update a release
-
-```text
-01  verify every figure against its primary record
-02  revise and lint every new or edited summary
-03  edit research.json
-04  run ./publish-research
-```
-
-verify every figure against its primary receipt, JSON output, Zenodo record, or GitHub PR before editing `research.json`. never copy numbers from memory or chat summaries.
-
-verify every new or edited summary against primary receipts before publishing. keep every receipt figure and protected passage exact. make no comparison against conventional hardware beyond what a cited receipt states with its baseline.
-
-in `research.json`:
-
-- set top-level `"updated"` to the ISO date (`YYYY-MM-DD`).
-- add the new entry at the top of `"entries"`, newest first, or update the existing entry in place.
-- set `"status"` to one of:
-
-```text
-status      meaning
-──────────────────────────────────────────────────────────────
-proved      Lean 4 proof audited on the standard axioms
-measured    hardware benchmark or live measured system
-simulated   simulated physical design: CFD, LBM, fluid-structure
-submitted   external pull request or benchmark submission
-```
-
-- populate `"title"`, `"version"`, `"date"`, `"status"`, `"doi"` / `"conceptDoi"`, `"repoPath"` / `"repoUrl"`, `"livePage"`, `"receiptUrl"`, optional `"extraLinks"`, and `"summary"`.
-- if the paper version changed, also update `site.json` (`pages.apex.description`) and `apex/site/aquarius.pdf`.
-
-then run:
-
-```sh
-./publish-research
-```
-
-## what `publish-research` updates and deploys
-
-### 01 sync
-
-```sh
-python3 sync.py
-```
-
-this validates the `research.json` schema and statuses, syncs `aquarius.css`, `site.json`, and `research.json` across `apex`, `hvc`, `visualizer`, `computer`, `account`, `api`, `mcp`, and `boot`, and generates `llms.txt`, `sitemap.xml`, and `robots.txt` from `research.json`:
-
-```text
-section                         output
-──────────────────────────────────────────────────────────────
-aquariuslab.org                 apex/site/llms.txt
-                                apex/site/sitemap.xml
-
-hvc.aquariuslab.org             hvc/site/llms.txt
-                                hvc/site/sitemap.xml
-
-visualizer.aquariuslab.org      aquarius-viewer/public/llms.txt
-                                aquarius-viewer/public/sitemap.xml
-                                <visualizer-seo-output>/
-
-computer.aquariuslab.org        aquarius-computer/public/llms.txt
-                                aquarius-computer/public/sitemap.xml
-                                aquarius-computer/public/robots.txt
-
-account.aquariuslab.org         aquarius-computer/public-account/llms.txt
-                                aquarius-computer/public-account/sitemap.xml
-                                aquarius-computer/public-account/robots.txt
-
-api.aquariuslab.org             aquarius-mcp/src/core/researchAssets.ts
-mcp.aquariuslab.org             aquarius-mcp/src/core/researchAssets.ts
-
-boot.aquariuslab.org            aquarius-rv32/worker/src/shared/researchAssets.ts
-```
-
-### 02 research card
-
-```sh
-python3 generate_research_og.py
-```
-
-renders the 1200×630 Open Graph card at `<site-repo>/apex/site/og/research.jpg` from `research.json`.
-
-### 03 commit and build from `HEAD`
-
-`publish-research` never builds or deploys uncommitted working-tree changes.
-
-- for every git-backed section repo (`aquarius-viewer`, `aquarius-computer`, `aquarius-mcp`, `aquarius-rv32`), it commits only the generated files written by `sync.py`, as `🜘lmtlssss🜐`, with no trailers.
-- if a repo has uncommitted changes outside those generated files, `publish-research` prints them and continues from `HEAD` without touching or building them.
-- it checks out a clean `git worktree add --detach` of `HEAD` in a temporary scratch directory.
-- it symlinks the main tree's `node_modules` only when `package-lock.json` matches byte-for-byte; otherwise it runs `npm ci`.
-- it builds and deploys from that worktree, then removes the worktree on exit.
-
-### 04 deploy
-
-all sections build and deploy through Cloudflare Workers (`wrangler@4` with `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the environment):
-
-```text
-worker                  public surface
-──────────────────────────────────────────────────────────────
-aquariuslab-apex        https://aquariuslab.org/
-                        https://research.aquariuslab.org/
-                        https://terms.aquariuslab.org/
-                        https://privacy.aquariuslab.org/
-                        /research.json
-                        /llms.txt
-                        /sitemap.xml
-
-aquariuslab-hvc         https://hvc.aquariuslab.org/
-aquarius-visualizer     https://visualizer.aquariuslab.org/
-aquarius-computer       https://computer.aquariuslab.org/
-aquarius-account        https://account.aquariuslab.org/
-aquarius-api            https://api.aquariuslab.org/
-aquarius-mcp            https://mcp.aquariuslab.org/
-aquarius-boot           https://boot.aquariuslab.org/
-```
-
-### 05 verify
-
-the final pass checks HTTP 200 and content against:
-
-```text
-https://research.aquariuslab.org/
-https://aquariuslab.org/research.json
-https://aquariuslab.org/og/research.jpg
-every section's /llms.txt
-every section's /sitemap.xml
-```
+a push to `main` runs the [deployment workflow](../.github/workflows/deploy.yml). it builds and deploys the workers, then checks the live hosts. match the deployed revision to the release commit. open the [catalogue](https://research.aquariuslab.org/), the reader and its source and PDF links. confirm the version and result in [research.json](https://aquariuslab.org/research.json) and [llms.txt](https://aquariuslab.org/llms.txt).

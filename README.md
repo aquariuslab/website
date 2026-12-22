@@ -2,54 +2,36 @@
 
 [![aquarius♒︎lab](.github/social-preview.jpg)](https://aquariuslab.org/)
 
-the source for every aquariuslab.org site, in one repository. a push to `main` builds and
-deploys all of them through GitHub Actions.
+[aquariuslab.org](https://aquariuslab.org/) publishes the aquarius paper, the [research catalogue](https://research.aquariuslab.org/) and four reversible [softspace instruments](https://github.com/aquariuslab/demos). the [catalogue guide](shared/RESEARCH.md) explains how each release reaches the reader, social preview and machine-readable index.
 
-| directory | host | worker |
-| --- | --- | --- |
-| `apex/` | aquariuslab.org, www | `aquariuslab-apex` |
-| `computer/` | computer.aquariuslab.org | `aquarius-computer` |
-| `computer/` (`wrangler.account.toml`) | account.aquariuslab.org | `aquarius-account` |
-| `visualizer-redirect/` | visualizer.aquariuslab.org → `computer.aquariuslab.org/?visualizer=1` (301) | `aquarius-visualizer` |
-| `bench/` | bench.aquariuslab.org | `aquariuslab-bench` |
-| `boot/worker/` | boot.aquariuslab.org | `aquarius-boot` |
-| `shared/` | design system, top bar, site metadata, research ledger | — |
+| source | public entry |
+| --- | --- |
+| `apex/` | [paper](https://aquariuslab.org/#paper), [research](https://research.aquariuslab.org/), [blog](https://blog.aquariuslab.org/), [donate](https://donate.aquariuslab.org/), [terms](https://terms.aquariuslab.org/) and [privacy](https://privacy.aquariuslab.org/) |
+| `apex/worlds.json` | [water](https://water.aquariuslab.org/), [beach](https://beach.aquariuslab.org/), [brot](https://brot.aquariuslab.org/) and [fluid](https://fluid.aquariuslab.org/) at the recorded commit |
+| `bench/` | [aquariusmark](https://bench.aquariuslab.org/) |
+| `boot/worker/` | [linux boot](https://boot.aquariuslab.org/) |
+| `computer/` | [account](https://account.aquariuslab.org/), local particle computer, embedded visualizer and shell services |
+| `shared/` | [research metadata](https://aquariuslab.org/research.json), site metadata, typography and navigation |
 
-## computer
+## research
 
-computer.aquariuslab.org is an offline-first PWA. after the first visit the service worker holds
-every built file (shell, JS, CSS, WASM, the Linux 6.5.12 runtime image, and the embedded
-visualizer), so the computer, both terminals, the Pass H / softerspace runtime, the colony suite,
-and the split-screen visualizer keep running with the network severed.
+[hyper-organization via bijective abilitesophi](https://research.aquariuslab.org/hyper-organization-via-bijective-abilitesophi/) establishes the tight quantum query bound for estimating shannon entropy. for N ≥ 2 labels and fixed additive error 0 < ε ≤ 1/32 bits, the bound is Θ(√N). each query applies the purification unitary or its inverse. the estimate succeeds with probability at least 2/3. [read theorem 4 in lean](https://github.com/lmtlssss/math/blob/main/mathematics/discrete-mathematics/hyper-organization-via-bijective-abilitesophi/lean/JointPrice.lean).
 
-- **internet: on / off** gates every httpc egress call. off answers locally and immediately.
-  the switch also follows the browser's own online / offline state.
-- **visualizer** opens the 3D visualizer beside the workspace (50/50 on wide screens, stacked on
-  phones). water (cast-PMMA D12 ring) is the default vessel; sapphire is the second.
-  `?visualizer=1` opens it on load and `?vessel=sapphire` picks the vessel.
-- **colony suite** presents the nine colony.technology systems with demonstrations that run
-  locally.
+## computer and visualizer
 
-`computer/public/visualizer/` is a prebuilt static bundle maintained inside `aquariuslab/website` built with
-`VITE_EMBED_BASE=/visualizer/`. to refresh it from a sibling checkout:
-`cd computer && npm run build:visualizer`.
+the public computer and visualizer home pages return HTTP 302 to [aquariuslab.org](https://aquariuslab.org/). `computer/src/worker/paused.ts` and `visualizer-redirect/src/index.js` define that behavior. the account service runs on its own host.
 
-`npm run build` in `computer/` runs `scripts/inject-sw-precache.mjs`, which writes the exact
-list of built files and a content hash into `dist/client/sw.js`.
+the local computer build includes the linux 6.5.12 image, two terminals, the pass h and softerspace runtime and a split-screen visualizer. open `?visualizer=1` in the local build to see the vessel beside the workspace. add `&vessel=sapphire` to select sapphire. the internet switch controls httpc egress.
 
 ## working locally
 
-```sh
-cd computer && npm ci && npm run typecheck && npm test && npm run build
-cd bench && npm ci && npm test && npm run build
-cd apex && python3 build.py site
-python3 shared/sync.py            # push shared css, nav, metadata, llms.txt, sitemaps into every section
-```
-
-end-to-end check against any host (Chromium-based browser with WebGPU):
+run each command at the repository root. the catalogue sync changes research metadata, machine-readable indexes and sitemaps.
 
 ```sh
-cd computer && AQ_E2E_BASE=https://computer.aquariuslab.org node tests/unified.e2e.mjs
+python3 shared/sync.py --research-only --targets apex,bench,boot,computer
+(cd computer && npm ci && npm run typecheck && npm test && npm run build)
+(cd bench && npm ci && npm test && npm run build)
+(cd apex && npm ci --ignore-scripts && python3 build.py site)
 ```
 
 ## deploys
