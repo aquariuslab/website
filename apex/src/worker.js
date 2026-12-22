@@ -73,6 +73,11 @@ async function readCompactHead(res) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if ((request.method === "GET" || request.method === "HEAD") && url.pathname === "/og/hvcp-20261217.png") {
+      const target = new URL(url.toString());
+      target.pathname = "/og/hvcp-b01ca94375f6.png";
+      return env.ASSETS.fetch(new Request(target, request));
+    }
     if (
       (request.method === "GET" || request.method === "HEAD") &&
       (url.pathname === "/og.jpg" || (url.pathname.startsWith("/og/") && !ACTIVE_OG_CARDS.has(url.pathname)))
