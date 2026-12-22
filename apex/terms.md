@@ -1,6 +1,6 @@
 # terms
 
-these terms cover the aquarius♒︎lab local browser tools, email accounts, `httpc`-airgapped shell internet access, and hvcp site pledges.
+these terms cover the aquarius♒︎lab local browser tools, email accounts, `httpc`-airgapped shell internet access, and hvcp.
 
 aquarius♒︎lab operates these services at [aquariuslab.org](https://aquariuslab.org). contact: [info@aquariuslab.org](mailto:info@aquariuslab.org).
 
@@ -11,7 +11,7 @@ public tools         anonymous            runs locally in browser tab (offline s
 email sign-in        single-use link      15 min ttl · 10/ip · 5/email per 15 min · 95/day global
 sessions             aq_session cookie    30 days across .aquariuslab.org
 httpc shell egress   signed-in session    allowlisted http/https · ssrf ip block · per-account quota
-hvcp pledge          embedded site        origin + embed check up to 512 kib
+hvcp                 embedded site        origin + embed check up to 512 kib
 ```
 
 ## public tools
@@ -28,9 +28,9 @@ authenticated outbound requests from the linux shell pass through the `httpc` ai
 
 attempts to reach blocked address ranges or evade per-account quotas are prohibited. we log egress connection metadata in d1 `relay_connections` (never payload contents) and may revoke accounts or sessions for bypassing these blocks or quotas.
 
-## hvcp pledges
+## hvcp
 
-embedding `https://hvcp.aquariuslab.org/embed.js` requires control of the host. verified hostnames are published at `get /api/pledges`.
+embedding `https://hvcp.aquariuslab.org/embed.js` requires control of the host. verified hostnames are published at `get /api/sites`.
 
 ## privacy
 

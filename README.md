@@ -30,8 +30,7 @@ and the split-screen visualizer keep running with the network severed.
 - **colony suite** presents the nine colony.technology systems with demonstrations that run
   locally.
 
-`computer/public/visualizer/` is a prebuilt static bundle from
-[aquariuslab/visualizer](https://git.aquariuslab.org/aquariuslab/visualizer) built with
+`computer/public/visualizer/` is a prebuilt static bundle maintained inside `aquariuslab/website` built with
 `VITE_EMBED_BASE=/visualizer/`. to refresh it from a sibling checkout:
 `cd computer && npm run build:visualizer`.
 

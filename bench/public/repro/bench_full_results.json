@@ -1,0 +1,2197 @@
+{
+  "completed_repeats": 3,
+  "gpu_count": 2,
+  "gpu_names": [
+    "Tesla T4",
+    "Tesla T4"
+  ],
+  "cuda_version": "13.0",
+  "fib_ptxas": "ptxas info    : 0 bytes gmem, 416 bytes cmem[3]\nptxas info    : Compiling entry function '_Z22verify_a10_bs32_kernelPKjiPy' for 'sm_75'\nptxas info    : Function properties for _Z22verify_a10_bs32_kernelPKjiPy\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 61 registers, used 0 barriers, 376 bytes cmem[0]\nptxas info    : Compile time = 91.576 ms\nptxas info    : Compiling entry function '_Z23unpack_regs_bs32_kernelPKjPhS1_i' for 'sm_75'\nptxas info    : Function properties for _Z23unpack_regs_bs32_kernelPKjPhS1_i\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 42 registers, used 0 barriers, 380 bytes cmem[0]\nptxas info    : Compile time = 9.538 ms\nptxas info    : Compiling entry function '_Z23fib_native_bs128_kernelPjii' for 'sm_75'\nptxas info    : Function properties for _Z23fib_native_bs128_kernelPjii\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 141 registers, used 0 barriers, 368 bytes cmem[0]\nptxas info    : Compile time = 36.351 ms\nptxas info    : Compiling entry function '_Z22fib_native_bs64_kernelPjii' for 'sm_75'\nptxas info    : Function properties for _Z22fib_native_bs64_kernelPjii\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 97 registers, used 0 barriers, 368 bytes cmem[0]\nptxas info    : Compile time = 25.823 ms\nptxas info    : Compiling entry function '_Z22fib_native_bs32_kernelPjii' for 'sm_75'\nptxas info    : Function properties for _Z22fib_native_bs32_kernelPjii\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 74 registers, used 0 barriers, 368 bytes cmem[0]\nptxas info    : Compile time = 12.330 ms\nptxas info    : Compiling entry function '_Z21fib_bs128_lut3_kernelPjii' for 'sm_75'\nptxas info    : Function properties for _Z21fib_bs128_lut3_kernelPjii\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 128 registers, used 0 barriers, 368 bytes cmem[0]\nptxas info    : Compile time = 77.292 ms\nptxas info    : Function properties for _Z23reconstruct_200_p2_wordPjiijjjjjjjjjjjjjjjj\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Compiling entry function '_Z20fib_bs64_lut3_kernelPjii' for 'sm_75'\nptxas info    : Function properties for _Z20fib_bs64_lut3_kernelPjii\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 64 registers, used 0 barriers, 368 bytes cmem[0]\nptxas info    : Compile time = 61.931 ms\nptxas info    : Function properties for _Z23reconstruct_200_p2_wordPjiijjjjjjjjjjjjjjjj\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Compiling entry function '_Z20fib_bs32_lut3_kernelPjii' for 'sm_75'\nptxas info    : Function properties for _Z20fib_bs32_lut3_kernelPjii\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 64 registers, used 0 barriers, 368 bytes cmem[0]\nptxas info    : Compile time = 52.475 ms\nptxas info    : Function properties for _Z23reconstruct_200_p2_wordPjiijjjjjjjjjjjjjjjj\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Compiling entry function '_Z24fib_bs64_compiled_kernelPjii' for 'sm_75'\nptxas info    : Function properties for _Z24fib_bs64_compiled_kernelPjii\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 128 registers, used 0 barriers, 368 bytes cmem[0]\nptxas info    : Compile time = 107.424 ms\nptxas info    : Compiling entry function '_Z24fib_bs32_compiled_kernelPjii' for 'sm_75'\nptxas info    : Function properties for _Z24fib_bs32_compiled_kernelPjii\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 64 registers, used 0 barriers, 368 bytes cmem[0]\nptxas info    : Compile time = 55.452 ms\nptxas info    : Compiling entry function '_Z22fib_bs64_active_kernelPjiijj' for 'sm_75'\nptxas info    : Function properties for _Z22fib_bs64_active_kernelPjiijj\n    1592 bytes stack frame, 1592 bytes spill stores, 1608 bytes spill loads\nptxas info    : Used 168 registers, used 0 barriers, 1592 bytes cumulative stack size, 376 bytes cmem[0]\nptxas info    : Compile time = 263.651 ms\nptxas info    : Compiling entry function '_Z22fib_bs32_active_kernelPjiijj' for 'sm_75'\nptxas info    : Function properties for _Z22fib_bs32_active_kernelPjiijj\n    920 bytes stack frame, 944 bytes spill stores, 960 bytes spill loads\nptxas info    : Used 128 registers, used 0 barriers, 920 bytes cumulative stack size, 376 bytes cmem[0]\nptxas info    : Compile time = 85.548 ms\nptxas info    : Compiling entry function '_Z26fib_bs64_strict_464_kernelPjiijj' for 'sm_75'\nptxas info    : Function properties for _Z26fib_bs64_strict_464_kernelPjiijj\n    616 bytes stack frame, 636 bytes spill stores, 636 bytes spill loads\nptxas info    : Used 255 registers, used 0 barriers, 616 bytes cumulative stack size, 376 bytes cmem[0]\nptxas info    : Compile time = 256.844 ms\nptxas info    : Compiling entry function '_Z26fib_bs32_strict_464_kernelPjiijj' for 'sm_75'\nptxas info    : Function properties for _Z26fib_bs32_strict_464_kernelPjiijj\n    320 bytes stack frame, 316 bytes spill stores, 316 bytes spill loads\nptxas info    : Used 128 registers, used 0 barriers, 320 bytes cumulative stack size, 376 bytes cmem[0]\nptxas info    : Compile time = 86.828 ms\n",
+  "fib_sass": {
+    "_Z22verify_a10_bs32_kernelPKjiPy": {
+      "LOP3": 92,
+      "BFE": 0,
+      "STL": 0,
+      "LDL": 0,
+      "total_insns": 976
+    },
+    "_Z23unpack_regs_bs32_kernelPKjPhS1_i": {
+      "LOP3": 28,
+      "BFE": 0,
+      "STL": 0,
+      "LDL": 0,
+      "total_insns": 464
+    },
+    "_Z23fib_native_bs128_kernelPjii": {
+      "LOP3": 354,
+      "BFE": 0,
+      "STL": 0,
+      "LDL": 0,
+      "total_insns": 1280
+    },
+    "_Z22fib_native_bs64_kernelPjii": {
+      "LOP3": 324,
+      "BFE": 0,
+      "STL": 0,
+      "LDL": 0,
+      "total_insns": 1088
+    },
+    "_Z22fib_native_bs32_kernelPjii": {
+      "LOP3": 163,
+      "BFE": 0,
+      "STL": 0,
+      "LDL": 0,
+      "total_insns": 544
+    },
+    "_Z21fib_bs128_lut3_kernelPjii": {
+      "LOP3": 451,
+      "BFE": 0,
+      "STL": 0,
+      "LDL": 0,
+      "total_insns": 2256
+    },
+    "_Z20fib_bs64_lut3_kernelPjii": {
+      "LOP3": 419,
+      "BFE": 0,
+      "STL": 0,
+      "LDL": 0,
+      "total_insns": 1984
+    },
+    "_Z20fib_bs32_lut3_kernelPjii": {
+      "LOP3": 275,
+      "BFE": 0,
+      "STL": 0,
+      "LDL": 0,
+      "total_insns": 1552
+    },
+    "_Z24fib_bs64_compiled_kernelPjii": {
+      "LOP3": 278,
+      "BFE": 0,
+      "STL": 0,
+      "LDL": 0,
+      "total_insns": 2832
+    },
+    "_Z24fib_bs32_compiled_kernelPjii": {
+      "LOP3": 139,
+      "BFE": 0,
+      "STL": 0,
+      "LDL": 0,
+      "total_insns": 1840
+    },
+    "_Z22fib_bs64_active_kernelPjiijj": {
+      "LOP3": 1448,
+      "BFE": 0,
+      "STL": 199,
+      "LDL": 201,
+      "total_insns": 6416
+    },
+    "_Z22fib_bs32_active_kernelPjiijj": {
+      "LOP3": 724,
+      "BFE": 0,
+      "STL": 118,
+      "LDL": 120,
+      "total_insns": 3280
+    },
+    "_Z26fib_bs64_strict_464_kernelPjiijj": {
+      "LOP3": 1708,
+      "BFE": 0,
+      "STL": 83,
+      "LDL": 83,
+      "total_insns": 6096
+    },
+    "_Z26fib_bs32_strict_464_kernelPjiijj": {
+      "LOP3": 854,
+      "BFE": 0,
+      "STL": 40,
+      "LDL": 40,
+      "total_insns": 3392
+    }
+  },
+  "aq8r_ptxas": "ptxas info    : 18854 bytes gmem, 216 bytes cmem[3], 32 bytes cmem[4]\nptxas info    : Compiling entry function '_Z23aq8r_bs64_shared_kernelILb0EEvP14Aq8rGroupStateii' for 'sm_75'\nptxas info    : Function properties for _Z23aq8r_bs64_shared_kernelILb0EEvP14Aq8rGroupStateii\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 150 registers, used 1 barriers, 37136 bytes smem, 368 bytes cmem[0], 8 bytes cmem[2]\nptxas info    : Compile time = 152.937 ms\nptxas info    : Compiling entry function '_Z23aq8r_bs64_shared_kernelILb1EEvP14Aq8rGroupStateii' for 'sm_75'\nptxas info    : Function properties for _Z23aq8r_bs64_shared_kernelILb1EEvP14Aq8rGroupStateii\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 255 registers, used 1 barriers, 37136 bytes smem, 368 bytes cmem[0], 8 bytes cmem[2]\nptxas info    : Compile time = 220.161 ms\nptxas info    : Compiling entry function '_Z16aq8r_bs32_kernelILb0ELb1ELb0EEvP14Aq8rGroupStatePKjP12Aq8rTraceRecii' for 'sm_75'\nptxas info    : Function properties for _Z16aq8r_bs32_kernelILb0ELb1ELb0EEvP14Aq8rGroupStatePKjP12Aq8rTraceRecii\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 119 registers, used 1 barriers, 18568 bytes smem, 384 bytes cmem[0], 8 bytes cmem[2]\nptxas info    : Compile time = 222.386 ms\nptxas info    : Compiling entry function '_Z16aq8r_bs32_kernelILb1ELb1ELb0EEvP14Aq8rGroupStatePKjP12Aq8rTraceRecii' for 'sm_75'\nptxas info    : Function properties for _Z16aq8r_bs32_kernelILb1ELb1ELb0EEvP14Aq8rGroupStatePKjP12Aq8rTraceRecii\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 128 registers, used 1 barriers, 18568 bytes smem, 384 bytes cmem[0], 8 bytes cmem[2]\nptxas info    : Compile time = 261.963 ms\nptxas info    : Compiling entry function '_Z16aq8r_bs32_kernelILb0ELb0ELb1EEvP14Aq8rGroupStatePKjP12Aq8rTraceRecii' for 'sm_75'\nptxas info    : Function properties for _Z16aq8r_bs32_kernelILb0ELb0ELb1EEvP14Aq8rGroupStatePKjP12Aq8rTraceRecii\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 242 registers, used 1 barriers, 18568 bytes smem, 384 bytes cmem[0], 8 bytes cmem[2]\nptxas info    : Compile time = 276.919 ms\nptxas info    : Compiling entry function '_Z16aq8r_bs32_kernelILb1ELb0ELb1EEvP14Aq8rGroupStatePKjP12Aq8rTraceRecii' for 'sm_75'\nptxas info    : Function properties for _Z16aq8r_bs32_kernelILb1ELb0ELb1EEvP14Aq8rGroupStatePKjP12Aq8rTraceRecii\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 247 registers, used 1 barriers, 18568 bytes smem, 384 bytes cmem[0], 8 bytes cmem[2]\nptxas info    : Compile time = 323.421 ms\n",
+  "aq8r_sass": {
+    "_Z23aq8r_bs64_shared_kernelILb0EEvP14Aq8rGroupStateii": {
+      "LOP3": 789,
+      "BFE": 0,
+      "STL": 0,
+      "LDL": 0,
+      "total_insns": 5008
+    },
+    "_Z23aq8r_bs64_shared_kernelILb1EEvP14Aq8rGroupStateii": {
+      "LOP3": 1443,
+      "BFE": 0,
+      "STL": 0,
+      "LDL": 0,
+      "total_insns": 6336
+    },
+    "_Z16aq8r_bs32_kernelILb0ELb1ELb0EEvP14Aq8rGroupStatePKjP12Aq8rTraceRecii": {
+      "LOP3": 1009,
+      "BFE": 0,
+      "STL": 0,
+      "LDL": 0,
+      "total_insns": 7920
+    },
+    "_Z16aq8r_bs32_kernelILb1ELb1ELb0EEvP14Aq8rGroupStatePKjP12Aq8rTraceRecii": {
+      "LOP3": 1630,
+      "BFE": 0,
+      "STL": 0,
+      "LDL": 0,
+      "total_insns": 9008
+    },
+    "_Z16aq8r_bs32_kernelILb0ELb0ELb1EEvP14Aq8rGroupStatePKjP12Aq8rTraceRecii": {
+      "LOP3": 1169,
+      "BFE": 0,
+      "STL": 0,
+      "LDL": 0,
+      "total_insns": 8656
+    },
+    "_Z16aq8r_bs32_kernelILb1ELb0ELb1EEvP14Aq8rGroupStatePKjP12Aq8rTraceRecii": {
+      "LOP3": 1790,
+      "BFE": 0,
+      "STL": 0,
+      "LDL": 0,
+      "total_insns": 9744
+    }
+  },
+  "aq8r_diff_gates": [
+    {
+      "mode": "strict",
+      "programs": 1000,
+      "cycles": 24000,
+      "mismatches": 0,
+      "elapsed_ms": 6.012370999997074
+    },
+    {
+      "mode": "compiled",
+      "programs": 1000,
+      "cycles": 24000,
+      "mismatches": 0,
+      "elapsed_ms": 4.573971000013444
+    }
+  ],
+  "idles": [
+    [
+      {
+        "gpu": 0,
+        "dt_s": 65.005868169,
+        "dE_J": 1799.373,
+        "power_W": 27.680162586584533,
+        "temp_start_C": 51,
+        "temp_end_C": 55
+      },
+      {
+        "gpu": 1,
+        "dt_s": 65.005868169,
+        "dE_J": 1767.938,
+        "power_W": 27.196590858594124,
+        "temp_start_C": 51,
+        "temp_end_C": 55
+      }
+    ],
+    [
+      {
+        "gpu": 0,
+        "dt_s": 65.00601859900007,
+        "dE_J": 1959.721,
+        "power_W": 30.146762441934023,
+        "temp_start_C": 71,
+        "temp_end_C": 68
+      },
+      {
+        "gpu": 1,
+        "dt_s": 65.00601859900007,
+        "dE_J": 1914.845,
+        "power_W": 29.456426362796112,
+        "temp_start_C": 70,
+        "temp_end_C": 67
+      }
+    ],
+    [
+      {
+        "gpu": 0,
+        "dt_s": 65.00614435099988,
+        "dE_J": 1948.298,
+        "power_W": 29.970982273309257,
+        "temp_start_C": 71,
+        "temp_end_C": 66
+      },
+      {
+        "gpu": 1,
+        "dt_s": 65.00614435099988,
+        "dE_J": 1895.194,
+        "power_W": 29.154074878936417,
+        "temp_start_C": 69,
+        "temp_end_C": 65
+      }
+    ]
+  ],
+  "results": {
+    "fib_native_bs32_1gpu": [
+      {
+        "dt_s": 62.99422215599998,
+        "gross_dE_J": 4115.651,
+        "gross_power_W": 65.33378553048772,
+        "total_machine_ticks": 302666743808000,
+        "ticks_per_machine": 288645500,
+        "M_total": 1048576,
+        "checkpoints_verified": 13,
+        "evals_per_tick": 1,
+        "a10_audited": false,
+        "sm_clocks_MHz": [
+          1590
+        ],
+        "temps_C": [
+          79
+        ],
+        "idle_power_W": 27.680162586584533,
+        "net_dE_J": 2371.9606887064947,
+        "net_power_W": 37.65362294390318,
+        "machine_ticks_per_s": 4804674674106.95,
+        "junction_evals_per_s": 4804674674106.95,
+        "net_je_per_J": 127601922430.28014,
+        "gross_je_per_J": 73540429887.76259,
+        "net_ticks_per_J": 127601922430.28014,
+        "gross_ticks_per_J": 73540429887.76259
+      },
+      {
+        "dt_s": 65.89183487300011,
+        "gross_dE_J": 4323.58,
+        "gross_power_W": 65.61632421275361,
+        "total_machine_ticks": 306251720294400,
+        "ticks_per_machine": 292064400,
+        "M_total": 1048576,
+        "checkpoints_verified": 12,
+        "evals_per_tick": 1,
+        "a10_audited": false,
+        "sm_clocks_MHz": [
+          1590
+        ],
+        "temps_C": [
+          74
+        ],
+        "idle_power_W": 30.146762441934023,
+        "net_dE_J": 2337.1545072205217,
+        "net_power_W": 35.46956177081959,
+        "machine_ticks_per_s": 4647794690869.809,
+        "junction_evals_per_s": 4647794690869.809,
+        "net_je_per_J": 131036146454.26764,
+        "gross_je_per_J": 70832902431.41101,
+        "net_ticks_per_J": 131036146454.26764,
+        "gross_ticks_per_J": 70832902431.41101
+      },
+      {
+        "dt_s": 67.13350820100004,
+        "gross_dE_J": 4400.582,
+        "gross_power_W": 65.54971009148674,
+        "total_machine_ticks": 312189596467200,
+        "ticks_per_machine": 297727200,
+        "M_total": 1048576,
+        "checkpoints_verified": 12,
+        "evals_per_tick": 1,
+        "a10_audited": false,
+        "sm_clocks_MHz": [
+          1590
+        ],
+        "temps_C": [
+          75
+        ],
+        "idle_power_W": 29.970982273309257,
+        "net_dE_J": 2388.5248157627666,
+        "net_power_W": 35.578727818177484,
+        "machine_ticks_per_s": 4650279790719.316,
+        "junction_evals_per_s": 4650279790719.316,
+        "net_je_per_J": 130703936759.18472,
+        "gross_je_per_J": 70942797218.00433,
+        "net_ticks_per_J": 130703936759.18472,
+        "gross_ticks_per_J": 70942797218.00433
+      }
+    ],
+    "fib_native_bs64_1gpu": [
+      {
+        "dt_s": 71.661726472,
+        "gross_dE_J": 4814.329,
+        "gross_power_W": 67.18131472706112,
+        "total_machine_ticks": 338473097625600,
+        "ticks_per_machine": 322793100,
+        "M_total": 1048576,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 1,
+        "a10_audited": false,
+        "sm_clocks_MHz": [
+          1575
+        ],
+        "temps_C": [
+          75
+        ],
+        "idle_power_W": 27.680162586584533,
+        "net_dE_J": 2830.7207600196907,
+        "net_power_W": 39.50115214047659,
+        "machine_ticks_per_s": 4723206016503.8,
+        "junction_evals_per_s": 4723206016503.8,
+        "net_je_per_J": 119571348190.22049,
+        "gross_je_per_J": 70305352547.69669,
+        "net_ticks_per_J": 119571348190.22049,
+        "gross_ticks_per_J": 70305352547.69669
+      },
+      {
+        "dt_s": 62.309470432000126,
+        "gross_dE_J": 4191.845,
+        "gross_power_W": 67.2746048223065,
+        "total_machine_ticks": 296369101209600,
+        "ticks_per_machine": 282639600,
+        "M_total": 1048576,
+        "checkpoints_verified": 6,
+        "evals_per_tick": 1,
+        "a10_audited": false,
+        "sm_clocks_MHz": [
+          1575
+        ],
+        "temps_C": [
+          77
+        ],
+        "idle_power_W": 30.146762441934023,
+        "net_dE_J": 2313.4161970037803,
+        "net_power_W": 37.127842380372485,
+        "machine_ticks_per_s": 4756405393190.35,
+        "junction_evals_per_s": 4756405393190.35,
+        "net_je_per_J": 128108855463.81247,
+        "gross_je_per_J": 70701350171.48773,
+        "net_ticks_per_J": 128108855463.81247,
+        "gross_ticks_per_J": 70701350171.48773
+      },
+      {
+        "dt_s": 71.96915471400007,
+        "gross_dE_J": 4851.518,
+        "gross_power_W": 67.41107380348654,
+        "total_machine_ticks": 343096583782400,
+        "ticks_per_machine": 327202400,
+        "M_total": 1048576,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 1,
+        "a10_audited": false,
+        "sm_clocks_MHz": [
+          1575
+        ],
+        "temps_C": [
+          78
+        ],
+        "idle_power_W": 29.970982273309257,
+        "net_dE_J": 2694.531739841653,
+        "net_power_W": 37.440091530177284,
+        "machine_ticks_per_s": 4767272662098.64,
+        "junction_evals_per_s": 4767272662098.64,
+        "net_je_per_J": 127330689302.83318,
+        "gross_je_per_J": 70719429214.19646,
+        "net_ticks_per_J": 127330689302.83318,
+        "gross_ticks_per_J": 70719429214.19646
+      }
+    ],
+    "fib_native_bs128_1gpu": [
+      {
+        "dt_s": 64.07012565499997,
+        "gross_dE_J": 4329.865,
+        "gross_power_W": 67.58009221513211,
+        "total_machine_ticks": 306519107174400,
+        "ticks_per_machine": 292319400,
+        "M_total": 1048576,
+        "checkpoints_verified": 6,
+        "evals_per_tick": 1,
+        "a10_audited": false,
+        "sm_clocks_MHz": [
+          1575
+        ],
+        "temps_C": [
+          77
+        ],
+        "idle_power_W": 27.680162586584533,
+        "net_dE_J": 2556.3935049266997,
+        "net_power_W": 39.89992962854758,
+        "machine_ticks_per_s": 4784119026469.859,
+        "junction_evals_per_s": 4784119026469.859,
+        "net_je_per_J": 119902943965.26755,
+        "gross_je_per_J": 70791839277.76039,
+        "net_ticks_per_J": 119902943965.26755,
+        "gross_ticks_per_J": 70791839277.76039
+      },
+      {
+        "dt_s": 63.53898396600016,
+        "gross_dE_J": 4301.845,
+        "gross_power_W": 67.70402564671048,
+        "total_machine_ticks": 304773228134400,
+        "ticks_per_machine": 290654400,
+        "M_total": 1048576,
+        "checkpoints_verified": 6,
+        "evals_per_tick": 1,
+        "a10_audited": false,
+        "sm_clocks_MHz": [
+          1575
+        ],
+        "temps_C": [
+          77
+        ],
+        "idle_power_W": 30.146762441934023,
+        "net_dE_J": 2386.3503445751385,
+        "net_power_W": 37.55726320477645,
+        "machine_ticks_per_s": 4796633643016.463,
+        "junction_evals_per_s": 4796633643016.463,
+        "net_je_per_J": 127715206959.1279,
+        "gross_je_per_J": 70847096567.7285,
+        "net_ticks_per_J": 127715206959.1279,
+        "gross_ticks_per_J": 70847096567.7285
+      },
+      {
+        "dt_s": 63.618130098000165,
+        "gross_dE_J": 4296.335,
+        "gross_power_W": 67.53318579753503,
+        "total_machine_ticks": 304661240217600,
+        "ticks_per_machine": 290547600,
+        "M_total": 1048576,
+        "checkpoints_verified": 6,
+        "evals_per_tick": 1,
+        "a10_audited": false,
+        "sm_clocks_MHz": [
+          1575
+        ],
+        "temps_C": [
+          76
+        ],
+        "idle_power_W": 29.970982273309257,
+        "net_dE_J": 2389.6371505717552,
+        "net_power_W": 37.562203524225765,
+        "machine_ticks_per_s": 4788905925846.711,
+        "junction_evals_per_s": 4788905925846.711,
+        "net_je_per_J": 127492678185.34935,
+        "gross_je_per_J": 70911891232.31778,
+        "net_ticks_per_J": 127492678185.34935,
+        "gross_ticks_per_J": 70911891232.31778
+      }
+    ],
+    "fib_lut3_bs32_1gpu": [
+      {
+        "dt_s": 72.08701664199998,
+        "gross_dE_J": 4723.321,
+        "gross_power_W": 65.52249239911056,
+        "total_machine_ticks": 377117632102400,
+        "ticks_per_machine": 359647400,
+        "M_total": 1048576,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1590
+        ],
+        "temps_C": [
+          77
+        ],
+        "idle_power_W": 27.680162586584533,
+        "net_dE_J": 2727.9406589676155,
+        "net_power_W": 37.842329812526025,
+        "machine_ticks_per_s": 5231422379084.5625,
+        "junction_evals_per_s": 2427379983895237.0,
+        "net_je_per_J": 64144570271457.25,
+        "gross_je_per_J": 37046514792349.195,
+        "net_ticks_per_J": 138242608343.65787,
+        "gross_ticks_per_J": 79841626707.64914
+      },
+      {
+        "dt_s": 71.70850198300013,
+        "gross_dE_J": 4680.942,
+        "gross_power_W": 65.27736419747977,
+        "total_machine_ticks": 373882880000000,
+        "ticks_per_machine": 356562500,
+        "M_total": 1048576,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1590
+        ],
+        "temps_C": [
+          76
+        ],
+        "idle_power_W": 30.146762441934023,
+        "net_dE_J": 2519.16282565154,
+        "net_power_W": 35.13060175554575,
+        "machine_ticks_per_s": 5213926796136.895,
+        "junction_evals_per_s": 2419262033407519.0,
+        "net_je_per_J": 68864804828616.75,
+        "gross_je_per_J": 37061270214414.11,
+        "net_ticks_per_J": 148415527647.88092,
+        "gross_ticks_per_J": 79873427186.2373
+      },
+      {
+        "dt_s": 71.95782921499995,
+        "gross_dE_J": 4718.473,
+        "gross_power_W": 65.57275353459957,
+        "total_machine_ticks": 375807436390400,
+        "ticks_per_machine": 358397900,
+        "M_total": 1048576,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1590
+        ],
+        "temps_C": [
+          76
+        ],
+        "idle_power_W": 29.970982273309257,
+        "net_dE_J": 2561.8261761714216,
+        "net_power_W": 35.60177126129031,
+        "machine_ticks_per_s": 5222606636277.755,
+        "junction_evals_per_s": 2423289479232878.5,
+        "net_je_per_J": 68066542573057.664,
+        "gross_je_per_J": 36955737689957.24,
+        "net_ticks_per_J": 146695134855.72772,
+        "gross_ticks_per_J": 79645986400.76991
+      }
+    ],
+    "fib_lut3_bs64_1gpu": [
+      {
+        "dt_s": 71.73656537900001,
+        "gross_dE_J": 4857.744,
+        "gross_power_W": 67.71642849550257,
+        "total_machine_ticks": 388619462246400,
+        "ticks_per_machine": 370616400,
+        "M_total": 1048576,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1545
+        ],
+        "temps_C": [
+          76
+        ],
+        "idle_power_W": 27.680162586584533,
+        "net_dE_J": 2872.064206906128,
+        "net_power_W": 40.03626590891804,
+        "machine_ticks_per_s": 5417313474561.238,
+        "junction_evals_per_s": 2513633452196414.5,
+        "net_je_per_J": 62783913412776.72,
+        "gross_je_per_J": 37119994483515.31,
+        "net_ticks_per_J": 135310158217.19121,
+        "gross_ticks_per_J": 79999988111.02438
+      },
+      {
+        "dt_s": 71.6398129940003,
+        "gross_dE_J": 4853.67,
+        "gross_power_W": 67.75101437529557,
+        "total_machine_ticks": 389008483942400,
+        "ticks_per_machine": 370987400,
+        "M_total": 1048576,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1560
+        ],
+        "temps_C": [
+          76
+        ],
+        "idle_power_W": 30.146762441934023,
+        "net_dE_J": 2693.961576285295,
+        "net_power_W": 37.604251933361546,
+        "machine_ticks_per_s": 5430060013905.658,
+        "junction_evals_per_s": 2519547846452225.5,
+        "net_je_per_J": 67001674462694.1,
+        "gross_je_per_J": 37188341306531.67,
+        "net_ticks_per_J": 144400160479.94418,
+        "gross_ticks_per_J": 80147287298.55965
+      },
+      {
+        "dt_s": 71.11136400500027,
+        "gross_dE_J": 4829.258,
+        "gross_power_W": 67.9111991110229,
+        "total_machine_ticks": 386512139059200,
+        "ticks_per_machine": 368606700,
+        "M_total": 1048576,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1560
+        ],
+        "temps_C": [
+          76
+        ],
+        "idle_power_W": 29.970982273309257,
+        "net_dE_J": 2697.9805699752947,
+        "net_power_W": 37.940216837713635,
+        "machine_ticks_per_s": 5435307625825.065,
+        "junction_evals_per_s": 2521982738382830.5,
+        "net_je_per_J": 66472544138859.766,
+        "gross_je_per_J": 37136477803312.39,
+        "net_ticks_per_J": 143259793402.715,
+        "gross_ticks_per_J": 80035512507.13878
+      }
+    ],
+    "fib_lut3_bs128_1gpu": [
+      {
+        "dt_s": 64.31539450600008,
+        "gross_dE_J": 4341.173,
+        "gross_power_W": 67.49819438011852,
+        "total_machine_ticks": 348418316697600,
+        "ticks_per_machine": 332277600,
+        "M_total": 1048576,
+        "checkpoints_verified": 6,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1575
+        ],
+        "temps_C": [
+          76
+        ],
+        "idle_power_W": 27.680162586584533,
+        "net_dE_J": 2560.9124232535924,
+        "net_power_W": 39.81803179353399,
+        "machine_ticks_per_s": 5417339338019.54,
+        "junction_evals_per_s": 2513645452841066.5,
+        "net_je_per_J": 63128320000217.96,
+        "gross_je_per_J": 37240188066148.58,
+        "net_ticks_per_J": 136052413793.5732,
+        "gross_ticks_per_J": 80259026004.63055
+      },
+      {
+        "dt_s": 64.35186638599998,
+        "gross_dE_J": 4328.116,
+        "gross_power_W": 67.25703919819176,
+        "total_machine_ticks": 348067253452800,
+        "ticks_per_machine": 331942800,
+        "M_total": 1048576,
+        "checkpoints_verified": 6,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1575
+        ],
+        "temps_C": [
+          76
+        ],
+        "idle_power_W": 30.146762441934023,
+        "net_dE_J": 2388.115571366179,
+        "net_power_W": 37.11027675625775,
+        "machine_ticks_per_s": 5408813652194.608,
+        "junction_evals_per_s": 2509689534618298.5,
+        "net_je_per_J": 67627885157043.46,
+        "gross_je_per_J": 37314897660344.41,
+        "net_ticks_per_J": 145749752493.62814,
+        "gross_ticks_per_J": 80420038061.08708
+      },
+      {
+        "dt_s": 64.6086345929998,
+        "gross_dE_J": 4376.982,
+        "gross_power_W": 67.74608421262374,
+        "total_machine_ticks": 350351681126400,
+        "ticks_per_machine": 334121400,
+        "M_total": 1048576,
+        "checkpoints_verified": 6,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1575
+        ],
+        "temps_C": [
+          77
+        ],
+        "idle_power_W": 29.970982273309257,
+        "net_dE_J": 2440.5977579104874,
+        "net_power_W": 37.775101939314474,
+        "machine_ticks_per_s": 5422675828601.3955,
+        "junction_evals_per_s": 2516121584471047.5,
+        "net_je_per_J": 66607936320415.09,
+        "gross_je_per_J": 37140472600218.51,
+        "net_ticks_per_J": 143551586897.44632,
+        "gross_ticks_per_J": 80044121983.22954
+      }
+    ],
+    "fib_compiled_bs32_1gpu": [
+      {
+        "dt_s": 70.09982945000002,
+        "gross_dE_J": 4638.723,
+        "gross_power_W": 66.17309965509479,
+        "total_machine_ticks": 248743408435200,
+        "ticks_per_machine": 237220200,
+        "M_total": 1048576,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1590
+        ],
+        "temps_C": [
+          77
+        ],
+        "idle_power_W": 27.680162586584533,
+        "net_dE_J": 2698.348323532153,
+        "net_power_W": 38.49293706851026,
+        "machine_ticks_per_s": 3548416742049.576,
+        "junction_evals_per_s": 1646465368311003.2,
+        "net_je_per_J": 42773181100226.3,
+        "gross_je_per_J": 24881188532691.605,
+        "net_ticks_per_J": 92183579957.38426,
+        "gross_ticks_per_J": 53623251148.04225
+      },
+      {
+        "dt_s": 69.62059342700013,
+        "gross_dE_J": 4612.053,
+        "gross_power_W": 66.24552841302501,
+        "total_machine_ticks": 247514687078400,
+        "ticks_per_machine": 236048400,
+        "M_total": 1048576,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1590
+        ],
+        "temps_C": [
+          77
+        ],
+        "idle_power_W": 30.146762441934023,
+        "net_dE_J": 2513.217508889754,
+        "net_power_W": 36.098765971091,
+        "machine_ticks_per_s": 3555193584178.921,
+        "junction_evals_per_s": 1649609823059019.2,
+        "net_je_per_J": 45697125059069.266,
+        "gross_je_per_J": 24901451653824.793,
+        "net_ticks_per_J": 98485183316.95963,
+        "gross_ticks_per_J": 53666921667.72585
+      },
+      {
+        "dt_s": 69.9102606929996,
+        "gross_dE_J": 4636.875,
+        "gross_power_W": 66.32610083321158,
+        "total_machine_ticks": 248839562854400,
+        "ticks_per_machine": 237311900,
+        "M_total": 1048576,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1590
+        ],
+        "temps_C": [
+          77
+        ],
+        "idle_power_W": 29.970982273309257,
+        "net_dE_J": 2541.59581604768,
+        "net_power_W": 36.35511855990232,
+        "machine_ticks_per_s": 3559414031470.166,
+        "junction_evals_per_s": 1651568110602157.0,
+        "net_je_per_J": 45428764257249.45,
+        "gross_je_per_J": 24900726710217.895,
+        "net_ticks_per_J": 97906819519.93417,
+        "gross_ticks_per_J": 53665359289.2627
+      }
+    ],
+    "fib_compiled_bs64_1gpu": [
+      {
+        "dt_s": 71.60962785700008,
+        "gross_dE_J": 4861.382,
+        "gross_power_W": 67.88726803200086,
+        "total_machine_ticks": 196373014118400,
+        "ticks_per_machine": 187275900,
+        "M_total": 1048576,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1575
+        ],
+        "temps_C": [
+          76
+        ],
+        "idle_power_W": 27.680162586584533,
+        "net_dE_J": 2879.2158581534245,
+        "net_power_W": 40.207105445416325,
+        "machine_ticks_per_s": 2742271116260.296,
+        "junction_evals_per_s": 1272413797944777.2,
+        "net_je_per_J": 31646490933602.746,
+        "gross_je_per_J": 18743040261172.152,
+        "net_ticks_per_J": 68203644253.45419,
+        "gross_ticks_per_J": 40394483321.491714
+      },
+      {
+        "dt_s": 71.93323587300029,
+        "gross_dE_J": 4891.52,
+        "gross_power_W": 68.00083355955357,
+        "total_machine_ticks": 197431446732800,
+        "ticks_per_machine": 188285300,
+        "M_total": 1048576,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1575
+        ],
+        "temps_C": [
+          76
+        ],
+        "idle_power_W": 30.146762441934023,
+        "net_dE_J": 2722.9658264570544,
+        "net_power_W": 37.85407111761955,
+        "machine_ticks_per_s": 2744648483232.001,
+        "junction_evals_per_s": 1273516896219648.5,
+        "net_je_per_J": 33642798743168.145,
+        "gross_je_per_J": 18727960078670.676,
+        "net_ticks_per_J": 72506031774.06927,
+        "gross_ticks_per_J": 40361982928.16956
+      },
+      {
+        "dt_s": 72.02157221499965,
+        "gross_dE_J": 4885.605,
+        "gross_power_W": 67.83530058765496,
+        "total_machine_ticks": 197316208230400,
+        "ticks_per_machine": 188175400,
+        "M_total": 1048576,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1575
+        ],
+        "temps_C": [
+          76
+        ],
+        "idle_power_W": 29.970982273309257,
+        "net_dE_J": 2727.0477358483827,
+        "net_power_W": 37.8643183143457,
+        "machine_ticks_per_s": 2739682044726.3955,
+        "junction_evals_per_s": 1271212468753047.5,
+        "net_je_per_J": 33572833880160.51,
+        "gross_je_per_J": 18739689479379.85,
+        "net_ticks_per_J": 72355245431.38042,
+        "gross_ticks_per_J": 40387261809.0083
+      }
+    ],
+    "fib_strict464_bs32_1gpu": [
+      {
+        "dt_s": 71.84101998599999,
+        "gross_dE_J": 4717.932,
+        "gross_power_W": 65.67184041818179,
+        "total_machine_ticks": 15793546854400,
+        "ticks_per_machine": 15061900,
+        "M_total": 1048576,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1590
+        ],
+        "temps_C": [
+          77
+        ],
+        "idle_power_W": 27.680162586584533,
+        "net_dE_J": 2729.3608864014514,
+        "net_power_W": 37.99167783159726,
+        "machine_ticks_per_s": 219840236921.438,
+        "junction_evals_per_s": 102005869931547.22,
+        "net_je_per_J": 2684953014807.6294,
+        "gross_je_per_J": 1553266503298.8184,
+        "net_ticks_per_J": 5786536669.844028,
+        "gross_ticks_per_J": 3347557119.178488
+      },
+      {
+        "dt_s": 71.92726669700005,
+        "gross_dE_J": 4717.864,
+        "gross_power_W": 65.59214907851869,
+        "total_machine_ticks": 15818502963200,
+        "ticks_per_machine": 15085700,
+        "M_total": 1048576,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1590
+        ],
+        "temps_C": [
+          77
+        ],
+        "idle_power_W": 30.146762441934023,
+        "net_dE_J": 2549.489777787907,
+        "net_power_W": 35.445386636584665,
+        "machine_ticks_per_s": 219923593507.8256,
+        "junction_evals_per_s": 102044547387631.08,
+        "net_je_per_J": 2878923241376.2593,
+        "gross_je_per_J": 1555743314119.4407,
+        "net_ticks_per_J": 6204575951.241939,
+        "gross_ticks_per_J": 3352895073.533277
+      },
+      {
+        "dt_s": 71.97416806799993,
+        "gross_dE_J": 4696.75,
+        "gross_power_W": 65.25605124831166,
+        "total_machine_ticks": 15773728768000,
+        "ticks_per_machine": 15043000,
+        "M_total": 1048576,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1590
+        ],
+        "temps_C": [
+          77
+        ],
+        "idle_power_W": 29.970982273309257,
+        "net_dE_J": 2539.613484697793,
+        "net_power_W": 35.2850689750024,
+        "machine_ticks_per_s": 219158195105.46143,
+        "junction_evals_per_s": 101689402528934.1,
+        "net_je_per_J": 2881938606977.8022,
+        "gross_je_per_J": 1558313759163.677,
+        "net_ticks_per_J": 6211074584.003884,
+        "gross_ticks_per_J": 3358434825.783787
+      }
+    ],
+    "fib_strict464_bs64_1gpu": [
+      {
+        "dt_s": 71.40140568799995,
+        "gross_dE_J": 4708.138,
+        "gross_power_W": 65.93900994852922,
+        "total_machine_ticks": 15381037056000,
+        "ticks_per_machine": 14668500,
+        "M_total": 1048576,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1590
+        ],
+        "temps_C": [
+          77
+        ],
+        "idle_power_W": 27.680162586584533,
+        "net_dE_J": 2731.7354816454795,
+        "net_power_W": 38.25884736194469,
+        "machine_ticks_per_s": 215416446046.03363,
+        "junction_evals_per_s": 99953230965359.61,
+        "net_je_per_J": 2612552072459.4824,
+        "gross_je_per_J": 1515843671953.541,
+        "net_ticks_per_J": 5630500156.162678,
+        "gross_ticks_per_J": 3266904465.417114
+      },
+      {
+        "dt_s": 71.35580856999968,
+        "gross_dE_J": 4669.838,
+        "gross_power_W": 65.44439890158225,
+        "total_machine_ticks": 15327454822400,
+        "ticks_per_machine": 14617400,
+        "M_total": 1048576,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1590
+        ],
+        "temps_C": [
+          76
+        ],
+        "idle_power_W": 30.146762441934023,
+        "net_dE_J": 2518.6913901880994,
+        "net_power_W": 35.29763645964822,
+        "machine_ticks_per_s": 214803183224.58423,
+        "junction_evals_per_s": 99668677016207.08,
+        "net_je_per_J": 2823664330334.0435,
+        "gross_je_per_J": 1522951981973.1648,
+        "net_ticks_per_J": 6085483470.547507,
+        "gross_ticks_per_J": 3282224099.0800967
+      },
+      {
+        "dt_s": 71.28033137999955,
+        "gross_dE_J": 4662.233,
+        "gross_power_W": 65.40700512663679,
+        "total_machine_ticks": 15320848793600,
+        "ticks_per_machine": 14611100,
+        "M_total": 1048576,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1590
+        ],
+        "temps_C": [
+          76
+        ],
+        "idle_power_W": 29.970982273309257,
+        "net_dE_J": 2525.891451774424,
+        "net_power_W": 35.43602285332753,
+        "machine_ticks_per_s": 214937956894.7803,
+        "junction_evals_per_s": 99731211999178.06,
+        "net_je_per_J": 2814401955094.4907,
+        "gross_je_per_J": 1524778757353.0537,
+        "net_ticks_per_J": 6065521454.945024,
+        "gross_ticks_per_J": 3286161114.9850297
+      }
+    ],
+    "aq8r_strict_1gpu": [
+      {
+        "dt_s": 62.81349193400001,
+        "gross_dE_J": 4300.034,
+        "gross_power_W": 68.45717166175338,
+        "total_machine_ticks": 14020608000,
+        "cycles_per_machine": 1369200,
+        "M_total": 10240,
+        "evals_per_tick": 180737,
+        "sm_clocks_MHz": [
+          1590
+        ],
+        "temps_C": [
+          76
+        ],
+        "idle_power_W": 27.680162586584533,
+        "net_dE_J": 2561.3463306357635,
+        "net_power_W": 40.77700907516884,
+        "machine_ticks_per_s": 223210134.7705978,
+        "junction_evals_per_s": 40342330128033.53,
+        "net_je_per_J": 989340097349.121,
+        "gross_je_per_J": 589307579450.7672,
+        "net_ticks_per_J": 5473921.20788284,
+        "gross_ticks_per_J": 3260580.7302919
+      },
+      {
+        "dt_s": 62.6887068330002,
+        "gross_dE_J": 4309.069,
+        "gross_power_W": 68.73756403173478,
+        "total_machine_ticks": 14014464000,
+        "cycles_per_machine": 1368600,
+        "M_total": 10240,
+        "evals_per_tick": 180737,
+        "sm_clocks_MHz": [
+          1590
+        ],
+        "temps_C": [
+          76
+        ],
+        "idle_power_W": 30.146762441934023,
+        "net_dE_J": 2419.207447313497,
+        "net_power_W": 38.59080158980075,
+        "machine_ticks_per_s": 223556437.96152762,
+        "junction_evals_per_s": 40404919927852.62,
+        "net_je_per_J": 1047009086707.6294,
+        "gross_je_per_J": 587814254069.2664,
+        "net_ticks_per_J": 5792998.039735247,
+        "gross_ticks_per_J": 3252318.3082006807
+      },
+      {
+        "dt_s": 63.07072149299984,
+        "gross_dE_J": 4307.316,
+        "gross_power_W": 68.29343153269723,
+        "total_machine_ticks": 14026752000,
+        "cycles_per_machine": 1369800,
+        "M_total": 10240,
+        "evals_per_tick": 180737,
+        "sm_clocks_MHz": [
+          1590
+        ],
+        "temps_C": [
+          76
+        ],
+        "idle_power_W": 29.970982273309257,
+        "net_dE_J": 2417.0245241684765,
+        "net_power_W": 38.32244925938797,
+        "machine_ticks_per_s": 222397202.1876556,
+        "junction_evals_per_s": 40195403131790.31,
+        "net_je_per_J": 1048873543017.1785,
+        "gross_je_per_J": 588569094123.5796,
+        "net_ticks_per_J": 5803313.892657167,
+        "gross_ticks_per_J": 3256494.76379258
+      }
+    ],
+    "aq8r_compiled_1gpu": [
+      {
+        "dt_s": 62.95613510600015,
+        "gross_dE_J": 4354.948,
+        "gross_power_W": 69.17432260839253,
+        "total_machine_ticks": 16754688000,
+        "cycles_per_machine": 1636200,
+        "M_total": 10240,
+        "evals_per_tick": 180737,
+        "sm_clocks_MHz": [
+          1590
+        ],
+        "temps_C": [
+          77
+        ],
+        "idle_power_W": 27.680162586584533,
+        "net_dE_J": 2612.311944442934,
+        "net_power_W": 41.49416002180799,
+        "machine_ticks_per_s": 266132728.31615046,
+        "junction_evals_per_s": 48100030917676.086,
+        "net_je_per_J": 1159200014951.4116,
+        "gross_je_per_J": 695345167165.2566,
+        "net_ticks_per_J": 6413739.3834766075,
+        "gross_ticks_per_J": 3847276.247615356
+      },
+      {
+        "dt_s": 63.11097698200001,
+        "gross_dE_J": 4350.125,
+        "gross_power_W": 68.92818346387993,
+        "total_machine_ticks": 16797696000,
+        "cycles_per_machine": 1640400,
+        "M_total": 10240,
+        "evals_per_tick": 180737,
+        "sm_clocks_MHz": [
+          1590
+        ],
+        "temps_C": [
+          76
+        ],
+        "idle_power_W": 30.146762441934023,
+        "net_dE_J": 2447.5333694452793,
+        "net_power_W": 38.7814210219459,
+        "machine_ticks_per_s": 266161241.72488883,
+        "junction_evals_per_s": 48105184345631.234,
+        "net_je_per_J": 1240418300257.98,
+        "gross_je_per_J": 697902975650.5847,
+        "net_ticks_per_J": 6863112.147805817,
+        "gross_ticks_per_J": 3861428.3497600644
+      },
+      {
+        "dt_s": 62.79967177199978,
+        "gross_dE_J": 4345.149,
+        "gross_power_W": 69.19063232966376,
+        "total_machine_ticks": 16723968000,
+        "cycles_per_machine": 1633200,
+        "M_total": 10240,
+        "evals_per_tick": 180737,
+        "sm_clocks_MHz": [
+          1590
+        ],
+        "temps_C": [
+          76
+        ],
+        "idle_power_W": 29.970982273309257,
+        "net_dE_J": 2462.981150551755,
+        "net_power_W": 39.219650056354496,
+        "machine_ticks_per_s": 266306614.79757357,
+        "junction_evals_per_s": 48131458638669.055,
+        "net_je_per_J": 1227228151437.0789,
+        "gross_je_per_J": 695635478648.9485,
+        "net_ticks_per_J": 6790132.354952659,
+        "gross_ticks_per_J": 3848882.512429378
+      }
+    ],
+    "fib_native_bs32_2gpu": [
+      {
+        "dt_s": 71.58144734799998,
+        "gross_dE_J": 9174.538,
+        "gross_power_W": 128.16921618526538,
+        "total_machine_ticks": 670186025779200,
+        "ticks_per_machine": 319569600,
+        "M_total": 2097152,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 1,
+        "a10_audited": false,
+        "sm_clocks_MHz": [
+          1590,
+          1590
+        ],
+        "temps_C": [
+          77,
+          64
+        ],
+        "idle_power_W": 54.87675344517866,
+        "net_dE_J": 5246.380562634768,
+        "net_power_W": 73.2924627400867,
+        "machine_ticks_per_s": 9362566008494.174,
+        "junction_evals_per_s": 9362566008494.174,
+        "net_je_per_J": 127742548939.80243,
+        "gross_je_per_J": 73048476749.36874,
+        "net_ticks_per_J": 127742548939.80243,
+        "gross_ticks_per_J": 73048476749.36874
+      },
+      {
+        "dt_s": 62.02579095100009,
+        "gross_dE_J": 7941.621999999999,
+        "gross_power_W": 128.03741602060055,
+        "total_machine_ticks": 581036094259200,
+        "ticks_per_machine": 277059600,
+        "M_total": 2097152,
+        "checkpoints_verified": 6,
+        "evals_per_tick": 1,
+        "a10_audited": false,
+        "sm_clocks_MHz": [
+          1590,
+          1590
+        ],
+        "temps_C": [
+          77,
+          63
+        ],
+        "idle_power_W": 59.60318880473014,
+        "net_dE_J": 4244.687071184819,
+        "net_power_W": 68.43422721587041,
+        "machine_ticks_per_s": 9367653122202.25,
+        "junction_evals_per_s": 9367653122202.25,
+        "net_je_per_J": 136885495800.99329,
+        "gross_je_per_J": 73163403428.06546,
+        "net_ticks_per_J": 136885495800.99329,
+        "gross_ticks_per_J": 73163403428.06546
+      },
+      {
+        "dt_s": 72.00843235600041,
+        "gross_dE_J": 9230.184000000001,
+        "gross_power_W": 128.18198783119124,
+        "total_machine_ticks": 674193683251200,
+        "ticks_per_machine": 321480600,
+        "M_total": 2097152,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 1,
+        "a10_audited": false,
+        "sm_clocks_MHz": [
+          1590,
+          1590
+        ],
+        "temps_C": [
+          77,
+          63
+        ],
+        "idle_power_W": 59.125057152245674,
+        "net_dE_J": 4972.68132150786,
+        "net_power_W": 69.05693067894555,
+        "machine_ticks_per_s": 9362704633230.637,
+        "junction_evals_per_s": 9362704633230.637,
+        "net_je_per_J": 135579507243.94402,
+        "gross_je_per_J": 73042279899.42561,
+        "net_ticks_per_J": 135579507243.94402,
+        "gross_ticks_per_J": 73042279899.42561
+      }
+    ],
+    "fib_native_bs64_2gpu": [
+      {
+        "dt_s": 71.73038063500007,
+        "gross_dE_J": 9614.629,
+        "gross_power_W": 134.03844946709575,
+        "total_machine_ticks": 680002584576000,
+        "ticks_per_machine": 324250500,
+        "M_total": 2097152,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 1,
+        "a10_audited": false,
+        "sm_clocks_MHz": [
+          1575,
+          1590
+        ],
+        "temps_C": [
+          76,
+          70
+        ],
+        "idle_power_W": 54.87675344517866,
+        "net_dE_J": 5678.298587364285,
+        "net_power_W": 79.1616960219171,
+        "machine_ticks_per_s": 9479980150059.318,
+        "junction_evals_per_s": 9479980150059.318,
+        "net_je_per_J": 119754636730.30254,
+        "gross_je_per_J": 70725826714.27051,
+        "net_ticks_per_J": 119754636730.30254,
+        "gross_ticks_per_J": 70725826714.27051
+      },
+      {
+        "dt_s": 71.8792773109999,
+        "gross_dE_J": 9627.338,
+        "gross_power_W": 133.93760149180994,
+        "total_machine_ticks": 681376638566400,
+        "ticks_per_machine": 324905700,
+        "M_total": 2097152,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 1,
+        "a10_audited": false,
+        "sm_clocks_MHz": [
+          1575,
+          1590
+        ],
+        "temps_C": [
+          76,
+          69
+        ],
+        "idle_power_W": 59.60318880473014,
+        "net_dE_J": 5343.103863284918,
+        "net_power_W": 74.33441268707979,
+        "machine_ticks_per_s": 9479458670936.4,
+        "junction_evals_per_s": 9479458670936.4,
+        "net_je_per_J": 127524498119.61778,
+        "gross_je_per_J": 70775186096.75905,
+        "net_ticks_per_J": 127524498119.61778,
+        "gross_ticks_per_J": 70775186096.75905
+      },
+      {
+        "dt_s": 71.92723139700047,
+        "gross_dE_J": 9634.028999999999,
+        "gross_power_W": 133.94132949209776,
+        "total_machine_ticks": 681152033587200,
+        "ticks_per_machine": 324798600,
+        "M_total": 2097152,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 1,
+        "a10_audited": false,
+        "sm_clocks_MHz": [
+          1575,
+          1590
+        ],
+        "temps_C": [
+          77,
+          70
+        ],
+        "idle_power_W": 59.125057152245674,
+        "net_dE_J": 5381.327332849546,
+        "net_power_W": 74.81627233985208,
+        "machine_ticks_per_s": 9470016019768.635,
+        "junction_evals_per_s": 9470016019768.635,
+        "net_je_per_J": 126576956103.22836,
+        "gross_je_per_J": 70702717792.02658,
+        "net_ticks_per_J": 126576956103.22836,
+        "gross_ticks_per_J": 70702717792.02658
+      }
+    ],
+    "fib_native_bs128_2gpu": [
+      {
+        "dt_s": 63.74482956099996,
+        "gross_dE_J": 8625.854,
+        "gross_power_W": 135.31848872143547,
+        "total_machine_ticks": 611903235686400,
+        "ticks_per_machine": 291778200,
+        "M_total": 2097152,
+        "checkpoints_verified": 6,
+        "evals_per_tick": 1,
+        "a10_audited": false,
+        "sm_clocks_MHz": [
+          1575,
+          1590
+        ],
+        "temps_C": [
+          76,
+          72
+        ],
+        "idle_power_W": 54.87675344517866,
+        "net_dE_J": 5127.744704776069,
+        "net_power_W": 80.44173527625682,
+        "machine_ticks_per_s": 9599260675735.99,
+        "junction_evals_per_s": 9599260675735.99,
+        "net_je_per_J": 119331844878.4049,
+        "gross_je_per_J": 70938278770.58897,
+        "net_ticks_per_J": 119331844878.4049,
+        "gross_ticks_per_J": 70938278770.58897
+      },
+      {
+        "dt_s": 63.707575414000075,
+        "gross_dE_J": 8616.313,
+        "gross_power_W": 135.24785622443449,
+        "total_machine_ticks": 611602504089600,
+        "ticks_per_machine": 291634800,
+        "M_total": 2097152,
+        "checkpoints_verified": 6,
+        "evals_per_tick": 1,
+        "a10_audited": false,
+        "sm_clocks_MHz": [
+          1575,
+          1590
+        ],
+        "temps_C": [
+          76,
+          71
+        ],
+        "idle_power_W": 59.60318880473014,
+        "net_dE_J": 4819.13835430777,
+        "net_power_W": 75.64466741970436,
+        "machine_ticks_per_s": 9600153515733.973,
+        "junction_evals_per_s": 9600153515733.973,
+        "net_je_per_J": 126911173559.2517,
+        "gross_je_per_J": 70981927431.09494,
+        "net_ticks_per_J": 126911173559.2517,
+        "gross_ticks_per_J": 70981927431.09494
+      },
+      {
+        "dt_s": 63.73078046899991,
+        "gross_dE_J": 8599.73,
+        "gross_power_W": 134.9384071042893,
+        "total_machine_ticks": 611660385484800,
+        "ticks_per_machine": 291662400,
+        "M_total": 2097152,
+        "checkpoints_verified": 6,
+        "evals_per_tick": 1,
+        "a10_audited": false,
+        "sm_clocks_MHz": [
+          1575,
+          1590
+        ],
+        "temps_C": [
+          77,
+          72
+        ],
+        "idle_power_W": 59.125057152245674,
+        "net_dE_J": 4831.643962413158,
+        "net_power_W": 75.81334995204364,
+        "machine_ticks_per_s": 9597566214999.13,
+        "junction_evals_per_s": 9597566214999.13,
+        "net_je_per_J": 126594672588.27306,
+        "gross_je_per_J": 71125533648.70758,
+        "net_ticks_per_J": 126594672588.27306,
+        "gross_ticks_per_J": 71125533648.70758
+      }
+    ],
+    "fib_lut3_bs32_2gpu": [
+      {
+        "dt_s": 72.31613886899981,
+        "gross_dE_J": 9373.089,
+        "gross_power_W": 129.61268600055217,
+        "total_machine_ticks": 755650422374400,
+        "ticks_per_machine": 360322200,
+        "M_total": 2097152,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1590,
+          1590
+        ],
+        "temps_C": [
+          77,
+          73
+        ],
+        "idle_power_W": 54.87675344517866,
+        "net_dE_J": 5404.614077178596,
+        "net_power_W": 74.73593255537352,
+        "machine_ticks_per_s": 10449263942911.215,
+        "junction_evals_per_s": 4848458469510804.0,
+        "net_je_per_J": 64874529610217.586,
+        "gross_je_per_J": 37407283338686.06,
+        "net_ticks_per_J": 139815796573.74478,
+        "gross_ticks_per_J": 80619145126.47858
+      },
+      {
+        "dt_s": 62.07868128600012,
+        "gross_dE_J": 8054.196,
+        "gross_power_W": 129.74173795499695,
+        "total_machine_ticks": 648870572851200,
+        "ticks_per_machine": 309405600,
+        "M_total": 2097152,
+        "checkpoints_verified": 6,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1590,
+          1590
+        ],
+        "temps_C": [
+          76,
+          73
+        ],
+        "idle_power_W": 59.60318880473014,
+        "net_dE_J": 4354.108638561867,
+        "net_power_W": 70.1385491502668,
+        "machine_ticks_per_s": 10452389764238.31,
+        "junction_evals_per_s": 4849908850606576.0,
+        "net_je_per_J": 69147550232554.63,
+        "gross_je_per_J": 37381253920683.93,
+        "net_ticks_per_J": 149024892742.57465,
+        "gross_ticks_per_J": 80563047242.85329
+      },
+      {
+        "dt_s": 62.24335741200048,
+        "gross_dE_J": 8072.168,
+        "gross_power_W": 129.6872202212487,
+        "total_machine_ticks": 649264417996800,
+        "ticks_per_machine": 309593400,
+        "M_total": 2097152,
+        "checkpoints_verified": 6,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1590,
+          1590
+        ],
+        "temps_C": [
+          77,
+          73
+        ],
+        "idle_power_W": 59.125057152245674,
+        "net_dE_J": 4392.025935667817,
+        "net_power_W": 70.56216306900305,
+        "machine_ticks_per_s": 10431063570353.328,
+        "junction_evals_per_s": 4840013496643944.0,
+        "net_je_per_J": 68592192842938.7,
+        "gross_je_per_J": 37320666511216.72,
+        "net_ticks_per_J": 147828001816.67825,
+        "gross_ticks_per_J": 80432470929.34637
+      }
+    ],
+    "fib_lut3_bs64_2gpu": [
+      {
+        "dt_s": 71.75102899599983,
+        "gross_dE_J": 9667.433,
+        "gross_power_W": 134.73580985910274,
+        "total_machine_ticks": 777015787520000,
+        "ticks_per_machine": 370510000,
+        "M_total": 2097152,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1575,
+          1590
+        ],
+        "temps_C": [
+          76,
+          74
+        ],
+        "idle_power_W": 54.87675344517866,
+        "net_dE_J": 5729.969472348654,
+        "net_power_W": 79.8590564139241,
+        "machine_ticks_per_s": 10829333019925.318,
+        "junction_evals_per_s": 5024810521245348.0,
+        "net_je_per_J": 62920985382056.56,
+        "gross_je_per_J": 37293801302711.9,
+        "net_ticks_per_J": 135605571944.08742,
+        "gross_ticks_per_J": 80374571773.08598
+      },
+      {
+        "dt_s": 71.0538378729998,
+        "gross_dE_J": 9627.294,
+        "gross_power_W": 135.49294856116896,
+        "total_machine_ticks": 772435607552000,
+        "ticks_per_machine": 368326000,
+        "M_total": 2097152,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1560,
+          1590
+        ],
+        "temps_C": [
+          77,
+          74
+        ],
+        "idle_power_W": 59.60318880473014,
+        "net_dE_J": 5392.258685954908,
+        "net_power_W": 75.88975975643882,
+        "machine_ticks_per_s": 10871131393812.055,
+        "junction_evals_per_s": 5044204966728793.0,
+        "net_je_per_J": 66467531099290.65,
+        "gross_je_per_J": 37228542299022.76,
+        "net_ticks_per_J": 143248989438.1264,
+        "gross_ticks_per_J": 80233927368.58353
+      },
+      {
+        "dt_s": 71.03272321000077,
+        "gross_dE_J": 9561.11,
+        "gross_power_W": 134.60148461060103,
+        "total_machine_ticks": 766645790310400,
+        "ticks_per_machine": 365565200,
+        "M_total": 2097152,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1575,
+          1590
+        ],
+        "temps_C": [
+          76,
+          73
+        ],
+        "idle_power_W": 59.125057152245674,
+        "net_dE_J": 5361.296180529057,
+        "net_power_W": 75.47642745835535,
+        "machine_ticks_per_s": 10792853711153.555,
+        "junction_evals_per_s": 5007884121975249.0,
+        "net_je_per_J": 66350306852273.64,
+        "gross_je_per_J": 37205266616954.055,
+        "net_ticks_per_J": 142996350974.7277,
+        "gross_ticks_per_J": 80183764260.67683
+      }
+    ],
+    "fib_lut3_bs128_2gpu": [
+      {
+        "dt_s": 64.03449473699993,
+        "gross_dE_J": 8657.808,
+        "gross_power_W": 135.20537697000694,
+        "total_machine_ticks": 694101108326400,
+        "ticks_per_machine": 330973200,
+        "M_total": 2097152,
+        "checkpoints_verified": 6,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1575,
+          1590
+        ],
+        "temps_C": [
+          77,
+          75
+        ],
+        "idle_power_W": 54.87675344517866,
+        "net_dE_J": 5143.802820331066,
+        "net_power_W": 80.32862352482829,
+        "machine_ticks_per_s": 10839487547722.3,
+        "junction_evals_per_s": 5029522222143148.0,
+        "net_je_per_J": 62611831268197.984,
+        "gross_je_per_J": 37199128724435.74,
+        "net_ticks_per_J": 134939291526.28876,
+        "gross_ticks_per_J": 80170536044.04254
+      },
+      {
+        "dt_s": 64.03637108700013,
+        "gross_dE_J": 8639.408,
+        "gross_power_W": 134.91407856735754,
+        "total_machine_ticks": 694069651046400,
+        "ticks_per_machine": 330958200,
+        "M_total": 2097152,
+        "checkpoints_verified": 6,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1575,
+          1590
+        ],
+        "temps_C": [
+          76,
+          74
+        ],
+        "idle_power_W": 59.60318880473014,
+        "net_dE_J": 4822.636083731768,
+        "net_power_W": 75.31088976262741,
+        "machine_ticks_per_s": 10838678695634.291,
+        "junction_evals_per_s": 5029146914774311.0,
+        "net_je_per_J": 66778482243745.79,
+        "gross_je_per_J": 37276665031392.16,
+        "net_ticks_per_J": 143919142766.6935,
+        "gross_ticks_per_J": 80337640153.8624
+      },
+      {
+        "dt_s": 64.61985718699998,
+        "gross_dE_J": 8725.384,
+        "gross_power_W": 135.0263584574332,
+        "total_machine_ticks": 700203820646400,
+        "ticks_per_machine": 333883200,
+        "M_total": 2097152,
+        "checkpoints_verified": 6,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1575,
+          1590
+        ],
+        "temps_C": [
+          76,
+          74
+        ],
+        "idle_power_W": 59.125057152245674,
+        "net_dE_J": 4904.731250648672,
+        "net_power_W": 75.90130130518752,
+        "machine_ticks_per_s": 10835737668378.271,
+        "junction_evals_per_s": 5027782278127518.0,
+        "net_je_per_J": 66241055050052.1,
+        "gross_je_per_J": 37235561527140.766,
+        "net_ticks_per_J": 142760894504.42264,
+        "gross_ticks_per_J": 80249055015.38959
+      }
+    ],
+    "fib_compiled_bs32_2gpu": [
+      {
+        "dt_s": 69.65973650399997,
+        "gross_dE_J": 9127.964,
+        "gross_power_W": 131.0364416821453,
+        "total_machine_ticks": 494710816768000,
+        "ticks_per_machine": 235896500,
+        "M_total": 2097152,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1590,
+          1590
+        ],
+        "temps_C": [
+          77,
+          75
+        ],
+        "idle_power_W": 54.87675344517866,
+        "net_dE_J": 5305.263814813882,
+        "net_power_W": 76.15968823696664,
+        "machine_ticks_per_s": 7101818663060.733,
+        "junction_evals_per_s": 3295243859660180.5,
+        "net_je_per_J": 43267559728017.945,
+        "gross_je_per_J": 25147537718197.836,
+        "net_ticks_per_J": 93249051137.96971,
+        "gross_ticks_per_J": 54197279565.08154
+      },
+      {
+        "dt_s": 69.9635991959999,
+        "gross_dE_J": 9162.794,
+        "gross_power_W": 130.96516053056163,
+        "total_machine_ticks": 496239011430400,
+        "ticks_per_machine": 236625200,
+        "M_total": 2097152,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1590,
+          1590
+        ],
+        "temps_C": [
+          76,
+          74
+        ],
+        "idle_power_W": 59.60318880473014,
+        "net_dE_J": 4992.740387662352,
+        "net_power_W": 71.3619717258315,
+        "machine_ticks_per_s": 7092817081068.235,
+        "junction_evals_per_s": 3291067125615661.0,
+        "net_je_per_J": 46117939933887.31,
+        "gross_je_per_J": 25129332963690.508,
+        "net_ticks_per_J": 99392111926.48128,
+        "gross_ticks_per_J": 54158045180.36748
+      },
+      {
+        "dt_s": 69.67420524499994,
+        "gross_dE_J": 9109.24,
+        "gross_power_W": 130.74049381645025,
+        "total_machine_ticks": 493327954739200,
+        "ticks_per_machine": 235237100,
+        "M_total": 2097152,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1590,
+          1590
+        ],
+        "temps_C": [
+          76,
+          74
+        ],
+        "idle_power_W": 59.125057152245674,
+        "net_dE_J": 4989.748632852083,
+        "net_power_W": 71.61543666420457,
+        "machine_ticks_per_s": 7080496332961.084,
+        "junction_evals_per_s": 3285350298493943.0,
+        "net_je_per_J": 45874890268400.12,
+        "gross_je_per_J": 25128789119508.19,
+        "net_ticks_per_J": 98868297992.24164,
+        "gross_ticks_per_J": 54156873102.38834
+      }
+    ],
+    "fib_compiled_bs64_2gpu": [
+      {
+        "dt_s": 71.99627891,
+        "gross_dE_J": 9764.95,
+        "gross_power_W": 135.63131522681635,
+        "total_machine_ticks": 394532592025600,
+        "ticks_per_machine": 188127800,
+        "M_total": 2097152,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1575,
+          1590
+        ],
+        "temps_C": [
+          76,
+          75
+        ],
+        "idle_power_W": 54.87675344517866,
+        "net_dE_J": 5814.027953285615,
+        "net_power_W": 80.7545617816377,
+        "machine_ticks_per_s": 5479902544946.68,
+        "junction_evals_per_s": 2542674780855259.5,
+        "net_je_per_J": 31486453826976.535,
+        "gross_je_per_J": 18746959554311.94,
+        "net_ticks_per_J": 67858736696.07012,
+        "gross_ticks_per_J": 40402930073.94815
+      },
+      {
+        "dt_s": 71.91468269700044,
+        "gross_dE_J": 9783.669,
+        "gross_power_W": 136.04550048870723,
+        "total_machine_ticks": 395049330278400,
+        "ticks_per_machine": 188374200,
+        "M_total": 2097152,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1575,
+          1590
+        ],
+        "temps_C": [
+          76,
+          75
+        ],
+        "idle_power_W": 59.60318880473014,
+        "net_dE_J": 5497.324589378422,
+        "net_power_W": 76.4423116839771,
+        "machine_ticks_per_s": 5493305615250.632,
+        "junction_evals_per_s": 2548893805476293.0,
+        "net_je_per_J": 33344017852492.043,
+        "gross_je_per_J": 18735597989790.703,
+        "net_ticks_per_J": 71862107440.7156,
+        "gross_ticks_per_J": 40378443943.51444
+      },
+      {
+        "dt_s": 72.08814847699978,
+        "gross_dE_J": 9796.425,
+        "gross_power_W": 135.89508410145416,
+        "total_machine_ticks": 395357611622400,
+        "ticks_per_machine": 188521200,
+        "M_total": 2097152,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1575,
+          1590
+        ],
+        "temps_C": [
+          76,
+          74
+        ],
+        "idle_power_W": 59.125057152245674,
+        "net_dE_J": 5534.209101297815,
+        "net_power_W": 76.77002694920849,
+        "machine_ticks_per_s": 5484363518485.172,
+        "junction_evals_per_s": 2544744672577120.0,
+        "net_je_per_J": 33147632920081.406,
+        "gross_je_per_J": 18725803728686.09,
+        "net_ticks_per_J": 71438864051.89958,
+        "gross_ticks_per_J": 40357335622.1683
+      }
+    ],
+    "fib_strict464_bs32_2gpu": [
+      {
+        "dt_s": 71.73265549100006,
+        "gross_dE_J": 9363.842,
+        "gross_power_W": 130.53806437118217,
+        "total_machine_ticks": 31560669593600,
+        "ticks_per_machine": 15049300,
+        "M_total": 2097152,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1590,
+          1590
+        ],
+        "temps_C": [
+          77,
+          75
+        ],
+        "idle_power_W": 54.87675344517866,
+        "net_dE_J": 5427.386750652449,
+        "net_power_W": 75.66131092600352,
+        "machine_ticks_per_s": 439976317307.2515,
+        "junction_evals_per_s": 204149011230564.72,
+        "net_je_per_J": 2698195533913.253,
+        "gross_je_per_J": 1563904078201.063,
+        "net_ticks_per_J": 5815076581.709597,
+        "gross_ticks_per_J": 3370482927.1574636
+      },
+      {
+        "dt_s": 71.68298099499998,
+        "gross_dE_J": 9378.976,
+        "gross_power_W": 130.8396479863777,
+        "total_machine_ticks": 31551861555200,
+        "ticks_per_machine": 15045100,
+        "M_total": 2097152,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1590,
+          1590
+        ],
+        "temps_C": [
+          77,
+          75
+        ],
+        "idle_power_W": 59.60318880473014,
+        "net_dE_J": 5106.441749669135,
+        "net_power_W": 71.23645918164758,
+        "machine_ticks_per_s": 440158334896.8258,
+        "junction_evals_per_s": 204233467392127.2,
+        "net_je_per_J": 2866979489692.8735,
+        "gross_je_per_J": 1560944794145.203,
+        "net_ticks_per_J": 6178835107.09671,
+        "gross_ticks_per_J": 3364105159.7956963
+      },
+      {
+        "dt_s": 71.84575339599996,
+        "gross_dE_J": 9367.258,
+        "gross_power_W": 130.3801207062229,
+        "total_machine_ticks": 31528373452800,
+        "ticks_per_machine": 15033900,
+        "M_total": 2097152,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1590,
+          1590
+        ],
+        "temps_C": [
+          77,
+          75
+        ],
+        "idle_power_W": 59.125057152245674,
+        "net_dE_J": 5119.373724315354,
+        "net_power_W": 71.25506355397724,
+        "machine_ticks_per_s": 438834196351.4764,
+        "junction_evals_per_s": 203619067107085.03,
+        "net_je_per_J": 2857608385302.1787,
+        "gross_je_per_J": 1561733997515.5164,
+        "net_ticks_per_J": 6158638761.42711,
+        "gross_ticks_per_J": 3365806029.128268
+      }
+    ],
+    "fib_strict464_bs64_2gpu": [
+      {
+        "dt_s": 71.24072178000006,
+        "gross_dE_J": 9307.663,
+        "gross_power_W": 130.65088010679042,
+        "total_machine_ticks": 30651973632000,
+        "ticks_per_machine": 14616000,
+        "M_total": 2097152,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1590,
+          1590
+        ],
+        "temps_C": [
+          76,
+          75
+        ],
+        "idle_power_W": 54.87675344517866,
+        "net_dE_J": 5398.2034756223675,
+        "net_power_W": 75.77412666161175,
+        "machine_ticks_per_s": 430259167315.2469,
+        "junction_evals_per_s": 199640253634274.56,
+        "net_je_per_J": 2634675745268.8022,
+        "gross_je_per_J": 1528043695312.991,
+        "net_ticks_per_J": 5678180485.493109,
+        "gross_ticks_per_J": 3293197619.209032
+      },
+      {
+        "dt_s": 71.61729398999978,
+        "gross_dE_J": 9356.632000000001,
+        "gross_power_W": 130.64766174084303,
+        "total_machine_ticks": 30760606105600,
+        "ticks_per_machine": 14667800,
+        "M_total": 2097152,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1590,
+          1590
+        ],
+        "temps_C": [
+          76,
+          75
+        ],
+        "idle_power_W": 59.60318880473014,
+        "net_dE_J": 5088.01290463018,
+        "net_power_W": 71.0444729361129,
+        "machine_ticks_per_s": 429513660623.5811,
+        "junction_evals_per_s": 199294338529341.62,
+        "net_je_per_J": 2805205391678.507,
+        "gross_je_per_J": 1525433642468.6145,
+        "net_ticks_per_J": 6045701275.169195,
+        "gross_ticks_per_J": 3287572505.32029
+      },
+      {
+        "dt_s": 71.47108271100024,
+        "gross_dE_J": 9329.137,
+        "gross_power_W": 130.53023189425025,
+        "total_machine_ticks": 30669589708800,
+        "ticks_per_machine": 14624400,
+        "M_total": 2097152,
+        "checkpoints_verified": 7,
+        "evals_per_tick": 464,
+        "a10_audited": true,
+        "sm_clocks_MHz": [
+          1590,
+          1590
+        ],
+        "temps_C": [
+          76,
+          75
+        ],
+        "idle_power_W": 59.125057152245674,
+        "net_dE_J": 5103.405149979234,
+        "net_power_W": 71.40517474200458,
+        "machine_ticks_per_s": 429118862419.0185,
+        "junction_evals_per_s": 199111152162424.6,
+        "net_je_per_J": 2788469503531.599,
+        "gross_je_per_J": 1525402577417.7395,
+        "net_ticks_per_J": 6009632550.714653,
+        "gross_ticks_per_J": 3287505554.779611
+      }
+    ],
+    "aq8r_strict_2gpu": [
+      {
+        "dt_s": 62.98706734299981,
+        "gross_dE_J": 8607.294999999998,
+        "gross_power_W": 136.65178207342888,
+        "total_machine_ticks": 28127232000,
+        "cycles_per_machine": 1373400,
+        "M_total": 20480,
+        "evals_per_tick": 180737,
+        "sm_clocks_MHz": [
+          1590,
+          1590
+        ],
+        "temps_C": [
+          76,
+          75
+        ],
+        "idle_power_W": 54.87675344517866,
+        "net_dE_J": 5150.769235183334,
+        "net_power_W": 81.77502862825023,
+        "machine_ticks_per_s": 446555669.06824684,
+        "junction_evals_per_s": 80709131960387.73,
+        "net_je_per_J": 986965499300.4275,
+        "gross_je_per_J": 590618949389.3263,
+        "net_ticks_per_J": 5460782.791019146,
+        "gross_ticks_per_J": 3267836.4108584644
+      },
+      {
+        "dt_s": 62.659225136999794,
+        "gross_dE_J": 8556.563,
+        "gross_power_W": 136.55711479501548,
+        "total_machine_ticks": 27979776000,
+        "cycles_per_machine": 1366200,
+        "M_total": 20480,
+        "evals_per_tick": 180737,
+        "sm_clocks_MHz": [
+          1590,
+          1590
+        ],
+        "temps_C": [
+          76,
+          74
+        ],
+        "idle_power_W": 59.60318880473014,
+        "net_dE_J": 4821.873373801309,
+        "net_power_W": 76.95392599028534,
+        "machine_ticks_per_s": 446538812.7418473,
+        "junction_evals_per_s": 80706085398523.25,
+        "net_je_per_J": 1048758518294.5907,
+        "gross_je_per_J": 591006082104.6956,
+        "net_ticks_per_J": 5802677.472208738,
+        "gross_ticks_per_J": 3269978.378000606
+      },
+      {
+        "dt_s": 62.711379639999905,
+        "gross_dE_J": 8559.927,
+        "gross_power_W": 136.49718837536346,
+        "total_machine_ticks": 27955200000,
+        "cycles_per_machine": 1365000,
+        "M_total": 20480,
+        "evals_per_tick": 180737,
+        "sm_clocks_MHz": [
+          1590,
+          1590
+        ],
+        "temps_C": [
+          76,
+          74
+        ],
+        "idle_power_W": 59.125057152245674,
+        "net_dE_J": 4852.11309468883,
+        "net_power_W": 77.37213122311779,
+        "machine_ticks_per_s": 445775553.98205626,
+        "junction_evals_per_s": 80568136300054.9,
+        "net_je_per_J": 1041306928301.1062,
+        "gross_je_per_J": 590254914837.4747,
+        "net_ticks_per_J": 5761448.5595152415,
+        "gross_ticks_per_J": 3265822.2435775446
+      }
+    ],
+    "aq8r_compiled_2gpu": [
+      {
+        "dt_s": 63.51714902399999,
+        "gross_dE_J": 8575.803,
+        "gross_power_W": 135.01555299277723,
+        "total_machine_ticks": 33792000000,
+        "cycles_per_machine": 1650000,
+        "M_total": 20480,
+        "evals_per_tick": 180737,
+        "sm_clocks_MHz": [
+          1590,
+          1590
+        ],
+        "temps_C": [
+          76,
+          75
+        ],
+        "idle_power_W": 54.87675344517866,
+        "net_dE_J": 5090.188073469282,
+        "net_power_W": 80.13879954759858,
+        "machine_ticks_per_s": 532013802.87442803,
+        "junction_evals_per_s": 96154578690115.5,
+        "net_je_per_J": 1199850499794.476,
+        "gross_je_per_J": 712174090752.7843,
+        "net_ticks_per_J": 6638654.507900851,
+        "gross_ticks_per_J": 3940389.022462386
+      },
+      {
+        "dt_s": 63.51772927999991,
+        "gross_dE_J": 8592.271,
+        "gross_power_W": 135.27358577513704,
+        "total_machine_ticks": 33804288000,
+        "cycles_per_machine": 1650600,
+        "M_total": 20480,
+        "evals_per_tick": 180737,
+        "sm_clocks_MHz": [
+          1590,
+          1590
+        ],
+        "temps_C": [
+          77,
+          74
+        ],
+        "idle_power_W": 59.60318880473014,
+        "net_dE_J": 4806.41178927643,
+        "net_power_W": 75.67039697040688,
+        "machine_ticks_per_s": 532202400.54526156,
+        "junction_evals_per_s": 96188665267348.94,
+        "net_je_per_J": 1271153173743.311,
+        "gross_je_per_J": 711067609512.7819,
+        "net_ticks_per_J": 7033165.172285205,
+        "gross_ticks_per_J": 3934266.9708625344
+      },
+      {
+        "dt_s": 63.09786562699992,
+        "gross_dE_J": 8523.697,
+        "gross_power_W": 135.0869306798337,
+        "total_machine_ticks": 33607680000,
+        "cycles_per_machine": 1641000,
+        "M_total": 20480,
+        "evals_per_tick": 180737,
+        "sm_clocks_MHz": [
+          1590,
+          1590
+        ],
+        "temps_C": [
+          76,
+          74
+        ],
+        "idle_power_W": 59.125057152245674,
+        "net_dE_J": 4793.032088618912,
+        "net_power_W": 75.96187352758803,
+        "machine_ticks_per_s": 532627841.9411241,
+        "junction_evals_per_s": 96265558268912.94,
+        "net_je_per_J": 1267287835310.5781,
+        "gross_je_per_J": 712619331747.7146,
+        "net_ticks_per_J": 7011778.635866359,
+        "gross_ticks_per_J": 3942852.4969857563
+      }
+    ]
+  }
+}

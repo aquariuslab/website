@@ -27,9 +27,9 @@ sign-in links are delivered by resend. the sign-in form uses cloudflare turnstil
 
 a signed-in session can open `httpc`-airgapped outbound requests from the linux shell. for abuse handling we log the account, the target host and port, the resolved address, bytes in and out, and open and close times. we never log response contents.
 
-## hvcp pledges
+## hvcp
 
-sites that embed the hvcp badge publish their host name and pledge date in a public list. no visitor data is kept.
+sites that embed hvcp publish their host name and listing date in a public directory at `/api/sites`. no visitor data is kept.
 
 ## retention
 

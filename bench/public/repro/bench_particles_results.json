@@ -1,0 +1,1380 @@
+{
+  "completed_repeats": 3,
+  "gpu_count": 2,
+  "gpu_names": [
+    "Tesla T4",
+    "Tesla T4"
+  ],
+  "N_per_gpu": 983040,
+  "occupancy": {
+    "rw1_K2": {
+      "blocks_per_sm": 2,
+      "threads_per_sm": 1024,
+      "occupancy_pct": 100.0
+    },
+    "rw1_K3": {
+      "blocks_per_sm": 2,
+      "threads_per_sm": 1024,
+      "occupancy_pct": 100.0
+    },
+    "rw1_K12": {
+      "blocks_per_sm": 2,
+      "threads_per_sm": 1024,
+      "occupancy_pct": 100.0
+    },
+    "adv_K2": {
+      "blocks_per_sm": 2,
+      "threads_per_sm": 1024,
+      "occupancy_pct": 100.0
+    },
+    "adv_K3": {
+      "blocks_per_sm": 2,
+      "threads_per_sm": 1024,
+      "occupancy_pct": 100.0
+    },
+    "adv_K12": {
+      "blocks_per_sm": 2,
+      "threads_per_sm": 1024,
+      "occupancy_pct": 100.0
+    }
+  },
+  "sass_audit": {
+    "_Z35particles_fused_advance_only_kernelILi12EEvPKfS1_PKhPK6float2S6_PfS7_S7_S7_PhliPy": {
+      "stl": 0,
+      "ldl": 0,
+      "calls": 0,
+      "mufu": 7,
+      "lds": 1,
+      "back_branches": [
+        [
+          "0x170",
+          "0xf0"
+        ],
+        [
+          "0x720",
+          "0x480"
+        ]
+      ]
+    },
+    "_Z35particles_fused_advance_only_kernelILi3EEvPKfS1_PKhPK6float2S6_PfS7_S7_S7_PhliPy": {
+      "stl": 0,
+      "ldl": 0,
+      "calls": 0,
+      "mufu": 7,
+      "lds": 1,
+      "back_branches": [
+        [
+          "0x170",
+          "0xf0"
+        ],
+        [
+          "0x720",
+          "0x480"
+        ]
+      ]
+    },
+    "_Z35particles_fused_advance_only_kernelILi2EEvPKfS1_PKhPK6float2S6_PfS7_S7_S7_PhliPy": {
+      "stl": 0,
+      "ldl": 0,
+      "calls": 0,
+      "mufu": 7,
+      "lds": 1,
+      "back_branches": [
+        [
+          "0x170",
+          "0xf0"
+        ],
+        [
+          "0x6d0",
+          "0x430"
+        ]
+      ]
+    },
+    "_Z26particles_fused_rw1_kernelILi12EEvPKfS1_PKhPK6float2S6_PfS7_S7_PhliPy": {
+      "stl": 0,
+      "ldl": 0,
+      "calls": 0,
+      "mufu": 7,
+      "lds": 2,
+      "back_branches": [
+        [
+          "0x1c0",
+          "0xf0"
+        ],
+        [
+          "0xb20",
+          "0x490"
+        ]
+      ]
+    },
+    "_Z26particles_fused_rw1_kernelILi3EEvPKfS1_PKhPK6float2S6_PfS7_S7_PhliPy": {
+      "stl": 0,
+      "ldl": 0,
+      "calls": 0,
+      "mufu": 7,
+      "lds": 2,
+      "back_branches": [
+        [
+          "0x1c0",
+          "0xf0"
+        ],
+        [
+          "0xb20",
+          "0x490"
+        ]
+      ]
+    },
+    "_Z26particles_fused_rw1_kernelILi2EEvPKfS1_PKhPK6float2S6_PfS7_S7_PhliPy": {
+      "stl": 0,
+      "ldl": 0,
+      "calls": 0,
+      "mufu": 7,
+      "lds": 2,
+      "back_branches": [
+        [
+          "0x1c0",
+          "0xf0"
+        ],
+        [
+          "0xab0",
+          "0x420"
+        ]
+      ]
+    }
+  },
+  "ptxas_log": "ptxas info    : 0 bytes gmem, 156 bytes cmem[3]\nptxas info    : Compiling entry function '_Z35particles_fused_advance_only_kernelILi12EEvPKfS1_PKhPK6float2S6_PfS7_S7_S7_PhliPy' for 'sm_75'\nptxas info    : Function properties for _Z35particles_fused_advance_only_kernelILi12EEvPKfS1_PKhPK6float2S6_PfS7_S7_S7_PhliPy\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 32 registers, used 1 barriers, 16384 bytes smem, 456 bytes cmem[0]\nptxas info    : Compile time = 79.211 ms\nptxas info    : Compiling entry function '_Z35particles_fused_advance_only_kernelILi3EEvPKfS1_PKhPK6float2S6_PfS7_S7_S7_PhliPy' for 'sm_75'\nptxas info    : Function properties for _Z35particles_fused_advance_only_kernelILi3EEvPKfS1_PKhPK6float2S6_PfS7_S7_S7_PhliPy\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 32 registers, used 1 barriers, 16384 bytes smem, 456 bytes cmem[0]\nptxas info    : Compile time = 9.243 ms\nptxas info    : Compiling entry function '_Z35particles_fused_advance_only_kernelILi2EEvPKfS1_PKhPK6float2S6_PfS7_S7_S7_PhliPy' for 'sm_75'\nptxas info    : Function properties for _Z35particles_fused_advance_only_kernelILi2EEvPKfS1_PKhPK6float2S6_PfS7_S7_S7_PhliPy\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 32 registers, used 1 barriers, 16384 bytes smem, 456 bytes cmem[0], 8 bytes cmem[2]\nptxas info    : Compile time = 8.315 ms\nptxas info    : Compiling entry function '_Z26particles_fused_rw1_kernelILi12EEvPKfS1_PKhPK6float2S6_PfS7_S7_PhliPy' for 'sm_75'\nptxas info    : Function properties for _Z26particles_fused_rw1_kernelILi12EEvPKfS1_PKhPK6float2S6_PfS7_S7_PhliPy\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 31 registers, used 1 barriers, 32768 bytes smem, 448 bytes cmem[0]\nptxas info    : Compile time = 8.731 ms\nptxas info    : Compiling entry function '_Z26particles_fused_rw1_kernelILi3EEvPKfS1_PKhPK6float2S6_PfS7_S7_PhliPy' for 'sm_75'\nptxas info    : Function properties for _Z26particles_fused_rw1_kernelILi3EEvPKfS1_PKhPK6float2S6_PfS7_S7_PhliPy\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 31 registers, used 1 barriers, 32768 bytes smem, 448 bytes cmem[0]\nptxas info    : Compile time = 8.147 ms\nptxas info    : Compiling entry function '_Z26particles_fused_rw1_kernelILi2EEvPKfS1_PKhPK6float2S6_PfS7_S7_PhliPy' for 'sm_75'\nptxas info    : Function properties for _Z26particles_fused_rw1_kernelILi2EEvPKfS1_PKhPK6float2S6_PfS7_S7_PhliPy\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 29 registers, used 1 barriers, 32768 bytes smem, 448 bytes cmem[0]\nptxas info    : Compile time = 8.004 ms\n",
+  "idles": [
+    [
+      {
+        "gpu": 0,
+        "dt_s": 65.00011021,
+        "dE_J": 1753.282,
+        "power_W": 26.9735234961227,
+        "temp_start_C": 51,
+        "temp_end_C": 55
+      },
+      {
+        "gpu": 1,
+        "dt_s": 65.00011021,
+        "dE_J": 1832.976,
+        "power_W": 28.199582955753268,
+        "temp_start_C": 56,
+        "temp_end_C": 60
+      }
+    ],
+    [
+      {
+        "gpu": 0,
+        "dt_s": 65.000122917,
+        "dE_J": 1866.985,
+        "power_W": 28.72279183816301,
+        "temp_start_C": 69,
+        "temp_end_C": 66
+      },
+      {
+        "gpu": 1,
+        "dt_s": 65.000122917,
+        "dE_J": 1968.582,
+        "power_W": 30.28581965166009,
+        "temp_start_C": 72,
+        "temp_end_C": 69
+      }
+    ],
+    [
+      {
+        "gpu": 0,
+        "dt_s": 65.00018745999978,
+        "dE_J": 1871.845,
+        "power_W": 28.797532332532235,
+        "temp_start_C": 69,
+        "temp_end_C": 66
+      },
+      {
+        "gpu": 1,
+        "dt_s": 65.00018745999978,
+        "dE_J": 1969.234,
+        "power_W": 30.295820319161994,
+        "temp_start_C": 72,
+        "temp_end_C": 69
+      }
+    ]
+  ],
+  "results": {
+    "fused_rw_K2_1gpu": [
+      {
+        "mode": "rw_T1",
+        "K": 2,
+        "bits_per_state": 1.0,
+        "N_per_gpu": 983040,
+        "N_total": 983040,
+        "steps_per_particle": 2437600,
+        "launches": 11,
+        "dt_s": 63.89151237300001,
+        "gross_dE_J": 4294.552,
+        "gross_power_W": 67.21631466364911,
+        "total_particle_updates": 2396258304000,
+        "total_bits_rw": 2396258304000.0,
+        "errors": 0,
+        "updates_per_s": 37505111633.77371,
+        "batch_steps_per_s": 38152.172479017856,
+        "bits_rw_per_s": 37505111633.77371,
+        "sm_clocks_MHz": [
+          1485
+        ],
+        "temps_C": [
+          81
+        ],
+        "idle_power_W": 26.9735234961227,
+        "net_dE_J": 2571.17278980407,
+        "net_power_W": 40.24279116752642,
+        "updates_per_J_net": 931970933.070819,
+        "updates_per_J_gross": 557976316.0394845,
+        "bits_rw_per_J_net": 931970933.070819,
+        "bits_rw_per_J_gross": 557976316.0394845
+      },
+      {
+        "mode": "rw_T1",
+        "K": 2,
+        "bits_per_state": 1.0,
+        "N_per_gpu": 983040,
+        "N_total": 983040,
+        "steps_per_particle": 2437600,
+        "launches": 11,
+        "dt_s": 65.88692813700004,
+        "gross_dE_J": 4406.624,
+        "gross_power_W": 66.88161255351314,
+        "total_particle_updates": 2396258304000,
+        "total_bits_rw": 2396258304000.0,
+        "errors": 0,
+        "updates_per_s": 36369252168.16014,
+        "batch_steps_per_s": 36996.716479655086,
+        "bits_rw_per_s": 36369252168.16014,
+        "sm_clocks_MHz": [
+          1485
+        ],
+        "temps_C": [
+          74
+        ],
+        "idle_power_W": 28.72279183816301,
+        "net_dE_J": 2514.1674782649425,
+        "net_power_W": 38.15882071535013,
+        "updates_per_J_net": 953102100.2839823,
+        "updates_per_J_gross": 543785515.6237519,
+        "bits_rw_per_J_net": 953102100.2839823,
+        "bits_rw_per_J_gross": 543785515.6237519
+      },
+      {
+        "mode": "rw_T1",
+        "K": 2,
+        "bits_per_state": 1.0,
+        "N_per_gpu": 983040,
+        "N_total": 983040,
+        "steps_per_particle": 2437600,
+        "launches": 11,
+        "dt_s": 65.95528696700012,
+        "gross_dE_J": 4401.887,
+        "gross_power_W": 66.740472256643,
+        "total_particle_updates": 2396258304000,
+        "total_bits_rw": 2396258304000.0,
+        "errors": 0,
+        "updates_per_s": 36331557547.44782,
+        "batch_steps_per_s": 36958.37152857241,
+        "bits_rw_per_s": 36331557547.44782,
+        "sm_clocks_MHz": [
+          1515
+        ],
+        "temps_C": [
+          74
+        ],
+        "idle_power_W": 28.797532332532235,
+        "net_dE_J": 2502.537491066372,
+        "net_power_W": 37.942939924110775,
+        "updates_per_J_net": 957531430.619613,
+        "updates_per_J_gross": 544370699.2024102,
+        "bits_rw_per_J_net": 957531430.619613,
+        "bits_rw_per_J_gross": 544370699.2024102
+      }
+    ],
+    "fused_rw_K3_1gpu": [
+      {
+        "mode": "rw_T1",
+        "K": 3,
+        "bits_per_state": 1.584962500721156,
+        "N_per_gpu": 983040,
+        "N_total": 983040,
+        "steps_per_particle": 2618700,
+        "launches": 7,
+        "dt_s": 70.46674519000004,
+        "gross_dE_J": 4711.909,
+        "gross_power_W": 66.86712983968881,
+        "total_particle_updates": 2574286848000,
+        "total_bits_rw": 4080148120179.6626,
+        "errors": 0,
+        "updates_per_s": 36531939158.803635,
+        "batch_steps_per_s": 37162.21024455122,
+        "bits_rw_per_s": 57901753645.330536,
+        "sm_clocks_MHz": [
+          1560
+        ],
+        "temps_C": [
+          77
+        ],
+        "idle_power_W": 26.9735234961227,
+        "net_dE_J": 2811.172592922242,
+        "net_power_W": 39.893606343566105,
+        "updates_per_J_net": 915734186.6811539,
+        "updates_per_J_gross": 546336282.8102156,
+        "bits_rw_per_J_net": 1451404346.5180156,
+        "bits_rw_per_J_gross": 865922521.0375801
+      },
+      {
+        "mode": "rw_T1",
+        "K": 3,
+        "bits_per_state": 1.584962500721156,
+        "N_per_gpu": 983040,
+        "N_total": 983040,
+        "steps_per_particle": 2452200,
+        "launches": 6,
+        "dt_s": 65.87038322700005,
+        "gross_dE_J": 4400.036,
+        "gross_power_W": 66.79839685821716,
+        "total_particle_updates": 2410610688000,
+        "total_bits_rw": 3820727544317.6265,
+        "errors": 0,
+        "updates_per_s": 36596275441.31091,
+        "batch_steps_per_s": 37227.656495474155,
+        "bits_rw_per_s": 58003724240.54037,
+        "sm_clocks_MHz": [
+          1560
+        ],
+        "temps_C": [
+          77
+        ],
+        "idle_power_W": 28.72279183816301,
+        "net_dE_J": 2508.0546942708534,
+        "net_power_W": 38.07560502005415,
+        "updates_per_J_net": 961147575.2528665,
+        "updates_per_J_gross": 547861582.9506849,
+        "bits_rw_per_J_net": 1523382864.4348588,
+        "bits_rw_per_J_gross": 868340064.5625687
+      },
+      {
+        "mode": "rw_T1",
+        "K": 3,
+        "bits_per_state": 1.584962500721156,
+        "N_per_gpu": 983040,
+        "N_total": 983040,
+        "steps_per_particle": 2689400,
+        "launches": 7,
+        "dt_s": 72.22902726000007,
+        "gross_dE_J": 4834.149,
+        "gross_power_W": 66.92806456604627,
+        "total_particle_updates": 2643787776000,
+        "total_bits_rw": 4190304484824.9834,
+        "errors": 0,
+        "updates_per_s": 36602843431.398544,
+        "batch_steps_per_s": 37234.33780049494,
+        "bits_rw_per_s": 58014134258.53438,
+        "sm_clocks_MHz": [
+          1560
+        ],
+        "temps_C": [
+          77
+        ],
+        "idle_power_W": 28.797532332532235,
+        "net_dE_J": 2754.1312521327964,
+        "net_power_W": 38.13053223351403,
+        "updates_per_J_net": 959935287.7436954,
+        "updates_per_J_gross": 546898280.5453452,
+        "bits_rw_per_J_net": 1521461434.19273,
+        "bits_rw_per_J_gross": 866813266.3732506
+      }
+    ],
+    "fused_rw_K12_1gpu": [
+      {
+        "mode": "rw_T1",
+        "K": 12,
+        "bits_per_state": 3.584962500721156,
+        "N_per_gpu": 983040,
+        "N_total": 983040,
+        "steps_per_particle": 2304600,
+        "launches": 6,
+        "dt_s": 62.00552651999999,
+        "gross_dE_J": 4160.996,
+        "gross_power_W": 67.10685697762543,
+        "total_particle_updates": 2265513984000,
+        "total_bits_rw": 8121782677499.39,
+        "errors": 0,
+        "updates_per_s": 36537291289.17653,
+        "batch_steps_per_s": 37167.65471311089,
+        "bits_rw_per_s": 130984819149.62361,
+        "sm_clocks_MHz": [
+          1560
+        ],
+        "temps_C": [
+          76
+        ],
+        "idle_power_W": 26.9735234961227,
+        "net_dE_J": 2488.4884735233213,
+        "net_power_W": 40.13333348150273,
+        "updates_per_J_net": 910397620.123342,
+        "updates_per_J_gross": 544464350.362269,
+        "bits_rw_per_J_net": 3263741328.8879657,
+        "bits_rw_per_J_gross": 1951884279.0282397
+      },
+      {
+        "mode": "rw_T1",
+        "K": 12,
+        "bits_per_state": 3.584962500721156,
+        "N_per_gpu": 983040,
+        "N_total": 983040,
+        "steps_per_particle": 2674700,
+        "launches": 7,
+        "dt_s": 71.67468829800009,
+        "gross_dE_J": 4809.904,
+        "gross_power_W": 67.10742821792235,
+        "total_particle_updates": 2629337088000,
+        "total_bits_rw": 9426074862235.363,
+        "errors": 0,
+        "updates_per_s": 36684318417.515396,
+        "batch_steps_per_s": 37317.21844229675,
+        "bits_rw_per_s": 131511905891.30717,
+        "sm_clocks_MHz": [
+          1575
+        ],
+        "temps_C": [
+          77
+        ],
+        "idle_power_W": 28.72279183816301,
+        "net_dE_J": 2751.206847951326,
+        "net_power_W": 38.38463637975935,
+        "updates_per_J_net": 955703163.4891155,
+        "updates_per_J_gross": 546650637.5179213,
+        "bits_rw_per_J_net": 3426160002.9290595,
+        "bits_rw_per_J_gross": 1959722036.4970615
+      },
+      {
+        "mode": "rw_T1",
+        "K": 12,
+        "bits_per_state": 3.584962500721156,
+        "N_per_gpu": 983040,
+        "N_total": 983040,
+        "steps_per_particle": 2665600,
+        "launches": 7,
+        "dt_s": 71.42569836499979,
+        "gross_dE_J": 4801.794,
+        "gross_power_W": 67.22782009721291,
+        "total_particle_updates": 2620391424000,
+        "total_bits_rw": 9394004992251.31,
+        "errors": 0,
+        "updates_per_s": 36686955591.379295,
+        "batch_steps_per_s": 37319.90111427744,
+        "bits_rw_per_s": 131521360060.7171,
+        "sm_clocks_MHz": [
+          1560
+        ],
+        "temps_C": [
+          77
+        ],
+        "idle_power_W": 28.797532332532235,
+        "net_dE_J": 2744.9101419602234,
+        "net_power_W": 38.43028776468067,
+        "updates_per_J_net": 954636504.8324311,
+        "updates_per_J_gross": 545710920.5434469,
+        "bits_rw_per_J_net": 3422336071.643776,
+        "bits_rw_per_J_gross": 1956353186.3822794
+      }
+    ],
+    "fused_adv_K2_1gpu": [
+      {
+        "mode": "advance_only",
+        "K": 2,
+        "bits_per_state": 1.0,
+        "N_per_gpu": 983040,
+        "N_total": 983040,
+        "steps_per_particle": 5360400,
+        "launches": 6,
+        "dt_s": 63.86852144599999,
+        "gross_dE_J": 4284.041,
+        "gross_power_W": 67.0759382401251,
+        "total_particle_updates": 5269487616000,
+        "total_bits_rw": 5898240.0,
+        "errors": 0,
+        "updates_per_s": 82505238835.93085,
+        "batch_steps_per_s": 83928.66906324345,
+        "bits_rw_per_s": 92349.71886717131,
+        "sm_clocks_MHz": [
+          1575
+        ],
+        "temps_C": [
+          76
+        ],
+        "idle_power_W": 26.9735234961227,
+        "net_dE_J": 2561.281936113703,
+        "net_power_W": 40.102414744002395,
+        "updates_per_J_net": 2057363362.3464057,
+        "updates_per_J_gross": 1230027354.0799446,
+        "bits_rw_per_J_net": 2302.846834952323,
+        "bits_rw_per_J_gross": 1376.793546093513
+      },
+      {
+        "mode": "advance_only",
+        "K": 2,
+        "bits_per_state": 1.0,
+        "N_per_gpu": 983040,
+        "N_total": 983040,
+        "steps_per_particle": 5256000,
+        "launches": 6,
+        "dt_s": 62.5920482959998,
+        "gross_dE_J": 4199.193,
+        "gross_power_W": 67.08828220706059,
+        "total_particle_updates": 5166858240000,
+        "total_bits_rw": 5898240.0,
+        "errors": 0,
+        "updates_per_s": 82548157164.72102,
+        "batch_steps_per_s": 83972.32784497173,
+        "bits_rw_per_s": 94233.05612411075,
+        "sm_clocks_MHz": [
+          1575
+        ],
+        "temps_C": [
+          76
+        ],
+        "idle_power_W": 28.72279183816301,
+        "net_dE_J": 2401.374626069752,
+        "net_power_W": 38.365490368897575,
+        "updates_per_J_net": 2151625233.2758346,
+        "updates_per_J_gross": 1230440763.2609408,
+        "bits_rw_per_J_net": 2456.193188671044,
+        "bits_rw_per_J_gross": 1404.6127434485625
+      },
+      {
+        "mode": "advance_only",
+        "K": 2,
+        "bits_per_state": 1.0,
+        "N_per_gpu": 983040,
+        "N_total": 983040,
+        "steps_per_particle": 5234400,
+        "launches": 6,
+        "dt_s": 62.343445085999974,
+        "gross_dE_J": 4181.62,
+        "gross_power_W": 67.07393205864135,
+        "total_particle_updates": 5145624576000,
+        "total_bits_rw": 5898240.0,
+        "errors": 0,
+        "updates_per_s": 82536737726.02464,
+        "batch_steps_per_s": 83960.71139121974,
+        "bits_rw_per_s": 94608.82361992738,
+        "sm_clocks_MHz": [
+          1575
+        ],
+        "temps_C": [
+          76
+        ],
+        "idle_power_W": 28.797532332532235,
+        "net_dE_J": 2386.282624414468,
+        "net_power_W": 38.27639972610911,
+        "updates_per_J_net": 2156334930.0515494,
+        "updates_per_J_gross": 1230533758.6868248,
+        "bits_rw_per_J_net": 2471.7273384359805,
+        "bits_rw_per_J_gross": 1410.5155418235038
+      }
+    ],
+    "fused_adv_K3_1gpu": [
+      {
+        "mode": "advance_only",
+        "K": 3,
+        "bits_per_state": 1.584962500721156,
+        "N_per_gpu": 983040,
+        "N_total": 983040,
+        "steps_per_particle": 5334600,
+        "launches": 6,
+        "dt_s": 63.698822044999986,
+        "gross_dE_J": 4283.382,
+        "gross_power_W": 67.24428902270763,
+        "total_particle_updates": 5244125184000,
+        "total_bits_rw": 9348489.220253551,
+        "errors": 0,
+        "updates_per_s": 82326878514.25717,
+        "batch_steps_per_s": 83747.2315615409,
+        "bits_rw_per_s": 146760.78646555377,
+        "sm_clocks_MHz": [
+          1575
+        ],
+        "temps_C": [
+          76
+        ],
+        "idle_power_W": 26.9735234961227,
+        "net_dE_J": 2565.2003268938543,
+        "net_power_W": 40.27076552658494,
+        "updates_per_J_net": 2044333586.3558064,
+        "updates_per_J_gross": 1224295471.1954246,
+        "bits_rw_per_J_net": 3644.3505492506447,
+        "bits_rw_per_J_gross": 2182.501868909556
+      },
+      {
+        "mode": "advance_only",
+        "K": 3,
+        "bits_per_state": 1.584962500721156,
+        "N_per_gpu": 983040,
+        "N_total": 983040,
+        "steps_per_particle": 5242800,
+        "launches": 6,
+        "dt_s": 62.50232099300001,
+        "gross_dE_J": 4202.452,
+        "gross_power_W": 67.23673510413568,
+        "total_particle_updates": 5153882112000,
+        "total_bits_rw": 9348489.220253551,
+        "errors": 0,
+        "updates_per_s": 82459051601.89511,
+        "batch_steps_per_s": 83881.68497914134,
+        "bits_rw_per_s": 149570.27309914684,
+        "sm_clocks_MHz": [
+          1560
+        ],
+        "temps_C": [
+          76
+        ],
+        "idle_power_W": 28.72279183816301,
+        "net_dE_J": 2407.2108447160153,
+        "net_power_W": 38.51394326597268,
+        "updates_per_J_net": 2141018151.074347,
+        "updates_per_J_gross": 1226398805.268924,
+        "bits_rw_per_J_net": 3883.53568644562,
+        "bits_rw_per_J_gross": 2224.5320637222153
+      },
+      {
+        "mode": "advance_only",
+        "K": 3,
+        "bits_per_state": 1.584962500721156,
+        "N_per_gpu": 983040,
+        "N_total": 983040,
+        "steps_per_particle": 5274600,
+        "launches": 6,
+        "dt_s": 62.99670313099978,
+        "gross_dE_J": 4232.542,
+        "gross_power_W": 67.18672231463533,
+        "total_particle_updates": 5185142784000,
+        "total_bits_rw": 9348489.220253551,
+        "errors": 0,
+        "updates_per_s": 82308161003.56314,
+        "batch_steps_per_s": 83728.19112504389,
+        "bits_rw_per_s": 148396.48355587188,
+        "sm_clocks_MHz": [
+          1575
+        ],
+        "temps_C": [
+          77
+        ],
+        "idle_power_W": 28.797532332532235,
+        "net_dE_J": 2418.3924047420996,
+        "net_power_W": 38.3891899821031,
+        "updates_per_J_net": 2144045264.8762558,
+        "updates_per_J_gross": 1225065878.6138446,
+        "bits_rw_per_J_net": 3865.5799620948965,
+        "bits_rw_per_J_gross": 2208.717413850483
+      }
+    ],
+    "fused_adv_K12_1gpu": [
+      {
+        "mode": "advance_only",
+        "K": 12,
+        "bits_per_state": 3.584962500721156,
+        "N_per_gpu": 983040,
+        "N_total": 983040,
+        "steps_per_particle": 5282400,
+        "launches": 6,
+        "dt_s": 63.062555259999954,
+        "gross_dE_J": 4239.895,
+        "gross_power_W": 67.23316209626111,
+        "total_particle_updates": 5192810496000,
+        "total_bits_rw": 21144969.220253553,
+        "errors": 0,
+        "updates_per_s": 82343800922.60162,
+        "batch_steps_per_s": 83764.44592549808,
+        "bits_rw_per_s": 335301.49758561444,
+        "sm_clocks_MHz": [
+          1575
+        ],
+        "temps_C": [
+          77
+        ],
+        "idle_power_W": 26.9735234961227,
+        "net_dE_J": 2538.875683968856,
+        "net_power_W": 40.25963860013841,
+        "updates_per_J_net": 2045318929.4729168,
+        "updates_per_J_gross": 1224749786.4923542,
+        "bits_rw_per_J_net": 8328.47758311625,
+        "bits_rw_per_J_gross": 4987.144544912917
+      },
+      {
+        "mode": "advance_only",
+        "K": 12,
+        "bits_per_state": 3.584962500721156,
+        "N_per_gpu": 983040,
+        "N_total": 983040,
+        "steps_per_particle": 5265600,
+        "launches": 6,
+        "dt_s": 62.79688761900002,
+        "gross_dE_J": 4218.527,
+        "gross_power_W": 67.17732613747611,
+        "total_particle_updates": 5176295424000,
+        "total_bits_rw": 21144969.220253553,
+        "errors": 0,
+        "updates_per_s": 82429171576.23341,
+        "batch_steps_per_s": 83851.28944522442,
+        "bits_rw_per_s": 336720.01944656676,
+        "sm_clocks_MHz": [
+          1575
+        ],
+        "temps_C": [
+          77
+        ],
+        "idle_power_W": 28.72279183816301,
+        "net_dE_J": 2414.8250688349467,
+        "net_power_W": 38.4545342993131,
+        "updates_per_J_net": 2143548818.8373613,
+        "updates_per_J_gross": 1227038590.484309,
+        "bits_rw_per_J_net": 8756.315102549075,
+        "bits_rw_per_J_gross": 5012.40580426617
+      },
+      {
+        "mode": "advance_only",
+        "K": 12,
+        "bits_per_state": 3.584962500721156,
+        "N_per_gpu": 983040,
+        "N_total": 983040,
+        "steps_per_particle": 5199600,
+        "launches": 6,
+        "dt_s": 62.090304881000066,
+        "gross_dE_J": 4172.556,
+        "gross_power_W": 67.20140943094036,
+        "total_particle_updates": 5111414784000,
+        "total_bits_rw": 21144969.220253553,
+        "errors": 0,
+        "updates_per_s": 82322269053.05658,
+        "batch_steps_per_s": 83742.5425751308,
+        "bits_rw_per_s": 340551.86652375443,
+        "sm_clocks_MHz": [
+          1575
+        ],
+        "temps_C": [
+          77
+        ],
+        "idle_power_W": 28.797532332532235,
+        "net_dE_J": 2384.508437652616,
+        "net_power_W": 38.40387709840812,
+        "updates_per_J_net": 2143592659.723123,
+        "updates_per_J_gross": 1225008072.7496529,
+        "bits_rw_per_J_net": 8867.642859368247,
+        "bits_rw_per_J_gross": 5067.629822165012
+      }
+    ],
+    "fused_rw_K2_2gpu": [
+      {
+        "mode": "rw_T1",
+        "K": 2,
+        "bits_per_state": 1.0,
+        "N_per_gpu": 983040,
+        "N_total": 1966080,
+        "steps_per_particle": 2672600,
+        "launches": 7,
+        "dt_s": 71.76910498999996,
+        "gross_dE_J": 9546.666000000001,
+        "gross_power_W": 133.01915916786476,
+        "total_particle_updates": 5254545408000,
+        "total_bits_rw": 5254545408000.0,
+        "errors": 0,
+        "updates_per_s": 73214587373.38509,
+        "batch_steps_per_s": 37238.864834281965,
+        "bits_rw_per_s": 73214587373.38509,
+        "sm_clocks_MHz": [
+          1575,
+          1590
+        ],
+        "temps_C": [
+          76,
+          66
+        ],
+        "idle_power_W": 55.17310645187597,
+        "net_dE_J": 5586.94153043087,
+        "net_power_W": 77.84605271598878,
+        "updates_per_J_net": 940504814.5536551,
+        "updates_per_J_gross": 550406331.1736264,
+        "bits_rw_per_J_net": 940504814.5536551,
+        "bits_rw_per_J_gross": 550406331.1736264
+      },
+      {
+        "mode": "rw_T1",
+        "K": 2,
+        "bits_per_state": 1.0,
+        "N_per_gpu": 983040,
+        "N_total": 1966080,
+        "steps_per_particle": 2652300,
+        "launches": 7,
+        "dt_s": 71.13791018100005,
+        "gross_dE_J": 9473.465,
+        "gross_power_W": 133.17041470428563,
+        "total_particle_updates": 5214633984000,
+        "total_bits_rw": 5214633984000.0,
+        "errors": 0,
+        "updates_per_s": 73303165228.387,
+        "batch_steps_per_s": 37283.91786111806,
+        "bits_rw_per_s": 73303165228.387,
+        "sm_clocks_MHz": [
+          1545,
+          1590
+        ],
+        "temps_C": [
+          76,
+          65
+        ],
+        "idle_power_W": 59.008611489823096,
+        "net_dE_J": 5275.715695931437,
+        "net_power_W": 74.16180321446254,
+        "updates_per_J_net": 988422099.3980888,
+        "updates_per_J_gross": 550446323.9163284,
+        "bits_rw_per_J_net": 988422099.3980888,
+        "bits_rw_per_J_gross": 550446323.9163284
+      },
+      {
+        "mode": "rw_T1",
+        "K": 2,
+        "bits_per_state": 1.0,
+        "N_per_gpu": 983040,
+        "N_total": 1966080,
+        "steps_per_particle": 2667000,
+        "launches": 7,
+        "dt_s": 71.49898705799978,
+        "gross_dE_J": 9523.029999999999,
+        "gross_power_W": 133.1911176905897,
+        "total_particle_updates": 5243535360000,
+        "total_bits_rw": 5243535360000.0,
+        "errors": 0,
+        "updates_per_s": 73337197850.7396,
+        "batch_steps_per_s": 37301.22774797546,
+        "bits_rw_per_s": 73337197850.7396,
+        "sm_clocks_MHz": [
+          1575,
+          1590
+        ],
+        "temps_C": [
+          76,
+          65
+        ],
+        "idle_power_W": 59.09335265169423,
+        "net_dE_J": 5297.915143542696,
+        "net_power_W": 74.09776503889546,
+        "updates_per_J_net": 989735625.7944267,
+        "updates_per_J_gross": 550616280.7425789,
+        "bits_rw_per_J_net": 989735625.7944267,
+        "bits_rw_per_J_gross": 550616280.7425789
+      }
+    ],
+    "fused_rw_K3_2gpu": [
+      {
+        "mode": "rw_T1",
+        "K": 3,
+        "bits_per_state": 1.584962500721156,
+        "N_per_gpu": 983040,
+        "N_total": 1966080,
+        "steps_per_particle": 2674000,
+        "launches": 7,
+        "dt_s": 71.98518660599996,
+        "gross_dE_J": 9613.215,
+        "gross_power_W": 133.5443506261431,
+        "total_particle_updates": 5257297920000,
+        "total_bits_rw": 8332620058319.332,
+        "errors": 0,
+        "updates_per_s": 73033052602.54483,
+        "batch_steps_per_s": 37146.531475089934,
+        "bits_rw_per_s": 115754649688.22917,
+        "sm_clocks_MHz": [
+          1575,
+          1365
+        ],
+        "temps_C": [
+          76,
+          72
+        ],
+        "idle_power_W": 55.17310645187597,
+        "net_dE_J": 5641.568636429009,
+        "net_power_W": 78.37124417426716,
+        "updates_per_J_net": 931885838.639332,
+        "updates_per_J_gross": 546882382.2207242,
+        "bits_rw_per_J_net": 1477004109.1964276,
+        "bits_rw_per_J_gross": 866788068.1249022
+      },
+      {
+        "mode": "rw_T1",
+        "K": 3,
+        "bits_per_state": 1.584962500721156,
+        "N_per_gpu": 983040,
+        "N_total": 1966080,
+        "steps_per_particle": 2674700,
+        "launches": 7,
+        "dt_s": 71.81974340900001,
+        "gross_dE_J": 9606.266,
+        "gross_power_W": 133.75522584777434,
+        "total_particle_updates": 5258674176000,
+        "total_bits_rw": 8334801372470.725,
+        "errors": 0,
+        "updates_per_s": 73220453407.25925,
+        "batch_steps_per_s": 37241.848453399274,
+        "bits_rw_per_s": 116051672936.30652,
+        "sm_clocks_MHz": [
+          1590,
+          1425
+        ],
+        "temps_C": [
+          75,
+          71
+        ],
+        "idle_power_W": 59.008611489823096,
+        "net_dE_J": 5368.282663879535,
+        "net_power_W": 74.74661435795124,
+        "updates_per_J_net": 979582206.3139418,
+        "updates_per_J_gross": 547421253.5859407,
+        "bits_rw_per_J_net": 1552601063.3812926,
+        "bits_rw_per_J_gross": 867642159.0314827
+      },
+      {
+        "mode": "rw_T1",
+        "K": 3,
+        "bits_per_state": 1.584962500721156,
+        "N_per_gpu": 983040,
+        "N_total": 1966080,
+        "steps_per_particle": 2678900,
+        "launches": 7,
+        "dt_s": 72.02843271200027,
+        "gross_dE_J": 9626.415,
+        "gross_power_W": 133.647431126128,
+        "total_particle_updates": 5266931712000,
+        "total_bits_rw": 8347889257379.08,
+        "errors": 0,
+        "updates_per_s": 73122953168.49931,
+        "batch_steps_per_s": 37192.257267506575,
+        "bits_rw_per_s": 115897138714.06067,
+        "sm_clocks_MHz": [
+          1575,
+          1440
+        ],
+        "temps_C": [
+          76,
+          71
+        ],
+        "idle_power_W": 59.09335265169423,
+        "net_dE_J": 5370.01342480094,
+        "net_power_W": 74.55407847443377,
+        "updates_per_J_net": 980804198.3051912,
+        "updates_per_J_gross": 547133248.6704551,
+        "bits_rw_per_J_net": 1554537874.8636045,
+        "bits_rw_per_J_gross": 867185682.0404148
+      }
+    ],
+    "fused_rw_K12_2gpu": [
+      {
+        "mode": "rw_T1",
+        "K": 12,
+        "bits_per_state": 3.584962500721156,
+        "N_per_gpu": 983040,
+        "N_total": 1966080,
+        "steps_per_particle": 2650900,
+        "launches": 7,
+        "dt_s": 72.13082518600004,
+        "gross_dE_J": 9623.793000000001,
+        "gross_power_W": 133.42136285261708,
+        "total_particle_updates": 5211881472000,
+        "total_bits_rw": 18684399635323.38,
+        "errors": 0,
+        "updates_per_s": 72255952410.91988,
+        "batch_steps_per_s": 36751.27787827549,
+        "bits_rw_per_s": 259034879847.04016,
+        "sm_clocks_MHz": [
+          1590,
+          1335
+        ],
+        "temps_C": [
+          76,
+          74
+        ],
+        "idle_power_W": 55.17310645187597,
+        "net_dE_J": 5644.111303551165,
+        "net_power_W": 78.24825640074111,
+        "updates_per_J_net": 923419328.871276,
+        "updates_per_J_gross": 541562092.2021078,
+        "bits_rw_per_J_net": 3310423666.444621,
+        "bits_rw_per_J_gross": 1941479792.3566494
+      },
+      {
+        "mode": "rw_T1",
+        "K": 12,
+        "bits_per_state": 3.584962500721156,
+        "N_per_gpu": 983040,
+        "N_total": 1966080,
+        "steps_per_particle": 2301000,
+        "launches": 6,
+        "dt_s": 62.44553964700003,
+        "gross_dE_J": 8328.015,
+        "gross_power_W": 133.364449199697,
+        "total_particle_updates": 4523950080000,
+        "total_bits_rw": 16218191391934.475,
+        "errors": 0,
+        "updates_per_s": 72446328521.99776,
+        "batch_steps_per_s": 36848.10817565804,
+        "bits_rw_per_s": 259717371066.2875,
+        "sm_clocks_MHz": [
+          1590,
+          1410
+        ],
+        "temps_C": [
+          75,
+          73
+        ],
+        "idle_power_W": 59.008611489823096,
+        "net_dE_J": 4643.190411697829,
+        "net_power_W": 74.35583770987388,
+        "updates_per_J_net": 974319310.4040228,
+        "updates_per_J_gross": 543220693.0463022,
+        "bits_rw_per_J_net": 3492898191.526918,
+        "bits_rw_per_J_gross": 1947425814.1867511
+      },
+      {
+        "mode": "rw_T1",
+        "K": 12,
+        "bits_per_state": 3.584962500721156,
+        "N_per_gpu": 983040,
+        "N_total": 1966080,
+        "steps_per_particle": 2281800,
+        "launches": 6,
+        "dt_s": 62.1569813860001,
+        "gross_dE_J": 8281.114,
+        "gross_power_W": 133.2290245656169,
+        "total_particle_updates": 4486201344000,
+        "total_bits_rw": 16082863588924.852,
+        "errors": 0,
+        "updates_per_s": 72175341272.45195,
+        "batch_steps_per_s": 36710.276933009816,
+        "bits_rw_per_s": 258745891938.4922,
+        "sm_clocks_MHz": [
+          1590,
+          1410
+        ],
+        "temps_C": [
+          76,
+          74
+        ],
+        "idle_power_W": 59.09335265169423,
+        "net_dE_J": 4608.049579192302,
+        "net_power_W": 74.13567191392268,
+        "updates_per_J_net": 973557525.1311294,
+        "updates_per_J_gross": 541738870.3983546,
+        "bits_rw_per_J_net": 3490167219.8899937,
+        "bits_rw_per_J_gross": 1942113535.5611398
+      }
+    ],
+    "fused_adv_K2_2gpu": [
+      {
+        "mode": "advance_only",
+        "K": 2,
+        "bits_per_state": 1.0,
+        "N_per_gpu": 983040,
+        "N_total": 1966080,
+        "steps_per_particle": 5286600,
+        "launches": 6,
+        "dt_s": 64.87715685900002,
+        "gross_dE_J": 8603.246,
+        "gross_power_W": 132.608246361624,
+        "total_particle_updates": 10393878528000,
+        "total_bits_rw": 11796480.0,
+        "errors": 0,
+        "updates_per_s": 160208600857.6086,
+        "batch_steps_per_s": 81486.30821615021,
+        "bits_rw_per_s": 181827.94331813484,
+        "sm_clocks_MHz": [
+          1590,
+          1365
+        ],
+        "temps_C": [
+          75,
+          76
+        ],
+        "idle_power_W": 55.17310645187597,
+        "net_dE_J": 5023.771718323336,
+        "net_power_W": 77.43513990974803,
+        "updates_per_J_net": 2068939257.3492403,
+        "updates_per_J_gross": 1208134525.9684544,
+        "bits_rw_per_J_net": 2348.132172681013,
+        "bits_rw_per_J_gross": 1371.166185414203
+      },
+      {
+        "mode": "advance_only",
+        "K": 2,
+        "bits_per_state": 1.0,
+        "N_per_gpu": 983040,
+        "N_total": 1966080,
+        "steps_per_particle": 5266800,
+        "launches": 6,
+        "dt_s": 64.46381096900018,
+        "gross_dE_J": 8559.742,
+        "gross_power_W": 132.7836792664379,
+        "total_particle_updates": 10354950144000,
+        "total_bits_rw": 11796480.0,
+        "errors": 0,
+        "updates_per_s": 160631988527.3237,
+        "batch_steps_per_s": 81701.65432094508,
+        "bits_rw_per_s": 182993.83518719947,
+        "sm_clocks_MHz": [
+          1590,
+          1440
+        ],
+        "temps_C": [
+          76,
+          76
+        ],
+        "idle_power_W": 59.008611489823096,
+        "net_dE_J": 4755.822023376872,
+        "net_power_W": 73.77506777661478,
+        "updates_per_J_net": 2177320785.5763,
+        "updates_per_J_gross": 1209726898.778024,
+        "bits_rw_per_J_net": 2480.4292385239237,
+        "bits_rw_per_J_gross": 1378.1349951902755
+      },
+      {
+        "mode": "advance_only",
+        "K": 2,
+        "bits_per_state": 1.0,
+        "N_per_gpu": 983040,
+        "N_total": 1966080,
+        "steps_per_particle": 5218200,
+        "launches": 6,
+        "dt_s": 64.21793815000001,
+        "gross_dE_J": 8503.326000000001,
+        "gross_power_W": 132.4135630162707,
+        "total_particle_updates": 10259398656000,
+        "total_bits_rw": 11796480.0,
+        "errors": 0,
+        "updates_per_s": 159759079029.22913,
+        "batch_steps_per_s": 81257.66959087583,
+        "bits_rw_per_s": 183694.46824103614,
+        "sm_clocks_MHz": [
+          1590,
+          1545
+        ],
+        "temps_C": [
+          76,
+          76
+        ],
+        "idle_power_W": 59.09335265169423,
+        "net_dE_J": 4708.4727343373615,
+        "net_power_W": 73.32021036457647,
+        "updates_per_J_net": 2178922813.1622257,
+        "updates_per_J_gross": 1206515974.572773,
+        "bits_rw_per_J_net": 2505.3729023366973,
+        "bits_rw_per_J_gross": 1387.2783426155834
+      }
+    ],
+    "fused_adv_K3_2gpu": [
+      {
+        "mode": "advance_only",
+        "K": 3,
+        "bits_per_state": 1.584962500721156,
+        "N_per_gpu": 983040,
+        "N_total": 1966080,
+        "steps_per_particle": 5268600,
+        "launches": 6,
+        "dt_s": 65.31583944800002,
+        "gross_dE_J": 8657.473,
+        "gross_power_W": 132.5478333152632,
+        "total_particle_updates": 10358489088000,
+        "total_bits_rw": 18696978.440507103,
+        "errors": 0,
+        "updates_per_s": 158590767194.3299,
+        "batch_steps_per_s": 80663.43546261083,
+        "bits_rw_per_s": 286254.89006219315,
+        "sm_clocks_MHz": [
+          1590,
+          1455
+        ],
+        "temps_C": [
+          75,
+          77
+        ],
+        "idle_power_W": 55.17310645187597,
+        "net_dE_J": 5053.795237141855,
+        "net_power_W": 77.37472686338724,
+        "updates_per_J_net": 2049645583.5551786,
+        "updates_per_J_gross": 1196479514.0568154,
+        "bits_rw_per_J_net": 3699.591606541042,
+        "bits_rw_per_J_gross": 2159.634623233258
+      },
+      {
+        "mode": "advance_only",
+        "K": 3,
+        "bits_per_state": 1.584962500721156,
+        "N_per_gpu": 983040,
+        "N_total": 1966080,
+        "steps_per_particle": 5227800,
+        "launches": 6,
+        "dt_s": 64.79527138399999,
+        "gross_dE_J": 8593.751,
+        "gross_power_W": 132.62929248448322,
+        "total_particle_updates": 10278273024000,
+        "total_bits_rw": 18696978.440507103,
+        "errors": 0,
+        "updates_per_s": 158626899840.99722,
+        "batch_steps_per_s": 80681.81347706972,
+        "bits_rw_per_s": 288554.674456136,
+        "sm_clocks_MHz": [
+          1590,
+          1350
+        ],
+        "temps_C": [
+          75,
+          77
+        ],
+        "idle_power_W": 59.008611489823096,
+        "net_dE_J": 4770.272004523893,
+        "net_power_W": 73.62068099466012,
+        "updates_per_J_net": 2154651352.009401,
+        "updates_per_J_gross": 1196017085.438012,
+        "bits_rw_per_J_net": 3919.478474765339,
+        "bits_rw_per_J_gross": 2175.6481471835873
+      },
+      {
+        "mode": "advance_only",
+        "K": 3,
+        "bits_per_state": 1.584962500721156,
+        "N_per_gpu": 983040,
+        "N_total": 1966080,
+        "steps_per_particle": 5271000,
+        "launches": 6,
+        "dt_s": 65.53091343799997,
+        "gross_dE_J": 8679.665,
+        "gross_power_W": 132.4514575584544,
+        "total_particle_updates": 10363207680000,
+        "total_bits_rw": 18696978.440507103,
+        "errors": 0,
+        "updates_per_s": 158142274177.28314,
+        "batch_steps_per_s": 80435.32011784014,
+        "bits_rw_per_s": 285315.39482044097,
+        "sm_clocks_MHz": [
+          1590,
+          1500
+        ],
+        "temps_C": [
+          75,
+          77
+        ],
+        "idle_power_W": 59.09335265169423,
+        "net_dE_J": 4807.2236226206205,
+        "net_power_W": 73.35810490676015,
+        "updates_per_J_net": 2155757354.668385,
+        "updates_per_J_gross": 1193964015.8923182,
+        "bits_rw_per_J_net": 3889.350674790242,
+        "bits_rw_per_J_gross": 2154.1129110981933
+      }
+    ],
+    "fused_adv_K12_2gpu": [
+      {
+        "mode": "advance_only",
+        "K": 12,
+        "bits_per_state": 3.584962500721156,
+        "N_per_gpu": 983040,
+        "N_total": 1966080,
+        "steps_per_particle": 5315400,
+        "launches": 6,
+        "dt_s": 65.90119321700001,
+        "gross_dE_J": 8730.883,
+        "gross_power_W": 132.4844448756925,
+        "total_particle_updates": 10450501632000,
+        "total_bits_rw": 42289938.44050711,
+        "errors": 0,
+        "updates_per_s": 158578337080.91595,
+        "batch_steps_per_s": 80657.11317999061,
+        "bits_rw_per_s": 641717.3404016288,
+        "sm_clocks_MHz": [
+          1590,
+          1455
+        ],
+        "temps_C": [
+          74,
+          76
+        ],
+        "idle_power_W": 55.17310645187597,
+        "net_dE_J": 5094.909451332812,
+        "net_power_W": 77.31133842381655,
+        "updates_per_J_net": 2051165331.1652443,
+        "updates_per_J_gross": 1196958157.8403926,
+        "bits_rw_per_J_net": 8300.429839718583,
+        "bits_rw_per_J_gross": 4843.718377683805
+      },
+      {
+        "mode": "advance_only",
+        "K": 12,
+        "bits_per_state": 3.584962500721156,
+        "N_per_gpu": 983040,
+        "N_total": 1966080,
+        "steps_per_particle": 5234400,
+        "launches": 6,
+        "dt_s": 64.83296009200012,
+        "gross_dE_J": 8586.279,
+        "gross_power_W": 132.4369423795518,
+        "total_particle_updates": 10291249152000,
+        "total_bits_rw": 42289938.44050711,
+        "errors": 0,
+        "updates_per_s": 158734833908.49927,
+        "batch_steps_per_s": 80736.71158269209,
+        "bits_rw_per_s": 652290.7234298154,
+        "sm_clocks_MHz": [
+          1590,
+          1440
+        ],
+        "temps_C": [
+          74,
+          76
+        ],
+        "idle_power_W": 59.008611489823096,
+        "net_dE_J": 4760.57604619596,
+        "net_power_W": 73.42833088972868,
+        "updates_per_J_net": 2161765519.9990854,
+        "updates_per_J_gross": 1198569153.4132538,
+        "bits_rw_per_J_net": 8883.365800720647,
+        "bits_rw_per_J_gross": 4925.292835290713
+      },
+      {
+        "mode": "advance_only",
+        "K": 12,
+        "bits_per_state": 3.584962500721156,
+        "N_per_gpu": 983040,
+        "N_total": 1966080,
+        "steps_per_particle": 5290200,
+        "launches": 6,
+        "dt_s": 65.70579000399994,
+        "gross_dE_J": 8695.357,
+        "gross_power_W": 132.3377589626524,
+        "total_particle_updates": 10400956416000,
+        "total_bits_rw": 42289938.44050711,
+        "errors": 0,
+        "updates_per_s": 158295888617.53015,
+        "batch_steps_per_s": 80513.45246252957,
+        "bits_rw_per_s": 643625.7510629222,
+        "sm_clocks_MHz": [
+          1590,
+          1500
+        ],
+        "temps_C": [
+          74,
+          76
+        ],
+        "idle_power_W": 59.09335265169423,
+        "net_dE_J": 4812.581580035466,
+        "net_power_W": 73.24440631095818,
+        "updates_per_J_net": 2161201060.8084803,
+        "updates_per_J_gross": 1196150591.1718173,
+        "bits_rw_per_J_net": 8787.370715115328,
+        "bits_rw_per_J_gross": 4863.508012437799
+      }
+    ]
+  }
+}
