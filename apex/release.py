@@ -62,6 +62,26 @@ def fetch_demos(parent: Path) -> Path:
     return demos
 
 
+def preview_first(page: str, name: str) -> str:
+    """Place the link card before the inline vessel without changing program order."""
+    head, end, rest = page.partition("</head>")
+    start = head.index("<script")
+    stop = head.index("</script>", start) + len("</script>")
+    # The pinned builds emit the title, link and meta tags between the two
+    # programs. Move only that contiguous block so both scripts stay intact.
+    tags = re.match(r"(?:\s*(?:<(?:meta|link)\b[^>]*>|<title>[^<]*</title>))+", head[stop:])
+    if tags:
+        at = stop + tags.end()
+        head = head[:start] + tags[0] + "\n" + head[start:stop] + head[at:]
+    prefix = head[:head.index("<script")].encode()[:4096].decode(errors="ignore")
+    card = json.loads((APEX / "site.json").read_text())["pages"][name]
+    for key, expected in [("og:url", card["url"]), ("og:image", card["ogImage"]),
+                          ("twitter:image", card["ogImage"])]:
+        if not re.search(rf'<meta\s+(?:name|property)="{key}"\s+content="{re.escape(expected)}"', prefix):
+            raise ValueError(f"Missing early {key} for {name}")
+    return head + end + rest
+
+
 def publish_tree(out, parent):
     demos = parent / "demos"
     if (demos / ".git").exists():
@@ -91,7 +111,7 @@ def publish_tree(out, parent):
         if program.name not in page or 'name="aq-edition"' not in page:
             raise ValueError(f"Unlinked entry for {name}")
         page = page.replace("<head>", f'<head><meta name="aq-entry" content="{name}">', 1)
-        (dest / "index.html").write_text(page)
+        (dest / "index.html").write_text(preview_first(page, name))
         # Retain the local fallback during a rolling deployment. Every
         # ordinary visit uses the same immutable address on the apex.
         shutil.copyfile(program, dest / program.name)

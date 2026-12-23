@@ -182,12 +182,25 @@ jobs:
         run: npx --yes "$WRANGLER" deploy --tag "git-$GITHUB_SHA"
 
       - name: purge aquariuslab.org cache
+        env:
+          DIRECT_CARDS_ONLY: ${{ startsWith(github.event.head_commit.message, '[direct cards]') }}
         run: |
           set -eu
+          payload='{"purge_everything":true}'
+          if [ "$DIRECT_CARDS_ONLY" = true ]; then
+            payload=$(python3 - <<'PY'
+          import json
+          from pathlib import Path
+          pages = json.loads(Path("shared/site.json").read_text())["pages"]
+          files = [pages[name][key] for name in ("water", "beach", "brot", "fluid") for key in ("url", "ogImage")]
+          print(json.dumps({"files": files}))
+          PY
+            )
+          fi
           curl -fsS -X POST \
             -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
             -H 'content-type: application/json' \
-            --data '{"purge_everything":true}' \
+            --data "$payload" \
             "https://api.cloudflare.com/client/v4/zones/${ZONE_ID}/purge_cache" \
             | python3 -c 'import json,sys; d=json.load(sys.stdin); print("purge", d["success"]); sys.exit(0 if d["success"] else 1)'
 
