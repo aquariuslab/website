@@ -56,8 +56,8 @@ describe('Email login notification & HTML delivery', () => {
       expiresAt: new Date(Date.now() + 900_000),
     });
 
-    expect(capturedBody.from).toBe('aquarius♒︎lab <signin@aquariuslab.org>');
-    expect(capturedBody.html).toContain('sign in to aquarius♒︎lab');
+    expect(capturedBody.from).toBe('aquarius lab <signin@aquariuslab.org>');
+    expect(capturedBody.html).toContain('sign in to aquarius lab');
     expect(capturedBody.text).toContain(sampleUrl);
   });
 

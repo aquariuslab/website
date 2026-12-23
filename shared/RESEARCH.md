@@ -1,4 +1,4 @@
-# publishing research at aquarius♒︎lab
+# publishing research at aquarius lab
 
 [research.aquariuslab.org](https://research.aquariuslab.org/) and the [machine-readable catalogue](https://aquariuslab.org/research.json) share one source, `shared/research.json`. the public reader uses `categories[].items`. the summaries and discovery files use `entries`.
 

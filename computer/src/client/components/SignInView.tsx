@@ -234,9 +234,8 @@ export function SignInView({ turnstileSiteKey, nextUrl }: SignInViewProps) {
     <main id="main" className="aq-sheet--center" tabIndex={-1}>
       <section className="aq-card aq-signin-card" aria-label="Sign in">
         <p className="aq-kicker">
-          <span className="aq-brand">
+          <span className="aq-brand" role="img" aria-label="aquarius lab">
             aquarius
-            <span className="aq-sr">♒︎</span>
             <svg
               className="aq-brand-glyph"
               viewBox="0 0 32 32"
@@ -300,8 +299,8 @@ export function SignInView({ turnstileSiteKey, nextUrl }: SignInViewProps) {
         </div>
       </section>
       <footer className="aq-footer" style={{ width: '100%', maxWidth: 440, marginTop: 28 }}>
-        <span className="aq-brand">
-          aquarius<span className="aq-sr">♒︎</span>
+        <span className="aq-brand" role="img" aria-label="aquarius lab">
+          aquarius
           <svg className="aq-brand-glyph" viewBox="0 0 32 32" width="16" height="16" aria-hidden="true">
             <path
               d={AQUARIUS_GLYPH_PATH}

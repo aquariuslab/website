@@ -1,6 +1,6 @@
 # privacy
 
-aquarius♒︎lab runs its tools in your browser and keeps as little as each service needs. this page lists what is kept. contact: [info@aquariuslab.org](mailto:info@aquariuslab.org).
+aquarius lab runs its tools in your browser and keeps as little as each service needs. this page lists what is kept. contact: [info@aquariuslab.org](mailto:info@aquariuslab.org).
 
 ## without an account
 

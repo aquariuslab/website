@@ -2,6 +2,7 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
+from html import escape
 import json
 from pathlib import Path
 import re
@@ -10,7 +11,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
-from assemble import APEX, WORLDS, assemble
+from assemble import APEX, WORLDS, InstrumentHead, assemble
 
 spec = json.loads((APEX / "worlds.json").read_text())
 if not (isinstance(spec, dict) and {"repo", "commit", "worlds"} <= set(spec)):
@@ -74,7 +75,17 @@ def preview_first(page: str, name: str) -> str:
         at = stop + tags.end()
         head = head[:start] + tags[0] + "\n" + head[start:stop] + head[at:]
     prefix = head[:head.index("<script")].encode()[:4096].decode(errors="ignore")
-    card = json.loads((APEX / "site.json").read_text())["pages"][name]
+    registry = json.loads((APEX / "site.json").read_text())
+    card = registry["pages"][name]
+    fields = InstrumentHead(head + end).fields
+    title = escape(card["title"])
+    for key, value in [("title", title), ("og:title", title), ("twitter:title", title),
+                       ("og:site_name", escape(registry["siteName"]))]:
+        if len(fields[key]) != 1:
+            raise ValueError(f"missing or duplicate {key} for {name}")
+        lo, hi, _ = fields[key][0]
+        if hi > len(prefix) or prefix[lo:hi] != value:
+            raise ValueError(f"missing early {key} for {name}")
     for key, expected in [("og:url", card["url"]), ("og:image", card["ogImage"]),
                           ("twitter:image", card["ogImage"])]:
         if not re.search(rf'<meta\s+(?:name|property)="{key}"\s+content="{re.escape(expected)}"', prefix):
@@ -107,11 +118,12 @@ def publish_tree(out, parent):
         # The temporary world directories were inputs to the sealed
         # program. Publish each as its own host only, never below apex.
         (site / name).rename(dest)
-        page = (dest / "index.html").read_text()
+        entry = dest / "index.html"
+        page = entry.read_bytes().decode("utf-8")
         if program.name not in page or 'name="aq-edition"' not in page:
             raise ValueError(f"Unlinked entry for {name}")
         page = page.replace("<head>", f'<head><meta name="aq-entry" content="{name}">', 1)
-        (dest / "index.html").write_text(preview_first(page, name))
+        entry.write_bytes(preview_first(page, name).encode("utf-8"))
         # Retain the local fallback during a rolling deployment. Every
         # ordinary visit uses the same immutable address on the apex.
         shutil.copyfile(program, dest / program.name)

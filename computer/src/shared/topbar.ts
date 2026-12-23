@@ -115,7 +115,7 @@ export function renderTitleAndSocialMetaHtml(
 }
 
 export function renderBrandMarkHtml(): string {
-  return `<span class="aq-brand">aquarius<span class="aq-sr">♒︎</span><svg class="aq-brand-glyph" viewBox="${AQUARIUS_SITE.glyphViewBox}" width="16" height="16" aria-hidden="true"><path d="${AQUARIUS_GLYPH_PATH}" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>lab</span>`;
+  return `<span class="aq-brand" role="img" aria-label="aquarius lab">aquarius<svg class="aq-brand-glyph" viewBox="${AQUARIUS_SITE.glyphViewBox}" width="16" height="16" aria-hidden="true"><path d="${AQUARIUS_GLYPH_PATH}" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>lab</span>`;
 }
 
 export function renderTopBarHtml(_current: AquariusSiteKey): string {

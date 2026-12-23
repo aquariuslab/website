@@ -548,14 +548,9 @@ export function App() {
           <span className="bench-badge">DUAL TESLA T4 NVML &amp; M1 METAL · 0 ERRORS</span>
         </div>
         <p className="bench-desc">
-          Unifying Theorem A0 structural circuit contraction on EPFL <code>twenty</code> (4,166,467
-          to 10,286 LUT-6, 405.06×; 20,732,893 AIG AND; 37,022,392 proved Theorem A10 NAND
-          junctions) and <code>sixteen</code> (3,282,958 to 10,642 LUT-6, 308.49×; 28,344,769 A10
-          junctions) with a 25.1 KB shared-memory <code>sm_75</code> CUDA kernel sustains{' '}
-          <strong>1.135 × 10¹⁶ net</strong> (5.784 × 10¹⁵ gross) contracted Theorem A10 junctions/J
-          on 1× Tesla T4 and <strong>1.119 × 10¹⁶ net</strong> (5.881 × 10¹⁵ gross) on 2× Tesla T4
-          (7.817 × 10¹⁷ A10-j/s, 1.278 × 10¹⁵ net LUT-6/J, 6.359 × 10¹⁵ net AIG-AND/J) across 3 ×
-          62+ s NVML repeats with 0 mismatches over 1.302 × 10¹³ evaluations.
+          the curved-target kernel ran epfl twenty at 7.817 × 10¹⁷ contracted a10-j/s on two tesla t4s. it delivered 1.260 × 10¹⁵ net lut-6/j and 6.268 × 10¹⁵ net aig-and/j. one t4 delivered 1.278 × 10¹⁵ net lut-6/j and 6.359 × 10¹⁵ net aig-and/j. nvml measured board energy over three runs of at least 62 s each. net figures subtract idle board energy.
+          {' '}
+          <a href="/repro/bench_epfl_twenty_10p15_results.json">original nvml receipt</a>.
         </p>
         <div className="bench-table-wrap">
           <table className="bench-table">
@@ -809,7 +804,7 @@ export function App() {
 
       <footer className="bench-footer">
         <span>
-          © 2027 aquarius♒︎lab · a <a href="https://colony.technology/">colony.technology</a> lab · Paper 2.2.0 (290 Lean 4 proofs, 0 sorry)
+          © 2027 aquarius lab · a <a href="https://colony.technology/">colony.technology</a> lab · paper 2.2.0 (290 lean 4 proofs, 0 sorry)
         </span>
         <span>
           <a href="https://research.aquariuslab.org/">research</a> ·{' '}

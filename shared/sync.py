@@ -303,7 +303,7 @@ def render_not_found_html(
     ])
     nav = build_nav_html(site, current_id=current_id, overlay=False)
     brand_mark = (
-        '<span class="aq-brand">aquarius<span class="aq-sr">♒︎</span>'
+        '<span class="aq-brand" role="img" aria-label="aquarius lab">aquarius'
         f'<svg class="aq-brand-glyph" viewBox="0 0 32 32" width="16" height="16" aria-hidden="true">'
         f'<path d="{glyph}" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>lab</span>'
     )

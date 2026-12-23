@@ -6,6 +6,8 @@ The existing standalone releases remain independently addressable.
 """
 from pathlib import Path
 from edition import bundle, symbols
+from html import escape, unescape
+from html.parser import HTMLParser
 from return_link import HOME, HOME_CSS
 import argparse
 import hashlib
@@ -83,9 +85,113 @@ def members(inputs, stage):
     return table, dict(type=path)
 
 
-def link_stage(path: Path, name: str, sources: dict, observer: dict) -> str:
+class InstrumentHead(HTMLParser):
+    """locate the supported publication slots without rewriting other markup."""
+
+    meta_fields = {"og:title", "twitter:title", "og:site_name"}
+    content = re.compile(r"""(?<=\s)content\s*=\s*(['"])(.*?)\1""", re.I | re.S)
+
+    def __init__(self, entry: str):
+        super().__init__(convert_charrefs=False)
+        self.fields = {slot: [] for slot in self.meta_fields | {"title"}}
+        self.lines = [0, *(found.end() for found in re.finditer("\n", entry))]
+        self.in_head = False
+        self.closed_head = False
+        self.title_start = None
+        self.inert = []
+        self.feed(entry)
+        self.close()
+        if not self.closed_head:
+            raise ValueError("missing instrument head")
+
+    def source_offset(self):
+        line, col = self.getpos()
+        return self.lines[line - 1] + col
+
+    def handle_starttag(self, tag, attrs):
+        if self.title_start is not None:
+            raise ValueError("nested markup in instrument title")
+        if tag == "head":
+            if self.in_head or self.closed_head:
+                raise ValueError("duplicate instrument head")
+            self.in_head = True
+            return
+        if not self.in_head:
+            return
+        if tag in ("template", "noscript"):
+            self.inert.append(tag)
+        if self.inert:
+            return
+        if tag == "title":
+            self.title_start = self.source_offset() + len(self.get_starttag_text())
+        if tag != "meta":
+            return
+        labels = [(key, value) for key, value in attrs if key in ("name", "property")
+                  and value and value.strip().casefold() in self.meta_fields]
+        if not labels:
+            return
+        label, slot = labels[0]
+        attributes = dict(attrs)
+        if len(labels) != 1 or slot not in self.meta_fields or len(attrs) != 2 or set(attributes) != {label, "content"}:
+            raise ValueError(f"ambiguous instrument {slot}")
+        found = list(self.content.finditer(self.get_starttag_text()))
+        if len(found) != 1 or unescape(found[0][2]) != attributes["content"]:
+            raise ValueError(f"malformed instrument {slot} content")
+        lo, hi = found[0].span(2)
+        start = self.source_offset()
+        self.fields[slot].append((start + lo, start + hi, start))
+
+    def handle_startendtag(self, tag, attrs):
+        if tag in ("head", "title", "template", "noscript"):
+            raise ValueError(f"self-closing instrument {tag}")
+        self.handle_starttag(tag, attrs)
+
+    def handle_endtag(self, tag):
+        if not self.in_head:
+            return
+        if self.inert:
+            if tag == self.inert[-1]:
+                self.inert.pop()
+            elif tag == "head":
+                raise ValueError("instrument head ends inside inert content")
+            return
+        if tag == "title":
+            if self.title_start is None:
+                raise ValueError("unexpected instrument title end")
+            self.fields["title"].append((self.title_start, self.source_offset(), self.title_start))
+            self.title_start = None
+        elif self.title_start is not None:
+            raise ValueError("malformed instrument title")
+        elif tag == "head":
+            self.in_head = False
+            self.closed_head = True
+
+
+def world_metadata(entry: str, title: str, site_name: str) -> str:
+    """project the parsed slots modeled in proofs/lean/metadata_projection/model.lean."""
+    fields = InstrumentHead(entry).fields
+    edits = []
+    for slot in ("title", "og:title", "twitter:title"):
+        if len(fields[slot]) != 1:
+            raise ValueError(f"missing or duplicate instrument {slot}")
+        lo, hi, _ = fields[slot][0]
+        edits.append((lo, hi, escape(title)))
+    site = fields["og:site_name"]
+    if len(site) > 1:
+        raise ValueError("duplicate instrument og:site_name")
+    if site:
+        lo, hi, _ = site[0]
+        edits.append((lo, hi, escape(site_name)))
+    else:
+        _, _, start = fields["og:title"][0]
+        edits.append((start, start, f'<meta property="og:site_name" content="{escape(site_name)}">\n'))
+    for lo, hi, value in sorted(edits, reverse=True):
+        entry = entry[:lo] + value + entry[hi:]
+    return entry
+
+
+def link_stage(path: Path, entry: str, name: str, sources: dict, observer: dict, title: str) -> str:
     """Compile the same standalone markup and boot code into a child module."""
-    entry = symbols((path / "index.html").read_text(),path.parent)
     head = re.search(r"<head>(.*?)</head>", entry, re.S)[1]
     body = re.search(r"<body>(.*?)</body>", entry, re.S)[1]
     programs = re.findall(r"<script([^>]*)>(.*?)</script>", head, re.S)
@@ -104,7 +210,6 @@ def link_stage(path: Path, name: str, sources: dict, observer: dict) -> str:
     head = re.sub(r"<script[^>]*>.*?</script>", "", head, flags=re.S)
     # Only the scene style and source descriptor travel with an instrument.
     # Preserve the active viewport, fonts, icons and metadata throughout.
-    title = re.search(r"<title>(.*?)</title>", head, re.S)[1]
     head = "".join(re.findall(r"<style>.*?</style>", head, re.S))
     if not head:
         raise ValueError("Missing scene style")
@@ -190,23 +295,27 @@ def assemble(out: Path, parent: Path):
             "--bundle", "--minify", "--format=iife", "--global-name=world", "--platform=browser",
             "--target=es2022", "--legal-comments=none"], cwd=APEX, text=True)
         modules={}
+        registry = json.loads((APEX / "site.json").read_text())
         for name, source in inputs.items():
             path = stage / name
             copy_release(source, path)
+            title = registry["pages"][name]["title"]
+            world_index = path / "index.html"
+            entry = world_metadata(world_index.read_bytes().decode("utf-8"), title, registry["siteName"])
+            entry = symbols(entry, path.parent)
             # Limit the substitution to navigation, preserving publication
             # citations, canonical metadata, and the standalone addresses.
             href = f'href="https://{name}.aquariuslab.org/"'
             if href not in html:
                 raise ValueError(f"Missing launch link for {name}")
-            stage_module = link_stage(path, name, program_sources[name], observer)
+            stage_module = link_stage(path, entry, name, program_sources[name], observer, title)
             modules[name]=stage_module
             desc = json.dumps(program_sources[name], separators=(",", ":"))
             if "'" in desc or "<" in desc:
                 raise ValueError("Invalid link descriptor")
             html = html.replace(href, f'{href} data-stage="{stage_module}"' + f" data-sources='{desc}'")
-            entry = symbols((path / "index.html").read_text(),path.parent)
-            (path / "index.html").write_text(direct_entry(
-                entry, direct, name, program_sources[name], observer))
+            world_index.write_bytes(direct_entry(
+                entry, direct, name, program_sources[name], observer).encode("utf-8"))
             for asset in re.findall(r'(?:src|href|data-[\w-]+)="\./([^"#?]+)', entry):
                 if not (path / asset).is_file():
                     raise ValueError(f"Missing {name} asset {asset}")
@@ -216,14 +325,14 @@ def assemble(out: Path, parent: Path):
         html=symbols(html,stage).replace('<head>', '<head>'+meta, 1)
         for name in inputs:
             target=stage / name / 'index.html'
-            entry=symbols(target.read_text(),stage).replace('<head>','<head>'+meta,1)
+            entry=symbols(target.read_bytes().decode('utf-8'),stage).replace('<head>','<head>'+meta,1)
             # The existing standalone boot remains available without isolation.
             inline=b64encode((stage / 'fonts/budmax-058.woff2').read_bytes()).decode()
             entry=entry.replace('url(./fonts/budmax-058.woff2)','url(data:font/woff2;base64,'+inline+')')
             entry,n=re.subn(r'<script type="module"[^>]*?src="(\./assets/index-[\w-]+\.js)"[^>]*></script>',
                 lambda m: '<script type="module">if(!globalThis.crossOriginIsolated || typeof SharedArrayBuffer==="undefined")import("'+m[1]+'")</script>',entry)
             if n!=1:raise ValueError('Missing direct bootstrap')
-            target.write_text(entry)
+            target.write_bytes(entry.encode("utf-8"))
         # This exact digest is the browser cache key on every host. Only
         # the public, immutable edition can be read across origins.
         program, = stage.glob("aquarius-*.aq")

@@ -15,10 +15,10 @@
     "deduplication_rule": "one canonical entry per work. where an ietf internet-draft exists (draft-lmtlssss-softspace-05, draft-lmtlssss-highwayman-00, draft-lmtlssss-liquidlight-01, draft-lmtlssss-exact-state-contraction-01), publish strictly the canonical draft and its verified zenodo doi."
   },
   "page": {
-    "kicker": "aquarius♒︎lab",
+    "kicker": "aquarius lab",
     "title": "research",
     "lede": "monographs, specifications, mathematical papers, and verified hardware receipts.",
-    "description": "monographs, specifications, mathematical papers, and benchmark receipts from aquarius♒︎lab."
+    "description": "monographs, specifications, mathematical papers, and benchmark receipts from aquarius lab."
   },
   "total_documents": 30,
   "categories": [
@@ -1212,8 +1212,42 @@
       "repoUrl": null,
       "livePage": "https://bench.aquariuslab.org/",
       "receiptUrl": "https://bench.aquariuslab.org/",
-      "summary": "standardized webgpu browser benchmark, downloadable standalone cuda/nvml cli harness (`aquarius-mark`), and apple m1 metal repro bundle (`swirl_capacity.mm`, `pass-h-reversible-capacity.pdf`, `the-narnia-box.png`, `bench_epfl_twenty_10p15_results.json`) proving aquarius directly on visitor hardware. executes (1) matched-width native vs. aquarius lut-3 silicon shootout (1.11×–1.14×), (2) flat-watts state-density climb sweeping 1 to 57.585 bits/particle (269× bits/j, 216.2 quadrillion states), (3) interactive 20-bit webgpu swirl depth test verifying 1, 1,001, and 1,000,001 reversible gray-code steps from one single position sweep (0 mismatches), (4) live pass d 13-particle processor and 41,667-junction rv32ima linux 6.5.12 boot checkpoint verification, (5) unified black-ink theorem a18(c) homologation score card, and (6) nvml measurements of 1.135 × 10¹⁶ net contracted theorem a10 junctions/j on one tesla t4 and 1.119 × 10¹⁶ on two and engine 1.4.0 curved-target kernel library v1 acceptance.",
-      "category": "receipts"
+      "summary": "pass h stored 57.585 bits per particle, or 216.2 quadrillion distinguishable states per particle, at 1.464 × 10¹⁰ net bits/j on two tesla t4s. pass g reached 52.00 bits per particle and 1.843 × 10¹⁰ net bits/j on two t4s, 269× the measured one-t4 particle baseline of 6.841 × 10⁷ net bits/j. run the webgpu benchmark in your browser or download the cuda/nvml harness and the apple m1 metal reproduction bundle.",
+      "category": "receipts",
+      "extraLinks": [
+        {
+          "label": "pass h density receipt",
+          "href": "https://bench.aquariuslab.org/repro/bench_pass_h_results.json"
+        },
+        {
+          "label": "pass g efficiency receipt",
+          "href": "https://bench.aquariuslab.org/repro/bench_pass_g_results.json"
+        },
+        {
+          "label": "engine report and particle baseline",
+          "href": "https://bench.aquariuslab.org/repro/engine-opt-REPORT.md"
+        },
+        {
+          "label": "matched-width silicon test",
+          "href": "https://bench.aquariuslab.org/#stage1-heading"
+        },
+        {
+          "label": "webgpu swirl depth test",
+          "href": "https://bench.aquariuslab.org/#stage3-heading"
+        },
+        {
+          "label": "pass d processor and boot checkpoints",
+          "href": "https://bench.aquariuslab.org/#stage4-heading"
+        },
+        {
+          "label": "homologation score card",
+          "href": "https://bench.aquariuslab.org/#stage5-heading"
+        },
+        {
+          "label": "curved-target kernel library",
+          "href": "https://bench.aquariuslab.org/#stage6-heading"
+        }
+      ]
     },
     {
       "id": "matched-width-speed",
@@ -1245,7 +1279,7 @@
           "href": "https://github.com/lsils/benchmarks/pull/101"
         }
       ],
-      "summary": "1.135 × 10¹⁶ net (5.784 × 10¹⁵ gross) contracted theorem a10 junctions/j on 1× tesla t4 and 1.119 × 10¹⁶ net (5.881 × 10¹⁵ gross) on 2× tesla t4 (7.817 × 10¹⁷ a10-j/s, 1.278 × 10¹⁵ net lut-6/j, 6.359 × 10¹⁵ net aig-and/j, 0 mismatches across 1.302 × 10¹³ evaluations, measured via 3 × 62+ s idle-subtracted nvml) unifying theorem a0 structural contraction on epfl twenty (4,166,467 to 10,286 lut-6, 405.06×; 37,022,392 proved a10 junctions) with a 25.1 kb shared-memory sm_75 hyperbolic cuda kernel (section 10). epfl sixteen (3,282,958 to 10,642 lut-6, 308.49×; 28,344,769 a10 junctions) independently clears 10¹⁵ at 8.711 × 10¹⁵ net (1× t4) and 8.507 × 10¹⁵ net (4.440 × 10¹⁵ gross, 2× t4). paired with automated k = 3 lut-3 mapping (16 lop3/tick vs 20.4 from nvcc -o3, 1.11×–1.14× faster and 1.09×–1.13× more energy-efficient than matched-width native c at 1.084 × 10¹³ ticks/s and 1.456 × 10¹¹ ticks/j on 2× t4) and the full 180,737-junction aq-8r computer (4.031 × 10¹³ strict je/s at 1.028 × 10¹² je/j on 1× t4; 9.620 × 10¹³ compiled je/s at 1.246 × 10¹² je/j on 2× t4, 0 mismatches across 1,000 programs × 24 cycles).",
+      "summary": "epfl twenty reached 7.817 × 10¹⁷ contracted a10-j/s on two tesla t4s. the two-card run delivered 1.119 × 10¹⁶ net and 5.881 × 10¹⁵ gross a10-j/j, 1.260 × 10¹⁵ net lut-6/j and 6.268 × 10¹⁵ net aig-and/j. one t4 delivered 1.135 × 10¹⁶ net and 5.784 × 10¹⁵ gross a10-j/j, 1.278 × 10¹⁵ net lut-6/j and 6.359 × 10¹⁵ net aig-and/j. epfl sixteen measured 8.711 × 10¹⁵ net and 4.421 × 10¹⁵ gross a10-j/j on one t4, and 8.507 × 10¹⁵ net and 4.440 × 10¹⁵ gross on two. the engine report includes the circuit sizes, matched-width lut-3 test and aq-8r runs.",
       "category": "receipts"
     },
     {
@@ -1309,9 +1343,13 @@
         {
           "label": "vendor.md",
           "href": "https://boot.aquariuslab.org/vendor.md"
+        },
+        {
+          "label": "softspace paper boot result",
+          "href": "https://research.aquariuslab.org/draft-lmtlssss-softspace/#sec.regime-frac-isa"
         }
       ],
-      "summary": "linux 6.5.12 booted live in webgpu in 57.7 s to an interactive shell on 41,667 theorem a10 core junctions and 671,088,512 theorem a13 ram junctions (16 mb in 32 × u_22 networks) in 47,804,055 instructions (51,304,055 total across 7/7 sha-256 checkpoints, 0 mismatches, measured). every checkpoint is checked in lockstep against mini-rv32ima with the risc-v spec-conformance fixes listed in vendor.md.",
+      "summary": "linux 6.5.12 reached the shell after 47,804,055 instructions. run 5d5d6ec recorded 378.146 s to the prompt and 405 s for 51,304,055 total instructions. all seven checkpoints matched mini-rv32ima with zero mismatches. the softspace paper reports a separate 57.7 s webgpu cold boot.",
       "category": "receipts"
     },
     {

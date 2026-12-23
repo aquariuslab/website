@@ -63,7 +63,7 @@ async function readCompactHead(res) {
           head += '<meta name="twitter:url" content="https://aquariuslab.org/">\n';
           head += '<meta name="twitter:domain" content="aquariuslab.org">\n';
         }
-        return head + "</head><body><h1>aquarius♒︎lab</h1></body></html>\n";
+        return head + "</head><body><h1>aquarius lab</h1></body></html>\n";
       }
       if (done) break;
     }

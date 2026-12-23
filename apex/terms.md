@@ -1,8 +1,8 @@
 # terms
 
-these terms cover the aquarius♒︎lab local browser tools, email accounts, `httpc`-airgapped shell internet access, and hvcp.
+these terms cover the aquarius lab local browser tools, email accounts, `httpc`-airgapped shell internet access, and hvcp.
 
-aquarius♒︎lab operates these services at [aquariuslab.org](https://aquariuslab.org). contact: [info@aquariuslab.org](mailto:info@aquariuslab.org).
+aquarius lab operates these services at [aquariuslab.org](https://aquariuslab.org). contact: [info@aquariuslab.org](mailto:info@aquariuslab.org).
 
 ```text
 surface              access               enforced limits

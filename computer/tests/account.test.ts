@@ -200,10 +200,10 @@ describe('account.aquariuslab.org & cross-site SSO (email-only httpc airgap)', (
     expect(calls[0].url).toBe('https://api.resend.com/emails');
     expect((calls[0].init.headers as Record<string, string>).authorization).toBe('Bearer re_test_key_123');
     const body = JSON.parse(String(calls[0].init.body));
-    expect(body.from).toBe('aquarius♒︎lab <signin@aquariuslab.org>');
+    expect(body.from).toBe('aquarius lab <signin@aquariuslab.org>');
     expect(body.to).toEqual(['delivered@resend.dev']);
     expect(body.text).toContain('https://account.aquariuslab.org/auth?token=abc');
-    expect(body.html).toContain('sign in to aquarius♒︎lab');
+    expect(body.html).toContain('sign in to aquarius lab');
 
     const { db } = createTestD1();
     const disabledSender = createEmailSender(
@@ -244,14 +244,14 @@ describe('account.aquariuslab.org & cross-site SSO (email-only httpc airgap)', (
     expect(overDaily.status).toBe(429);
   });
 
-  it('serves dark edge-to-edge 404 and auth error pages with canonical aquarius♒︎lab naming and scribed copy', async () => {
+  it('serves dark edge-to-edge 404 and auth error pages with canonical aquarius lab naming and scribed copy', async () => {
     const { db } = createTestD1();
     const env = makeEnv(db);
 
     const acct404 = await handleAccountRequest(new Request('https://account.aquariuslab.org/nope'), env);
     expect(acct404.status).toBe(404);
     const acct404Html = await acct404.text();
-    expect(acct404Html).toContain('<title>not found / aquarius\u2652\uFE0Elab</title>');
+    expect(acct404Html).toContain('<title>not found / aquarius lab</title>');
     expect(acct404Html).toContain('that page does not exist.');
     expect(acct404Html).toContain('viewport-fit=cover');
     expect(acct404Html).toContain('<a id="aq-return" href="https://aquariuslab.org/" aria-label="aquarius home">');
@@ -260,7 +260,7 @@ describe('account.aquariuslab.org & cross-site SSO (email-only httpc airgap)', (
     const comp404 = await handleComputerRequest(new Request('https://computer.aquariuslab.org/nope'), env);
     expect(comp404.status).toBe(404);
     const comp404Html = await comp404.text();
-    expect(comp404Html).toContain('<title>not found / aquarius\u2652\uFE0Elab</title>');
+    expect(comp404Html).toContain('<title>not found / aquarius lab</title>');
     expect(comp404Html).toContain('<a id="aq-return" href="https://aquariuslab.org/" aria-label="aquarius home">');
     expect(comp404Html).not.toContain('popovertarget="aq-directory"');
 
@@ -271,7 +271,7 @@ describe('account.aquariuslab.org & cross-site SSO (email-only httpc airgap)', (
     const badAuth = await handleAccountRequest(new Request('https://account.aquariuslab.org/auth?token=short'), env);
     expect(badAuth.status).toBe(400);
     const badAuthHtml = await badAuth.text();
-    expect(badAuthHtml).toContain('<title>sign-in error / aquarius\u2652\uFE0Elab</title>');
+    expect(badAuthHtml).toContain('<title>sign-in error / aquarius lab</title>');
     expect(badAuthHtml).toContain('this sign-in link is invalid or incomplete.');
   });
 
@@ -298,7 +298,7 @@ describe('account.aquariuslab.org & cross-site SSO (email-only httpc airgap)', (
         env
       )
     ).text();
-    expect(compSigninHtml).toContain('<title>computer / aquarius\u2652\uFE0Elab</title>');
+    expect(compSigninHtml).toContain('<title>computer / aquarius lab</title>');
     expect(compSigninHtml).toContain(AQUARIUS_SITE.pages.computer.ogImage);
     expect(compSigninHtml).toContain(AQUARIUS_SITE.pages.account.description);
 
@@ -356,7 +356,8 @@ describe('account.aquariuslab.org & cross-site SSO (email-only httpc airgap)', (
     expect(signinHtml).toContain('complete the check first.');
     expect(signinHtml).toContain("id !== null && id !== undefined && id !== ''");
 
-    // Brand mark in monospace kicker uses inline SVG glyph instead of bare Unicode glyph
-    expect(signinHtml).toMatch(/<p class="aq-kicker"><span class="aq-brand">aquarius<span class="aq-sr">♒︎<\/span><svg class="aq-brand-glyph"/);
+    expect(signinHtml).toContain(
+      '<p class="aq-kicker"><span class="aq-brand" role="img" aria-label="aquarius lab">aquarius<svg class="aq-brand-glyph"'
+    );
   });
 });

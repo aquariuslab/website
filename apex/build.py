@@ -105,7 +105,7 @@ def render_icons() -> str:
 
 def render_brand_mark() -> str:
     return (
-        '<span class="aq-brand">aquarius<span class="aq-sr">♒︎</span>'
+        '<span class="aq-brand" role="img" aria-label="aquarius lab">aquarius'
         f'<svg class="aq-brand-glyph" viewBox="0 0 32 32" width="16" height="16" aria-hidden="true">'
         f'<path d="{GLYPH_PATH}" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>lab</span>'
     )
@@ -2166,7 +2166,8 @@ terms_html = render_doc_page("terms", "terms.md")
 
 (W / "aq-plate.css").write_text(aq_plate_css, encoding="utf-8")
 (W / "paper.css").write_text(paper_css, encoding="utf-8")
-paper_body_html = paper_html.replace(f'<p class="aq-paper-kicker">{SITE_NAME}</p>', f'<p class="aq-paper-kicker">{render_brand_mark()}</p>')
+# the published paper fragment retains its original brand marker.
+paper_body_html = paper_html.replace('<p class="aq-paper-kicker">aquarius♒︎lab</p>', f'<p class="aq-paper-kicker">{render_brand_mark()}</p>')
 write_parts(W, paper_body_html)
 (W / "paper-body.html").write_text(paper_body_html, encoding="utf-8")
 (W / "index.html").write_text(index_html, encoding="utf-8")
