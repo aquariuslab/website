@@ -424,7 +424,6 @@ function launch(){
  if(typeof location!=='undefined' || document.getElementById?.('paper')){
    const editionTag=integrated?document.querySelector?.('meta[name=aq-edition]'):null;
    const boot=import(BOOT_URL).then(({openPaper,enterSite})=>{
-     exposePaper=openPaper(site);
      enterSite(site,active=>{
        if(!active)exposePaper?.();
        transfer(active);
@@ -435,6 +434,8 @@ function launch(){
          exposure();
        }
      });
+     // The initial fragment can request paper assets immediately. Bind the edition first.
+     exposePaper=openPaper(site);
      return site.ready;
    });
    if(editionTag){

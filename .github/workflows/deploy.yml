@@ -107,6 +107,7 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       READER_LINKS_ONLY: ${{ startsWith(github.event.head_commit.message, '[reader links]') }}
+      APEX_ONLY: ${{ startsWith(github.event.head_commit.message, '[apex only]') }}
     steps:
       - uses: actions/checkout@v4
 
@@ -126,6 +127,7 @@ jobs:
 
       - name: direct entries
         id: worlds
+        if: env.APEX_ONLY != 'true'
         run: |
           set -eu
           cd "$RUNNER_TEMP/edition"
@@ -144,6 +146,7 @@ jobs:
           npx --yes "$WRANGLER" deploy --keep-vars --tag "git-$GITHUB_SHA"
 
       - name: computer · build
+        if: env.APEX_ONLY != 'true'
         working-directory: computer
         run: |
           npm ci --no-audit --no-fund
@@ -153,7 +156,7 @@ jobs:
       # the placeholder test key line is removed and wrangler keeps existing vars.
       - name: computer · computer.aquariuslab.org
         id: computer
-        if: env.READER_LINKS_ONLY != 'true'
+        if: env.READER_LINKS_ONLY != 'true' && env.APEX_ONLY != 'true'
         working-directory: computer
         run: |
           sed -i '/^TURNSTILE_SITE_KEY = /d' wrangler.toml wrangler.account.toml
@@ -162,6 +165,7 @@ jobs:
 
       - name: account · account.aquariuslab.org
         id: account
+        if: env.APEX_ONLY != 'true'
         working-directory: computer
         run: |
           sed -i '/^TURNSTILE_SITE_KEY = /d' wrangler.account.toml
@@ -169,12 +173,13 @@ jobs:
 
       - name: visualizer-redirect · visualizer.aquariuslab.org
         id: visualizer
-        if: env.READER_LINKS_ONLY != 'true'
+        if: env.READER_LINKS_ONLY != 'true' && env.APEX_ONLY != 'true'
         working-directory: visualizer-redirect
         run: npx --yes "$WRANGLER" deploy --tag "git-$GITHUB_SHA"
 
       - name: bench · bench.aquariuslab.org
         id: bench
+        if: env.APEX_ONLY != 'true'
         working-directory: bench
         run: |
           npm ci --no-audit --no-fund
@@ -183,6 +188,7 @@ jobs:
 
       - name: boot · boot.aquariuslab.org
         id: boot
+        if: env.APEX_ONLY != 'true'
         working-directory: boot/worker
         run: npx --yes "$WRANGLER" deploy --tag "git-$GITHUB_SHA"
 
@@ -192,7 +198,9 @@ jobs:
         run: |
           set -eu
           payload='{"purge_everything":true}'
-          if [ "$READER_LINKS_ONLY" = true ]; then
+          if [ "$APEX_ONLY" = true ]; then
+            payload='{"files":["https://aquariuslab.org/","https://aquariuslab.org/apex-optical-hero.mjs"]}'
+          elif [ "$READER_LINKS_ONLY" = true ]; then
             payload=$(python3 - <<'PY'
           import json
           from pathlib import Path
