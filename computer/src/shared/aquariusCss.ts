@@ -33,6 +33,11 @@ export const AQUARIUS_SITE = {
       "href": "https://fluid.aquariuslab.org/"
     },
     {
+      "id": "smoke",
+      "label": "smoke",
+      "href": "https://smoke.aquariuslab.org/"
+    },
+    {
       "id": "research",
       "label": "research",
       "href": "https://research.aquariuslab.org/"

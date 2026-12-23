@@ -6,7 +6,7 @@ const root = 'aquariuslab.org'
 const route = (path,host=root) => pageRoute(new URL('https://'+host+path+'?keep=1&k=x%2Fy'))
 const records=JSON.parse(readFileSync(new URL('../../shared/site.json',import.meta.url))).pages
 const config=readFileSync(new URL('../wrangler.toml',import.meta.url),'utf8')
-const paths=new Map([...pages,...['water','beach','brot','fluid','computer','boot','bench','account','visualizer'].map(k=>[k,'/'+k])])
+const paths=new Map([...pages,...['water','beach','brot','fluid','smoke','computer','boot','bench','account','visualizer'].map(k=>[k,'/'+k])])
 for(const [name,asset] of paths){
  const host=name+'.'+root
  for(const site of [root,'www.'+root]){
@@ -20,7 +20,7 @@ for(const [name,asset] of paths){
    assert.deepEqual(route('/',host),{asset})
    const source=readFileSync(new URL('../site'+asset+(asset.endsWith('/')?'index.html':'.html'),import.meta.url),'utf8')
    assert.ok(source.includes('rel="canonical" href="'+records[name].url+'"'))
-   assert.ok(!/href="(?:https:\/\/aquariuslab\.org)?\/(?:terms|privacy|research|donate|blog|water|beach|brot|fluid)\/?"/.test(source))
+   assert.ok(!/href="(?:https:\/\/aquariuslab\.org)?\/(?:terms|privacy|research|donate|blog|water|beach|brot|fluid|smoke)\/?"/.test(source))
  }
 }
 // Unified pulsar monograph & clean 301 retirement redirects

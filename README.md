@@ -2,12 +2,13 @@
 
 [![aquarius♒︎lab](.github/social-preview.jpg)](https://aquariuslab.org/)
 
-[aquariuslab.org](https://aquariuslab.org/) publishes the aquarius paper, the [research catalogue](https://research.aquariuslab.org/) and four reversible [softspace instruments](https://github.com/aquariuslab/demos). the [catalogue guide](shared/RESEARCH.md) explains how each release reaches the reader, social preview and machine-readable index.
+[aquariuslab.org](https://aquariuslab.org/) publishes the aquarius paper, the [research catalogue](https://research.aquariuslab.org/) and five reversible [softspace instruments](https://github.com/aquariuslab/demos). the [catalogue guide](shared/RESEARCH.md) explains how each release reaches the reader, social preview and machine-readable index.
 
 | source | public entry |
 | --- | --- |
 | `apex/` | [paper](https://aquariuslab.org/#paper), [research](https://research.aquariuslab.org/), [blog](https://blog.aquariuslab.org/), [donate](https://donate.aquariuslab.org/), [terms](https://terms.aquariuslab.org/) and [privacy](https://privacy.aquariuslab.org/) |
 | `apex/worlds.json` | [water](https://water.aquariuslab.org/), [beach](https://beach.aquariuslab.org/), [brot](https://brot.aquariuslab.org/) and [fluid](https://fluid.aquariuslab.org/) at the recorded commit |
+| [`demos/site/smoke`](https://github.com/aquariuslab/demos) | [smoke](https://smoke.aquariuslab.org/), one module served from the demos repository |
 | `bench/` | [aquariusmark](https://bench.aquariuslab.org/) |
 | `boot/worker/` | [linux boot](https://boot.aquariuslab.org/) |
 | `computer/` | [account](https://account.aquariuslab.org/), local particle computer, embedded visualizer and shell services |

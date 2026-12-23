@@ -40,7 +40,7 @@ const externalReaders = new Map([
 const hosts = new Map([...pages].map(([name, asset]) => [name + '.' + apex, asset]))
 const former = new Map()
 for (const [name, asset] of pages) former.set(asset.replace(/\/$/, ''), name)
-for (const name of [...pages.keys(), 'water', 'beach', 'brot', 'fluid', 'computer',
+for (const name of [...pages.keys(), 'water', 'beach', 'brot', 'fluid', 'smoke', 'computer',
                     'account', 'bench', 'boot', 'visualizer']) former.set('/' + name, name)
 
 const RETIRED_BLOG_KEYS = new Set([

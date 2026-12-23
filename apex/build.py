@@ -397,6 +397,7 @@ index_html = f"""<!doctype html>
   <a href="https://brot.aquariuslab.org/">brot</a>
   <a href="https://beach.aquariuslab.org/">beach</a>
   <a href="https://fluid.aquariuslab.org/">fluid</a>
+  <a href="https://smoke.aquariuslab.org/">smoke</a>
   <a href="https://research.aquariuslab.org/">research</a>
   <a href="https://donate.aquariuslab.org/">donate</a>
 </nav>
