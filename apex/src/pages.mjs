@@ -33,6 +33,10 @@ export const paperSlugs = new Set([
   'ars-hermetica-computandi',
   'wolfram-rule-derivation'
 ])
+const externalReaders = new Map([
+  ['/leanonme', 'https://git.colony.technology/leanonme'],
+  ['/draft-lmtlssss-highwayman', 'https://git.colony.technology/highwayman']
+])
 const hosts = new Map([...pages].map(([name, asset]) => [name + '.' + apex, asset]))
 const former = new Map()
 for (const [name, asset] of pages) former.set(asset.replace(/\/$/, ''), name)
@@ -75,6 +79,13 @@ export function pageRoute(url) {
     return {location: 'https://' + apex + '/blog/pulsar' + search, redirectStatus: 301}
   }
 
+  // Published reader paths can originate on the catalogue host or the apex.
+  if (hostname === 'research.' + apex && path === '/research.json') {
+    return {location: 'https://' + apex + path + search}
+  }
+  if ((hostname === apex || hostname === 'research.' + apex) && externalReaders.has(key)) {
+    return {location: externalReaders.get(key)}
+  }
   const asset = hosts.get(hostname)
   const page = former.get(key)
   if (page === 'computer' || page === 'visualizer') return {location:'https://' + apex + '/', temporary:true}

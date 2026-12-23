@@ -106,6 +106,7 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      READER_LINKS_ONLY: ${{ startsWith(github.event.head_commit.message, '[reader links]') }}
     steps:
       - uses: actions/checkout@v4
 
@@ -152,6 +153,7 @@ jobs:
       # the placeholder test key line is removed and wrangler keeps existing vars.
       - name: computer · computer.aquariuslab.org
         id: computer
+        if: env.READER_LINKS_ONLY != 'true'
         working-directory: computer
         run: |
           sed -i '/^TURNSTILE_SITE_KEY = /d' wrangler.toml wrangler.account.toml
@@ -161,10 +163,13 @@ jobs:
       - name: account · account.aquariuslab.org
         id: account
         working-directory: computer
-        run: npx wrangler deploy --tag "git-$GITHUB_SHA" --config wrangler.account.toml --keep-vars
+        run: |
+          sed -i '/^TURNSTILE_SITE_KEY = /d' wrangler.account.toml
+          npx wrangler deploy --tag "git-$GITHUB_SHA" --config wrangler.account.toml --keep-vars
 
       - name: visualizer-redirect · visualizer.aquariuslab.org
         id: visualizer
+        if: env.READER_LINKS_ONLY != 'true'
         working-directory: visualizer-redirect
         run: npx --yes "$WRANGLER" deploy --tag "git-$GITHUB_SHA"
 
@@ -187,7 +192,25 @@ jobs:
         run: |
           set -eu
           payload='{"purge_everything":true}'
-          if [ "$DIRECT_CARDS_ONLY" = true ]; then
+          if [ "$READER_LINKS_ONLY" = true ]; then
+            payload=$(python3 - <<'PY'
+          import json
+          from pathlib import Path
+          pages = json.loads(Path("shared/site.json").read_text())["pages"]
+          files = [pages[k]["url"] for k in ("apex", "water", "beach", "brot", "fluid", "research")]
+          for host in ("aquariuslab.org", "research.aquariuslab.org"):
+              for path in ("research.json", "leanonme/", "draft-lmtlssss-highwayman/"):
+                  files.append("https://" + host + "/" + path)
+          for host in ("", "research.", "boot.", "account.", "bench."):
+              files.append("https://" + host + "aquariuslab.org/llms.txt")
+          files.extend(["https://aquariuslab.org/paper-body", "https://aquariuslab.org/paper-body.html",
+                        "https://aquariuslab.org/paper-parts.json", "https://boot.aquariuslab.org/vendor.md",
+                        "https://research.aquariuslab.org/draft-lmtlssss-liquidlight/",
+                        "https://research.aquariuslab.org/draft-lmtlssss-softspace/"])
+          print(json.dumps({"files": files}))
+          PY
+            )
+          elif [ "$DIRECT_CARDS_ONLY" = true ]; then
             payload=$(python3 - <<'PY'
           import json
           from pathlib import Path

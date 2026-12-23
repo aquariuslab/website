@@ -2,7 +2,7 @@
 
 ## 1. Aquarius Viewer (`aquarius-viewer`)
 
-- Source repository: aquarius-viewer (https://visualizer.aquariuslab.org)
+- Source repository: `aquarius-viewer`. [Current visualizer files](https://git.aquariuslab.org/aquariuslab/website/src/branch/main/computer/public/visualizer)
 - Source commit: `a24d9b573144bd97b53a621f8ca4aa509a21b8e0` (`Ensure first click on bottom bar always switches state during glide or idle fade`)
 - Vendored at: `2026-11-28`
 - Status: Copied verbatim with zero local edits.
@@ -15,9 +15,9 @@
 | `vendor/aquarius-viewer/computer/junctionMemory.ts` | `src/computer/junctionMemory.ts` | `d6fa7ce54e89e20f1d6ad8c370da3f33646807ab0e90d24dbf5e2c725d28c840` |
 | `vendor/aquarius-viewer/computer/unifiedNetlist.ts` | `src/computer/unifiedNetlist.ts` | `08dd4947dff017387dcbd2dc0f47c67aae441a5fb58580f82c7e91fc59b13f71` |
 
-## 2. Aquarius Engine (`https://git.aquariuslab.org/aquariuslab/computer`)
+## 2. Aquarius Engine
 
-- Source repository: `https://git.aquariuslab.org/aquariuslab/computer`
+- Source repository: `aquariuslab/computer`. [Current engine files](https://git.aquariuslab.org/aquariuslab/website/src/branch/main/computer/src/client/runtime/engine)
 - Source commit: `45e467381ddb72bfa6b6dd9baf388e44a9a7d609` (`Reversible form, its Lean proofs and the two-vessel swap check`)
 - Vendored at: `2026-11-28`
 - Status: Copied verbatim with zero local edits.

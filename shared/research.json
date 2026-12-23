@@ -474,15 +474,11 @@
       "id": "softspace-ipr-math",
       "title": "certified math discovery over a pure-softspace (n2+n5) ipr hybrid swarm",
       "date": "2026-12-07",
-      "href": "https://github.com/libdense/softspace-ipr-math",
+      "href": "https://research.aquariuslab.org/draft-lmtlssss-softspace/#softspace-ipr-math",
       "links": [
         {
-          "label": "github",
-          "href": "https://github.com/libdense/softspace-ipr-math"
-        },
-        {
-          "label": "claims.md",
-          "href": "https://github.com/libdense/softspace-ipr-math/blob/main/docs/CLAIMS.md"
+          "label": "public record",
+          "href": "https://research.aquariuslab.org/draft-lmtlssss-softspace/#softspace-ipr-math"
         }
       ]
     },
@@ -1180,12 +1176,13 @@
       "doi": null,
       "conceptDoi": null,
       "repoPath": "libdense/softspace-ipr-math",
-      "repoUrl": "https://github.com/libdense/softspace-ipr-math",
-      "livePage": "https://github.com/libdense/softspace-ipr-math",
-      "receiptUrl": "https://github.com/libdense/softspace-ipr-math/blob/main/docs/CLAIMS.md",
+      "repoUrl": null,
+      "livePage": "https://research.aquariuslab.org/draft-lmtlssss-softspace/#softspace-ipr-math",
+      "receiptUrl": null,
       "extraLinks": [],
       "summary": "joint certified discovery suite (aquarius lab, lmtlssss, merlin numa, greebledmind) replaying 28 infinite andrews-curtis certificate families (8,959 of 8,967 sweep instances verified, 94 archived rank-2 certificates, complete 102-presentation miller-schupp census across lengths 14–16), 80 classical reversible circuit certificates (proven-minimal tc = 7 keccak chi_5 and ascon, exact minimum tc across 17 four-bit permutations, zolotarev parity law), and 8 f_2 fast matrix multiplication schemes discovered strictly from schoolbook multiplication with 0 b external disk writes and inv_errors = 0.",
-      "category": "receipts"
+      "category": "receipts",
+      "repoAccess": "private"
     },
     {
       "id": "denserender",

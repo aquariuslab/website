@@ -965,7 +965,7 @@ research_html = f"""<!doctype html>
       <a href="https://git.colony.technology/leanonme">git/leanonme</a>
       <a href="https://git.aquariuslab.org/aquariuslab">git/aquariuslab</a>
       <a href="https://git.colony.technology/colonytech">git/colonytech</a>
-      <a href="/research.json">research.json</a>
+      <a href="https://aquariuslab.org/research.json">research.json</a>
       <a href="/llms.txt">llms.txt</a>
       <a href="/pulsar.pdf">pulsar.pdf</a>
       <a href="{html.escape(paper_pdf_href, quote=True)}">aquarius.pdf</a>
