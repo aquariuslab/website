@@ -1,17 +1,22 @@
 import {pageRoute} from './pages.mjs';
 
+const PULSAR_CARD = '/og/pulsar-2f205dbe6c6f.png';
+const PREVIOUS_OG_CARDS = new Map([
+  ['/og/hvcp-20261217.png', '/og/hvcp-b01ca94375f6.png'],
+  ['/og/blog-198b1478580b.png', PULSAR_CARD],
+  ['/og/jolt-ecb85f3cb369.png', PULSAR_CARD],
+  ['/og/plato-1dc3b0bac74d.png', PULSAR_CARD],
+]);
 const ACTIVE_OG_CARDS = new Set([
+  PULSAR_CARD,
   '/og/account-f5ed45d44865.png',
   '/og/apex-95a7c5e2dcd9.png',
   '/og/bench-89bb763ef1f5.png',
-  '/og/blog-198b1478580b.png',
   '/og/boot-4858565fb540.png',
   '/og/computer-328d5d4a78f6.png',
   '/og/donate-55f6978b87e5.png',
   '/og/hvcp-b01ca94375f6.png',
-  '/og/jolt-ecb85f3cb369.png',
   '/og/notfound-7edde7b4c87e.png',
-  '/og/plato-1dc3b0bac74d.png',
   '/og/privacy-89fcd42427fb.png',
   '/og/research-973db4f8b460.png',
   '/og/signin-936a3a64c133.png',
@@ -73,9 +78,10 @@ async function readCompactHead(res) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if ((request.method === "GET" || request.method === "HEAD") && url.pathname === "/og/hvcp-20261217.png") {
+    const successor = PREVIOUS_OG_CARDS.get(url.pathname);
+    if ((request.method === "GET" || request.method === "HEAD") && successor) {
       const target = new URL(url.toString());
-      target.pathname = "/og/hvcp-b01ca94375f6.png";
+      target.pathname = successor;
       return env.ASSETS.fetch(new Request(target, request));
     }
     if (

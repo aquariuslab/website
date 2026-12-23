@@ -115,8 +115,8 @@ def ts_export(css_text: str, site_data: dict) -> str:
 
 def build_social_meta_block(site: dict, page_key: str, indent: str = "") -> str:
     page = site["pages"][page_key]
-    w = site["ogImageWidth"]
-    h = site["ogImageHeight"]
+    w = page.get("ogImageWidth", site["ogImageWidth"])
+    h = page.get("ogImageHeight", site["ogImageHeight"])
     mime = site.get("ogImageType", "image/jpeg")
     name = html.escape(site["siteName"], quote=True)
     title = html.escape(page["title"], quote=True)

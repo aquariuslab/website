@@ -2044,8 +2044,8 @@ def render_blog_shell(page_key: str, inner_html: str, footer_links: str | None =
 <meta property="og:description" content="{p_desc}">
 <meta property="og:url" content="{p_url}">
 <meta property="og:image" content="{p_img}">
-<meta property="og:image:width" content="{OG_W}">
-<meta property="og:image:height" content="{OG_H}">
+<meta property="og:image:width" content="{meta.get('ogImageWidth', OG_W)}">
+<meta property="og:image:height" content="{meta.get('ogImageHeight', OG_H)}">
 <meta property="og:image:type" content="{OG_MIME}">
 <meta property="og:image:alt" content="{p_alt}">
 <meta name="twitter:card" content="summary_large_image">

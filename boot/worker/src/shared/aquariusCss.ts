@@ -222,25 +222,41 @@ export const AQUARIUS_SITE = {
       "title": "blog / aquarius♒︎lab",
       "url": "https://blog.aquariuslab.org/",
       "type": "website",
-      "description": "technical monographs from aquarius♒︎lab and colony.technology: jolt v1.1.0 (universal kinetic-pod host for any existing open-weight model) and plato v3.3.0 (our own developed native innerface model).",
-      "ogImage": "https://aquariuslab.org/og/blog-198b1478580b.png",
-      "ogImageAlt": "blog / darkroom plate of two a-series monographs side by side, jolt and plato, each with its construction in miniature."
+      "description": "technical monographs from aquarius♒︎lab and colony.technology: pulsar v1.0.0 (sovereign nested kinetic pod engine unifying hosted open-weight models and native innerface computation over softerspace, pbit, and highwayman grp1).",
+      "ogImage": "https://aquariuslab.org/og/pulsar-2f205dbe6c6f.png",
+      "ogImageAlt": "aquariuslab / pulsar. sovereign nested kinetic pods on softerspace.",
+      "ogImageWidth": 1280,
+      "ogImageHeight": 640
     },
     "plato": {
-      "title": "plato: from inference to innerface (v3.3.0) / aquarius♒︎lab",
-      "url": "https://plato.aquariuslab.org/",
+      "title": "pulsar: sovereign nested kinetic pods (v1.0.0) / aquarius♒︎lab",
+      "url": "https://aquariuslab.org/blog/pulsar",
       "type": "article",
-      "description": "plato v3.3.0: our own developed native innerface model inhabiting dynamically scaled nested kinetic pods over highwayman grp1 and pbit. concept doi 10.5281/zenodo.25165508.",
-      "ogImage": "https://aquariuslab.org/og/plato-1dc3b0bac74d.png",
-      "ogImageAlt": "plato: from inference to innerface / darkroom plate ii: twelve vessels on a ring with bridges at distance 1 and chords at distances 3 and 5, on obsidian."
+      "description": "folded into unified pulsar v1.0.0 (doi 10.5281/zenodo.25465349) and aquarius 2.2.2 (doi 10.5281/zenodo.25464866).",
+      "ogImage": "https://aquariuslab.org/og/pulsar-2f205dbe6c6f.png",
+      "ogImageAlt": "aquariuslab / pulsar. sovereign nested kinetic pods on softerspace.",
+      "ogImageWidth": 1280,
+      "ogImageHeight": 640
     },
     "jolt": {
-      "title": "jolt: from warehouse to generator (v1.1.0) / aquarius♒︎lab",
-      "url": "https://jolt.aquariuslab.org/",
+      "title": "pulsar: sovereign nested kinetic pods (v1.0.0) / aquarius♒︎lab",
+      "url": "https://aquariuslab.org/blog/pulsar",
       "type": "article",
-      "description": "jolt v1.1.0: universal nested kinetic-pod host for any existing open-weight model inside constant pbit and pass h slabs. concept doi 10.5281/zenodo.25455773.",
-      "ogImage": "https://aquariuslab.org/og/jolt-ecb85f3cb369.png",
-      "ogImageAlt": "jolt: from warehouse to generator / darkroom plate: a phase dial projecting sin theta into a bounded cavity of standing-wave modes, on obsidian."
+      "description": "folded into unified pulsar v1.0.0 (doi 10.5281/zenodo.25465349) and aquarius 2.2.2 (doi 10.5281/zenodo.25464866).",
+      "ogImage": "https://aquariuslab.org/og/pulsar-2f205dbe6c6f.png",
+      "ogImageAlt": "aquariuslab / pulsar. sovereign nested kinetic pods on softerspace.",
+      "ogImageWidth": 1280,
+      "ogImageHeight": 640
+    },
+    "pulsar": {
+      "title": "pulsar: sovereign nested kinetic pods on softerspace, pbit, and highwayman grp1 round points (v1.0.0) / aquarius♒︎lab",
+      "url": "https://aquariuslab.org/blog/pulsar",
+      "type": "article",
+      "description": "pulsar v1.0.0 unifies hosted open-weight checkpoints and native innerface settling inside nested kinetic softerspace pods, constant 237,600 b pbit slabs, and highwayman grp1 lateral lines. doi 10.5281/zenodo.25465349.",
+      "ogImage": "https://aquariuslab.org/og/pulsar-2f205dbe6c6f.png",
+      "ogImageAlt": "aquariuslab / pulsar. sovereign nested kinetic pods on softerspace.",
+      "ogImageWidth": 1280,
+      "ogImageHeight": 640
     }
   }
 } as const;

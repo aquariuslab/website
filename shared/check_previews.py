@@ -6,7 +6,8 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 root = Path(__file__).resolve().parents[1]
-pages = json.loads((root / "shared/site.json").read_text())["pages"]
+site = json.loads((root / "shared/site.json").read_text())
+pages = site["pages"]
 
 
 class Tags(HTMLParser):
@@ -30,7 +31,9 @@ for name, page in pages.items():
     if image.hostname == "aquariuslab.org":
         asset = root / "apex/site" / image.path.lstrip("/")
         data = asset.read_bytes()
-        assert data[:8] == b"\x89PNG\r\n\x1a\n" and data[16:24] == bytes.fromhex("000004b000000276"), name
+        width = page.get("ogImageWidth", site["ogImageWidth"])
+        height = page.get("ogImageHeight", site["ogImageHeight"])
+        assert data[:8] == b"\x89PNG\r\n\x1a\n" and data[16:24] == width.to_bytes(4, "big") + height.to_bytes(4, "big"), name
         assert asset.stem.endswith(sha256(data).hexdigest()[:12]), asset
 
 sources = {
