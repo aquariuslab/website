@@ -228,8 +228,8 @@ export const AQUARIUS_SITE = {
       "url": "https://blog.aquariuslab.org/",
       "type": "website",
       "description": "technical monographs from aquarius lab and colony.technology: pulsar v1.0.0 (sovereign nested kinetic pod engine unifying hosted open-weight models and native innerface computation over softerspace, pbit, and highwayman grp1).",
-      "ogImage": "https://aquariuslab.org/og/pulsar-2f205dbe6c6f.png",
-      "ogImageAlt": "aquarius lab / pulsar. sovereign nested kinetic pods on softerspace.",
+      "ogImage": "https://aquariuslab.org/og/blog-fb7fd6b123fc.png",
+      "ogImageAlt": "blog / aquarius lab",
       "ogImageWidth": 1280,
       "ogImageHeight": 640
     },
@@ -238,7 +238,7 @@ export const AQUARIUS_SITE = {
       "url": "https://aquariuslab.org/blog/pulsar",
       "type": "article",
       "description": "folded into unified pulsar v1.0.0 (doi 10.5281/zenodo.25465349) and aquarius 2.2.2 (doi 10.5281/zenodo.25464866).",
-      "ogImage": "https://aquariuslab.org/og/pulsar-2f205dbe6c6f.png",
+      "ogImage": "https://aquariuslab.org/og/pulsar-55ba1408332b.png",
       "ogImageAlt": "aquarius lab / pulsar. sovereign nested kinetic pods on softerspace.",
       "ogImageWidth": 1280,
       "ogImageHeight": 640
@@ -248,7 +248,7 @@ export const AQUARIUS_SITE = {
       "url": "https://aquariuslab.org/blog/pulsar",
       "type": "article",
       "description": "folded into unified pulsar v1.0.0 (doi 10.5281/zenodo.25465349) and aquarius 2.2.2 (doi 10.5281/zenodo.25464866).",
-      "ogImage": "https://aquariuslab.org/og/pulsar-2f205dbe6c6f.png",
+      "ogImage": "https://aquariuslab.org/og/pulsar-55ba1408332b.png",
       "ogImageAlt": "aquarius lab / pulsar. sovereign nested kinetic pods on softerspace.",
       "ogImageWidth": 1280,
       "ogImageHeight": 640
@@ -258,7 +258,7 @@ export const AQUARIUS_SITE = {
       "url": "https://aquariuslab.org/blog/pulsar",
       "type": "article",
       "description": "pulsar v1.0.0 unifies hosted open-weight checkpoints and native innerface settling inside nested kinetic softerspace pods, constant 237,600 b pbit slabs, and highwayman grp1 lateral lines. doi 10.5281/zenodo.25465349.",
-      "ogImage": "https://aquariuslab.org/og/pulsar-2f205dbe6c6f.png",
+      "ogImage": "https://aquariuslab.org/og/pulsar-55ba1408332b.png",
       "ogImageAlt": "aquarius lab / pulsar. sovereign nested kinetic pods on softerspace.",
       "ogImageWidth": 1280,
       "ogImageHeight": 640

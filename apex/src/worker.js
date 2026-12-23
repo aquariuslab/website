@@ -1,13 +1,16 @@
 import {pageRoute} from './pages.mjs';
 
-const PULSAR_CARD = '/og/pulsar-2f205dbe6c6f.png';
+const BLOG_CARD = '/og/blog-fb7fd6b123fc.png';
+const PULSAR_CARD = '/og/pulsar-55ba1408332b.png';
 const PREVIOUS_OG_CARDS = new Map([
   ['/og/hvcp-20261217.png', '/og/hvcp-b01ca94375f6.png'],
-  ['/og/blog-198b1478580b.png', PULSAR_CARD],
+  ['/og/blog-198b1478580b.png', BLOG_CARD],
+  ['/og/pulsar-2f205dbe6c6f.png', PULSAR_CARD],
   ['/og/jolt-ecb85f3cb369.png', PULSAR_CARD],
   ['/og/plato-1dc3b0bac74d.png', PULSAR_CARD],
 ]);
 const ACTIVE_OG_CARDS = new Set([
+  BLOG_CARD,
   PULSAR_CARD,
   '/og/account-f5ed45d44865.png',
   '/og/apex-95a7c5e2dcd9.png',
