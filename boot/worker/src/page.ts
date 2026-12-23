@@ -313,7 +313,7 @@ export function renderBootPage(): Response {
   const bootPage = (
     AQUARIUS_SITE.pages as Record<
       string,
-      { title: string; description: string; ogImage: string; ogImageAlt: string }
+      { title: string; description: string; ogImage: string; ogImageAlt: string; ogImageWidth?: number; ogImageHeight?: number }
     >
   ).boot;
   const title = bootPage?.title ?? `boot / ${name}`;
@@ -345,8 +345,8 @@ export function renderBootPage(): Response {
   <meta property="og:description" content="${desc}">
   <meta property="og:url" content="https://boot.aquariuslab.org/">
   <meta property="og:image" content="${ogImg}">
-  <meta property="og:image:width" content="${AQUARIUS_SITE.ogImageWidth}">
-  <meta property="og:image:height" content="${AQUARIUS_SITE.ogImageHeight}">
+  <meta property="og:image:width" content="${bootPage?.ogImageWidth ?? AQUARIUS_SITE.ogImageWidth}">
+  <meta property="og:image:height" content="${bootPage?.ogImageHeight ?? AQUARIUS_SITE.ogImageHeight}">
   <meta property="og:image:type" content="${AQUARIUS_SITE.ogImageType}">
   <meta property="og:image:alt" content="${ogAlt}">
   <meta name="twitter:card" content="summary_large_image">

@@ -91,8 +91,10 @@
       "url": "https://research.aquariuslab.org/",
       "type": "website",
       "description": "monographs, specifications, mathematical papers, and benchmark receipts from aquarius lab.",
-      "ogImage": "https://aquariuslab.org/og/research-973db4f8b460.png",
-      "ogImageAlt": "research / darkroom polar plate: concentric shells, a 32-fold standing wave and twelve equatorial nodes around the quiet axis, on obsidian."
+      "ogImage": "https://aquariuslab.org/og/research-3a69c9db61c6.png",
+      "ogImageAlt": "research / aquarius lab",
+      "ogImageWidth": 1280,
+      "ogImageHeight": 640
     },
     "visualizer": {
       "title": "visualizer / aquarius lab",
@@ -147,8 +149,10 @@
       "url": "https://bench.aquariuslab.org/",
       "type": "website",
       "description": "aquariusmark measures 1.135 × 10¹⁶ net contracted a10 junctions per joule on one tesla t4. run the webgpu benchmark or reproduce the cuda and apple m1 metal results.",
-      "ogImage": "https://aquariuslab.org/og/bench-89bb763ef1f5.png",
-      "ogImageAlt": "bench / darkroom log10 scale over eighteen decades with the measured 1.135e16 net contracted junctions per joule on one tesla t4 marked in copper."
+      "ogImage": "https://aquariuslab.org/og/bench-51d1653d08d9.png",
+      "ogImageAlt": "bench / aquarius lab",
+      "ogImageWidth": 1280,
+      "ogImageHeight": 640
     },
     "account": {
       "title": "account / aquarius lab",
@@ -163,24 +167,30 @@
       "url": "https://account.aquariuslab.org/signin",
       "type": "website",
       "description": "sign in by email to open httpc-airgapped internet in the browser linux shell. everything local runs without an account.",
-      "ogImage": "https://aquariuslab.org/og/signin-936a3a64c133.png",
-      "ogImageAlt": "sign in / darkroom plate: a closed ring with one gap, crossed by a single httpc conjugate frame, on obsidian."
+      "ogImage": "https://aquariuslab.org/og/signin-48f715c998fd.png",
+      "ogImageAlt": "sign in / aquarius lab",
+      "ogImageWidth": 1280,
+      "ogImageHeight": 640
     },
     "privacy": {
       "title": "privacy / aquarius lab",
       "url": "https://privacy.aquariuslab.org/",
       "type": "website",
       "description": "how aquarius lab handles data: execution stays in your browser, sign-in keeps an email record, httpc egress keeps metadata.",
-      "ogImage": "https://aquariuslab.org/og/privacy-89fcd42427fb.png",
-      "ogImageAlt": "privacy / darkroom plate of a sealed vessel: twelve points circulating inside a closed boundary with no outlet, on obsidian."
+      "ogImage": "https://aquariuslab.org/og/privacy-d397fb169c97.png",
+      "ogImageAlt": "privacy / aquarius lab",
+      "ogImageWidth": 1280,
+      "ogImageHeight": 640
     },
     "terms": {
       "title": "terms / aquarius lab",
       "url": "https://terms.aquariuslab.org/",
       "type": "website",
       "description": "terms for aquarius lab browser instruments, email accounts, httpc-airgapped shell access, and hvcp.",
-      "ogImage": "https://aquariuslab.org/og/terms-fef491e67274.png",
-      "ogImageAlt": "terms / darkroom title block ruled in the proportions 1 : 1/phi : 1/phi^2, on obsidian."
+      "ogImage": "https://aquariuslab.org/og/terms-d47e749f8146.png",
+      "ogImageAlt": "terms / aquarius lab",
+      "ogImageWidth": 1280,
+      "ogImageHeight": 640
     },
     "notFound": {
       "title": "not found / aquarius lab",
@@ -195,32 +205,40 @@
       "url": "https://hvcp.aquariuslab.org/",
       "type": "article",
       "description": "what would you explore if you had the means? human value contribution & prosperity: an open letter on computation, nature, and common work.",
-      "ogImage": "https://aquariuslab.org/og/hvcp-b01ca94375f6.png",
-      "ogImageAlt": "minimalist black plate with hvcp and twelve-node aquarius circulation ring."
+      "ogImage": "https://aquariuslab.org/og/hvcp-495cd36739c1.png",
+      "ogImageAlt": "hvcp / aquarius lab",
+      "ogImageWidth": 1280,
+      "ogImageHeight": 640
     },
     "hvcp": {
       "title": "hvcp / aquarius lab",
       "url": "https://hvcp.aquariuslab.org/",
       "type": "article",
       "description": "what would you explore if you had the means? human value contribution & prosperity: an open letter on computation, nature, and common work.",
-      "ogImage": "https://aquariuslab.org/og/hvcp-b01ca94375f6.png",
-      "ogImageAlt": "minimalist black plate with hvcp and twelve-node aquarius circulation ring."
+      "ogImage": "https://aquariuslab.org/og/hvcp-495cd36739c1.png",
+      "ogImageAlt": "hvcp / aquarius lab",
+      "ogImageWidth": 1280,
+      "ogImageHeight": 640
     },
     "boot": {
       "title": "boot / aquarius lab",
       "url": "https://boot.aquariuslab.org/",
       "type": "website",
       "description": "linux 6.5.12 boots on 41,667 aquarius junctions with 16 mb of theorem a13 memory, checked in lockstep against mini-rv32ima.",
-      "ogImage": "https://aquariuslab.org/og/boot-4858565fb540.png",
-      "ogImageAlt": "boot / darkroom die plate: 41,667 junctions drawn one to one as forty 32 x 32 tiles and one partial tile of 707."
+      "ogImage": "https://aquariuslab.org/og/boot-1bded738c67f.png",
+      "ogImageAlt": "boot / aquarius lab",
+      "ogImageWidth": 1280,
+      "ogImageHeight": 640
     },
     "donate": {
       "title": "donate / aquarius lab",
       "url": "https://donate.aquariuslab.org/",
       "type": "website",
       "description": "support aquarius lab research directly in bitcoin and lightning.",
-      "ogImage": "https://aquariuslab.org/og/donate-55f6978b87e5.png",
-      "ogImageAlt": "donate / darkroom plate: a copper lightning zigzag inside a milled coin edge of sixty ticks, on obsidian."
+      "ogImage": "https://aquariuslab.org/og/donate-7b339cde271e.png",
+      "ogImageAlt": "donate / aquarius lab",
+      "ogImageWidth": 1280,
+      "ogImageHeight": 640
     },
     "blog": {
       "title": "blog / aquarius lab",

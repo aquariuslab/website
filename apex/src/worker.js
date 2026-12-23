@@ -3,7 +3,15 @@ import {pageRoute} from './pages.mjs';
 const BLOG_CARD = '/og/blog-fb7fd6b123fc.png';
 const PULSAR_CARD = '/og/pulsar-55ba1408332b.png';
 const PREVIOUS_OG_CARDS = new Map([
-  ['/og/hvcp-20261217.png', '/og/hvcp-b01ca94375f6.png'],
+  ['/og/terms-fef491e67274.png', '/og/terms-d47e749f8146.png'],
+  ['/og/signin-936a3a64c133.png', '/og/signin-48f715c998fd.png'],
+  ['/og/research-973db4f8b460.png', '/og/research-3a69c9db61c6.png'],
+  ['/og/privacy-89fcd42427fb.png', '/og/privacy-d397fb169c97.png'],
+  ['/og/hvcp-b01ca94375f6.png', '/og/hvcp-495cd36739c1.png'],
+  ['/og/donate-55f6978b87e5.png', '/og/donate-7b339cde271e.png'],
+  ['/og/boot-4858565fb540.png', '/og/boot-1bded738c67f.png'],
+  ['/og/bench-89bb763ef1f5.png', '/og/bench-51d1653d08d9.png'],
+  ['/og/hvcp-20261217.png', '/og/hvcp-495cd36739c1.png'],
   ['/og/blog-198b1478580b.png', BLOG_CARD],
   ['/og/pulsar-2f205dbe6c6f.png', PULSAR_CARD],
   ['/og/jolt-ecb85f3cb369.png', PULSAR_CARD],
@@ -14,16 +22,16 @@ const ACTIVE_OG_CARDS = new Set([
   PULSAR_CARD,
   '/og/account-f5ed45d44865.png',
   '/og/apex-95a7c5e2dcd9.png',
-  '/og/bench-89bb763ef1f5.png',
-  '/og/boot-4858565fb540.png',
+  '/og/bench-51d1653d08d9.png',
+  '/og/boot-1bded738c67f.png',
   '/og/computer-328d5d4a78f6.png',
-  '/og/donate-55f6978b87e5.png',
-  '/og/hvcp-b01ca94375f6.png',
+  '/og/donate-7b339cde271e.png',
+  '/og/hvcp-495cd36739c1.png',
   '/og/notfound-7edde7b4c87e.png',
-  '/og/privacy-89fcd42427fb.png',
-  '/og/research-973db4f8b460.png',
-  '/og/signin-936a3a64c133.png',
-  '/og/terms-fef491e67274.png',
+  '/og/privacy-d397fb169c97.png',
+  '/og/research-3a69c9db61c6.png',
+  '/og/signin-48f715c998fd.png',
+  '/og/terms-d47e749f8146.png',
 ]);
 
 const SOCIAL_PREVIEW_BOT_RE =

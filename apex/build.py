@@ -791,7 +791,7 @@ def render_research_papers(out_dir: Path) -> int:
             )
             desc = f"{title_raw} ({date_str})."
             image_url, image_alt = RESEARCH_IMAGE, RESEARCH_ALT
-            image_width, image_height, image_type = OG_W, OG_H, OG_MIME
+            image_width, image_height, image_type = RESEARCH_META.get("ogImageWidth", OG_W), RESEARCH_META.get("ogImageHeight", OG_H), OG_MIME
             plate = item.get("plate")
             if plate:
                 desc = next(e["summary"] for e in research["entries"] if e["id"] == slug)
@@ -931,8 +931,8 @@ research_html = f"""<!doctype html>
 <meta property="og:description" content="{html.escape(RESEARCH_DESC, quote=True)}">
 <meta property="og:url" content="{html.escape(RESEARCH_URL, quote=True)}">
 <meta property="og:image" content="{html.escape(RESEARCH_IMAGE, quote=True)}">
-<meta property="og:image:width" content="{OG_W}">
-<meta property="og:image:height" content="{OG_H}">
+<meta property="og:image:width" content="{RESEARCH_META.get('ogImageWidth', OG_W)}">
+<meta property="og:image:height" content="{RESEARCH_META.get('ogImageHeight', OG_H)}">
 <meta property="og:image:type" content="{OG_MIME}">
 <meta property="og:image:alt" content="{html.escape(RESEARCH_ALT, quote=True)}">
 <meta name="twitter:card" content="summary_large_image">
@@ -1265,8 +1265,8 @@ def render_doc_page(page_key: str, md_filename: str) -> str:
 <meta property="og:description" content="{p_desc}">
 <meta property="og:url" content="{p_url}">
 <meta property="og:image" content="{p_img}">
-<meta property="og:image:width" content="{OG_W}">
-<meta property="og:image:height" content="{OG_H}">
+<meta property="og:image:width" content="{meta.get('ogImageWidth', OG_W)}">
+<meta property="og:image:height" content="{meta.get('ogImageHeight', OG_H)}">
 <meta property="og:image:type" content="{OG_MIME}">
 <meta property="og:image:alt" content="{p_alt}">
 <meta name="twitter:card" content="summary_large_image">
