@@ -107,6 +107,7 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       READER_LINKS_ONLY: ${{ startsWith(github.event.head_commit.message, '[reader links]') }}
+      BENCH_COPY: ${{ startsWith(github.event.head_commit.message, '[reader links] [bench copy]') }}
       APEX_ONLY: ${{ startsWith(github.event.head_commit.message, '[apex only]') }}
     steps:
       - uses: actions/checkout@v4
@@ -127,7 +128,7 @@ jobs:
 
       - name: direct entries
         id: worlds
-        if: env.APEX_ONLY != 'true'
+        if: env.APEX_ONLY != 'true' && env.BENCH_COPY != 'true'
         run: |
           set -eu
           cd "$RUNNER_TEMP/edition"
@@ -200,6 +201,8 @@ jobs:
           payload='{"purge_everything":true}'
           if [ "$APEX_ONLY" = true ]; then
             payload='{"files":["https://aquariuslab.org/","https://aquariuslab.org/apex-optical-hero.mjs"]}'
+          elif [ "$BENCH_COPY" = true ]; then
+            payload='{"files":["https://bench.aquariuslab.org/","https://aquariuslab.org/research.json","https://research.aquariuslab.org/research.json","https://aquariuslab.org/llms.txt","https://research.aquariuslab.org/llms.txt","https://bench.aquariuslab.org/llms.txt","https://boot.aquariuslab.org/llms.txt","https://account.aquariuslab.org/llms.txt"]}'
           elif [ "$READER_LINKS_ONLY" = true ]; then
             payload=$(python3 - <<'PY'
           import json

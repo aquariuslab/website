@@ -172,10 +172,10 @@ export function App() {
         <p className="bench-kicker">AquariusMark · 5-stage volumetric proving ground</p>
         <h1 className="bench-title">bench.aquariuslab.org</h1>
         <p className="bench-lede">
-          Run five metered verification stages directly on your device via WebGPU or IEEE-754 FP32
-          reference execution. Every stage checks exact arithmetic with zero tolerated errors and
-          plots your measured hardware onto the Theorem A18(c) curve from Tesla T4 silicon to the
-          monocrystalline sapphire core.
+          Run four arithmetic checks on your device with WebGPU or the IEEE-754 FP32 reference.
+          Each check requires zero errors. Stage 5 plots your result on the Theorem A18(c) curve
+          alongside Tesla T4 measurements and the monocrystalline sapphire simulation.
+          Stage 6 gives the CUDA and Apple M1 Metal results.
         </p>
         <div className="bench-actions">
           <button
@@ -205,9 +205,9 @@ export function App() {
           <span className="bench-stat-sub">{caps ? caps.adapterName : 'Checking WebGPU...'}</span>
         </div>
         <div className="bench-stat">
-          <span className="bench-stat-k">A0 Curved Synthesis (T4)</span>
-          <span className="bench-stat-v">1.135 × 10¹⁶ A10-j/J</span>
-          <span className="bench-stat-sub">5.881 × 10¹⁵ gross · 1.278 × 10¹⁵ LUT-6/J</span>
+          <span className="bench-stat-k">A0 Curved Synthesis (1× T4)</span>
+          <span className="bench-stat-v">1.135 × 10¹⁶ net A10-j/J</span>
+          <span className="bench-stat-sub">5.784 × 10¹⁵ gross · 1.278 × 10¹⁵ LUT-6/J</span>
         </div>
         <div className="bench-stat">
           <span className="bench-stat-k">Pass G / H Particle (T4)</span>
@@ -215,7 +215,7 @@ export function App() {
           <span className="bench-stat-sub">1.843 × 10¹⁰ net b/J · 216.2Q states</span>
         </div>
         <div className="bench-stat">
-          <span className="bench-stat-k">Sapphire Core (1.5.0)</span>
+          <span className="bench-stat-k">Sapphire Core Simulation (1.5.0)</span>
           <span className="bench-stat-v">6.7 × 10⁶×</span>
           <span className="bench-stat-sub">1.16–1.17 × 10¹⁹ swaps/J · 300 K</span>
         </div>
@@ -532,8 +532,8 @@ export function App() {
           <p className="bench-desc">
             Run all four stages above to plot your measured device point onto the continuous
             Theorem A18(c) log-scale curve from 3D fluid validation (0.31 answers/J) through Pass G
-            (1.843 × 10¹⁰ net b/J), Compiled LUT-3 (1.456 × 10¹¹ ticks/J), and the monocrystalline
-            sapphire core (1.16–1.17 × 10¹⁹ exact controlled swaps/J, 6.7 × 10⁶× Tesla T4 packed
+            (1.843 × 10¹⁰ net b/J), Compiled LUT-3 (1.456 × 10¹¹ ticks/J), and the simulated
+            monocrystalline sapphire core (1.16–1.17 × 10¹⁹ exact controlled swaps/J, 6.7 × 10⁶× Tesla T4 packed
             NAND).
           </p>
         )}
@@ -543,7 +543,7 @@ export function App() {
       <section className="bench-stage" aria-labelledby="stage6-heading">
         <div className="bench-stage-head">
           <h2 id="stage6-heading" className="bench-stage-title">
-            Stage 6 · Live Dual-T4 NVML 10¹⁶ A10-j/J Proof &amp; Curved-Target Kernel Library v1
+            Stage 6 · Tesla T4 NVML Measurements above 10¹⁶ A10-j/J &amp; Curved-Target Kernel Library v1
           </h2>
           <span className="bench-badge">DUAL TESLA T4 NVML &amp; M1 METAL · 0 ERRORS</span>
         </div>

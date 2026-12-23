@@ -141,9 +141,9 @@
       "title": "bench / aquarius♒︎lab",
       "url": "https://bench.aquariuslab.org/",
       "type": "website",
-      "description": "aquariusmark, a 6-stage webgpu benchmark with cuda and apple m1 metal reproducers, measures 1.135e16 contracted junctions per joule.",
+      "description": "aquariusmark measures 1.135 × 10¹⁶ net contracted a10 junctions per joule on one tesla t4. run the webgpu benchmark or reproduce the cuda and apple m1 metal results.",
       "ogImage": "https://aquariuslab.org/og/bench-89bb763ef1f5.png",
-      "ogImageAlt": "bench / darkroom log10 scale over eighteen decades with the measured 1.135e16 contracted junctions per joule marked in copper."
+      "ogImageAlt": "bench / darkroom log10 scale over eighteen decades with the measured 1.135e16 net contracted junctions per joule on one tesla t4 marked in copper."
     },
     "account": {
       "title": "account / aquarius♒︎lab",
