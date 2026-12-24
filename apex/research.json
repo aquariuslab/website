@@ -1,6 +1,6 @@
 {
   "schema": "aquarius.research.catalogue.v2",
-  "updated": "2026-12-22",
+  "updated": "2026-12-23",
   "allowedStatuses": [
     "proved",
     "measured",
@@ -20,7 +20,7 @@
     "lede": "monographs, specifications, mathematical papers, and verified hardware receipts.",
     "description": "monographs, specifications, mathematical papers, and benchmark receipts from aquarius lab."
   },
-  "total_documents": 30,
+  "total_documents": 31,
   "categories": [
     {
       "id": "monographs",
@@ -159,6 +159,27 @@
       "id": "geometry-contraction",
       "title": "exact state contraction & geometry",
       "items": [
+        {
+          "slug": "ternary-braiding-of-ordered-dimensions",
+          "title": "ternary braiding of ordered dimensions",
+          "date": "2026-12-23",
+          "reader_path": "/ternary-braiding-of-ordered-dimensions/",
+          "reader_url": "https://research.aquariuslab.org/ternary-braiding-of-ordered-dimensions/",
+          "version": "1.0.0",
+          "doi": "10.5281/zenodo.25585728",
+          "concept_doi": "10.5281/zenodo.25585727",
+          "pdf_url": "https://zenodo.org/api/records/25585728/files/paper.pdf/content",
+          "pdf_label": "pdf (10 pp.)",
+          "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/ternary-braiding-of-ordered-dimensions",
+          "zenodo_url": "https://zenodo.org/records/25585728",
+          "pages": 10,
+          "plate": {
+            "path": "/plates/ternary-3840-994f21cd53f9.png",
+            "width": 3840,
+            "height": 2160,
+            "type": "image/png"
+          }
+        },
         {
           "slug": "hyper-organization-via-bijective-abilitesophi",
           "title": "hyper-organization via bijective abilitesophi",
@@ -765,6 +786,25 @@
         {
           "label": "source",
           "href": "https://git.colony.technology/leanonme"
+        }
+      ]
+    },
+    {
+      "id": "ternary-braiding-of-ordered-dimensions",
+      "category": "geometry-contraction",
+      "title": "ternary braiding of ordered dimensions",
+      "version": "1.0.0",
+      "date": "2026-12-23",
+      "status": "proved",
+      "doi": "10.5281/zenodo.25585728",
+      "conceptDoi": "10.5281/zenodo.25585727",
+      "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/ternary-braiding-of-ordered-dimensions",
+      "livePage": "https://research.aquariuslab.org/ternary-braiding-of-ordered-dimensions/",
+      "summary": "Give me any one of the threads. I can tell you which way I braided the entire thing from that one thread, give it back to you and you can hand me any other one and ask me again. If you had cut the very same thread out and given me all the rest of them I couldn’t have told you.",
+      "extraLinks": [
+        {
+          "label": "pdf",
+          "href": "https://zenodo.org/api/records/25585728/files/paper.pdf/content"
         }
       ]
     },
