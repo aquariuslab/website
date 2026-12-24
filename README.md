@@ -1,6 +1,6 @@
 # aquariuslab.org
 
-[![aquarius lab](.github/social-preview.jpg)](https://aquariuslab.org/)
+[![aquarius lab](.github/social-preview.png)](https://aquariuslab.org/)
 
 [aquarius lab](https://aquariuslab.org/) publishes research on closed circulation and five reversible [softspace instruments](https://github.com/aquariuslab/demos) you can run in your browser, including [smoke](https://smoke.aquariuslab.org/). read the [aquarius paper](https://aquariuslab.org/#paper) and the [research catalogue](https://research.aquariuslab.org/). the [catalogue guide](shared/RESEARCH.md) explains how each release reaches the reader, social preview and machine-readable index.
 
