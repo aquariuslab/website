@@ -322,11 +322,15 @@
     border-top: 1px solid var(--aq-rule-subtle);
   }
   .bench-repro-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (max-width: 560px) {
+  .bench-btn--sm[download] {
+    letter-spacing: normal;
+    overflow-wrap: anywhere;
+  }
   .bench-status-bar {
     grid-template-columns: 1fr;
   }
