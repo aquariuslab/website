@@ -758,6 +758,10 @@ PAPER_READER_CSS = """
 }
 """
 
+# reader bodies are typeset by katex 0.16.47 and the stylesheet served is katex 0.19.1: reader-katex.css holds the 0.16.47
+# rules for the class names 0.19.1 no longer styles, so that overlines, accents and the sizes of scripts are drawn again.
+PAPER_READER_CSS += (BASE / "reader-katex.css").read_text(encoding="utf-8")
+
 
 def render_research_papers(out_dir: Path) -> int:
     papers_src = BASE / "papers"
