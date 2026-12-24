@@ -90,6 +90,13 @@ def preview_first(page: str, name: str) -> str:
                           ("twitter:image", card["ogImage"])]:
         if not re.search(rf'<meta\s+(?:name|property)="{key}"\s+content="{re.escape(expected)}"', prefix):
             raise ValueError(f"Missing early {key} for {name}")
+    if name == "fluid" and 'name="twitter:image:alt"' not in head:
+        # The pinned fluid build supplies the description on its Open Graph card.
+        alt = escape(card["ogImageAlt"])
+        image = f'<meta name="twitter:image" content="{escape(card["ogImage"])}">'
+        if image not in prefix or f'<meta property="og:image:alt" content="{alt}">' not in prefix:
+            raise ValueError("Unexpected fluid preview metadata")
+        head = head.replace(image, image + f'<meta name="twitter:image:alt" content="{alt}">', 1)
     return head + end + rest
 
 
