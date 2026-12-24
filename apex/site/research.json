@@ -1,6 +1,6 @@
 {
   "schema": "aquarius.research.catalogue.v2",
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "allowedStatuses": [
     "proved",
     "measured",
@@ -162,17 +162,17 @@
         {
           "slug": "ternary-braiding-of-ordered-dimensions",
           "title": "ternary braiding of ordered dimensions",
-          "date": "2026-12-23",
+          "date": "2026-12-24",
           "reader_path": "/ternary-braiding-of-ordered-dimensions/",
           "reader_url": "https://research.aquariuslab.org/ternary-braiding-of-ordered-dimensions/",
-          "version": "1.0.0",
-          "doi": "10.5281/zenodo.25585728",
+          "version": "1.1.0",
+          "doi": "10.5281/zenodo.25603513",
           "concept_doi": "10.5281/zenodo.25585727",
-          "pdf_url": "https://zenodo.org/api/records/25585728/files/paper.pdf/content",
-          "pdf_label": "pdf (10 pp.)",
+          "pdf_url": "https://zenodo.org/api/records/25603513/files/paper.pdf/content",
+          "pdf_label": "pdf (18 pp.)",
           "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/ternary-braiding-of-ordered-dimensions",
-          "zenodo_url": "https://zenodo.org/records/25585728",
-          "pages": 10,
+          "zenodo_url": "https://zenodo.org/records/25603513",
+          "pages": 18,
           "plate": {
             "path": "/plates/ternary-3840-994f21cd53f9.png",
             "width": 3840,
@@ -793,10 +793,10 @@
       "id": "ternary-braiding-of-ordered-dimensions",
       "category": "geometry-contraction",
       "title": "ternary braiding of ordered dimensions",
-      "version": "1.0.0",
-      "date": "2026-12-23",
+      "version": "1.1.0",
+      "date": "2026-12-24",
       "status": "proved",
-      "doi": "10.5281/zenodo.25585728",
+      "doi": "10.5281/zenodo.25603513",
       "conceptDoi": "10.5281/zenodo.25585727",
       "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/ternary-braiding-of-ordered-dimensions",
       "livePage": "https://research.aquariuslab.org/ternary-braiding-of-ordered-dimensions/",
@@ -804,7 +804,7 @@
       "extraLinks": [
         {
           "label": "pdf",
-          "href": "https://zenodo.org/api/records/25585728/files/paper.pdf/content"
+          "href": "https://zenodo.org/api/records/25603513/files/paper.pdf/content"
         }
       ]
     },
