@@ -267,7 +267,11 @@ def assemble(out: Path, parent: Path):
         face_rule = r'@font-face\s*\{[^}]*(?:Newsreader|AQ Text)[^}]*\}'
         faces = "".join(dict.fromkeys(re.findall(face_rule, html)))
         if faces:
-            html = re.sub(face_rule, "", html).replace("</head>", f'<template id="aq-paper-type"><style>{faces}</style></template></head>', 1)
+            # The paper holds mathematics typeset by katex 0.16.47 beside mathematics typeset by 0.19.1, whose
+            # stylesheet travels with the edition. The names only 0.16.47 uses are styled from reader-katex.css.
+            # They wait in the same inert template and reach the page with the paper's type.
+            names = re.sub(r"/\*.*?\*/\s*", "", (APEX / "reader-katex.css").read_text(encoding="utf-8"), flags=re.S)
+            html = re.sub(face_rule, "", html).replace("</head>", f'<template id="aq-paper-type"><style>{faces}{names}</style></template></head>', 1)
         # The small home fonts travel with the root. Restoring the same
         # head after Back cannot start a second transfer in the next world.
         for face in ("aq-mono-regular.woff2", "budmax-058.woff2"):
