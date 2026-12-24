@@ -93,7 +93,7 @@ export const AQUARIUS_SITE = {
       "type": "website",
       "description": "monographs, specifications, mathematical papers, and benchmark receipts from aquarius lab.",
       "ogImage": "https://aquariuslab.org/og/research-3a69c9db61c6.png",
-      "ogImageAlt": "research / aquarius lab",
+      "ogImageAlt": "blue lights spiral outward toward a single amber light on the right.",
       "ogImageWidth": 1280,
       "ogImageHeight": 640
     },
@@ -150,8 +150,8 @@ export const AQUARIUS_SITE = {
       "url": "https://bench.aquariuslab.org/",
       "type": "website",
       "description": "aquariusmark measures 1.135 × 10¹⁶ net contracted a10 junctions per joule on one tesla t4. run the webgpu benchmark or reproduce the cuda and apple m1 metal results.",
-      "ogImage": "https://aquariuslab.org/og/bench-51d1653d08d9.png",
-      "ogImageAlt": "bench / aquarius lab",
+      "ogImage": "https://aquariuslab.org/og/bench-8c0c2fb09f63.png",
+      "ogImageAlt": "four pairs of vertical lines rise to different heights. the tallest glows amber.",
       "ogImageWidth": 1280,
       "ogImageHeight": 640
     },
@@ -168,8 +168,8 @@ export const AQUARIUS_SITE = {
       "url": "https://account.aquariuslab.org/signin",
       "type": "website",
       "description": "sign in by email to open httpc-airgapped internet in the browser linux shell. everything local runs without an account.",
-      "ogImage": "https://aquariuslab.org/og/signin-48f715c998fd.png",
-      "ogImageAlt": "sign in / aquarius lab",
+      "ogImage": "https://aquariuslab.org/og/signin-f505005a8aee.png",
+      "ogImageAlt": "a thin shaft of light ends at a gold point inside a wide blue ellipse.",
       "ogImageWidth": 1280,
       "ogImageHeight": 640
     },
@@ -178,8 +178,8 @@ export const AQUARIUS_SITE = {
       "url": "https://privacy.aquariuslab.org/",
       "type": "website",
       "description": "how aquarius lab handles data: execution stays in your browser, sign-in keeps an email record, httpc egress keeps metadata.",
-      "ogImage": "https://aquariuslab.org/og/privacy-d397fb169c97.png",
-      "ogImageAlt": "privacy / aquarius lab",
+      "ogImage": "https://aquariuslab.org/og/privacy-36e0dbc189b8.png",
+      "ogImageAlt": "a point of light sits on a tilted ring inside a glass sphere.",
       "ogImageWidth": 1280,
       "ogImageHeight": 640
     },
@@ -188,8 +188,8 @@ export const AQUARIUS_SITE = {
       "url": "https://terms.aquariuslab.org/",
       "type": "website",
       "description": "terms for aquarius lab browser instruments, email accounts, httpc-airgapped shell access and hvcp site pledges.",
-      "ogImage": "https://aquariuslab.org/og/terms-d47e749f8146.png",
-      "ogImageAlt": "terms / aquarius lab",
+      "ogImage": "https://aquariuslab.org/og/terms-89cdb4e1f192.png",
+      "ogImageAlt": "a cascade of smaller rectangles leads to a warm light near the lower right corner.",
       "ogImageWidth": 1280,
       "ogImageHeight": 640
     },
@@ -206,8 +206,8 @@ export const AQUARIUS_SITE = {
       "url": "https://hvcp.aquariuslab.org/",
       "type": "article",
       "description": "what would you explore if you had the means? human value contribution & prosperity: an open letter on computation, nature, and common work.",
-      "ogImage": "https://aquariuslab.org/og/hvcp-495cd36739c1.png",
-      "ogImageAlt": "hvcp / aquarius lab",
+      "ogImage": "https://aquariuslab.org/og/hvcp-bd26e9664d69.png",
+      "ogImageAlt": "one light shines brighter at the upper right of a dotted circle.",
       "ogImageWidth": 1280,
       "ogImageHeight": 640
     },
@@ -216,8 +216,8 @@ export const AQUARIUS_SITE = {
       "url": "https://hvcp.aquariuslab.org/",
       "type": "article",
       "description": "what would you explore if you had the means? human value contribution & prosperity: an open letter on computation, nature, and common work.",
-      "ogImage": "https://aquariuslab.org/og/hvcp-495cd36739c1.png",
-      "ogImageAlt": "hvcp / aquarius lab",
+      "ogImage": "https://aquariuslab.org/og/hvcp-bd26e9664d69.png",
+      "ogImageAlt": "one light shines brighter at the upper right of a dotted circle.",
       "ogImageWidth": 1280,
       "ogImageHeight": 640
     },
@@ -227,7 +227,7 @@ export const AQUARIUS_SITE = {
       "type": "website",
       "description": "linux 6.5.12 boots on 41,667 aquarius junctions with 16 mb of theorem a13 memory, checked in lockstep against mini-rv32ima.",
       "ogImage": "https://aquariuslab.org/og/boot-1bded738c67f.png",
-      "ogImageAlt": "boot / aquarius lab",
+      "ogImageAlt": "a grid of blue squares ends with one amber square and three dark spaces.",
       "ogImageWidth": 1280,
       "ogImageHeight": 640
     },
@@ -236,8 +236,8 @@ export const AQUARIUS_SITE = {
       "url": "https://donate.aquariuslab.org/",
       "type": "website",
       "description": "support aquarius lab research directly in bitcoin and lightning.",
-      "ogImage": "https://aquariuslab.org/og/donate-7b339cde271e.png",
-      "ogImageAlt": "donate / aquarius lab",
+      "ogImage": "https://aquariuslab.org/og/donate-272ce01a8d98.png",
+      "ogImageAlt": "a single drop hangs just above a glowing blue ring.",
       "ogImageWidth": 1280,
       "ogImageHeight": 640
     },
@@ -246,8 +246,8 @@ export const AQUARIUS_SITE = {
       "url": "https://blog.aquariuslab.org/",
       "type": "website",
       "description": "technical monographs from aquarius lab and colony.technology: pulsar v1.0.0 (sovereign nested kinetic pod engine unifying hosted open-weight models and native innerface computation over softerspace, pbit, and highwayman grp1).",
-      "ogImage": "https://aquariuslab.org/og/blog-fb7fd6b123fc.png",
-      "ogImageAlt": "blog / aquarius lab",
+      "ogImage": "https://aquariuslab.org/og/blog-0d9f8bbea040.png",
+      "ogImageAlt": "a thin stream of light hits a level surface and sends up a few bright drops.",
       "ogImageWidth": 1280,
       "ogImageHeight": 640
     },
@@ -256,8 +256,8 @@ export const AQUARIUS_SITE = {
       "url": "https://aquariuslab.org/blog/pulsar",
       "type": "article",
       "description": "folded into unified pulsar v1.0.0 (doi 10.5281/zenodo.25465349) and aquarius 2.2.2 (doi 10.5281/zenodo.25464866).",
-      "ogImage": "https://aquariuslab.org/og/pulsar-55ba1408332b.png",
-      "ogImageAlt": "aquarius lab / pulsar. sovereign nested kinetic pods on softerspace.",
+      "ogImage": "https://aquariuslab.org/og/pulsar-eb62bbf4d558.png",
+      "ogImageAlt": "a diagonal beam cuts across two rings of lights and a bright central point.",
       "ogImageWidth": 1280,
       "ogImageHeight": 640
     },
@@ -266,8 +266,8 @@ export const AQUARIUS_SITE = {
       "url": "https://aquariuslab.org/blog/pulsar",
       "type": "article",
       "description": "folded into unified pulsar v1.0.0 (doi 10.5281/zenodo.25465349) and aquarius 2.2.2 (doi 10.5281/zenodo.25464866).",
-      "ogImage": "https://aquariuslab.org/og/pulsar-55ba1408332b.png",
-      "ogImageAlt": "aquarius lab / pulsar. sovereign nested kinetic pods on softerspace.",
+      "ogImage": "https://aquariuslab.org/og/pulsar-eb62bbf4d558.png",
+      "ogImageAlt": "a diagonal beam cuts across two rings of lights and a bright central point.",
       "ogImageWidth": 1280,
       "ogImageHeight": 640
     },
@@ -276,8 +276,8 @@ export const AQUARIUS_SITE = {
       "url": "https://aquariuslab.org/blog/pulsar",
       "type": "article",
       "description": "pulsar v1.0.0 unifies hosted open-weight checkpoints and native innerface settling inside nested kinetic softerspace pods, constant 237,600 b pbit slabs, and highwayman grp1 lateral lines. doi 10.5281/zenodo.25465349.",
-      "ogImage": "https://aquariuslab.org/og/pulsar-55ba1408332b.png",
-      "ogImageAlt": "aquarius lab / pulsar. sovereign nested kinetic pods on softerspace.",
+      "ogImage": "https://aquariuslab.org/og/pulsar-eb62bbf4d558.png",
+      "ogImageAlt": "a diagonal beam cuts across two rings of lights and a bright central point.",
       "ogImageWidth": 1280,
       "ogImageHeight": 640
     }

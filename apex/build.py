@@ -85,6 +85,7 @@ RESEARCH_TITLE = RESEARCH_META["title"]
 RESEARCH_URL = RESEARCH_META["url"]
 RESEARCH_DESC = RESEARCH_META["description"]
 RESEARCH_IMAGES = json.loads((BASE / "src/research-images.json").read_text(encoding="utf-8"))
+RESEARCH_IMAGE_ALTS = json.loads((BASE / "src/research-image-alts.json").read_text(encoding="utf-8"))
 RESEARCH_IMAGE = RESEARCH_META["ogImage"]
 RESEARCH_ALT = RESEARCH_META["ogImageAlt"]
 NF_IMAGE = NF_META["ogImage"]
@@ -795,6 +796,7 @@ def render_research_papers(out_dir: Path) -> int:
             image_width, image_height, image_type = RESEARCH_META.get("ogImageWidth", OG_W), RESEARCH_META.get("ogImageHeight", OG_H), OG_MIME
             if slug in RESEARCH_IMAGES:
                 image_path = RESEARCH_IMAGES[slug]
+                image_alt = RESEARCH_IMAGE_ALTS.get(slug, RESEARCH_META["title"])
                 image_url = f"https://aquariuslab.org{image_path}"
                 image_bytes = (out_dir / image_path.lstrip("/")).read_bytes()
                 if not image_path.endswith(hashlib.sha256(image_bytes).hexdigest()[:12] + ".png"):
@@ -805,7 +807,7 @@ def render_research_papers(out_dir: Path) -> int:
             if plate:
                 desc = next(e["summary"] for e in research["entries"] if e["id"] == slug)
                 image_url = f"https://research.aquariuslab.org{plate['path']}"
-                image_alt = title_raw
+                image_alt = RESEARCH_IMAGE_ALTS.get(slug, title_raw)
                 image_width, image_height = int(plate["width"]), int(plate["height"])
                 image_type = html.escape(plate["type"], quote=True)
 
