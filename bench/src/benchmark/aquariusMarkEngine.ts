@@ -562,7 +562,7 @@ const DENSITY_CONFIGS: DensityConfig[] = [
   },
   {
     id: 'pass-g-52b',
-    label: 'Pass G Peak Efficiency (52.00 b/p)',
+    label: 'Pass G Efficiency (52.00 b/p)',
     bitsPerParticle: 52.0,
     alphabetLabel: '4.50 × 10¹⁵ states',
     channels: 3,
@@ -586,7 +586,7 @@ const DENSITY_CONFIGS: DensityConfig[] = [
   },
   {
     id: 'pass-h-57.585b',
-    label: 'Pass H EFT Ceiling (57.585 b/p)',
+    label: 'Pass H EFT (57.585 b/p)',
     bitsPerParticle: 57.584962500721156,
     alphabetLabel: '216.2 quadrillion (2.16 × 10¹⁷)',
     channels: 4,
@@ -1355,7 +1355,7 @@ export function buildStage5Summary(
     },
     {
       id: 'pass-g-52b',
-      label: 'Pass G Peak (52.00 b/p)',
+      label: 'Pass G (52.00 b/p)',
       regime: 'particle',
       opsPerJoule: 1.843e10,
       metricUnit: 'net bits/J',
@@ -1378,7 +1378,7 @@ export function buildStage5Summary(
       opsPerJoule: 1.731e12,
       metricUnit: 'ops/J gross',
       status: 'measured',
-      note: 'Tesla T4 NVML reference ceiling for silicon comparison',
+      note: 'Tesla T4 NVML reference measurement for silicon comparison',
     },
     {
       id: 'sapphire-core',

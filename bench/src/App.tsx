@@ -309,8 +309,8 @@ export function App() {
           </div>
         </div>
         <p className="bench-desc">
-          Sweeps multi-channel phase, radial shell, and Z/12 sector encodings inside the same outer
-          particle coordinate step up to the Pass H EFT ceiling of 57.585 bits/particle
+          This sweep tests phase, radial shell, and Z/12 sector encodings in the same particle
+          coordinate step. Pass H EFT reached 57.585 bits/particle
           (216,172,782,113,783,808 distinguishable states per particle). Pass G reaches 1.843 × 10¹⁰
           net b/J on dual Tesla T4 (269× baseline, 2.29× native u8 GPU DRAM, 0 errors across 8.437 ×
           10¹³ checks).
