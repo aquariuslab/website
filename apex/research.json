@@ -165,14 +165,14 @@
           "date": "2026-12-24",
           "reader_path": "/revertere-harmonia/",
           "reader_url": "https://research.aquariuslab.org/revertere-harmonia/",
-          "version": "1.0.1",
-          "doi": "10.5281/zenodo.25609328",
+          "version": "1.1.0",
+          "doi": "10.5281/zenodo.25614284",
           "concept_doi": "10.5281/zenodo.25609327",
-          "pdf_url": "https://zenodo.org/api/records/25609328/files/paper.pdf/content",
-          "pdf_label": "pdf (24 pp.)",
+          "pdf_url": "https://zenodo.org/api/records/25614284/files/paper.pdf/content",
+          "pdf_label": "pdf (29 pp.)",
           "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/revertere-harmonia",
-          "zenodo_url": "https://zenodo.org/records/25609328",
-          "pages": 24,
+          "zenodo_url": "https://zenodo.org/records/25614284",
+          "pages": 29,
           "plate": {
             "path": "/plates/revertere-3840-f0d31a05f5fb.png",
             "width": 3840,
@@ -814,10 +814,10 @@
       "id": "revertere-harmonia",
       "category": "geometry-contraction",
       "title": "revertere harmonia",
-      "version": "1.0.1",
+      "version": "1.1.0",
       "date": "2026-12-24",
       "status": "proved",
-      "doi": "10.5281/zenodo.25609328",
+      "doi": "10.5281/zenodo.25614284",
       "conceptDoi": "10.5281/zenodo.25609327",
       "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/revertere-harmonia",
       "livePage": "https://research.aquariuslab.org/revertere-harmonia/",
@@ -825,7 +825,7 @@
       "extraLinks": [
         {
           "label": "pdf",
-          "href": "https://zenodo.org/api/records/25609328/files/paper.pdf/content"
+          "href": "https://zenodo.org/api/records/25614284/files/paper.pdf/content"
         }
       ]
     },
