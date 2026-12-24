@@ -1,4 +1,5 @@
 import {pageRoute} from './pages.mjs';
+import researchImages from './research-images.json' with { type: 'json' };
 
 const BLOG_CARD = '/og/blog-fb7fd6b123fc.png';
 const PULSAR_CARD = '/og/pulsar-55ba1408332b.png';
@@ -18,6 +19,7 @@ const PREVIOUS_OG_CARDS = new Map([
   ['/og/plato-1dc3b0bac74d.png', PULSAR_CARD],
 ]);
 const ACTIVE_OG_CARDS = new Set([
+  ...Object.values(researchImages),
   BLOG_CARD,
   PULSAR_CARD,
   '/og/account-f5ed45d44865.png',

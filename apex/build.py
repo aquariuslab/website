@@ -84,6 +84,7 @@ APEX_DESC = APEX_META["description"]
 RESEARCH_TITLE = RESEARCH_META["title"]
 RESEARCH_URL = RESEARCH_META["url"]
 RESEARCH_DESC = RESEARCH_META["description"]
+RESEARCH_IMAGES = json.loads((BASE / "src/research-images.json").read_text(encoding="utf-8"))
 RESEARCH_IMAGE = RESEARCH_META["ogImage"]
 RESEARCH_ALT = RESEARCH_META["ogImageAlt"]
 NF_IMAGE = NF_META["ogImage"]
@@ -792,6 +793,14 @@ def render_research_papers(out_dir: Path) -> int:
             desc = f"{title_raw} ({date_str})."
             image_url, image_alt = RESEARCH_IMAGE, RESEARCH_ALT
             image_width, image_height, image_type = RESEARCH_META.get("ogImageWidth", OG_W), RESEARCH_META.get("ogImageHeight", OG_H), OG_MIME
+            if slug in RESEARCH_IMAGES:
+                image_path = RESEARCH_IMAGES[slug]
+                image_url = f"https://aquariuslab.org{image_path}"
+                image_bytes = (out_dir / image_path.lstrip("/")).read_bytes()
+                if not image_path.endswith(hashlib.sha256(image_bytes).hexdigest()[:12] + ".png"):
+                    raise ValueError(f"invalid preview for {slug}")
+                image_width = int.from_bytes(image_bytes[16:20], "big")
+                image_height = int.from_bytes(image_bytes[20:24], "big")
             plate = item.get("plate")
             if plate:
                 desc = next(e["summary"] for e in research["entries"] if e["id"] == slug)
