@@ -1,6 +1,6 @@
 # CLAUDE.md — aquariuslab/website
 
-this repository deploys every aquariuslab.org site. a push to `main` goes live.
+a push to `main` starts the website deployment. `apex/release.py` builds water, beach, brot and fluid from the `aquariuslab/demos` revision pinned in `apex/worlds.json`. smoke builds separately in `aquariuslab/demos`. there, `make smoke` writes `site/smoke` for smoke.aquariuslab.org.
 
 ## rules
 
@@ -30,7 +30,7 @@ copied into sections by `python3 shared/sync.py`; edit the shared source, not th
 - `apex/` aquariuslab.org (python build into `site/`, worker `src/worker.js`)
 - `computer/` computer.aquariuslab.org and account.aquariuslab.org (vite client, workers in
   `src/worker/`, offline service worker `public/sw.js`, embedded visualizer `public/visualizer/`)
-- `visualizer-redirect/` 301 from visualizer.aquariuslab.org to the computer split view
+- `visualizer-redirect/` and `computer/src/worker/paused.ts` redirect the visualizer and computer home pages to https://aquariuslab.org/ with http 302. the account service runs on its own host.
 - `bench/` bench.aquariuslab.org
 - `boot/worker/` boot.aquariuslab.org
 - `shared/` canonical design system and metadata
