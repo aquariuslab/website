@@ -557,6 +557,11 @@ RESEARCH_CSS = """
   text-underline-offset: 4px;
   text-decoration-thickness: 1px;
 }
+.rq-row-sub {
+  margin: 4px 0 0;
+  font: italic 400 14.5px/1.45 var(--aq-font-serif);
+  color: var(--aq-ink-muted);
+}
 .rq-row-meta {
   margin-top: 7px;
   display: flex;
@@ -661,12 +666,13 @@ def render_research_catalogue(data: dict) -> tuple[str, str]:
             for lbl, href in _research_item_links(item):
                 meta_bits.append(f'<a href="{html.escape(href, quote=True)}">{html.escape(lbl)}</a>')
 
+            sub_html = f'\n          <p class="rq-row-sub">{html.escape(item["subtitle"])}</p>' if item.get("subtitle") else ""
             meta_html = f'\n          <div class="rq-row-meta">{"".join(meta_bits)}</div>' if meta_bits else ""
             rows.append(
                 f"""      <li class="rq-row" id="{slug}">
         <time class="rq-row-date" datetime="{date}">{date}</time>
         <div class="rq-row-body">
-          <h3 class="rq-row-title"><a href="{html.escape(reader_href, quote=True)}">{title}</a></h3>{meta_html}
+          <h3 class="rq-row-title"><a href="{html.escape(reader_href, quote=True)}">{title}</a></h3>{sub_html}{meta_html}
         </div>
       </li>"""
             )

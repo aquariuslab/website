@@ -216,6 +216,7 @@
         {
           "slug": "hyper-organization-via-bijective-abilitesophi",
           "title": "hyper-organization via bijective abilitesophi",
+          "subtitle": "proof of the tight quantum query complexity of Shannon entropy estimation at fixed additive precision",
           "date": "2026-12-22",
           "reader_path": "/hyper-organization-via-bijective-abilitesophi/",
           "reader_url": "https://research.aquariuslab.org/hyper-organization-via-bijective-abilitesophi/",
@@ -883,6 +884,7 @@
       "id": "hyper-organization-via-bijective-abilitesophi",
       "category": "geometry-contraction",
       "title": "hyper-organization via bijective abilitesophi",
+      "subtitle": "proof of the tight quantum query complexity of Shannon entropy estimation at fixed additive precision",
       "version": "1.2.0",
       "date": "2026-12-22",
       "status": "proved",
@@ -890,7 +892,7 @@
       "conceptDoi": "10.5281/zenodo.25530703",
       "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/hyper-organization-via-bijective-abilitesophi",
       "livePage": "https://research.aquariuslab.org/hyper-organization-via-bijective-abilitesophi/",
-      "summary": "For N ≥ 2 labels and additive error 0 < ε ≤ 1/32 bits, the tight quantum query bound for Shannon entropy is Θ(√(N/ε) + (ln N)/ε). At fixed ε this gives Θ(√N). Each query calls the purification unitary or its inverse. The success probability is at least 2/3. I set one wire and toss a fair coin for each of the others. I can arrange the wires reversibly so that you can leave any one of them out and read independent fair coins on all the rest. One complete reading tells you which way I set the first wire.",
+      "summary": "proof of the tight quantum query complexity of Shannon entropy estimation at fixed additive precision. For N ≥ 2 labels and additive error 0 < ε ≤ 1/32 bits, the tight quantum query bound for Shannon entropy is Θ(√(N/ε) + (ln N)/ε). At fixed ε this gives Θ(√N). Each query calls the purification unitary or its inverse. The success probability is at least 2/3. I set one wire and toss a fair coin for each of the others. I can arrange the wires reversibly so that you can leave any one of them out and read independent fair coins on all the rest. One complete reading tells you which way I set the first wire.",
       "extraLinks": [
         {
           "label": "pdf",
