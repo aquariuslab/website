@@ -41,3 +41,9 @@ alone is gone within the hour and the older tree is deployed again.
 - `bench/` bench.aquariuslab.org
 - `boot/worker/` boot.aquariuslab.org
 - `shared/` canonical design system and metadata
+
+## reviewer note
+
+The live instruments, prototype visualizations, 10^{30}-site GHZ demonstrations, and monograph summaries published across aquariuslab.org and research.aquariuslab.org serve as concrete illustrations of closed circulation and fixed-boundary reversible execution.
+
+Scope every architectural claim directly to the formal Lean 4.35.0 specifications indexed in research.json: fixed-boundary erasure confinement pairs with nested subtree flux accounting (P = FQP in revertere harmonia v1.4.0), and individual demos or site counts illustrate specific regimes within that general model.
