@@ -290,6 +290,19 @@
   line-height: 1.35;
 }
 
+/* The number of a subsection stands apart from its title. A link to the subsection lands below the bar. */
+.aq-paper h3 > .ltx_tag_section,
+.aq-paper h4 > .ltx_tag_section,
+.aq-paper h3 > .ltx_tag_subsection,
+.aq-paper h4 > .ltx_tag_subsection {
+  margin-right: 0.5em;
+}
+
+.aq-paper h3.ltx_title_subsection,
+.aq-paper h4.ltx_title_subsection {
+  scroll-margin-top: 64px;
+}
+
 /* Paragraphs & prose */
 .aq-paper .ltx_para {
   margin: 0 0 1em;
@@ -316,6 +329,13 @@
 .aq-paper .ltx_font_typewriter {
   font-family: var(--aq-font-mono);
   font-size: 0.86em;
+  color: var(--aq-ink-strong);
+  overflow-wrap: anywhere;
+}
+
+/* Code in a sentence stands in the fixed-width face of the code blocks, a little under the words around it. */
+.aq-paper code.aq-code {
+  font-size: 0.84em;
   color: var(--aq-ink-strong);
   overflow-wrap: anywhere;
 }
@@ -684,6 +704,25 @@ figure.ltx_table figcaption.ltx_caption .ltx_tag_table {
 .aq-paper li.ltx_bibitem > .ltx_bibblock {
   min-width: 0;
   overflow-wrap: break-word;
+}
+
+/* A list of references named by words: each name stands on its own line and its entry under it, so that a long
+   name never runs into the words. */
+.aq-paper .aq-biblist-named > li.ltx_bibitem {
+  display: block;
+  margin-bottom: 0.95em;
+}
+
+.aq-paper .aq-biblist-named > li.ltx_bibitem > .ltx_tag_bibitem {
+  display: block;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.aq-paper .aq-biblist-named > li.ltx_bibitem > .ltx_bibblock {
+  display: block;
+  padding-left: 1.5em;
 }
 
 /* Mobile refinements (390x844 phone-first) */
