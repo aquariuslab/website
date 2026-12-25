@@ -83,7 +83,7 @@ export const AQUARIUS_SITE = {
       "title": "aquarius lab",
       "url": "https://aquariuslab.org/",
       "type": "article",
-      "description": "aquarius 2.2.2 separates computational depth from physical execution depth inside nested kinetic softerspace pods and one fixed boundary cut, backed by leanonme v1.1.0 (13 modules, 146 theorems).",
+      "description": "aquarius 2.2.2 separates computational depth from physical execution depth inside nested kinetic softerspace pods (pulsar v1.0.0) and one fixed boundary cut, backed by leanonme v1.1.0 (13 modules, 146 theorems).",
       "ogImage": "https://aquariuslab.org/og/apex-95a7c5e2dcd9.png",
       "ogImageAlt": "aquarius lab. twelve circulating modes traced in blue and copper."
     },
@@ -187,7 +187,7 @@ export const AQUARIUS_SITE = {
       "title": "terms / aquarius lab",
       "url": "https://terms.aquariuslab.org/",
       "type": "website",
-      "description": "terms for aquarius lab browser instruments, email accounts, httpc-airgapped shell access and hvcp site pledges.",
+      "description": "terms for aquarius lab browser instruments, email accounts, httpc-airgapped shell access, and hvcp.",
       "ogImage": "https://aquariuslab.org/og/terms-89cdb4e1f192.png",
       "ogImageAlt": "a cascade of smaller rectangles leads to a warm light near the lower right corner.",
       "ogImageWidth": 1280,
@@ -202,7 +202,7 @@ export const AQUARIUS_SITE = {
       "ogImageAlt": "not found / darkroom elevation of the aquarius cup: closed streamlines circling the stagnation ring, on obsidian."
     },
     "hvc": {
-      "title": "human value contribution & prosperity / aquarius lab",
+      "title": "hvcp / aquarius lab",
       "url": "https://hvcp.aquariuslab.org/",
       "type": "article",
       "description": "what would you explore if you had the means? human value contribution & prosperity: an open letter on computation, nature, and common work.",
@@ -212,7 +212,7 @@ export const AQUARIUS_SITE = {
       "ogImageHeight": 640
     },
     "hvcp": {
-      "title": "human value contribution & prosperity / aquarius lab",
+      "title": "hvcp / aquarius lab",
       "url": "https://hvcp.aquariuslab.org/",
       "type": "article",
       "description": "what would you explore if you had the means? human value contribution & prosperity: an open letter on computation, nature, and common work.",
@@ -251,6 +251,16 @@ export const AQUARIUS_SITE = {
       "ogImageWidth": 1280,
       "ogImageHeight": 640
     },
+    "pulsar": {
+      "title": "pulsar: sovereign nested kinetic pods on softerspace, pbit, and highwayman grp1 round points (v1.0.0) / aquarius lab",
+      "url": "https://aquariuslab.org/blog/pulsar",
+      "type": "article",
+      "description": "pulsar v1.0.0 unifies hosted open-weight checkpoints and native innerface settling inside nested kinetic softerspace pods, constant 237,600 b pbit slabs, and highwayman grp1 lateral lines. doi 10.5281/zenodo.25465349.",
+      "ogImage": "https://aquariuslab.org/og/pulsar-eb62bbf4d558.png",
+      "ogImageAlt": "a diagonal beam cuts across two rings of lights and a bright central point.",
+      "ogImageWidth": 1280,
+      "ogImageHeight": 640
+    },
     "plato": {
       "title": "pulsar: sovereign nested kinetic pods (v1.0.0) / aquarius lab",
       "url": "https://aquariuslab.org/blog/pulsar",
@@ -266,16 +276,6 @@ export const AQUARIUS_SITE = {
       "url": "https://aquariuslab.org/blog/pulsar",
       "type": "article",
       "description": "folded into unified pulsar v1.0.0 (doi 10.5281/zenodo.25465349) and aquarius 2.2.2 (doi 10.5281/zenodo.25464866).",
-      "ogImage": "https://aquariuslab.org/og/pulsar-eb62bbf4d558.png",
-      "ogImageAlt": "a diagonal beam cuts across two rings of lights and a bright central point.",
-      "ogImageWidth": 1280,
-      "ogImageHeight": 640
-    },
-    "pulsar": {
-      "title": "pulsar: sovereign nested kinetic pods on softerspace, pbit, and highwayman grp1 round points (v1.0.0) / aquarius lab",
-      "url": "https://aquariuslab.org/blog/pulsar",
-      "type": "article",
-      "description": "pulsar v1.0.0 unifies hosted open-weight checkpoints and native innerface settling inside nested kinetic softerspace pods, constant 237,600 b pbit slabs, and highwayman grp1 lateral lines. doi 10.5281/zenodo.25465349.",
       "ogImage": "https://aquariuslab.org/og/pulsar-eb62bbf4d558.png",
       "ogImageAlt": "a diagonal beam cuts across two rings of lights and a bright central point.",
       "ogImageWidth": 1280,
