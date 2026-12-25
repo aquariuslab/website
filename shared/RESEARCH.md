@@ -22,4 +22,4 @@ git diff --check
 
 ## publish
 
-a push to `main` runs the [deployment workflow](../.github/workflows/deploy.yml). it builds and deploys the workers, then checks the live hosts. match the deployed revision to the release commit. open the [catalogue](https://research.aquariuslab.org/), the reader and its source and PDF links. confirm the version and result in [research.json](https://aquariuslab.org/research.json) and [llms.txt](https://aquariuslab.org/llms.txt).
+push `main` to the forge, [git.colony.technology/aquariuslab/website](https://git.colony.technology/aquariuslab/website). its mirror carries the commit to github, where it runs the [deployment workflow](../.github/workflows/deploy.yml). a commit pushed to github alone is replaced at the next mirror run, within the hour. the workflow builds and deploys the workers, then checks the live hosts. match the deployed revision to the release commit. open the [catalogue](https://research.aquariuslab.org/), the reader and its source and PDF links. confirm the version and result in [research.json](https://aquariuslab.org/research.json) and [llms.txt](https://aquariuslab.org/llms.txt).

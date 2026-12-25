@@ -25,6 +25,13 @@ cd apex && python3 build.py site
 shared metadata (top bar, site.json, research.json, aquarius.css) changes in `shared/` and is
 copied into sections by `python3 shared/sync.py`; edit the shared source, not the copies.
 
+## pushing
+
+push `main` to the forge, `git.colony.technology/aquariuslab/website`. the forge mirrors it to
+github and codeberg on every commit and once an hour, and its arrival on github starts the
+deployment. each mirror run sets github's `main` to the forge's, so a commit pushed to github
+alone is gone within the hour and the older tree is deployed again.
+
 ## layout
 
 - `apex/` aquariuslab.org (python build into `site/`, worker `src/worker.js`)
