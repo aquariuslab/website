@@ -1,6 +1,6 @@
 {
   "schema": "aquarius.research.catalogue.v2",
-  "updated": "2026-12-24",
+  "updated": "2026-12-25",
   "allowedStatuses": [
     "proved",
     "measured",
@@ -174,23 +174,24 @@
         {
           "slug": "revertere-harmonia",
           "title": "revertere harmonia",
-          "date": "2026-12-24",
+          "date": "2026-12-25",
           "reader_path": "/revertere-harmonia/",
           "reader_url": "https://research.aquariuslab.org/revertere-harmonia/",
-          "version": "1.1.0",
-          "doi": "10.5281/zenodo.25614284",
+          "version": "1.2.0",
+          "doi": "10.5281/zenodo.25631083",
           "concept_doi": "10.5281/zenodo.25609327",
-          "pdf_url": "https://zenodo.org/api/records/25614284/files/paper.pdf/content",
-          "pdf_label": "pdf (29 pp.)",
+          "pdf_url": "https://zenodo.org/api/records/25631083/files/paper.pdf/content",
+          "pdf_label": "pdf (34 pp.)",
           "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/revertere-harmonia",
-          "zenodo_url": "https://zenodo.org/records/25614284",
-          "pages": 29,
+          "zenodo_url": "https://zenodo.org/records/25631083",
+          "pages": 34,
           "plate": {
             "path": "/plates/revertere-3840-f0d31a05f5fb.png",
             "width": 3840,
             "height": 2160,
             "type": "image/png"
-          }
+          },
+          "subtitle": "harmonic programming linguistics for reversible state computation"
         },
         {
           "slug": "ternary-braiding-of-ordered-dimensions",
@@ -846,20 +847,21 @@
       "id": "revertere-harmonia",
       "category": "geometry-contraction",
       "title": "revertere harmonia",
-      "version": "1.1.0",
-      "date": "2026-12-24",
+      "version": "1.2.0",
+      "date": "2026-12-25",
       "status": "proved",
-      "doi": "10.5281/zenodo.25614284",
+      "doi": "10.5281/zenodo.25631083",
       "conceptDoi": "10.5281/zenodo.25609327",
       "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/revertere-harmonia",
       "livePage": "https://research.aquariuslab.org/revertere-harmonia/",
-      "summary": "One sentence of Heraclitus runs through this paper: what is at variance with itself agrees with itself, a back-turning harmony, as of the bow and the lyre. A language is set out here in which every sentence is strung that way. A place holds a number, a letter turns one place by what other places say, and a word is letters in order.",
+      "summary": "One sentence of Heraclitus runs through this paper: what is at variance with itself agrees with itself, a back-turning harmony, as of the bow and the lyre. A language is set out here in which every sentence is strung that way (Theorems R0 to R13 in core Lean 4.35.0 on propext and Quot.sound alone, 56 audited reports). Theorem R12 proves fixed-boundary erasure equivalence across finite classical reversible circuits and finite quantum circuits in nested qbit coordinates with zero interior erasure; Theorem R13 separates sequential dynamic load into its own column, proving bounded-multiplicity linearity, a 2^m bipartite CZ subtree and Schmidt-rank lower bound confirmed on Apple M6 silicon, and constructive Walsh oracle separation.",
       "extraLinks": [
         {
           "label": "pdf",
-          "href": "https://zenodo.org/api/records/25614284/files/paper.pdf/content"
+          "href": "https://zenodo.org/api/records/25631083/files/paper.pdf/content"
         }
-      ]
+      ],
+      "subtitle": "harmonic programming linguistics for reversible state computation"
     },
     {
       "id": "ternary-braiding-of-ordered-dimensions",
