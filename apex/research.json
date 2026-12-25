@@ -140,17 +140,17 @@
         },
         {
           "slug": "bip-shared-state-mining",
-          "title": "shared-state mining, payback and keyless authority (bip draft v0.4.1)",
-          "date": "2026-12-03",
+          "title": "shared-state mining, payback and keyless authority (bip draft v0.4.17)",
+          "date": "2026-12-22",
           "reader_path": "/bip-shared-state-mining/",
           "reader_url": "https://research.aquariuslab.org/bip-shared-state-mining/",
-          "version": "0.4.1",
-          "doi": "10.5281/zenodo.24793002",
+          "version": "0.4.17",
+          "doi": "10.5281/zenodo.25539059",
           "concept_doi": "10.5281/zenodo.24793001",
-          "pdf_url": "https://zenodo.org/api/records/24793002/files/bip-softspace-minefield.pdf/content",
+          "pdf_url": "https://zenodo.org/api/records/25539059/files/bip-softspace-minefield.pdf/content",
           "pdf_label": "pdf",
           "repo_url": "https://git.colony.technology/minefield",
-          "zenodo_url": "https://zenodo.org/records/24793002"
+          "zenodo_url": "https://zenodo.org/records/25539059"
         },
         {
           "slug": "leanonme",
@@ -212,7 +212,8 @@
             "width": 3840,
             "height": 2160,
             "type": "image/png"
-          }
+          },
+          "subtitle": "lean proven solution to distinguishing classically indistinguishable quantum states"
         },
         {
           "slug": "hyper-organization-via-bijective-abilitesophi",
@@ -449,7 +450,8 @@
           "pdf_url": "https://zenodo.org/api/records/23678773/files/paper.pdf/content",
           "pdf_label": "pdf",
           "repo_url": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/algebra/twelve-state-composition-tensor",
-          "zenodo_url": "https://zenodo.org/records/23678773"
+          "zenodo_url": "https://zenodo.org/records/23678773",
+          "version": "1.0.0"
         }
       ]
     },
@@ -468,7 +470,8 @@
           "pdf_url": "https://zenodo.org/api/records/25093980/files/Generating_Functions_and_Softspace.pdf/content",
           "pdf_label": "pdf (19 pp.)",
           "zenodo_url": "https://zenodo.org/records/25093980",
-          "pages": 19
+          "pages": 19,
+          "version": "1.0.0"
         },
         {
           "slug": "computational-closure-recursion",
@@ -481,7 +484,8 @@
           "pdf_url": "https://zenodo.org/api/records/25093976/files/Computational_Closure_Recursion_and_Softspace.pdf/content",
           "pdf_label": "pdf (20 pp.)",
           "zenodo_url": "https://zenodo.org/records/25093976",
-          "pages": 20
+          "pages": 20,
+          "version": "1.0.0"
         },
         {
           "slug": "principia-computandi-monadica",
@@ -494,7 +498,8 @@
           "pdf_url": "https://zenodo.org/api/records/25093974/files/Principia_Computandi_Monadica.pdf/content",
           "pdf_label": "pdf (20 pp.)",
           "zenodo_url": "https://zenodo.org/records/25093974",
-          "pages": 20
+          "pages": 20,
+          "version": "1.0.0"
         },
         {
           "slug": "ars-hermetica-computandi",
@@ -507,7 +512,8 @@
           "pdf_url": "https://zenodo.org/api/records/25093972/files/Ars_Hermetica_Computandi.pdf/content",
           "pdf_label": "pdf (65 pp.)",
           "zenodo_url": "https://zenodo.org/records/25093972",
-          "pages": 65
+          "pages": 65,
+          "version": "1.0.0"
         },
         {
           "slug": "wolfram-rule-derivation",
@@ -520,7 +526,8 @@
           "pdf_url": "https://zenodo.org/api/records/25093978/files/Native_Softspace_Execution_through_Wolfram_Rule_Derivation.pdf/content",
           "pdf_label": "pdf (13 pp.)",
           "zenodo_url": "https://zenodo.org/records/25093978",
-          "pages": 13
+          "pages": 13,
+          "version": "1.0.0"
         }
       ]
     }
@@ -808,19 +815,19 @@
     {
       "id": "bip-shared-state-mining",
       "category": "specifications",
-      "title": "shared-state mining, payback and keyless authority (bip draft v0.4.1)",
-      "version": "0.4.1",
-      "date": "2026-12-03",
+      "title": "shared-state mining, payback and keyless authority (bip draft v0.4.17)",
+      "version": "0.4.17",
+      "date": "2026-12-22",
       "status": "submitted",
-      "doi": "10.5281/zenodo.24793002",
+      "doi": "10.5281/zenodo.25539059",
       "conceptDoi": "10.5281/zenodo.24793001",
       "repoUrl": "https://git.colony.technology/minefield",
       "livePage": "https://research.aquariuslab.org/bip-shared-state-mining/",
-      "summary": "bitcoin soft-fork specification (v0.4.1) for geometric proof-of-state scheduling, q64.64 sub-satoshi payback vaults, stateless particle full-node validation, and keyless wots-sha256 p2mr authority.",
+      "summary": "bitcoin soft-fork specification (v0.4.17) for geometric proof-of-state scheduling, q64.64 sub-satoshi payback vaults, stateless particle full-node validation, keyless wots-sha256 p2mr authority, and connected core 28.1 regtest, custom-signet, and public testnet4 block witnesses.",
       "extraLinks": [
         {
           "label": "pdf",
-          "href": "https://zenodo.org/api/records/24793002/files/bip-softspace-minefield.pdf/content"
+          "href": "https://zenodo.org/api/records/25539059/files/bip-softspace-minefield.pdf/content"
         }
       ]
     },
@@ -880,7 +887,8 @@
           "label": "pdf",
           "href": "https://zenodo.org/api/records/25603513/files/paper.pdf/content"
         }
-      ]
+      ],
+      "subtitle": "lean proven solution to distinguishing classically indistinguishable quantum states"
     },
     {
       "id": "hyper-organization-via-bijective-abilitesophi",
