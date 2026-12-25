@@ -12,7 +12,7 @@
     "omit_author_designations": true,
     "omit_status_badges_and_label_soup": true,
     "reader_experience": "opening any document loads it in the same clean newsreader/katex aquarius paper reading view (with quiet pdf download link, never raw unstyled walls or cluttered metadata cards)",
-    "deduplication_rule": "one canonical entry per work. where an ietf internet-draft exists (draft-lmtlssss-softspace-05, draft-lmtlssss-highwayman-00, draft-lmtlssss-liquidlight-01, draft-lmtlssss-exact-state-contraction-01), publish strictly the canonical draft and its verified zenodo doi."
+    "deduplication_rule": "one canonical entry per work. where an ietf internet-draft exists (draft-lmtlssss-softspace-05, draft-lmtlssss-highwayman-00, draft-lmtlssss-liquidlight-01, draft-lmtlssss-exact-state-contraction-01, draft-lmtlssss-glean-00), publish strictly the canonical draft and its verified zenodo doi."
   },
   "page": {
     "kicker": "aquarius lab",
@@ -20,7 +20,7 @@
     "lede": "monographs, specifications, mathematical papers, and verified hardware receipts.",
     "description": "monographs, specifications, mathematical papers, and benchmark receipts from aquarius lab."
   },
-  "total_documents": 32,
+  "total_documents": 33,
   "categories": [
     {
       "id": "monographs",
@@ -114,6 +114,18 @@
           "doi": "10.5281/zenodo.25464699",
           "concept_doi": "10.5281/zenodo.25454008",
           "zenodo_url": "https://zenodo.org/records/25464699"
+        },
+        {
+          "slug": "draft-lmtlssss-glean",
+          "title": "glean: the law language for reversible state computation in softspace (draft-lmtlssss-glean-00)",
+          "date": "2026-12-24",
+          "reader_path": "/draft-lmtlssss-glean/",
+          "reader_url": "https://research.aquariuslab.org/draft-lmtlssss-glean/",
+          "version": "00",
+          "spec_id": "draft-lmtlssss-glean-00",
+          "datatracker_url": "https://datatracker.ietf.org/doc/draft-lmtlssss-glean/00/",
+          "txt_url": "https://www.ietf.org/archive/id/draft-lmtlssss-glean-00.txt",
+          "repo_url": "https://git.colony.technology/glean"
         },
         {
           "slug": "draft-lmtlssss-exact-state-contraction",
@@ -752,6 +764,25 @@
       "repoUrl": "https://git.colony.technology/liquidlight",
       "livePage": "https://research.aquariuslab.org/draft-lmtlssss-liquidlight/",
       "summary": "ietf internet-draft revision 01 specifying liquidlight display-observer optical transport bound to nested kinetic collision fronts, n3a = 0 quiescent school sleep, and grp1 concentric round-point plates over softspace and softerspace."
+    },
+    {
+      "id": "draft-lmtlssss-glean",
+      "category": "specifications",
+      "title": "glean: the law language for reversible state computation in softspace (draft-lmtlssss-glean-00)",
+      "version": "00",
+      "date": "2026-12-24",
+      "status": "submitted",
+      "doi": null,
+      "conceptDoi": null,
+      "repoUrl": "https://git.colony.technology/glean",
+      "livePage": "https://research.aquariuslab.org/draft-lmtlssss-glean/",
+      "summary": "ietf internet-draft revision 00 specifying glean, the language in which the laws of softspace are written: the source form in abnf, the meaning of each statement, the way back derived from the form of the statement, the conditions under which a law is refused, lent registers returned empty, the seal of a closed world, the checked build and conformance vectors. the properties relied on are theorems r0 to r10 of revertere harmonia, machine-checked in lean 4.",
+      "extraLinks": [
+        {
+          "label": "datatracker",
+          "href": "https://datatracker.ietf.org/doc/draft-lmtlssss-glean/00/"
+        }
+      ]
     },
     {
       "id": "draft-lmtlssss-exact-state-contraction",

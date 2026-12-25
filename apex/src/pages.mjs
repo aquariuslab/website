@@ -9,6 +9,7 @@ export const paperSlugs = new Set([
   'benchtop-prototype',
   'draft-lmtlssss-softspace',
   'draft-lmtlssss-liquidlight',
+  'draft-lmtlssss-glean',
   'draft-lmtlssss-exact-state-contraction',
   'bip-shared-state-mining',
   'revertere-harmonia',
