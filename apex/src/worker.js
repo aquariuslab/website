@@ -19,6 +19,7 @@ const PREVIOUS_OG_CARDS = new Map([
   ['/og/research-cyclic-shift-energies-375f09d0c5bf.png', '/og/research-cyclic-shift-energies-eb17aac08255.png'],
   ['/og/research-damped-recurrences-74d8557cd621.png', '/og/research-damped-recurrences-a7bfe490910f.png'],
   ['/og/research-draft-lmtlssss-exact-state-contraction-2d327bc9ccdc.png', '/og/research-draft-lmtlssss-exact-state-contraction-55ec2d9ae6f0.png'],
+  ['/og/research-draft-lmtlssss-glean-b6abeadb47db.png', '/og/research-draft-lmtlssss-glean-41c4e281b13e.png'],
   ['/og/research-draft-lmtlssss-softspace-a79990328de5.png', '/og/research-draft-lmtlssss-softspace-18dde178b7fd.png'],
   ['/og/research-exact-nonnegative-rank-4d6d41cb838b.png', '/og/research-exact-nonnegative-rank-e948609f595e.png'],
   ['/og/research-generating-functions-softspace-fd36df33c09e.png', '/og/research-generating-functions-softspace-161ce2189340.png'],
