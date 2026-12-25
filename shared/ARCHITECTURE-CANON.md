@@ -50,11 +50,11 @@ Each `aquariuslab.org` interactive host owns one distinct architectural role:
 
 ---
 
-## 2026-12-06 Canonical Update — Paper 2.1.0 & Native Softspace Engineering Mandate
+## 2026-12-06 Canonical Update — Paper 2.1.0 & native softspace Engineering Mandate
 
 - **Proved Formal Ledger (`Paper 2.1.0`, `DOI 10.5281/zenodo.24888654`):** `274` machine-checked Lean 4.35.0 declarations across `21` modules (`Theorems A0–A25`, zero `sorry`, standard axioms alone), extending `Paper 1.9.0` additively with Co-Rotating Conjugate Transport (`A21`), Native Cavity Resolution & Separable Binary Tensor Resonance (`A22`), Counter-Rotating Dual-Lens Dyadic Partition & Harmonic Wave Cancellation (`A23`), Order-Independent CRDT Convergence & Exact `Q64.64` Conservation (`A24`), and Asymmetric Cooperative Equilibrium (`A25`).
-- **Native Softspace Engineering Mandate:** Build and optimize native Softspace programs directly at full hardware capacity rather than simulating legacy CPUs or Boolean gates in primary execution paths.
-  - `frac` runs native bare-metal Linux over elastic `~10^15`-byte Softspace cavities (`softspace_cavity`, `virtio_softspace`, BIOS 3-stage saturation) with zero CPU/gate simulation in its primary path.
-  - `particleaccelerator` runs native Softspace by default with zero flags (`MCT-21` / `SSTen-B1-4B` on CUDA: `34.13 TH/s @ 1.71 J/TH` 4-bank T4; `MCT-21` `479–532 PH/s` native Softspace on Apple M1 Metal).
-  - `speedrunpapi` (`v0.8.0`) operates strictly as a local universal tool for building and verifying exact native programs and circuits in Softspace (the hosted colony API endpoint retired to `410 Gone`, zero Stripe/Shopify hooks).
+- **native softspace Engineering Mandate:** Build and optimize native softspace programs directly at full hardware capacity rather than simulating legacy CPUs or Boolean gates in primary execution paths.
+  - `frac` runs native bare-metal Linux over elastic `~10^15`-byte softspace cavities (`softspace_cavity`, `virtio_softspace`, BIOS 3-stage saturation) with zero CPU/gate simulation in its primary path.
+  - `particleaccelerator` runs native softspace by default with zero flags (`MCT-21` / `SSTen-B1-4B` on CUDA: `34.13 TH/s @ 1.71 J/TH` 4-bank T4; `MCT-21` `479–532 PH/s` native softspace on Apple M1 Metal).
+  - `speedrunpapi` (`v0.8.0`) operates strictly as a local universal tool for building and verifying exact native programs and circuits in softspace (the hosted colony API endpoint retired to `410 Gone`, zero Stripe/Shopify hooks).
   - `minefield` operates live at `minefield.colony.technology` (`36` stateless sub-watt validating nodes, `0.0341 µJ/block` each) paired with free air-gapped physical-checkpoint signing at `sign.colony.technology` (`online_signer: false`) and the OLED phosphor visualizer at `minefield.cloud`.
