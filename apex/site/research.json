@@ -1,6 +1,6 @@
 {
   "schema": "aquarius.research.catalogue.v2",
-  "updated": "2026-12-25",
+  "updated": "2026-12-26",
   "allowedStatuses": [
     "proved",
     "measured",
@@ -12,7 +12,7 @@
     "omit_author_designations": true,
     "omit_status_badges_and_label_soup": true,
     "reader_experience": "opening any document loads it in the same clean newsreader/katex aquarius paper reading view (with quiet pdf download link, never raw unstyled walls or cluttered metadata cards)",
-    "deduplication_rule": "one canonical entry per work. where an ietf internet-draft exists (draft-lmtlssss-softspace-05, draft-lmtlssss-highwayman-00, draft-lmtlssss-liquidlight-01, draft-lmtlssss-exact-state-contraction-01, draft-lmtlssss-glean-00), publish strictly the canonical draft and its verified zenodo doi."
+    "deduplication_rule": "one canonical entry per work. where an ietf internet-draft exists (draft-lmtlssss-softspace-05, draft-lmtlssss-highwayman-00, draft-lmtlssss-liquidlight-01, draft-lmtlssss-exact-state-contraction-01, draft-lmtlssss-glean-01), publish strictly the canonical draft and its verified zenodo doi."
   },
   "page": {
     "kicker": "aquarius lab",
@@ -117,14 +117,14 @@
         },
         {
           "slug": "draft-lmtlssss-glean",
-          "title": "glean: the law language for reversible state computation in softspace (draft-lmtlssss-glean-00)",
-          "date": "2026-12-24",
+          "title": "glean: the law language for reversible state computation in softspace (draft-lmtlssss-glean-01)",
+          "date": "2026-12-26",
           "reader_path": "/draft-lmtlssss-glean/",
           "reader_url": "https://research.aquariuslab.org/draft-lmtlssss-glean/",
-          "version": "00",
-          "spec_id": "draft-lmtlssss-glean-00",
-          "datatracker_url": "https://datatracker.ietf.org/doc/draft-lmtlssss-glean/00/",
-          "txt_url": "https://www.ietf.org/archive/id/draft-lmtlssss-glean-00.txt",
+          "version": "01",
+          "spec_id": "draft-lmtlssss-glean-01",
+          "datatracker_url": "https://datatracker.ietf.org/doc/draft-lmtlssss-glean/01/",
+          "txt_url": "https://www.ietf.org/archive/id/draft-lmtlssss-glean-01.txt",
           "repo_url": "https://git.colony.technology/glean"
         },
         {
@@ -777,19 +777,19 @@
     {
       "id": "draft-lmtlssss-glean",
       "category": "specifications",
-      "title": "glean: the law language for reversible state computation in softspace (draft-lmtlssss-glean-00)",
-      "version": "00",
-      "date": "2026-12-24",
+      "title": "glean: the law language for reversible state computation in softspace (draft-lmtlssss-glean-01)",
+      "version": "01",
+      "date": "2026-12-26",
       "status": "submitted",
       "doi": null,
       "conceptDoi": null,
       "repoUrl": "https://git.colony.technology/glean",
       "livePage": "https://research.aquariuslab.org/draft-lmtlssss-glean/",
-      "summary": "ietf internet-draft revision 00 specifying glean, the language in which the laws of softspace are written: the source form in abnf, the meaning of each statement, the way back derived from the form of the statement, the conditions under which a law is refused, lent registers returned empty, the seal of a closed world, the checked build and conformance vectors. the properties relied on are theorems r0 to r10 of revertere harmonia, machine-checked in lean 4.",
+      "summary": "ietf internet-draft revision 01 defining glean as a language of its own, in which the laws of softspace are written: the file of worlds, laws, parts and journeys, the source form in abnf, the numbers of the language, the meaning of each statement, the way back derived from the form of the statement, the conditions under which a law, a world or a journey is refused, lent registers returned empty, the layout and the seal of a closed world, nested worlds and the root of the nest, and the machine that goes on a journey out and back through one boundary page of 4,096 bytes and one bank of 237,600 bytes. three journeys with the lines they say are its conformance vectors. the properties relied on are theorems r0 to r14 of revertere harmonia.",
       "extraLinks": [
         {
           "label": "datatracker",
-          "href": "https://datatracker.ietf.org/doc/draft-lmtlssss-glean/00/"
+          "href": "https://datatracker.ietf.org/doc/draft-lmtlssss-glean/01/"
         }
       ]
     },

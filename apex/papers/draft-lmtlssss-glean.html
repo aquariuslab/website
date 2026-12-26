@@ -1,4 +1,4 @@
-<nav class="aq-toc" aria-label="Contents"><details><summary class="aq-toc-summary">contents<span class="aq-toc-count">17 sections</span></summary><ol class="aq-toc-list">
+<nav class="aq-toc" aria-label="Contents"><details><summary class="aq-toc-summary">contents<span class="aq-toc-count">20 sections</span></summary><ol class="aq-toc-list">
 <li><a href="#sec.intro">1. Introduction</a></li>
 <li><a href="#sec.conventions">2. Conventions and Requirements Language</a></li>
 <li><a href="#sec.terms">3. Terminology and System Model</a></li>
@@ -7,45 +7,54 @@
 <li><a href="#sec.wayback">6. The Way Back</a></li>
 <li><a href="#sec.refusals">7. Refusals</a></li>
 <li><a href="#sec.strung">8. Strung Borrowings</a></li>
-<li><a href="#sec.seal">9. Closed Worlds and the Seal</a></li>
-<li><a href="#sec.checked">10. The Checked Build</a></li>
-<li><a href="#sec.printed">11. Printed Form</a></li>
-<li><a href="#sec.conformance">12. Conformance</a></li>
-<li><a href="#sec.security">13. Security Considerations</a></li>
-<li><a href="#sec.iana">14. IANA Considerations</a></li>
+<li><a href="#sec.worlds">9. Closed Worlds</a></li>
+<li><a href="#sec.nested">10. Nested Worlds and the Nest</a></li>
+<li><a href="#sec.journeys">11. Journeys</a></li>
+<li><a href="#sec.machine">12. The Machine</a></li>
+<li><a href="#sec.printed">13. A Program in Another Form</a></li>
+<li><a href="#sec.conformance">14. Conformance</a></li>
+<li><a href="#sec.security">15. Security Considerations</a></li>
+<li><a href="#sec.iana">16. IANA Considerations</a></li>
 <li><a href="#sec.theorems">A. The Theorems Relied On</a></li>
+<li><a href="#sec.changes-from-00">B. Changes from -00</a></li>
 <li><a href="#sec.acknowledgments">Acknowledgments</a></li>
 <li class="aq-toc-end"><a href="#bib">References</a></li>
 </ol></details></nav>
-<section class="aq-abstract" aria-labelledby="abstract-heading"><h2 class="aq-abstract-title" id="abstract-heading">abstract</h2><div class="ltx_para"><p class="ltx_p">This document specifies glean, the language in which the laws of softspace are written. A glean world declares registers, and a law changes them by statements that each have a way back that follows from the form of the statement. Every law is therefore a bijection of the states of its world, and its inverse is the same text read from its end. The document gives the source form in ABNF, the meaning of each statement, the derivation of the way back, the conditions under which a law is refused, the form in which lent registers are returned empty, the seal by which a closed world states everything it takes from outside, the checked build, and conformance vectors. The properties relied on are theorems of the accompanying paper, machine-checked in Lean 4.</p></div></section>
+<section class="aq-abstract" aria-labelledby="abstract-heading"><h2 class="aq-abstract-title" id="abstract-heading">abstract</h2><div class="ltx_para"><p class="ltx_p">This document specifies glean, the language in which the laws of softspace are written. A glean program is a text file of worlds, laws, parts and journeys. A world declares registers, and a law changes them by statements that each have a way back that follows from the form of the statement. Every law is therefore a bijection of the states of its world, and its inverse is the same text read from its end. A journey does the laws of a file one after another, and the machine of this document goes on it out and back through one boundary page of 4,096 bytes and one bank of 237,600 bytes, whatever the length of the journey. The document gives the source form in ABNF, the numbers of the language, the meaning of each statement, the derivation of the way back, the conditions under which a law, a world or a journey is refused, the form in which lent registers are returned empty, the layout and the seal of a world, nested worlds and the nest, the machine and the line it says of a journey, and conformance vectors. The properties relied on are theorems of the accompanying paper.</p></div></section>
 <section class="aq-paper-sec" id="sec.intro" data-paper-sec="sec1">
 <h2 class="ltx_title"><span class="ltx_tag_section">1</span>Introduction</h2>
 <div class="ltx_para"><p class="ltx_p">The softspace system model <a class="aq-cite-link" href="#bib.I-D.lmtlssss-softspace">[I-D.lmtlssss-softspace]</a> has four parts: an interior state set S, interior maps that are bijections of S, a boundary cut for what enters and leaves, and an observation map onto a quotient. That document specifies how such a state is carried and sealed. It leaves open how an interior map is written so that it is a bijection by construction and so that its inverse never has to be written at all.</p></div>
-<div class="ltx_para"><p class="ltx_p">glean is that writing. A glean source text declares a world, which is the state set S, and laws, which are interior maps. An implementation reads a law once, in the forward direction, decides from the form of its statements that it loses nothing, and derives the inverse from the same text. A law that could lose something is refused where it stands, with the reason. The decision does not evaluate any expression of the law. It inspects which registers each statement changes and which it reads.</p></div>
-<div class="ltx_para"><p class="ltx_p">The properties this document relies on are proved in <a class="aq-cite-link" href="#bib.REVERTERE">[REVERTERE]</a>, where they are numbered R0 to R10 and checked in Lean 4 <a class="aq-cite-link" href="#bib.LEAN4">[LEAN4]</a>. <a class="aq-ref" href="#sec.theorems">Appendix A</a> lists them beside the sections that use them. The reference implementation is glean 0.8.0 <a class="aq-cite-link" href="#bib.glean">[glean]</a>, and each statement of this document about refusals, the seal and the checked build describes that implementation.</p></div>
-<div class="ltx_para"><p class="ltx_p">This document specifies the language. The carriage, sealing and nesting of the state a law acts on are specified in <a class="aq-cite-link" href="#bib.I-D.lmtlssss-softspace">[I-D.lmtlssss-softspace]</a>.</p></div>
+<div class="ltx_para"><p class="ltx_p">glean is that writing. A glean program declares worlds, each of which is a state set S, and laws, which are interior maps. An implementation reads a law once, in the forward direction, decides from the form of its statements that it loses nothing, and derives the inverse from the same text. A law that could lose something is refused where it stands, with the reason. The decision does not evaluate any expression of the law. It inspects which registers each statement changes and which it reads.</p></div>
+<div class="ltx_para"><p class="ltx_p">Revision -00 of this document described glean as it was embedded in a host language and printed in another. This revision defines glean as a language of its own. A program is a file that holds nothing but glean (<a class="aq-ref" href="#sec.file">Section 4.1</a>). The numbers of the language are defined here and borrowed from no other language (<a class="aq-ref" href="#sec.numbers">Section 4.3</a>). A program is run by the machine of <a class="aq-ref" href="#sec.machine">Section 12</a>, which is given in terms of two fixed pieces of softspace: a boundary page, through which a computation is processed, and a bank, from which it is retrieved. An implementation that prints a program in another language is permitted, and is held to the machine (<a class="aq-ref" href="#sec.printed">Section 13</a>).</p></div>
+<div class="ltx_para"><p class="ltx_p">The properties this document relies on are proved in <a class="aq-cite-link" href="#bib.REVERTERE">[REVERTERE]</a>, where they are numbered R0 to R14. <a class="aq-ref" href="#sec.theorems">Appendix A</a> lists them beside the sections that use them. The reference implementation is glean 0.10.1 <a class="aq-cite-link" href="#bib.glean">[glean]</a>, and each statement of this document about refusals, the seal, the machine and the checked run describes that implementation. The page is that of <a class="aq-cite-link" href="#bib.qbit">[qbit]</a> and the bank is that of <a class="aq-cite-link" href="#bib.pbit">[pbit]</a>.</p></div>
+<div class="ltx_para"><p class="ltx_p">This document specifies the language and its machine. The carriage, sealing and nesting of the state a law acts on are specified in <a class="aq-cite-link" href="#bib.I-D.lmtlssss-softspace">[I-D.lmtlssss-softspace]</a>.</p></div>
 </section>
 <section class="aq-paper-sec" id="sec.conventions" data-paper-sec="sec2">
 <h2 class="ltx_title"><span class="ltx_tag_section">2</span>Conventions and Requirements Language</h2>
 <div class="ltx_para"><p class="ltx_p">The key words &quot;MUST&quot;, &quot;MUST NOT&quot;, &quot;REQUIRED&quot;, &quot;SHALL&quot;, &quot;SHALL NOT&quot;, &quot;SHOULD&quot;, &quot;SHOULD NOT&quot;, &quot;RECOMMENDED&quot;, &quot;NOT RECOMMENDED&quot;, &quot;MAY&quot;, and &quot;OPTIONAL&quot; in this document are to be interpreted as described in BCP 14 <a class="aq-cite-link" href="#bib.RFC2119">[RFC2119]</a> <a class="aq-cite-link" href="#bib.RFC8174">[RFC8174]</a> when, and only when, they appear in all capitals, as shown here.</p></div>
-<div class="ltx_para"><p class="ltx_p">The grammar is given in ABNF <a class="aq-cite-link" href="#bib.RFC5234">[RFC5234]</a>. Tokens are separated by white space, which the rules leave out. The seal is a JSON object <a class="aq-cite-link" href="#bib.RFC8259">[RFC8259]</a>.</p></div>
+<div class="ltx_para"><p class="ltx_p">The grammar is given in ABNF <a class="aq-cite-link" href="#bib.RFC5234">[RFC5234]</a>. Tokens are separated by white space, which the rules leave out. The seal is a JSON object <a class="aq-cite-link" href="#bib.RFC8259">[RFC8259]</a>. Numbers written with the prefix 0x are in base sixteen. A word is 64 bits. The operation XOR is the bitwise exclusive or of two words, and a product or a sum &quot;in a word&quot; is taken modulo 2 to the power 64.</p></div>
 </section>
 <section class="aq-paper-sec" id="sec.terms" data-paper-sec="sec3">
 <h2 class="ltx_title"><span class="ltx_tag_section">3</span>Terminology and System Model</h2>
-<div class="ltx_para"><p class="ltx_p">A register is a named array of whole numbers of one type. A place is one element of a register. A world is a named set of registers, and a state of the world gives a number to every place. The world is the interior state set S of Section 3 of <a class="aq-cite-link" href="#bib.I-D.lmtlssss-softspace">[I-D.lmtlssss-softspace]</a>.</p></div>
+<div class="ltx_para"><p class="ltx_p">A register is a named array of whole numbers of one type. A place is one element of a register. A world is a named set of registers, and a state of the world gives a number to every place. The world is the interior state set S of Section 3 of <a class="aq-cite-link" href="#bib.I-D.lmtlssss-softspace">[I-D.lmtlssss-softspace]</a>. A place that holds zero is said to hold nothing, and a world all of whose places hold zero is nothing.</p></div>
 <div class="ltx_para"><p class="ltx_p">A statement changes places of the world. A law is a named sequence of statements together with what it is given, and it is an interior map of the world. A part is a named sequence of statements that a law can do and undo. The way back of a law is its inverse, derived as in <a class="aq-ref" href="#sec.wayback">Section 6</a>.</p></div>
-<div class="ltx_para"><p class="ltx_p">A lent register is a register that is no part of the state. It is nothing, that is zero, before it is borrowed and nothing after it is given back, and it exists only inside a borrowing. A borrowing is a block that has the use of a stated number of places of one lent register.</p></div>
+<div class="ltx_para"><p class="ltx_p">A lent register is a register that is no part of the state. It is nothing before it is borrowed and nothing after it is given back, and it exists only inside a borrowing. A borrowing is a block that has the use of a stated number of places of one lent register.</p></div>
 <div class="ltx_para"><p class="ltx_p">A fn is a named expression over what it is given. A table and a look belong to open worlds. A table is an array that program text outside glean keeps, and a look is a call to such text that makes tables from the registers it is handed and changes no register.</p></div>
 <div class="ltx_para"><p class="ltx_p">A stamp is a register with a clock. It holds its starting number until a statement strikes it with the value of the clock, once.</p></div>
-<div class="ltx_para"><p class="ltx_p">A closed world is a world all of which is written in glean. Its seal (<a class="aq-ref" href="#sec.seal">Section 9</a>) lists everything a world takes from outside, and for a closed world that list is empty.</p></div>
+<div class="ltx_para"><p class="ltx_p">A closed world is a world all of which is written in glean. A nested world is a closed world of at most 4,096 bytes that is the cursor of a nest: its registers of the nest have a place at every address of 64 bits and are reached through the cursor without being held in it (<a class="aq-ref" href="#sec.nested">Section 10</a>). An open world takes registers, tables or looks from program text outside glean. The seal of a world (<a class="aq-ref" href="#sec.seal">Section 9.2</a>) lists everything the world takes from outside, and for a closed world that list is empty.</p></div>
+<div class="ltx_para"><p class="ltx_p">A journey is a named sequence of instructions. An instruction does one law of the file, or its way back, with the numbers it is given. The machine (<a class="aq-ref" href="#sec.machine">Section 12</a>) goes on a journey: it does the instructions in order and then undoes them from the last to the first. The page is the 4,096-byte boundary page through which every instruction passes. The bank is the 237,600-byte store from which the instructions are retrieved. The cursor is the three words the machine keeps of a journey: a root, a clock and what it has seen.</p></div>
 <div class="ltx_para"><p class="ltx_p">A date is one application of a law. A law that is applied again and again is said to be run date after date.</p></div>
 </section>
 <section class="aq-paper-sec" id="sec.source" data-paper-sec="sec4">
 <h2 class="ltx_title"><span class="ltx_tag_section">4</span>Source Form</h2>
-<h3 class="ltx_title_subsection" id="sec.embedding"><span class="ltx_tag_section">4.1</span>Embedding</h3>
-<div class="ltx_para"><p class="ltx_p">glean 0.8.0 is embedded in Lean 4.35.0. A source text is a Lean module that imports <code class="aq-code">glean.speak</code> and contains glean commands. This document specifies the commands <code class="aq-code">world</code>, <code class="aq-code">law</code> and <code class="aq-code">part</code>. A comment begins with two hyphens and runs to the end of the line. Names follow the rules for Lean identifiers. An implementation in another host MUST accept the grammar of <a class="aq-ref" href="#sec.grammar">Section 4.2</a> and MAY differ in comments and in the text that surrounds the commands.</p></div>
+<h3 class="ltx_title_subsection" id="sec.file"><span class="ltx_tag_section">4.1</span>The File</h3>
+<div class="ltx_para"><p class="ltx_p">A glean program is a text file in UTF-8, by convention with a name that ends in <code class="aq-code">.glean</code>. It holds worlds, laws, parts and journeys, in any order in which a name is declared before it is used, and it holds nothing else. It has no header and no entry point, and an implementation MUST accept it as it stands, with no other text before, after or beside it.</p></div>
+<div class="ltx_para"><p class="ltx_p">A comment begins with two hyphens and runs to the end of the line. A block comment begins with <code class="aq-code">/-</code> and ends with <code class="aq-code">-/</code>. A block comment that begins with <code class="aq-code">/--</code> and stands before a world, a law, a part or a journey is its description. Comments are white space to the grammar.</p></div>
+<div class="ltx_para"><p class="ltx_p">A name is a letter or an underscore followed by letters, digits and underscores. The words of the grammar in <a class="aq-ref" href="#sec.grammar">Section 4.2</a> that stand in quotation marks are reserved and are not names. An implementation MAY accept further characters in names.</p></div>
 <h3 class="ltx_title_subsection" id="sec.grammar"><span class="ltx_tag_section">4.2</span>Grammar</h3>
-<pre class="aq-schematic aq-code">world     = &quot;world&quot; name [&quot;closed&quot;] &quot;where&quot;
+<pre class="aq-schematic aq-code">program   = *(world / law / part / journey)
+
+world     = &quot;world&quot; name [&quot;closed&quot; / &quot;nested&quot;] &quot;where&quot;
             &quot;registers&quot; 1*register
             [&quot;fns&quot; *fn] [&quot;tables&quot; *table] [&quot;looks&quot; *look]
 register  = name &quot;[&quot; [size *(&quot;,&quot; size)] &quot;]&quot; &quot;:&quot; type
@@ -83,6 +92,13 @@ renaming  = &quot;where&quot; name &quot;=&quot; name *(&quot;,&quot; name &quot
 rungs     = &quot;rungs&quot; name &quot;of&quot; expr statement
 borrow    = &quot;borrow&quot; name &quot;[&quot; number &quot;]&quot; statement
 
+journey   = &quot;journey&quot; name &quot;{&quot; *item &quot;}&quot;
+item      = go / times / counted / round
+go        = [&quot;back&quot;] name &quot;(&quot; [exprs] &quot;)&quot;
+times     = expr &quot;times&quot; &quot;{&quot; *item &quot;}&quot;
+counted   = &quot;each&quot; name &quot;&lt;&quot; expr &quot;{&quot; *item &quot;}&quot;
+round     = &quot;round&quot; &quot;{&quot; *item &quot;}&quot;
+
 place     = name &quot;[&quot; [exprs] &quot;]&quot;
 exprs     = expr *(&quot;,&quot; expr)
 expr      = number / name / place / name &quot;(&quot; [exprs] &quot;)&quot;
@@ -92,16 +108,28 @@ unary     = &quot;-&quot; / &quot;!&quot; / &quot;~&quot;
 binary    = &quot;*&quot; / &quot;/&quot; / &quot;%&quot; / &quot;+&quot; / &quot;-&quot; / &quot;&lt;&lt;&quot; / &quot;&gt;&gt;&quot;
           / &quot;&lt;&quot; / &quot;&lt;=&quot; / &quot;&gt;&quot; / &quot;&gt;=&quot; / &quot;==&quot; / &quot;!=&quot;
           / &quot;&amp;&quot; / &quot;^&quot; / &quot;|&quot; / &quot;&amp;&amp;&quot; / &quot;||&quot;</pre>
-<div class="ltx_para"><p class="ltx_p">The binary operators bind in the order in which the rule lists them, by line, the first line most tightly: multiplication, division and remainder; addition and subtraction; shifts; comparisons; bitwise and, exclusive or, and inclusive or, each more loosely than the one before it; logical and; logical or. The conditional binds most loosely. The unary operators bind more tightly than any binary operator.</p></div>
+<div class="ltx_para"><p class="ltx_p">The binary operators bind in the order in which the rule lists them, by line, the first line most tightly: multiplication, division and remainder; addition and subtraction; shifts; comparisons; bitwise and, exclusive or, and inclusive or, each more loosely than the one before it; logical and; logical or. The conditional binds most loosely. The unary operators bind more tightly than any binary operator. A comparison takes no comparison as an operand unless the operand stands in parentheses.</p></div>
+<div class="ltx_para"><p class="ltx_p">The bound of an <code class="aq-code">each</code>, in a law and in a journey, and the count of a <code class="aq-code">times</code> bind more tightly than a comparison: an expression that stands there and uses a comparison, a bitwise or logical operator or a conditional is written in parentheses.</p></div>
+<div class="ltx_para"><p class="ltx_p">A string is text between double quotation marks. It occurs only in open worlds, where it is handed unread to the program text outside glean.</p></div>
 <h3 class="ltx_title_subsection" id="sec.numbers"><span class="ltx_tag_section">4.3</span>Numbers</h3>
-<div class="ltx_para"><p class="ltx_p">A register of type <code class="aq-code">i8</code> to <code class="aq-code">u64</code> holds the signed or unsigned whole numbers of that width. A register of type <code class="aq-code">lo ..&lt; hi</code> holds the whole numbers from lo up to and excluding hi. In both cases the numbers a register holds form a circle: a change that would pass one end arrives at the other. The count of numbers on the circle is called its size.</p></div>
-<div class="ltx_para"><p class="ltx_p">An expression is evaluated in 64-bit signed whole numbers, with division and remainder as in C. An expression whose value would leave that range is outside this document; the words addl, subl, mull, shll and shrl of glean 0.8.0 go round at the ends in its place. glean 0.8.0 provides, as fns that an implementation prints with the law, words for numbers with thirty-two bits after the point and words for the single and double formats of <a class="aq-cite-link" href="#bib.IEEE754">[IEEE754]</a>, each with one answer on every machine. These words are named in <a class="aq-cite-link" href="#bib.glean">[glean]</a> and are outside the grammar.</p></div>
+<div class="ltx_para"><p class="ltx_p">A register of type <code class="aq-code">i8</code> to <code class="aq-code">u64</code> holds the signed or unsigned whole numbers of that width, the signed ones in two&#x27;s complement. A register of type <code class="aq-code">lo ..&lt; hi</code> holds the whole numbers from lo up to and excluding hi. In both cases the numbers a register holds form a circle: a change that would pass one end arrives at the other. The count of numbers on the circle is called its size.</p></div>
+<div class="ltx_para"><p class="ltx_p">A place of a ranged register is kept in the type named after <code class="aq-code">as</code>. Where no type is named, it is kept as <code class="aq-code">i32</code> if the size of the circle is at most 2 to the power 30, and as <code class="aq-code">i64</code> otherwise.</p></div>
+<div class="ltx_para"><p class="ltx_p">The value of an expression has one of four kinds: i32, u32, i64 and u64, that is 32 or 64 bits, with a sign or without. The kinds are ordered i32, u32, i64, u64.</p></div>
+<ul class="ltx_itemize">
+<li class="ltx_item"><span class="ltx_tag_item">•</span><div class="ltx_para"><p class="ltx_p">A place that is read has the kind i32 if its register is kept in a signed type of at most 32 bits, u32 if it is kept in an unsigned type of at most 32 bits, and i64 or u64 if it is kept in <code class="aq-code">i64</code> or <code class="aq-code">u64</code>.</p></div></li>
+<li class="ltx_item"><span class="ltx_tag_item">•</span><div class="ltx_para"><p class="ltx_p">A number written in the text has the kind i32 if it lies strictly between -2^31 and 2^31, and the kind i64 otherwise.</p></div></li>
+<li class="ltx_item"><span class="ltx_tag_item">•</span><div class="ltx_para"><p class="ltx_p">What a law or a fn is given has the kind i64, and so has the value of a fn. The name of an <code class="aq-code">each</code> in a law has the kind i32, and the counter of an <code class="aq-code">each</code> in a journey the kind i64. The name of a <code class="aq-code">let</code> has the kind of its expression.</p></div></li>
+</ul>
+<div class="ltx_para"><p class="ltx_p">When two values meet in <code class="aq-code">* / % + - &amp; ^ |</code>, in a comparison, or as the two branches of a conditional, both are first made the later of their two kinds in the order above. A value keeps its number when it is made a wider kind, and a value made a kind of the same width without a sign is taken modulo 2 to the power of that width. A sum, a difference and a product are taken modulo 2 to the power of the width and read in the kind. A quotient is rounded toward zero and a remainder has the sign of what was divided. A division or a remainder by zero stops the run, and the implementation MUST say so in words. The quotient of the least number of a signed kind by -1 is outside this document.</p></div>
+<div class="ltx_para"><p class="ltx_p">A value moved by <code class="aq-code">&lt;&lt;</code> or <code class="aq-code">&gt;&gt;</code> keeps its own kind, whatever the kind of the count. The count is taken modulo the width. <code class="aq-code">&lt;&lt;</code> brings in zeros, and <code class="aq-code">&gt;&gt;</code> brings the sign down in a kind that has one and brings in zeros in a kind that has none. Unary <code class="aq-code">-</code> and <code class="aq-code">~</code> keep the kind of their operand. The comparisons and <code class="aq-code">&amp;&amp;</code>, <code class="aq-code">||</code> and <code class="aq-code">!</code> give 1 or 0 in the kind i32. The right side of <code class="aq-code">&amp;&amp;</code> is evaluated only where the left is not zero, the right side of <code class="aq-code">||</code> only where the left is zero, and a conditional evaluates the one branch it takes.</p></div>
+<div class="ltx_para"><p class="ltx_p">An expression reads registers and changes none. A value that is put into a place is taken onto the circle of the register as the statement says (<a class="aq-ref" href="#sec.meaning">Section 5</a>).</p></div>
+<div class="ltx_para"><p class="ltx_p">glean 0.10.1 provides, as fns that are part of the implementation, the words addl, subl, mull, shll and shrl for 64-bit sums, differences, products and shifts that bring nothing in, words for numbers with thirty-two bits after the point, and words for the single and double formats of <a class="aq-cite-link" href="#bib.IEEE754">[IEEE754]</a>, each with one answer on every machine. These words are named in <a class="aq-cite-link" href="#bib.glean">[glean]</a> and are outside the grammar.</p></div>
 </section>
 <section class="aq-paper-sec" id="sec.meaning" data-paper-sec="sec5">
 <h2 class="ltx_title"><span class="ltx_tag_section">5</span>Meaning of Statements</h2>
 <h3 class="ltx_title_subsection" id="sec.changes"><span class="ltx_tag_section">5.1</span>Changes</h3>
-<div class="ltx_para"><p class="ltx_p">The statement <code class="aq-code">a[i] += e</code> adds the value of e to the place a[i] on the circle of a. The statement <code class="aq-code">a[i] -= e</code> subtracts it. The statement <code class="aq-code">a[i] ^= e</code> replaces the offset of a[i] from the least number of its circle by the exclusive or of that offset and e, and is available only where the size of the circle of a is a power of two. The statement <code class="aq-code">turn a[i]</code> replaces a[i] by its negative on the circle.</p></div>
-<div class="ltx_para"><p class="ltx_p">In each case the place is changed by what the place itself does not say. It is the one instruction of the language, and Theorem R0 of <a class="aq-cite-link" href="#bib.REVERTERE">[REVERTERE]</a> is the proof that it can be undone.</p></div>
+<div class="ltx_para"><p class="ltx_p">The statement <code class="aq-code">a[i] += e</code> adds the value of e to the place a[i] on the circle of a. The statement <code class="aq-code">a[i] -= e</code> subtracts it. The statement <code class="aq-code">a[i] ^= e</code> replaces the offset of a[i] from the least number of its circle by the exclusive or of that offset and the remainder of e on the circle, and is available only where the size of the circle of a is a power of two. The statement <code class="aq-code">turn a[i]</code> replaces a[i] by its negative on the circle.</p></div>
+<div class="ltx_para"><p class="ltx_p">In each case the place is changed by what that place does not name. It is the one instruction of the language, and Theorem R0 of <a class="aq-cite-link" href="#bib.REVERTERE">[REVERTERE]</a> is the proof that it can be undone.</p></div>
 <h3 class="ltx_title_subsection" id="sec.exchanges"><span class="ltx_tag_section">5.2</span>Exchanges</h3>
 <div class="ltx_para"><p class="ltx_p">The statement <code class="aq-code">a[i] &lt;-&gt; b[j]</code> exchanges the numbers of two places whose registers have circles of one size.</p></div>
 <div class="ltx_para"><p class="ltx_p">The statement <code class="aq-code">trade a[i] by m, b[j] by n</code> exchanges a remainder of each place for a remainder of the other. With x the number in a[i] and y the number in b[j], and with division rounding toward negative infinity, a[i] becomes floor(x / m) * n + (y mod n) and b[j] becomes floor(y / n) * m + (x mod m). The moduli m and n MUST be positive.</p></div>
@@ -111,7 +139,7 @@ binary    = &quot;*&quot; / &quot;/&quot; / &quot;%&quot; / &quot;+&quot; / &quo
 <h3 class="ltx_title_subsection" id="sec.stamps"><span class="ltx_tag_section">5.4</span>Stamps</h3>
 <div class="ltx_para"><p class="ltx_p">A register declared <code class="aq-code">struck at CLOCK from START</code> is a stamp. The statement <code class="aq-code">once a[i] when c S</code> acts when a[i] holds START and c is not zero: it puts the value of CLOCK into a[i] and does S. On the way back it acts when a[i] holds the value of CLOCK: it undoes S and puts START into a[i]. The condition c is not evaluated on the way back.</p></div>
 <h3 class="ltx_title_subsection" id="sec.laws-in-laws"><span class="ltx_tag_section">5.5</span>Laws and Parts within Laws</h3>
-<div class="ltx_para"><p class="ltx_p">The statement <code class="aq-code">do NAME</code> does the statements of the law or part NAME. The statement <code class="aq-code">undo NAME</code> does its way back. With <code class="aq-code">where a = b</code>, the statements are said of register b wherever NAME names register a.</p></div>
+<div class="ltx_para"><p class="ltx_p">The statement <code class="aq-code">do NAME</code> does the statements of the law or part NAME. The statement <code class="aq-code">undo NAME</code> does its way back. What NAME is given is read by name from where the statement stands, so that a <code class="aq-code">let</code> before it gives it a value. With <code class="aq-code">where a = b</code>, the statements are said of register b wherever NAME names register a.</p></div>
 <h3 class="ltx_title_subsection" id="sec.borrowing"><span class="ltx_tag_section">5.6</span>Borrowing</h3>
 <div class="ltx_para"><p class="ltx_p">The statement <code class="aq-code">borrow t[n] S</code> gives S the use of the places t[0] to t[n - 1] of the lent register t. The places are zero when S begins. They MUST be zero when S ends. <a class="aq-ref" href="#sec.strung">Section 8</a> gives the form in which that follows from the text.</p></div>
 <h3 class="ltx_title_subsection" id="sec.rungs"><span class="ltx_tag_section">5.7</span>Rungs</h3>
@@ -139,10 +167,11 @@ binary    = &quot;*&quot; / &quot;/&quot; / &quot;%&quot; / &quot;+&quot; / &quo
 <tr><td><code class="aq-code">rungs j of n S</code></td><td>the way back of S on the same rungs, highest first</td></tr>
 <tr><td><code class="aq-code">borrow t[n] S</code></td><td><code class="aq-code">borrow t[n]</code> and the way back of S</td></tr></tbody></table></div></figure>
 <div class="ltx_para"><p class="ltx_p">For a law that is not refused, the law followed by its way back leaves every place as it was, and so does the way back followed by the law (Theorem R1). The derivation evaluates no expression (Theorem R2).</p></div>
+<div class="ltx_para"><p class="ltx_p">A journey has no way back of its own in the text. Its way back is its instructions read from the last to the first, each law exchanged for its way back (<a class="aq-ref" href="#sec.journeys">Section 11</a>).</p></div>
 </section>
 <section class="aq-paper-sec" id="sec.refusals" data-paper-sec="sec7">
 <h2 class="ltx_title"><span class="ltx_tag_section">7</span>Refusals</h2>
-<div class="ltx_para"><p class="ltx_p">An implementation MUST refuse a law or a world to which any rule of this section applies, MUST report the statement or the declaration and the rule, and MUST NOT print any part of a refused law. In the rules, a statement writes the registers it changes, and an expression reads the registers it names.</p></div>
+<div class="ltx_para"><p class="ltx_p">An implementation MUST refuse a law, a world or a journey to which any rule of this section applies, MUST report the statement or the declaration and the rule, and MUST NOT run or print any part of a refused program. In the rules, a statement writes the registers it changes, and an expression reads the registers it names.</p></div>
 <ol class="ltx_enumerate">
 <li class="ltx_item"><span class="ltx_tag_item">1.</span><div class="ltx_para"><p class="ltx_p">A change of a[i] whose expression, or whose index, reads a.</p></div></li>
 <li class="ltx_item"><span class="ltx_tag_item">2.</span><div class="ltx_para"><p class="ltx_p">An exclusive or on a register whose circle is not a power of two in size.</p></div></li>
@@ -152,56 +181,112 @@ binary    = &quot;*&quot; / &quot;/&quot; / &quot;%&quot; / &quot;+&quot; / &quo
 <li class="ltx_item"><span class="ltx_tag_item">6.</span><div class="ltx_para"><p class="ltx_p">A <code class="aq-code">once</code> on a register that has no clock; one whose statement writes the stamp; one whose clock or index reads the stamp; and one whose statement writes a register that its clock or index reads.</p></div></li>
 <li class="ltx_item"><span class="ltx_tag_item">7.</span><div class="ltx_para"><p class="ltx_p">A <code class="aq-code">with</code> whose statement writes a register that the look is asked with or was handed, or a register that the clock of such a register reads.</p></div></li>
 <li class="ltx_item"><span class="ltx_tag_item">8.</span><div class="ltx_para"><p class="ltx_p">A use of a lent register outside a borrowing of it; a use of a place of it past the number that was borrowed; and a lent register whose declaration gives it a count.</p></div></li>
-<li class="ltx_item"><span class="ltx_tag_item">9.</span><div class="ltx_para"><p class="ltx_p">A closed world that has a table or a look, or a register that is neither laid by the implementation nor lent; and, in a closed world, a call of a fn that is not written in the world, and a law that does not name what it is given.</p></div></li>
+<li class="ltx_item"><span class="ltx_tag_item">9.</span><div class="ltx_para"><p class="ltx_p">A closed world that has a table or a look, or a register that is neither laid by the implementation, nor of the nest, nor lent; and, in a closed world, a call of a fn that is not written in the world, and a law that does not name what it is given.</p></div></li>
 <li class="ltx_item"><span class="ltx_tag_item">10.</span><div class="ltx_para"><p class="ltx_p">A fn whose expression reads a register.</p></div></li>
+<li class="ltx_item"><span class="ltx_tag_item">11.</span><div class="ltx_para"><p class="ltx_p">A closed world whose registers cannot be laid without a byte that is no register&#x27;s (<a class="aq-ref" href="#sec.layout">Section 9.1</a>).</p></div></li>
+<li class="ltx_item"><span class="ltx_tag_item">12.</span><div class="ltx_para"><p class="ltx_p">A nested world whose cursor is more than 4,096 bytes; one with a register of the cursor that has more than one index or an extent other than the number 1 or 2; one with a register of the nest that has more than one address; and one with a table, a look or a register kept outside glean (<a class="aq-ref" href="#sec.nested">Section 10</a>).</p></div></li>
+<li class="ltx_item"><span class="ltx_tag_item">13.</span><div class="ltx_para"><p class="ltx_p">A journey that does a law that is not written in the file; a law that does not name what it is given; a law of an open world; a law with a count of numbers other than the count it takes; or a law that takes more than seven numbers.</p></div></li>
+<li class="ltx_item"><span class="ltx_tag_item">14.</span><div class="ltx_para"><p class="ltx_p">A journey that gives a number, a count of times or a bound that reads anything but numbers and the names of the <code class="aq-code">each</code> items around it: a place, a fn and a name that is no such counter are refused. A journey in which an <code class="aq-code">each</code> stands inside an <code class="aq-code">each</code> of the same name.</p></div></li>
 </ol>
-<div class="ltx_para"><p class="ltx_p">Rules 1 to 7 are the conditions under which a statement is a lawful letter, or a word of lawful letters, in the sense of <a class="aq-cite-link" href="#bib.REVERTERE">[REVERTERE]</a>. A law that passes them is a bijection of the states of its world.</p></div>
+<div class="ltx_para"><p class="ltx_p">Rules 1 to 7 are the conditions under which a statement is a lawful letter, or a word of lawful letters, in the sense of <a class="aq-cite-link" href="#bib.REVERTERE">[REVERTERE]</a>. A law that passes them is a bijection of the states of its world. Rules 13 and 14 make a journey a sequence of such bijections whose arguments depend on nothing the laws change, so that the sequence read backwards is its inverse (Theorem R8).</p></div>
 </section>
 <section class="aq-paper-sec" id="sec.strung" data-paper-sec="sec8">
 <h2 class="ltx_title"><span class="ltx_tag_section">8</span>Strung Borrowings</h2>
 <div class="ltx_para"><p class="ltx_p">A borrowing is strung when its statement, with every block and every part opened into its statements, has three parts in this order: a sequence B of statements; a sequence R of statements that write no register that B writes or reads and do not write the lent register; and the way back of B. B is the braid and R is the reading, and either may be empty. Here a statement reads the registers its expressions read, the registers read by the clock of a stamp it strikes, and the registers a look it calls is handed, with what their clocks read.</p></div>
 <div class="ltx_para"><p class="ltx_p">For a strung borrowing, the lent places are zero when the statement ends, every register that R does not write holds what it held when the statement began, and the registers R writes hold what R put there. This is Theorem R4. It asks nothing of the numbers, and it holds for every state. The way back of a strung borrowing is strung, with the way back of R as its reading (Theorem R10).</p></div>
 <div class="ltx_para"><p class="ltx_p">The usual way to write a strung borrowing is <code class="aq-code">borrow t[n] { do P R undo P }</code> with P a part.</p></div>
-<div class="ltx_para"><p class="ltx_p">An implementation SHOULD decide for each borrowing, and for its way back, whether it is strung. For a borrowing that is not strung, or that the implementation has not decided, the requirement of <a class="aq-ref" href="#sec.borrowing">Section 5.6</a> that the places be zero at the end is a question about the numbers, and the checked build (<a class="aq-ref" href="#sec.checked">Section 10</a>) MUST ask it. glean 0.8.0 decides every borrowing. Its kernel proves that the lent places of a strung borrowing are zero at the end on every state that fits the world, and that the questions left to the checked build are enough for every way back <a class="aq-cite-link" href="#bib.glean">[glean]</a>. Its checked build asks nothing of a strung borrowing.</p></div>
+<div class="ltx_para"><p class="ltx_p">An implementation SHOULD decide for each borrowing, and for its way back, whether it is strung. For a borrowing that is not strung, or that the implementation has not decided, the requirement of <a class="aq-ref" href="#sec.borrowing">Section 5.6</a> that the places be zero at the end is a question about the numbers, and the checked run (<a class="aq-ref" href="#sec.checked">Section 12.5</a>) MUST ask it. glean 0.10.1 decides every borrowing. Its kernel proves that the lent places of a strung borrowing are zero at the end on every state that fits the world, and that the questions left to the checked run are enough for every way back <a class="aq-cite-link" href="#bib.glean">[glean]</a>. Its checked run asks nothing of a strung borrowing.</p></div>
 </section>
-<section class="aq-paper-sec" id="sec.seal" data-paper-sec="sec9">
-<h2 class="ltx_title"><span class="ltx_tag_section">9</span>Closed Worlds and the Seal</h2>
+<section class="aq-paper-sec" id="sec.worlds" data-paper-sec="sec9">
+<h2 class="ltx_title"><span class="ltx_tag_section">9</span>Closed Worlds</h2>
+<h3 class="ltx_title_subsection" id="sec.layout"><span class="ltx_tag_section">9.1</span>Layout</h3>
+<div class="ltx_para"><p class="ltx_p">The state of a closed world is one contiguous run of bytes, every one of which belongs to a place. The registers of the world that are neither lent nor of the nest are laid in the order in which they are declared. A place takes 1, 2, 4 or 8 bytes, as the type it is kept in has 8, 16, 32 or 64 bits, and holds its number in two&#x27;s complement with the least significant byte first. A register with more than one index is laid with its last index running fastest.</p></div>
+<div class="ltx_para"><p class="ltx_p">A register begins at the offset at which the register before it ends, and the first begins at offset 0. That offset MUST be a multiple of the byte count of a place of the register, and the size of the whole state MUST be a multiple of the greatest byte count of a place of any register. A world for which this does not hold is refused under rule 11. No byte is added to make it hold.</p></div>
+<div class="ltx_para"><p class="ltx_p">The offset of a place is the offset of its first byte in the state. The raw value of a place is the word made of its bytes, with zeros above them: for a place of 8 bytes the number modulo 2 to the power 64, and for a narrower place the number modulo 2 to the power of its bits.</p></div>
+<h3 class="ltx_title_subsection" id="sec.seal"><span class="ltx_tag_section">9.2</span>The Seal</h3>
 <div class="ltx_para"><p class="ltx_p">For every world an implementation MUST be able to give the seal, a JSON object with these members.</p></div>
 <figure class="ltx_table"><div class="aq-table-wrap"><table class="ltx_tabular"><thead><tr><th>Member</th><th>Value</th></tr></thead><tbody><tr><td><code class="aq-code">glean</code></td><td>the version of the implementation, a string</td></tr>
 <tr><td><code class="aq-code">world</code></td><td>the name of the world</td></tr>
-<tr><td><code class="aq-code">closed</code></td><td>true if the world is declared closed</td></tr>
+<tr><td><code class="aq-code">closed</code></td><td>true if the world is declared closed or nested</td></tr>
+<tr><td><code class="aq-code">nested</code></td><td>present, and true, if the world is declared nested</td></tr>
+<tr><td><code class="aq-code">cursor_bytes</code></td><td>for a nested world, the size of its cursor in bytes</td></tr>
+<tr><td><code class="aq-code">nest</code></td><td>for a nested world, the names of the registers of the nest</td></tr>
 <tr><td><code class="aq-code">bytes</code></td><td>the size of the state in bytes, as an expression in a string</td></tr>
-<tr><td><code class="aq-code">registers</code></td><td>an array with, for each register, its name, its type, the least number it holds (<code class="aq-code">from</code>), the size of its circle (<code class="aq-code">numbers</code>), and how many places it has in each direction (<code class="aq-code">laid</code>)</td></tr>
+<tr><td><code class="aq-code">registers</code></td><td>an array with, for each register, its name, the type it is kept in, the least number it holds (<code class="aq-code">from</code>), the size of its circle (<code class="aq-code">numbers</code>), and how many places it has in each direction (<code class="aq-code">laid</code>)</td></tr>
 <tr><td><code class="aq-code">lent</code></td><td>the names of the lent registers</td></tr>
 <tr><td><code class="aq-code">fns</code></td><td>the names of the fns</td></tr>
-<tr><td><code class="aq-code">laws</code></td><td>an array with, for each law, its name, what it is given (given), the number of its rungs, the number of its borrowings (borrows), how many of them are strung out and back (strung), and the names it asks of the world (asks)</td></tr>
-<tr><td><code class="aq-code">foreign</code></td><td>everything the world takes that the implementation did not print</td></tr></tbody></table></div></figure>
-<div class="ltx_para"><p class="ltx_p">For a closed world the member <code class="aq-code">foreign</code> MUST be the empty array. A verifier that holds a seal with <code class="aq-code">closed</code> true and <code class="aq-code">foreign</code> empty knows that every byte of the state and every instruction of every law was laid or printed by the implementation.</p></div>
+<tr><td><code class="aq-code">laws</code></td><td>an array with, for each law, its name, what it is given, the number of its rungs, and the names it asks of the world</td></tr>
+<tr><td><code class="aq-code">foreign</code></td><td>everything the world takes that is not written in the file</td></tr></tbody></table></div></figure>
+<div class="ltx_para"><p class="ltx_p">For a closed world the member <code class="aq-code">foreign</code> MUST be the empty array. A verifier that holds a seal with <code class="aq-code">closed</code> true and <code class="aq-code">foreign</code> empty knows that every byte of the state and every step of every law comes from the file.</p></div>
 </section>
-<section class="aq-paper-sec" id="sec.checked" data-paper-sec="sec10">
-<h2 class="ltx_title"><span class="ltx_tag_section">10</span>The Checked Build</h2>
-<div class="ltx_para"><p class="ltx_p">Four requirements are about the numbers of a run. An implementation MUST provide a build in which each of them is examined wherever it arises, and counted.</p></div>
+<section class="aq-paper-sec" id="sec.nested" data-paper-sec="sec10">
+<h2 class="ltx_title"><span class="ltx_tag_section">10</span>Nested Worlds and the Nest</h2>
+<div class="ltx_para"><p class="ltx_p">A world declared <code class="aq-code">nested</code> is closed. Its registers are of two sorts. A register written with one index and an extent, as in <code class="aq-code">root[k &lt; 1] : u64</code>, is of the cursor. The extent MUST be the number 1 or 2, and the registers of the cursor are laid as in <a class="aq-ref" href="#sec.layout">Section 9.1</a> in at most 4,096 bytes, so that the cursor fits one boundary page. A register written with one address and no extent, as in <code class="aq-code">x[v] : i64</code>, is of the nest. It has a place at every address from 0 to 2^64 - 1, and every such place holds nothing until a law changes it.</p></div>
+<div class="ltx_para"><p class="ltx_p">A law reads and changes a place of the nest as it does any other place, and every rule of <a class="aq-ref" href="#sec.refusals">Section 7</a> applies to it. The cursor reaches the nest and does not hold it: the state that crosses the boundary is the cursor, whatever the nest holds (Theorem R6, and the theorem <code class="aq-code">cursor_bound</code> of <a class="aq-cite-link" href="#bib.glean">[glean]</a>).</p></div>
+<div class="ltx_para"><p class="ltx_p">A place of the nest holds its number as a word: a number of a signed type with its sign carried up, and a number of an unsigned type with zeros above it.</p></div>
+<h3 class="ltx_title_subsection" id="sec.nest-root"><span class="ltx_tag_section">10.1</span>The Root of the Nest</h3>
+<div class="ltx_para"><p class="ltx_p">The nest of a program comes to one word, its root, which depends only on what the places of the nest hold. Let mix(h, v) be the word t XOR (t shifted right by 29 bits), where t is the product in a word of (h XOR v) and 0x9E3779B97F4A7C15.</p></div>
+<div class="ltx_para"><p class="ltx_p">The places of a register of the nest are taken in blocks of eight: block b holds the addresses 8b to 8b + 7. A block all of whose places hold nothing has the hash 0. Any other block has the hash h8 with its lowest bit set, where h0 is 0x243F6A8885A308D3 and h(i+1) is mix(h(i), w(i)) for the eight words w0 to w7 of the block in the order of their addresses.</p></div>
+<div class="ltx_para"><p class="ltx_p">The blocks of a register are the leaves of a binary tree. A tree of depth 0 is block 0. A tree of depth d covers the blocks 0 to 2^d - 1: its lower half is the tree of depth d - 1 over the blocks whose bit d - 1 is zero and its upper half the tree of depth d - 1 over those whose bit d - 1 is one. A tree both of whose halves have the hash 0 has the hash 0. Any other tree of depth at least 1 has the hash mix(mix(0x13198A2E03707344, the hash of its lower half), the hash of its upper half) with its lowest bit set.</p></div>
+<div class="ltx_para"><p class="ltx_p">A register all of whose places hold nothing contributes nothing to the root. Any other register contributes the word mix(mix(mix(0x082EFA98EC4E6C89, k), d), g) with its lowest bit set, where k is the key of the name of the register (<a class="aq-ref" href="#sec.standing">Section 12.2</a>), d is the least depth whose tree covers every block that does not hold nothing, and g is the hash of that tree. The root of the nest is the XOR of what its registers contribute.</p></div>
+</section>
+<section class="aq-paper-sec" id="sec.journeys" data-paper-sec="sec11">
+<h2 class="ltx_title"><span class="ltx_tag_section">11</span>Journeys</h2>
+<div class="ltx_para"><p class="ltx_p">A journey is written forward, as a law is. Its items are done in the order in which they stand.</p></div>
+<ul class="ltx_itemize">
+<li class="ltx_item"><span class="ltx_tag_item">•</span><div class="ltx_para"><p class="ltx_p"><code class="aq-code">NAME(numbers)</code> is an instruction: the law NAME is done with the numbers it is given. <code class="aq-code">back NAME(numbers)</code> is an instruction that does the way back of NAME.</p></div></li>
+<li class="ltx_item"><span class="ltx_tag_item">•</span><div class="ltx_para"><p class="ltx_p"><code class="aq-code">n times { items }</code> does the items n times.</p></div></li>
+<li class="ltx_item"><span class="ltx_tag_item">•</span><div class="ltx_para"><p class="ltx_p"><code class="aq-code">each k &lt; n { items }</code> does the items once for each value of k from 0 up to n - 1. The name k is a counter, and the numbers of the items inside may read it.</p></div></li>
+<li class="ltx_item"><span class="ltx_tag_item">•</span><div class="ltx_para"><p class="ltx_p"><code class="aq-code">round { items }</code> does the items and requires that the root of the cursor (<a class="aq-ref" href="#sec.cursor">Section 12.3</a>) be, after the last of them, what it was before the first.</p></div></li>
+</ul>
+<div class="ltx_para"><p class="ltx_p">A number of a journey is an expression over numbers and counters alone (rule 14). A counter has the kind i64, a number written in the text has its kind as in <a class="aq-ref" href="#sec.numbers">Section 4.3</a>, and what the law is given is the value of the expression made the kind i64. Whatever a journey changes is therefore changed by a law, and the instructions of a journey are the same whatever the laws do.</p></div>
+<div class="ltx_para"><p class="ltx_p">A round is how a journey states a fact about its worlds. A law that changes a place by an expression that is zero exactly when a condition holds leaves the root as it was exactly when the condition holds. A round around such a law states the condition, and a round around two sequences of instructions states that the second undoes the first.</p></div>
+<div class="ltx_para"><p class="ltx_p">The way back of a journey is the sequence of its instructions from the last to the first, with every law exchanged for its way back. It is not written. An implementation MUST NOT accept a way back of a journey written by hand.</p></div>
+</section>
+<section class="aq-paper-sec" id="sec.machine" data-paper-sec="sec12">
+<h2 class="ltx_title"><span class="ltx_tag_section">12</span>The Machine</h2>
+<div class="ltx_para"><p class="ltx_p">The machine goes on a journey of a program whose worlds are all closed. An implementation of the machine MUST behave as this section describes. How it does the statements of a law is not constrained, provided that every place holds after each instruction what <a class="aq-ref" href="#sec.meaning">Section 5</a> and <a class="aq-ref" href="#sec.numbers">Section 4.3</a> give.</p></div>
+<h3 class="ltx_title_subsection" id="sec.page-bank"><span class="ltx_tag_section">12.1</span>The Page and the Bank</h3>
+<div class="ltx_para"><p class="ltx_p">The page is one softspace boundary page of 4,096 bytes: 256 cells of 16 bytes that carry 128 words (<a class="aq-cite-link" href="#bib.I-D.lmtlssss-softspace">[I-D.lmtlssss-softspace]</a>, <a class="aq-cite-link" href="#bib.qbit">[qbit]</a>). The bank is one resident store of 237,600 bytes with its window, through which a sequence of words of any length is streamed out and back (<a class="aq-cite-link" href="#bib.pbit">[pbit]</a>). Both are fixed. Neither grows with the journey, with the worlds or with the nest.</p></div>
+<div class="ltx_para"><p class="ltx_p">An instruction is eight words. The first names the law and the direction in which it is done, and the other seven are the numbers the law is given, with zeros for those it does not take. The instructions of a journey are produced in order and never all held: at most fifteen instructions, 120 words, are in a window at a time. A window passes from the bank into the words 5 to 124 of the page, word 4 of the page holds how many instructions it has, each instruction is done from the page, and the window is then taken out of the page again, which leaves those words nothing. Words 0, 2 and 125 of the page hold the root, the clock and what was seen (<a class="aq-ref" href="#sec.cursor">Section 12.3</a>) after each instruction.</p></div>
+<div class="ltx_para"><p class="ltx_p">The machine MUST stop a journey, and say so, if the page is not intact when a window has entered it or before it leaves, or if an instruction read back from the page is not the instruction that was put there.</p></div>
+<h3 class="ltx_title_subsection" id="sec.standing"><span class="ltx_tag_section">12.2</span>Where the Worlds Stand</h3>
+<div class="ltx_para"><p class="ltx_p">The key of a name is a word made from its characters: beginning with 14695981039346656037, for each character in turn the word is replaced by the product in a word of (the word XOR the code point of the character) and 1099511628211.</p></div>
+<div class="ltx_para"><p class="ltx_p">A place of a closed world that holds nothing contributes nothing. Any other laid place contributes the word mix(mix(k, o), v), where k is the key of the name of its world, o is the offset of the place and v is its raw value (<a class="aq-ref" href="#sec.layout">Section 9.1</a>), and mix is as in <a class="aq-ref" href="#sec.nest-root">Section 10.1</a>. Where the worlds stand is the XOR of what every laid place of every world of the file contributes and of the root of the nest. When every world and the nest are nothing, it is 0.</p></div>
+<h3 class="ltx_title_subsection" id="sec.cursor"><span class="ltx_tag_section">12.3</span>The Cursor</h3>
+<div class="ltx_para"><p class="ltx_p">The cursor is three words: the root, the clock and what was seen. It is a nested world of glean, and its one law is given in <a class="aq-ref" href="#sec.vector-cursor-law">Section 14.4</a>. When an instruction has been done, the cursor steps: the root becomes where the worlds stand, the clock is increased by 1, and what was seen is increased, in a word, by mix(mix(1, the root), the clock). When an instruction has been undone, the cursor steps back: what was seen is decreased by mix(mix(1, the root), the clock), the clock is decreased by 1, and the root becomes where the worlds stand.</p></div>
+<div class="ltx_para"><p class="ltx_p">The machine keeps the root of every round that is open. Where a round closes, the root MUST be the root that was kept when it opened. Rounds may stand inside rounds, 64 deep.</p></div>
+<h3 class="ltx_title_subsection" id="sec.line"><span class="ltx_tag_section">12.4</span>Out and Back</h3>
+<div class="ltx_para"><p class="ltx_p">Before a journey every world of the file, the nest, the page and the cursor are nothing, and the bank is empty. The machine does the instructions of the journey in order. It then notes the clock, which is the count of instructions, and what was seen. It then undoes the instructions from the last to the first, stepping the cursor back after each.</p></div>
+<div class="ltx_para"><p class="ltx_p">A journey has returned if no round closed on another root than it opened on, and if after the last instruction is undone the three words of the cursor, the page, every byte of every world and every place of the nest are nothing and the bank is empty. The machine MUST report, for each journey, its name, the count of its instructions, what was seen as sixteen digits in base sixteen, and whether it returned. glean 0.10.1 says</p></div>
+<pre class="aq-schematic aq-code">NAME: COUNT instructions, seen SEEN, returned</pre>
+<div class="ltx_para"><p class="ltx_p">and says LOST in place of the last word for a journey that has not returned. The line is the same on every machine, because it is made of where the worlds stand after each instruction and of nothing else. Two implementations agree on a journey exactly when they say the same line.</p></div>
+<div class="ltx_para"><p class="ltx_p">A law that is not refused is undone exactly by its way back (Theorem R1), and a sequence of dates is undone by the same sequence of ways back (Theorem R8). A journey whose instructions the machine has done and undone therefore returns unless a round fails, a requirement of <a class="aq-ref" href="#sec.checked">Section 12.5</a> fails, or the machine stops.</p></div>
+<h3 class="ltx_title_subsection" id="sec.checked"><span class="ltx_tag_section">12.5</span>The Checked Run</h3>
+<div class="ltx_para"><p class="ltx_p">Four requirements are about the numbers of a run. The machine MUST examine each of them wherever it arises, and count it.</p></div>
 <ol class="ltx_enumerate">
 <li class="ltx_item"><span class="ltx_tag_item">1.</span><div class="ltx_para"><p class="ltx_p">What two registers trade is counted in ones and fits the circle of the register that receives it.</p></div></li>
 <li class="ltx_item"><span class="ltx_tag_item">2.</span><div class="ltx_para"><p class="ltx_p">A stamp is struck by a value of the clock that it can hold and does not hold yet.</p></div></li>
-<li class="ltx_item"><span class="ltx_tag_item">3.</span><div class="ltx_para"><p class="ltx_p">What was borrowed is zero when it is given back, where the borrowing is not decided to be strung.</p></div></li>
+<li class="ltx_item"><span class="ltx_tag_item">3.</span><div class="ltx_para"><p class="ltx_p">What was borrowed is zero when it is given back, for a borrowing that is not decided to be strung.</p></div></li>
 <li class="ltx_item"><span class="ltx_tag_item">4.</span><div class="ltx_para"><p class="ltx_p">A look sees afterwards what it saw before.</p></div></li>
 </ol>
-<div class="ltx_para"><p class="ltx_p">The checked build MUST report how many numbers were examined and how many were wrong. glean 0.8.0 selects it with the C macro <code class="aq-code">GLEAN_TRUE</code> and reports &quot;N numbers were asked for and M of them were wrong&quot;. A conforming run reports M equal to zero.</p></div>
+<div class="ltx_para"><p class="ltx_p">The machine MUST report how many numbers were examined and how many were wrong. glean 0.10.1 reports &quot;N numbers were asked for and M of them were wrong&quot; after the lines of the journeys. A conforming run reports M equal to zero.</p></div>
+<div class="ltx_para"><p class="ltx_p">The machine MUST stop, and say so in words, where an index names a place past what is laid or past what was borrowed, and where a number is divided by zero.</p></div>
 </section>
-<section class="aq-paper-sec" id="sec.printed" data-paper-sec="sec11">
-<h2 class="ltx_title"><span class="ltx_tag_section">11</span>Printed Form</h2>
-<div class="ltx_para"><p class="ltx_p">glean 0.8.0 prints C. For a world W it prints a type W whose every byte belongs to a register. For a law NAME it prints two functions, <code class="aq-code">NAME</code> and <code class="aq-code">NAME_back</code>, that take a pointer to a W followed by what the law is given. An implementation that prints another language MUST print the law and its way back from the one source text, and MUST lay the registers so that a state of the world is one contiguous object with no byte that is no register&#x27;s.</p></div>
+<section class="aq-paper-sec" id="sec.printed" data-paper-sec="sec13">
+<h2 class="ltx_title"><span class="ltx_tag_section">13</span>A Program in Another Form</h2>
+<div class="ltx_para"><p class="ltx_p">An implementation MAY give a program in another language, to be built by the tools of that language. It MUST then give the law and its way back from the one source text, MUST lay the state of a closed world as in <a class="aq-ref" href="#sec.layout">Section 9.1</a>, and MUST give the journeys of the program so that the built program reports for each of them the line of <a class="aq-ref" href="#sec.line">Section 12.4</a>. The other form is correct when it says the same lines as the machine. glean 0.10.1 gives a program in one other language and holds every program of its own tests to the machine in three builds of that form <a class="aq-cite-link" href="#bib.glean">[glean]</a>.</p></div>
 </section>
-<section class="aq-paper-sec" id="sec.conformance" data-paper-sec="sec12">
-<h2 class="ltx_title"><span class="ltx_tag_section">12</span>Conformance</h2>
-<div class="ltx_para"><p class="ltx_p">An implementation conforms to this document if it accepts the grammar of <a class="aq-ref" href="#sec.grammar">Section 4.2</a>, gives each statement the meaning of <a class="aq-ref" href="#sec.meaning">Section 5</a>, derives the way back as in <a class="aq-ref" href="#sec.wayback">Section 6</a>, refuses as in <a class="aq-ref" href="#sec.refusals">Section 7</a>, gives the seal of <a class="aq-ref" href="#sec.seal">Section 9</a> and provides the checked build of <a class="aq-ref" href="#sec.checked">Section 10</a>. The refused laws and worlds of this section are the reference implementation&#x27;s own tests <a class="aq-cite-link" href="#bib.glean">[glean]</a>. glean 0.8.0 was given every vector of this section, and the runs are kept with <a class="aq-cite-link" href="#bib.REVERTERE">[REVERTERE]</a>.</p></div>
-<h3 class="ltx_title_subsection" id="sec.vector-one"><span class="ltx_tag_section">12.1</span>A Law and Its Way Back</h3>
+<section class="aq-paper-sec" id="sec.conformance" data-paper-sec="sec14">
+<h2 class="ltx_title"><span class="ltx_tag_section">14</span>Conformance</h2>
+<div class="ltx_para"><p class="ltx_p">An implementation conforms to this document if it accepts the file of <a class="aq-ref" href="#sec.file">Section 4.1</a> and the grammar of <a class="aq-ref" href="#sec.grammar">Section 4.2</a>, gives numbers the meaning of <a class="aq-ref" href="#sec.numbers">Section 4.3</a> and each statement the meaning of <a class="aq-ref" href="#sec.meaning">Section 5</a>, derives the way back as in <a class="aq-ref" href="#sec.wayback">Section 6</a>, refuses as in <a class="aq-ref" href="#sec.refusals">Section 7</a>, lays a closed world as in <a class="aq-ref" href="#sec.layout">Section 9.1</a>, gives the seal of <a class="aq-ref" href="#sec.seal">Section 9.2</a>, and goes on a journey as in <a class="aq-ref" href="#sec.machine">Section 12</a>. The programs of this section are among the reference implementation&#x27;s own tests <a class="aq-cite-link" href="#bib.glean">[glean]</a>. glean 0.10.1 was given every vector of this section. It also holds its machine to the three lines of <a class="aq-ref" href="#sec.vector-one">Section 14.1</a>, <a class="aq-ref" href="#sec.vector-cursor">Section 14.2</a> and <a class="aq-ref" href="#sec.vector-nest">Section 14.3</a> by a separate program that works them out from <a class="aq-ref" href="#sec.standing">Section 12.2</a>, <a class="aq-ref" href="#sec.nest-root">Section 10.1</a> and <a class="aq-ref" href="#sec.cursor">Section 12.3</a> and uses none of the machine.</p></div>
+<h3 class="ltx_title_subsection" id="sec.vector-one"><span class="ltx_tag_section">14.1</span>A Law, Its Way Back and a Journey</h3>
 <pre class="aq-schematic aq-code">world one closed where
   registers
     place[k &lt; 1]  : i64
     word[k &lt; 1]   : i64
     turned[k &lt; 1] : i64
+    off[k &lt; 1]    : i64
     t[k] : i64 lent
 
 part down of one { place[0] += word[0] }
@@ -217,9 +302,95 @@ law figure_lent() of one {
   turned[0] -= word[0]
   borrow t[1] { do below  turned[0] -= t[0]  undo below }
   turned[0] -= place[0]
+}
+law stands(p, w, d) of one {
+  place[0] += p
+  word[0] += w
+  turned[0] += d
+}
+law reads(p, w, d) of one {
+  off[0] ^= (place[0] ^ p) | (word[0] ^ w) | (turned[0] ^ d)
+}
+
+journey figured {
+  stands(4, 29, 67)
+  figure()
+  round { reads(4, 29, 1) }
+  back figure()
+  round { reads(4, 29, 67) }
+  figure_lent()
+  round { reads(4, 29, 1) }
+  round { back figure_lent()  figure() }
 }</pre>
-<div class="ltx_para"><p class="ltx_p">From the state in which place, word and turned hold 4, 29 and 67, each of the two laws MUST leave 4, 29 and 1, and the way back of each MUST leave 4, 29 and 67. The borrowing in the second law is strung. In the checked build the run MUST report no wrong number, and the seal MUST have <code class="aq-code">closed</code> true and <code class="aq-code">foreign</code> empty. An implementation that decides strung borrowings asks no number of this run, and its seal gives the second law one borrowing, strung. glean 0.8.0 reports that 0 numbers were asked for.</p></div>
-<h3 class="ltx_title_subsection" id="sec.vector-refused"><span class="ltx_tag_section">12.2</span>Refused Laws</h3>
+<div class="ltx_para"><p class="ltx_p">From the state in which place, word and turned hold 4, 29 and 67, each of the two laws MUST leave 4, 29 and 1, and the way back of each MUST leave 4, 29 and 67. The borrowing in the second law is strung. The seal MUST have <code class="aq-code">closed</code> true and <code class="aq-code">foreign</code> empty. An implementation that decides strung borrowings asks no number of this run.</p></div>
+<div class="ltx_para"><p class="ltx_p">The registers place, word, turned and off are laid at the offsets 0, 8, 16 and 24, and the state is 32 bytes. The key of the name <code class="aq-code">one</code> is 1875936269717626031. After the first instruction the root is 0xb8f6a0987fc44f92, the clock is 1 and what was seen is 0xb4291584be9c1121. After the second the root is 0xe54b42b540ff4076 and what was seen is 0x258f58ce167b6ac3. The machine MUST say</p></div>
+<pre class="aq-schematic aq-code">figured: 9 instructions, seen e24a13a6e5d54a75, returned</pre>
+<h3 class="ltx_title_subsection" id="sec.vector-cursor"><span class="ltx_tag_section">14.2</span>A Nested World</h3>
+<pre class="aq-schematic aq-code">world cursor nested where
+  registers
+    root[k &lt; 1] : u64
+    child[k &lt; 2] : u64
+    off[k &lt; 1] : u64
+
+law lays() of cursor { root[0] += 29  child[0] += 4  child[1] += 67 }
+law cross() of cursor {
+  root[0] ^= child[1]
+  child[0] &lt;-&gt; child[1]
+}
+law agrees() of cursor {
+  off[0] ^= (root[0] ^ 94) | (child[0] ^ 67) | (child[1] ^ 4)
+}
+
+journey crossed {
+  lays()
+  cross()
+  round { agrees() }
+}</pre>
+<div class="ltx_para"><p class="ltx_p">The seal MUST have <code class="aq-code">nested</code> and <code class="aq-code">closed</code> true and <code class="aq-code">cursor_bytes</code> 32. The machine MUST say</p></div>
+<pre class="aq-schematic aq-code">crossed: 3 instructions, seen 01555809869912e3, returned</pre>
+<h3 class="ltx_title_subsection" id="sec.vector-nest"><span class="ltx_tag_section">14.3</span>The Nest</h3>
+<pre class="aq-schematic aq-code">world heap nested where
+  registers
+    count[k &lt; 1] : u64
+    sum[k &lt; 1] : i64
+    x[v] : i64
+
+law lay(value) of heap {
+  x[count[0]] += value
+  count[0] += 1
+}
+law gather() of heap { each v &lt; count[0] { sum[0] += x[v] } }
+law holds(n, s) of heap {
+  x[1099511627776] ^= (count[0] ^ n) | (sum[0] ^ s)
+}
+
+journey heaped {
+  each k &lt; 100 { lay(k * k - 50) }
+  gather()
+  round { holds(100, 323350) }
+  lay(0 - 1)
+}</pre>
+<div class="ltx_para"><p class="ltx_p">The cursor is 16 bytes, and the register x is of the nest. The machine MUST say</p></div>
+<pre class="aq-schematic aq-code">heaped: 103 instructions, seen f76c18f5653374d7, returned</pre>
+<h3 class="ltx_title_subsection" id="sec.vector-cursor-law"><span class="ltx_tag_section">14.4</span>The Cursor of the Machine</h3>
+<div class="ltx_para"><p class="ltx_p">The cursor of <a class="aq-ref" href="#sec.cursor">Section 12.3</a> is this world, and a step of the cursor is this law, done after an instruction and undone after an instruction is undone. The word <code class="aq-code">mull</code> is the product in a word and <code class="aq-code">shrl</code> the shift to the right that brings in zeros (<a class="aq-ref" href="#sec.numbers">Section 4.3</a>). The number -7046029254386353131 is 0x9E3779B97F4A7C15 read with a sign.</p></div>
+<pre class="aq-schematic aq-code">world glean_machine nested where
+  registers
+    root[k &lt; 1] : u64
+    clock[k &lt; 1] : u64
+    seen[k &lt; 1] : u64
+  fns
+    glean_mixed(h, v) =
+      mull(h ^ v, -7046029254386353131)
+      ^ shrl(mull(h ^ v, -7046029254386353131), 29)
+
+law glean_step(delta) of glean_machine {
+  root[0] ^= delta
+  clock[0] += 1
+  seen[0] += glean_mixed(glean_mixed(1, root[0]), clock[0])
+}</pre>
+<div class="ltx_para"><p class="ltx_p">The number delta that a step is given is the XOR of where the worlds stand and the root, so that the root becomes where the worlds stand.</p></div>
+<h3 class="ltx_title_subsection" id="sec.vector-refused"><span class="ltx_tag_section">14.5</span>Refused Laws</h3>
 <div class="ltx_para"><p class="ltx_p">Each law of this section MUST be refused, under the rule named beside it. In the open world small, the registers x and v hold 32-bit signed numbers, n holds one, d holds the numbers 0 ..&lt; 100, met is a stamp, and the look pulls is handed x and makes the table pull.</p></div>
 <pre class="aq-schematic aq-code">v[0] += v[0] * 3                                  -- rule 1
 each i &lt; 63 { v[i] += v[i + 1] }                  -- rule 1
@@ -238,7 +409,7 @@ law c2 of shut &quot;shut *w&quot; { a[1] += 1 }            -- rule 9
 law c3() of shut { t[0] ^= a[0] }                 -- rule 8
 law c4() of shut {
   borrow t[2] { t[2] ^= a[0]  t[2] ^= a[0] } }    -- rule 8</pre>
-<h3 class="ltx_title_subsection" id="sec.vector-worlds"><span class="ltx_tag_section">12.3</span>Refused Worlds</h3>
+<h3 class="ltx_title_subsection" id="sec.vector-worlds"><span class="ltx_tag_section">14.6</span>Refused Worlds</h3>
 <div class="ltx_para"><p class="ltx_p">Each world of this section MUST be refused, under the rule named beside it.</p></div>
 <pre class="aq-schematic aq-code">world loose closed where                          -- rule 9
   registers
@@ -266,33 +437,70 @@ world keeps where                                 -- rule 10
 world wide closed where                           -- rule 8
   registers
     a[i &lt; 4] : i32
-    t[k &lt; 8] : i32 lent</pre>
+    t[k &lt; 8] : i32 lent
+
+world gap closed where                            -- rule 11
+  registers
+    a[i &lt; 3] : u32
+    b[i &lt; 1] : u64
+
+world deep nested where                           -- rule 12
+  registers
+    root[k &lt; 1] : u64
+    all[k &lt; 3] : u64</pre>
+<h3 class="ltx_title_subsection" id="sec.vector-journeys"><span class="ltx_tag_section">14.7</span>Refused Journeys</h3>
+<div class="ltx_para"><p class="ltx_p">Each journey of this section MUST be refused, under the rule named beside it. The law d1 of the closed world shut takes one number. The law e1 of the open world small does not name what it is given, and the law e2 of small takes one number.</p></div>
+<pre class="aq-schematic aq-code">journey j1 { far(1) }                             -- rule 13
+journey j2 { d1(1, 2) }                           -- rule 13
+journey j3 { d1(k) }                              -- rule 14
+journey j4 { d1(a[0]) }                           -- rule 14
+journey j5 { e1() }                               -- rule 13
+journey j6 { e2(1) }                              -- rule 13
+journey j7 { each k &lt; 2 { each k &lt; 2 { d1(k) } } } -- rule 14</pre>
 </section>
-<section class="aq-paper-sec" id="sec.security" data-paper-sec="sec13">
-<h2 class="ltx_title"><span class="ltx_tag_section">13</span>Security Considerations</h2>
+<section class="aq-paper-sec" id="sec.security" data-paper-sec="sec15">
+<h2 class="ltx_title"><span class="ltx_tag_section">15</span>Security Considerations</h2>
 <div class="ltx_para"><p class="ltx_p">A law is a bijection of the state it is given, so a law cannot destroy state: whatever it did, its way back restores. This holds for the state of the world and for nothing else. What a law hands across the boundary of <a class="aq-cite-link" href="#bib.I-D.lmtlssss-softspace">[I-D.lmtlssss-softspace]</a> is outside it, and a way back does not recall it.</p></div>
-<div class="ltx_para"><p class="ltx_p">The decision that a law loses nothing is made on the form of its statements, and the printed code is trusted to mean what the statements mean. The checked build examines the four requirements that depend on the numbers, on the runs it is given. A deployment that relies on a law for states it has not run in the checked build relies, for the borrowings that are not strung and for trades, stamps and looks, on an argument that the numbers will fit.</p></div>
-<div class="ltx_para"><p class="ltx_p">A lent register is zero outside its borrowing, so a strung borrowing leaves no residue of the work it carried. This concerns the contents of the state. It says nothing of the time a law takes or of the memory it touches, and an implementation that needs those to be independent of the data has to arrange it separately.</p></div>
+<div class="ltx_para"><p class="ltx_p">The decision that a law loses nothing is made on the form of its statements. The checked run examines the four requirements that depend on the numbers, on the journeys it is given. A deployment that relies on a law for states it has not run relies, for the borrowings that are not strung and for trades, stamps and looks, on an argument that the numbers will fit.</p></div>
+<div class="ltx_para"><p class="ltx_p">A lent register is zero outside its borrowing, so a strung borrowing leaves no residue of the work it carried. A journey that has returned leaves no residue either: the worlds, the nest, the page, the bank and the cursor are nothing again, and what remains of it is the one line. This concerns the contents of the state. It says nothing of the time a law takes or of the memory it touches, and an implementation that needs those to be independent of the data has to arrange it separately.</p></div>
+<div class="ltx_para"><p class="ltx_p">What was seen is a 64-bit sum of mixed words. It lets two runs of a journey be compared and is not a cryptographic digest: it does not resist a party that constructs a second journey to say the same line. A verifier that needs that resistance SHOULD seal the states of the journey as <a class="aq-cite-link" href="#bib.I-D.lmtlssss-softspace">[I-D.lmtlssss-softspace]</a> specifies.</p></div>
 <div class="ltx_para"><p class="ltx_p">The seal of a closed world lets a verifier confirm that a world takes nothing from outside. It is a statement by the implementation, and it is as trustworthy as the implementation that gave it. A verifier that needs more SHOULD rebuild the seal from the source text.</p></div>
 </section>
-<section class="aq-paper-sec" id="sec.iana" data-paper-sec="sec14">
-<h2 class="ltx_title"><span class="ltx_tag_section">14</span>IANA Considerations</h2>
+<section class="aq-paper-sec" id="sec.iana" data-paper-sec="sec16">
+<h2 class="ltx_title"><span class="ltx_tag_section">16</span>IANA Considerations</h2>
 <div class="ltx_para"><p class="ltx_p">This document has no IANA actions.</p></div>
 </section>
 <section class="aq-paper-sec" id="sec.theorems" data-paper-sec="secA">
 <h2 class="ltx_title"><span class="ltx_tag_appendix">A</span>The Theorems Relied On</h2>
-<div class="ltx_para"><p class="ltx_p">The theorems are those of <a class="aq-cite-link" href="#bib.REVERTERE">[REVERTERE]</a>. Each is checked in Lean 4.35.0 with no library beyond its core, on the axioms propext and Quot.sound at most.</p></div>
+<div class="ltx_para"><p class="ltx_p">The theorems are those of <a class="aq-cite-link" href="#bib.REVERTERE">[REVERTERE]</a>, where each is checked by machine. The theorems <code class="aq-code">returns</code>, <code class="aq-code">strung_nothing</code> and <code class="aq-code">cursor_bound</code> of the kernel of <a class="aq-cite-link" href="#bib.glean">[glean]</a> are checked the same way.</p></div>
 <figure class="ltx_table"><div class="aq-table-wrap"><table class="ltx_tabular"><thead><tr><th>Theorem</th><th>Statement</th><th>Used in</th></tr></thead><tbody><tr><td>R0</td><td>A lawful letter followed by its inverse leaves every place as it was.</td><td><a class="aq-ref" href="#sec.changes">Section 5.1</a></td></tr>
-<tr><td>R1</td><td>A lawful word followed by its way back leaves every place as it was, and conversely.</td><td><a class="aq-ref" href="#sec.wayback">Section 6</a></td></tr>
+<tr><td>R1</td><td>A lawful word followed by its way back leaves every place as it was, and conversely.</td><td><a class="aq-ref" href="#sec.wayback">Section 6</a>, <a class="aq-ref" href="#sec.line">Section 12.4</a></td></tr>
 <tr><td>R2</td><td>R0 and R1 use of an expression only which places it reads.</td><td><a class="aq-ref" href="#sec.wayback">Section 6</a>, <a class="aq-ref" href="#sec.refusals">Section 7</a></td></tr>
 <tr><td>R3</td><td>Where a law has a way back, the states compatible with a terminal constraint are the image of the constraint under the way back.</td><td></td></tr>
 <tr><td>R4</td><td>A braid, a reading apart from it, and the way back of the braid leave nothing changed but what the reading wrote.</td><td><a class="aq-ref" href="#sec.strung">Section 8</a></td></tr>
 <tr><td>R5</td><td>Words that write and read separate places can be done in either order.</td><td></td></tr>
-<tr><td>R6</td><td>A law that returns in one world returns in every world of a nest.</td><td></td></tr>
+<tr><td>R6</td><td>A law that returns in one world returns in every world of a nest.</td><td><a class="aq-ref" href="#sec.nested">Section 10</a></td></tr>
 <tr><td>R7</td><td>An ordinary program that writes each wire once, laid on wires that are zero, computes what the ordinary machine computes, and its way back is the same sequence reversed.</td><td><a class="aq-ref" href="#sec.strung">Section 8</a></td></tr>
-<tr><td>R8</td><td>A law run for k dates is undone by its way back run for k dates.</td><td><a class="aq-ref" href="#sec.terms">Section 3</a></td></tr>
+<tr><td>R8</td><td>A law run for k dates is undone by its way back run for k dates.</td><td><a class="aq-ref" href="#sec.terms">Section 3</a>, <a class="aq-ref" href="#sec.journeys">Section 11</a>, <a class="aq-ref" href="#sec.line">Section 12.4</a></td></tr>
 <tr><td>R9</td><td>With as many lent places as places, every bijection of the states is a lawful word.</td><td></td></tr>
-<tr><td>R10</td><td>A word followed by its turn is its own turn and leaves every place as it was.</td><td><a class="aq-ref" href="#sec.vector-one">Section 12.1</a></td></tr></tbody></table></div></figure>
+<tr><td>R10</td><td>A word followed by its turn is its own turn and leaves every place as it was.</td><td><a class="aq-ref" href="#sec.strung">Section 8</a>, <a class="aq-ref" href="#sec.vector-one">Section 14.1</a></td></tr>
+<tr><td>R11</td><td>The lyre: the figure of 4, 29 and 67 counted by twelves, its two mirrors, and the one word of two numerals that it singles out.</td><td><a class="aq-ref" href="#sec.vector-one">Section 14.1</a></td></tr>
+<tr><td>R12</td><td>Every finite reversible classical program and every finite quantum program return their interior state and lie in one fixed-boundary erasure class, with the same erasure account whatever the width and the count of gates.</td><td><a class="aq-ref" href="#sec.page-bank">Section 12.1</a></td></tr>
+<tr><td>R13</td><td>With the erasure at the boundary fixed, the work done inside is bounded by the count of steps, of levels and of distinct subtrees at a level, and it is separated from the boundary in its own column.</td><td><a class="aq-ref" href="#sec.page-bank">Section 12.1</a></td></tr>
+<tr><td>R14</td><td>P = FQP: deterministic polynomial time and fixed-boundary, flux-bounded quantum polynomial time are the same class.</td><td><a class="aq-ref" href="#sec.page-bank">Section 12.1</a></td></tr></tbody></table></div></figure>
+</section>
+<section class="aq-paper-sec" id="sec.changes-from-00" data-paper-sec="secB">
+<h2 class="ltx_title"><span class="ltx_tag_appendix">B</span>Changes from -00</h2>
+<ul class="ltx_itemize">
+<li class="ltx_item"><span class="ltx_tag_item">•</span><div class="ltx_para"><p class="ltx_p">glean is defined as a language of its own. The section on embedding is replaced by the file (<a class="aq-ref" href="#sec.file">Section 4.1</a>), and no rule of this document refers to a host language.</p></div></li>
+<li class="ltx_item"><span class="ltx_tag_item">•</span><div class="ltx_para"><p class="ltx_p">The numbers of the language are defined here (<a class="aq-ref" href="#sec.numbers">Section 4.3</a>): four kinds, what two of them make when they meet, shifts, division, and the ends of each width.</p></div></li>
+<li class="ltx_item"><span class="ltx_tag_item">•</span><div class="ltx_para"><p class="ltx_p">The journey is added to the grammar, with its meaning (<a class="aq-ref" href="#sec.journeys">Section 11</a>) and its refusals (rules 13 and 14).</p></div></li>
+<li class="ltx_item"><span class="ltx_tag_item">•</span><div class="ltx_para"><p class="ltx_p">The layout of a closed world (<a class="aq-ref" href="#sec.layout">Section 9.1</a>), nested worlds and the nest with its root (<a class="aq-ref" href="#sec.nested">Section 10</a>) are specified.</p></div></li>
+<li class="ltx_item"><span class="ltx_tag_item">•</span><div class="ltx_para"><p class="ltx_p">The machine is specified, with the page, the bank, the instruction, where the worlds stand, the cursor, and the line of a journey (<a class="aq-ref" href="#sec.machine">Section 12</a>). The checked build of -00 is the checked run of the machine.</p></div></li>
+<li class="ltx_item"><span class="ltx_tag_item">•</span><div class="ltx_para"><p class="ltx_p">The printed form is no longer the definition of a run. A program given in another language is held to the machine (<a class="aq-ref" href="#sec.printed">Section 13</a>).</p></div></li>
+<li class="ltx_item"><span class="ltx_tag_item">•</span><div class="ltx_para"><p class="ltx_p">The conformance vectors gain three journeys with their lines, the cursor of the machine as a glean program, two refused worlds and seven refused journeys.</p></div></li>
+<li class="ltx_item"><span class="ltx_tag_item">•</span><div class="ltx_para"><p class="ltx_p">The theorems relied on are R0 to R14 of version 1.4.0 of <a class="aq-cite-link" href="#bib.REVERTERE">[REVERTERE]</a>.</p></div></li>
+</ul>
 </section>
 <section class="aq-paper-sec" id="sec.acknowledgments" data-paper-sec="acknowledgments">
 <h2 class="ltx_title">Acknowledgments</h2>
@@ -307,10 +515,11 @@ world wide closed where                           -- rule 8
 <li class="ltx_bibitem" id="bib.RFC8174"><span class="ltx_tag_bibitem">[RFC8174]</span><span class="ltx_bibblock">B. Leiba. <em>Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words</em>. BCP 14, RFC 8174, DOI 10.17487/RFC8174. May 2017. <a class="aq-ext-link" href="https://www.rfc-editor.org/rfc/rfc8174">https://www.rfc-editor.org/rfc/rfc8174</a>.</span></li>
 <li class="ltx_bibitem" id="bib.RFC8259"><span class="ltx_tag_bibitem">[RFC8259]</span><span class="ltx_bibblock">T. Bray. <em>The JavaScript Object Notation (JSON) Data Interchange Format</em>. STD 90, RFC 8259, DOI 10.17487/RFC8259. December 2017. <a class="aq-ext-link" href="https://www.rfc-editor.org/rfc/rfc8259">https://www.rfc-editor.org/rfc/rfc8259</a>.</span></li>
 <li class="ltx_bibitem" id="bib.BENNETT"><span class="ltx_tag_bibitem">[BENNETT]</span><span class="ltx_bibblock">C. H. Bennett. <em>Logical Reversibility of Computation</em>. IBM Journal of Research and Development 17, pp. 525-532, DOI 10.1147/rd.176.0525. 1973. <a class="aq-ext-link" href="https://doi.org/10.1147/rd.176.0525">https://doi.org/10.1147/rd.176.0525</a>.</span></li>
-<li class="ltx_bibitem" id="bib.glean"><span class="ltx_tag_bibitem">[glean]</span><span class="ltx_bibblock">colony.technology. <em>glean, a Lean 4.35.0 toolchain in softspace and the language its laws are written in</em>. Version 0.8.0. December 2026. <a class="aq-ext-link" href="https://git.colony.technology/glean">https://git.colony.technology/glean</a>.</span></li>
+<li class="ltx_bibitem" id="bib.glean"><span class="ltx_tag_bibitem">[glean]</span><span class="ltx_bibblock">colony.technology. <em>glean, one reversible law language for classical and quantum computation</em>. Version 0.10.1. December 2026. <a class="aq-ext-link" href="https://git.colony.technology/glean">https://git.colony.technology/glean</a>.</span></li>
 <li class="ltx_bibitem" id="bib.IEEE754"><span class="ltx_tag_bibitem">[IEEE754]</span><span class="ltx_bibblock">IEEE. <em>IEEE Standard for Floating-Point Arithmetic</em>. IEEE 754-2019, DOI 10.1109/IEEESTD.2019.8766229. 2019.</span></li>
 <li class="ltx_bibitem" id="bib.LANDAUER"><span class="ltx_tag_bibitem">[LANDAUER]</span><span class="ltx_bibblock">R. Landauer. <em>Irreversibility and Heat Generation in the Computing Process</em>. IBM Journal of Research and Development 5, pp. 183-191, DOI 10.1147/rd.53.0183. 1961. <a class="aq-ext-link" href="https://doi.org/10.1147/rd.53.0183">https://doi.org/10.1147/rd.53.0183</a>.</span></li>
-<li class="ltx_bibitem" id="bib.LEAN4"><span class="ltx_tag_bibitem">[LEAN4]</span><span class="ltx_bibblock">L. de Moura, S. Ullrich. <em>The Lean 4 Theorem Prover and Programming Language</em>. Automated Deduction, CADE 28, Lecture Notes in Computer Science 12699, DOI 10.1007/978-3-030-79876-5_37. 2021. <a class="aq-ext-link" href="https://doi.org/10.1007/978-3-030-79876-5_37">https://doi.org/10.1007/978-3-030-79876-5_37</a>.</span></li>
-<li class="ltx_bibitem" id="bib.REVERTERE"><span class="ltx_tag_bibitem">[REVERTERE]</span><span class="ltx_bibblock">lmtlssss. <em>revertere harmonia. Harmonic programming linguistics for reversible state computation</em>. Version 1.1.0. December 2026. <a class="aq-ext-link" href="https://doi.org/10.5281/zenodo.25614284">https://doi.org/10.5281/zenodo.25614284</a>.</span></li>
+<li class="ltx_bibitem" id="bib.pbit"><span class="ltx_tag_bibitem">[pbit]</span><span class="ltx_bibblock">colony.technology. <em>pbit, the bank and its window</em>. December 2026. <a class="aq-ext-link" href="https://git.colony.technology/pbit">https://git.colony.technology/pbit</a>.</span></li>
+<li class="ltx_bibitem" id="bib.qbit"><span class="ltx_tag_bibitem">[qbit]</span><span class="ltx_bibblock">colony.technology. <em>qbit, the boundary page and the nested runner</em>. December 2026. <a class="aq-ext-link" href="https://git.colony.technology/qbit">https://git.colony.technology/qbit</a>.</span></li>
+<li class="ltx_bibitem" id="bib.REVERTERE"><span class="ltx_tag_bibitem">[REVERTERE]</span><span class="ltx_bibblock">lmtlssss. <em>revertere harmonia. Harmonic programming linguistics for reversible state computation</em>. Version 1.4.0, DOI 10.5281/zenodo.25633004. December 2026. <a class="aq-ext-link" href="https://doi.org/10.5281/zenodo.25633004">https://doi.org/10.5281/zenodo.25633004</a>.</span></li>
 </ol>
 </section>
