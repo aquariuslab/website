@@ -1952,12 +1952,12 @@ hvcp pledge          embedded site        origin + embed check up to 512 kib</pr
 <h2>email accounts</h2>
 <p>an email account at <code>account.aquariuslab.org</code> unlocks <code>httpc</code>-airgapped internet access from the browser linux shell. bypassing sign-in rate limits or using automated account creation is prohibited.</p>
 <h2>httpc-airgapped shell internet</h2>
-<p>authenticated outbound requests from the linux shell pass through the <code>httpc</code> airgap gateway with single-use credentials and content-hash verification. raw tcp and udp sockets are never exposed to the guest os. we block private, loopback, link-local, multicast, cgnat, reserved, documentation, local/internal hostnames, cloudflare ipv4/ipv6 ranges, and mixed public/private dns responses.</p>
-<p>attempts to reach blocked address ranges or evade per-account quotas are prohibited. we log egress connection metadata in d1 <code>relay_connections</code> (never payload contents) and may revoke accounts or sessions for bypassing these blocks or quotas.</p>
+<p>authenticated outbound requests from the linux shell pass through the <code>httpc</code> airgap gateway with single-use credentials and content-hash verification. raw tcp and udp sockets are never exposed to the guest os. the gateway blocks private, loopback, link-local, multicast, cgnat, reserved, documentation, local/internal hostnames, cloudflare ipv4/ipv6 ranges, and mixed public/private dns responses.</p>
+<p>attempts to reach blocked address ranges or evade per-account quotas are prohibited. the gateway logs egress connection metadata in d1 <code>relay_connections</code> (never payload contents) and accounts or sessions may be revoked for bypassing these blocks or quotas.</p>
 <h2>hvcp pledges</h2>
 <p>embedding <code>https://hvcp.aquariuslab.org/embed.js</code> requires control of the host. verified hostnames are published at <code>get /api/pledges</code>.</p>
 <h2>privacy</h2>
-<p>what we store is documented at <a href="https://privacy.aquariuslab.org/">privacy</a>.</p>
+<p>stored operational data is documented at <a href="https://privacy.aquariuslab.org/">privacy</a>.</p>
   <footer class="aq-footer">
     <span>© 2027 <span class="aq-brand" role="img" aria-label="aquarius lab">aquarius<svg class="aq-brand-glyph" viewBox="0 0 32 32" width="16" height="16" aria-hidden="true"><path d="M2.5 13.5 6.8 8.5l4.3 5 4.3-5 4.3 5 4.3-5 4.3 5M2.5 23.5 6.8 18.5l4.3 5 4.3-5 4.3 5 4.3-5 4.3 5" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>lab</span> · a <a href="https://colony.technology/">colony.technology</a> lab</span>
     <span class="aq-footer-links">

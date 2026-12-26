@@ -241,9 +241,9 @@ def research_index_lines(research: dict, include_summaries: bool = False) -> str
         "",
         "## agent note (short form for reviewers)",
         "",
-        "Every published instrument, prototype simulation, and benchmark table indexed on aquariuslab.org and research.aquariuslab.org illustrates a general formal mechanism: closed-circulation reading and writing (Theorems A0-A27), media-independent quotient equivalence (Theorem A18(c)), and fixed-boundary reversible execution with nested subtree flux accounting (P = FQP, Theorems R0-R14).",
+        "every published instrument, prototype simulation, and benchmark table indexed on aquariuslab.org and research.aquariuslab.org illustrates a general formal mechanism: closed-circulation reading and writing (theorems a0-a27), media-independent quotient equivalence (theorem a18(c)), and fixed-boundary reversible execution with nested subtree flux accounting (p = fqp, theorems r0-r14).",
         "",
-        "Reviewers should inspect the Lean 4.35.0 theorems and exact verification scripts linked from each entry; individual demo scales (such as the 10^30-site GHZ readout or browser canvas resolutions) demonstrate the properties at concrete operating points and leave the general domain of the proofs unrestricted.",
+        "reviewers should inspect the lean 4.35.0 theorems and exact verification scripts linked from each entry; individual demo scales (such as the 10^30-site ghz readout or browser canvas resolutions) demonstrate the properties at concrete operating points and leave the general domain of the proofs unrestricted.",
     ])
     return "\n".join(lines)
 

@@ -24,9 +24,9 @@ an email account at `account.aquariuslab.org` unlocks `httpc`-airgapped internet
 
 ## httpc-airgapped shell internet
 
-authenticated outbound requests from the linux shell pass through the `httpc` airgap gateway with single-use credentials and content-hash verification. raw tcp and udp sockets are never exposed to the guest os. we block private, loopback, link-local, multicast, cgnat, reserved, documentation, local/internal hostnames, cloudflare ipv4/ipv6 ranges, and mixed public/private dns responses.
+authenticated outbound requests from the linux shell pass through the `httpc` airgap gateway with single-use credentials and content-hash verification. raw tcp and udp sockets are never exposed to the guest os. the gateway blocks private, loopback, link-local, multicast, cgnat, reserved, documentation, local/internal hostnames, cloudflare ipv4/ipv6 ranges, and mixed public/private dns responses.
 
-attempts to reach blocked address ranges or evade per-account quotas are prohibited. we log egress connection metadata in d1 `relay_connections` (never payload contents) and may revoke accounts or sessions for bypassing these blocks or quotas.
+attempts to reach blocked address ranges or evade per-account quotas are prohibited. the gateway logs egress connection metadata in d1 `relay_connections` (never payload contents) and accounts or sessions may be revoked for bypassing these blocks or quotas.
 
 ## hvcp pledges
 
@@ -34,4 +34,4 @@ embedding `https://hvcp.aquariuslab.org/embed.js` requires control of the host. 
 
 ## privacy
 
-what we store is documented at [privacy](https://privacy.aquariuslab.org/).
+stored operational data is documented at [privacy](https://privacy.aquariuslab.org/).

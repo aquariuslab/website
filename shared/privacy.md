@@ -25,7 +25,7 @@ sign-in links are delivered by resend. the sign-in form uses cloudflare turnstil
 
 ## shell internet
 
-a signed-in session can open `httpc`-airgapped outbound requests from the linux shell. for abuse handling we log the account, the target host and port, the resolved address, bytes in and out, and open and close times. we never log response contents.
+a signed-in session can open `httpc`-airgapped outbound requests from the linux shell. for abuse handling, the gateway logs the account, the target host and port, the resolved address, bytes in and out, and open and close times. response contents are never logged.
 
 ## hvcp pledges
 
@@ -37,4 +37,4 @@ sign-in records, rate-limit counters, and shell connection logs are retained for
 
 ## cloudflare
 
-every section is served by cloudflare. cloudflare's edge adds its web analytics beacon to our pages; it reports page loads and timing to cloudflare and sets no cookie. we load no other analytics script and set no tracking cookie.
+every section is served by cloudflare. cloudflare's edge adds its web analytics beacon to served pages; it reports page loads and timing to cloudflare and sets no cookie. no other analytics script is loaded and no tracking cookie is set.

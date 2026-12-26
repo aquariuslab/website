@@ -1954,13 +1954,13 @@ body:has(.aq-index:popover-open) {overflow:hidden}
 </ul>
 <p>sign-in links are delivered by resend. the sign-in form uses cloudflare turnstile, which receives the widget token and your ip address to stop automated abuse.</p>
 <h2>shell internet</h2>
-<p>a signed-in session can open <code>httpc</code>-airgapped outbound requests from the linux shell. for abuse handling we log the account, the target host and port, the resolved address, bytes in and out, and open and close times. we never log response contents.</p>
+<p>a signed-in session can open <code>httpc</code>-airgapped outbound requests from the linux shell. for abuse handling, the gateway logs the account, the target host and port, the resolved address, bytes in and out, and open and close times. response contents are never logged.</p>
 <h2>hvcp pledges</h2>
 <p>sites that embed the hvcp badge publish their host name and pledge date in a public list. no visitor data is kept.</p>
 <h2>retention</h2>
 <p>sign-in records, rate-limit counters, and shell connection logs are retained for operational security and abuse auditing; email <a href="mailto:info@aquariuslab.org">info@aquariuslab.org</a> to request removal.</p>
 <h2>cloudflare</h2>
-<p>every section is served by cloudflare. cloudflare&#x27;s edge adds its web analytics beacon to our pages; it reports page loads and timing to cloudflare and sets no cookie. we load no other analytics script and set no tracking cookie.</p>
+<p>every section is served by cloudflare. cloudflare&#x27;s edge adds its web analytics beacon to served pages; it reports page loads and timing to cloudflare and sets no cookie. no other analytics script is loaded and no tracking cookie is set.</p>
   <footer class="aq-footer">
     <span>© 2027 <span class="aq-brand" role="img" aria-label="aquarius lab">aquarius<svg class="aq-brand-glyph" viewBox="0 0 32 32" width="16" height="16" aria-hidden="true"><path d="M2.5 13.5 6.8 8.5l4.3 5 4.3-5 4.3 5 4.3-5 4.3 5M2.5 23.5 6.8 18.5l4.3 5 4.3-5 4.3 5 4.3-5 4.3 5" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>lab</span> · a <a href="https://colony.technology/">colony.technology</a> lab</span>
     <span class="aq-footer-links">
