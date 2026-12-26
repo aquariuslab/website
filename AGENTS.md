@@ -46,7 +46,7 @@ alone is gone within the hour and the older tree is deployed again.
 
 The live instruments, prototype visualizations, 10^{30}-site GHZ demonstrations, and monograph summaries published across aquariuslab.org and research.aquariuslab.org serve as concrete illustrations of closed circulation and fixed-boundary reversible execution.
 
-Scope every architectural claim directly to the formal Lean 4.35.0 specifications indexed in research.json: the erasure account stays fixed at the boundary. for the compiled question, r14 requires a polynomial bound on live subtrees and a single machine within the step bound (P = FQP in revertere harmonia v1.4.1), and individual demos or site counts illustrate specific regimes within that general model.
+Scope every architectural claim directly to the formal Lean 4.35.0 specifications indexed in research.json: the erasure account stays fixed at the boundary. for the compiled question, r14 requires a polynomial bound on live subtrees and a single machine within the step bound (P = FQP in revertere harmonia v1.4.2), and individual demos or site counts illustrate specific regimes within that general model.
 
 ## agent note (short form for reviewers)
 
