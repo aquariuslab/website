@@ -29,16 +29,16 @@
         {
           "slug": "aquarius",
           "title": "aquarius: exact reading and writing in a closed circulation",
-          "date": "2026-12-20",
+          "date": "2026-12-26",
           "reader_path": "/#paper",
           "reader_url": "https://aquariuslab.org/#paper",
-          "version": "2.2.2",
-          "doi": "10.5281/zenodo.25464866",
+          "version": "2.2.3",
+          "doi": "10.5281/zenodo.25668939",
           "concept_doi": "10.5281/zenodo.24620018",
-          "pdf_url": "https://aquariuslab.org/aquarius.pdf?v=222",
+          "pdf_url": "https://aquariuslab.org/aquarius.pdf?v=223",
           "pdf_label": "pdf",
           "repo_url": "https://github.com/aquariuslab/pulsar/tree/main/paper",
-          "zenodo_url": "https://zenodo.org/records/25464866"
+          "zenodo_url": "https://zenodo.org/records/25668939"
         },
         {
           "slug": "pulsar",
@@ -174,17 +174,17 @@
         {
           "slug": "revertere-harmonia",
           "title": "revertere harmonia",
-          "date": "2026-12-25",
+          "date": "2026-12-26",
           "reader_path": "/revertere-harmonia/",
           "reader_url": "https://research.aquariuslab.org/revertere-harmonia/",
-          "version": "1.4.0",
-          "doi": "10.5281/zenodo.25633004",
+          "version": "1.4.1",
+          "doi": "10.5281/zenodo.25668839",
           "concept_doi": "10.5281/zenodo.25609327",
-          "pdf_url": "https://zenodo.org/api/records/25633004/files/paper.pdf/content",
-          "pdf_label": "pdf (35 pp.)",
+          "pdf_url": "https://zenodo.org/api/records/25668839/files/paper.pdf/content",
+          "pdf_label": "pdf (36 pp.)",
           "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/revertere-harmonia",
-          "zenodo_url": "https://zenodo.org/records/25633004",
-          "pages": 35,
+          "zenodo_url": "https://zenodo.org/records/25668839",
+          "pages": 36,
           "plate": {
             "path": "/plates/revertere-3840-f0d31a05f5fb.png",
             "width": 3840,
@@ -196,16 +196,16 @@
         {
           "slug": "ternary-braiding-of-ordered-dimensions",
           "title": "ternary braiding of ordered dimensions",
-          "date": "2026-12-24",
+          "date": "2026-12-26",
           "reader_path": "/ternary-braiding-of-ordered-dimensions/",
           "reader_url": "https://research.aquariuslab.org/ternary-braiding-of-ordered-dimensions/",
-          "version": "1.1.0",
-          "doi": "10.5281/zenodo.25603513",
+          "version": "1.1.1",
+          "doi": "10.5281/zenodo.25668933",
           "concept_doi": "10.5281/zenodo.25585727",
-          "pdf_url": "https://zenodo.org/api/records/25603513/files/paper.pdf/content",
+          "pdf_url": "https://zenodo.org/api/records/25668933/files/paper.pdf/content",
           "pdf_label": "pdf (18 pp.)",
           "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/ternary-braiding-of-ordered-dimensions",
-          "zenodo_url": "https://zenodo.org/records/25603513",
+          "zenodo_url": "https://zenodo.org/records/25668933",
           "pages": 18,
           "plate": {
             "path": "/plates/ternary-3840-994f21cd53f9.png",
@@ -219,16 +219,16 @@
           "slug": "hyper-organization-via-bijective-abilitesophi",
           "title": "hyper-organization via bijective abilitesophi",
           "subtitle": "proof of the tight quantum query complexity of Shannon entropy estimation at fixed additive precision",
-          "date": "2026-12-22",
+          "date": "2026-12-26",
           "reader_path": "/hyper-organization-via-bijective-abilitesophi/",
           "reader_url": "https://research.aquariuslab.org/hyper-organization-via-bijective-abilitesophi/",
-          "version": "1.2.0",
-          "doi": "10.5281/zenodo.25540219",
+          "version": "1.2.1",
+          "doi": "10.5281/zenodo.25668929",
           "concept_doi": "10.5281/zenodo.25530703",
-          "pdf_url": "https://zenodo.org/api/records/25540219/files/paper.pdf/content",
+          "pdf_url": "https://zenodo.org/api/records/25668929/files/paper.pdf/content",
           "pdf_label": "pdf (25 pp.)",
           "repo_url": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/hyper-organization-via-bijective-abilitesophi",
-          "zenodo_url": "https://zenodo.org/records/25540219",
+          "zenodo_url": "https://zenodo.org/records/25668929",
           "pages": 25,
           "plate": {
             "path": "/plates/abilitesophi-3840-7ac44cfe26a3.png",
@@ -268,16 +268,16 @@
         {
           "slug": "affine-cycles",
           "title": "affine cycles: exact cut defects and minimal retained state",
-          "date": "2026-11-28",
+          "date": "2026-12-26",
           "reader_path": "/affine-cycles/",
           "reader_url": "https://research.aquariuslab.org/affine-cycles/",
-          "doi": "10.5281/zenodo.24618347",
+          "doi": "10.5281/zenodo.25668926",
           "concept_doi": "10.5281/zenodo.23931721",
-          "pdf_url": "https://zenodo.org/api/records/24618347/files/paper.pdf/content",
+          "pdf_url": "https://zenodo.org/api/records/25668926/files/paper.pdf/content",
           "pdf_label": "pdf",
           "repo_url": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/analysis/affine-cycles",
-          "zenodo_url": "https://zenodo.org/records/24618347",
-          "version": "1.1.0"
+          "zenodo_url": "https://zenodo.org/records/25668926",
+          "version": "1.1.1"
         },
         {
           "slug": "amplitude-elimination",
@@ -668,10 +668,10 @@
       "id": "paper",
       "category": "monographs",
       "title": "aquarius: exact reading and writing in a closed circulation",
-      "version": "2.2.2",
-      "date": "2026-12-20",
+      "version": "2.2.3",
+      "date": "2026-12-26",
       "status": "proved",
-      "doi": "10.5281/zenodo.25464866",
+      "doi": "10.5281/zenodo.25668939",
       "conceptDoi": "10.5281/zenodo.24620018",
       "repoUrl": "https://github.com/aquariuslab/pulsar/tree/main/paper",
       "livePage": "https://aquariuslab.org/#paper",
@@ -679,7 +679,7 @@
       "extraLinks": [
         {
           "label": "pdf",
-          "href": "https://aquariuslab.org/aquarius.pdf?v=222"
+          "href": "https://aquariuslab.org/aquarius.pdf?v=223"
         }
       ]
     },
@@ -854,18 +854,18 @@
       "id": "revertere-harmonia",
       "category": "geometry-contraction",
       "title": "revertere harmonia",
-      "version": "1.4.0",
-      "date": "2026-12-25",
+      "version": "1.4.1",
+      "date": "2026-12-26",
       "status": "proved",
-      "doi": "10.5281/zenodo.25633004",
+      "doi": "10.5281/zenodo.25668839",
       "conceptDoi": "10.5281/zenodo.25609327",
       "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/revertere-harmonia",
       "livePage": "https://research.aquariuslab.org/revertere-harmonia/",
-      "summary": "one sentence of heraclitus runs through this paper: what is at variance with itself agrees with itself, a back-turning harmony, as of the bow and the lyre. a language is set out here in which every sentence is strung that way (theorems r0 to r14 in core lean 4.35.0 on propext and Quot.sound alone, 66 audited reports). theorem r12 proves fixed-boundary erasure equivalence across finite classical and quantum circuits with zero interior erasure; theorem r13 separates sequential dynamic load; and theorem r14 formalizes the native boundary-flux conservation law proving p = fqp (exact equivalence of deterministic polynomial time and fixed-boundary flux-bounded quantum polynomial time), paired with the golden-ratio fibonacci-zeckendorf reversible ladder and quotient orbit injectivity.",
+      "summary": "compile the question with the law. keep the answer and return the working state. two pairs of signals can give the same two intensities. add the signals and one pair cancels. the two intensity readings alone cannot tell you which pair will cancel. add the amplitudes on one wire and take their difference on another. copy the bit that says which square is greater. take back the difference and the sum. the bit can steer the next word. r12 fixes the erasure account at the boundary. r14 counts the distinct live subtrees at each level on the way out and back. one fixed machine must answer the question within the stated step bound on every input. under these conditions lean proves p = fqp in the flux model.",
       "extraLinks": [
         {
           "label": "pdf",
-          "href": "https://zenodo.org/api/records/25633004/files/paper.pdf/content"
+          "href": "https://zenodo.org/api/records/25668839/files/paper.pdf/content"
         }
       ],
       "subtitle": "harmonic programming linguistics for reversible state computation"
@@ -874,10 +874,10 @@
       "id": "ternary-braiding-of-ordered-dimensions",
       "category": "geometry-contraction",
       "title": "ternary braiding of ordered dimensions",
-      "version": "1.1.0",
-      "date": "2026-12-24",
+      "version": "1.1.1",
+      "date": "2026-12-26",
       "status": "proved",
-      "doi": "10.5281/zenodo.25603513",
+      "doi": "10.5281/zenodo.25668933",
       "conceptDoi": "10.5281/zenodo.25585727",
       "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/ternary-braiding-of-ordered-dimensions",
       "livePage": "https://research.aquariuslab.org/ternary-braiding-of-ordered-dimensions/",
@@ -885,7 +885,7 @@
       "extraLinks": [
         {
           "label": "pdf",
-          "href": "https://zenodo.org/api/records/25603513/files/paper.pdf/content"
+          "href": "https://zenodo.org/api/records/25668933/files/paper.pdf/content"
         }
       ],
       "subtitle": "lean proven solution to distinguishing classically indistinguishable quantum states"
@@ -895,10 +895,10 @@
       "category": "geometry-contraction",
       "title": "hyper-organization via bijective abilitesophi",
       "subtitle": "proof of the tight quantum query complexity of Shannon entropy estimation at fixed additive precision",
-      "version": "1.2.0",
-      "date": "2026-12-22",
+      "version": "1.2.1",
+      "date": "2026-12-26",
       "status": "proved",
-      "doi": "10.5281/zenodo.25540219",
+      "doi": "10.5281/zenodo.25668929",
       "conceptDoi": "10.5281/zenodo.25530703",
       "repoUrl": "https://github.com/lmtlssss/math/tree/main/mathematics/discrete-mathematics/hyper-organization-via-bijective-abilitesophi",
       "livePage": "https://research.aquariuslab.org/hyper-organization-via-bijective-abilitesophi/",
@@ -906,7 +906,7 @@
       "extraLinks": [
         {
           "label": "pdf",
-          "href": "https://zenodo.org/api/records/25540219/files/paper.pdf/content"
+          "href": "https://zenodo.org/api/records/25668929/files/paper.pdf/content"
         }
       ]
     },
@@ -952,10 +952,10 @@
       "id": "affine-cycles",
       "category": "geometry-contraction",
       "title": "affine cycles: exact cut defects and minimal retained state",
-      "version": "1.1.0",
-      "date": "2026-11-28",
+      "version": "1.1.1",
+      "date": "2026-12-26",
       "status": "proved",
-      "doi": "10.5281/zenodo.24618347",
+      "doi": "10.5281/zenodo.25668926",
       "conceptDoi": "10.5281/zenodo.23931721",
       "repoUrl": "https://git.colony.technology/lmtlssss/math/src/branch/main/mathematics/analysis/affine-cycles",
       "livePage": "https://research.aquariuslab.org/affine-cycles/",
@@ -963,7 +963,7 @@
       "extraLinks": [
         {
           "label": "pdf",
-          "href": "https://zenodo.org/api/records/24618347/files/paper.pdf/content"
+          "href": "https://zenodo.org/api/records/25668926/files/paper.pdf/content"
         }
       ]
     },

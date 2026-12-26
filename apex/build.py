@@ -377,7 +377,7 @@ index_html = f"""<!doctype html>
 <meta name="twitter:description" content="{APEX_DESC}">
 <meta name="twitter:image" content="{OG_IMAGE}">
 <meta name="twitter:image:alt" content="{OG_ALT}">
-<script type="application/ld+json">{{"@context":"https://schema.org","@type":"ScholarlyArticle","name":"aquarius: exact reading and writing in a closed circulation","author":{{"@type":"Person","name":"{AUTHOR}"}},"datePublished":"2026-11-27","dateModified":"2026-12-20","version":"2.2.2","identifier":"https://doi.org/10.5281/zenodo.24620018","url":"https://aquariuslab.org/","publisher":{{"@type":"Organization","name":"{SITE_NAME}","url":"https://aquariuslab.org/"}},"encoding":{{"@type":"MediaObject","contentUrl":"https://aquariuslab.org/aquarius.pdf","encodingFormat":"application/pdf"}}}}</script>
+<script type="application/ld+json">{{"@context":"https://schema.org","@type":"ScholarlyArticle","name":"aquarius: exact reading and writing in a closed circulation","author":{{"@type":"Person","name":"{AUTHOR}"}},"datePublished":"2026-11-27","dateModified":"2026-12-26","version":"2.2.3","identifier":"https://doi.org/10.5281/zenodo.24620018","url":"https://aquariuslab.org/","publisher":{{"@type":"Organization","name":"{SITE_NAME}","url":"https://aquariuslab.org/"}},"encoding":{{"@type":"MediaObject","contentUrl":"https://aquariuslab.org/aquarius.pdf","encodingFormat":"application/pdf"}}}}</script>
 <link rel="preload" as="font" type="font/woff2" href="/fonts/budmax-058.woff2" crossorigin>
 <link rel="stylesheet" href="/{APEX_SHELL_CSS}">
 <link rel="modulepreload" href="/{APEX_BOOT_JS}">
@@ -407,11 +407,11 @@ index_html = f"""<!doctype html>
 </section>
 {HOME}
 <main id="paper" class="paper" tabindex="-1" data-paper-src="/paper-body.html">
-  <p><a href="/paper-body.html">paper 2.2.2</a> · <a href="/aquarius.pdf?v=222">aquarius.pdf</a></p>
+  <p><a href="/paper-body.html">paper 2.2.3</a> · <a href="/aquarius.pdf?v=223">aquarius.pdf</a></p>
 </main>
 
 <footer id="pdf" class="pdf aq-colophon">
-  <div class="aq-colophon-col"><a href="/aquarius.pdf?v=222">aquarius.pdf</a><a href="/pulsar.pdf">pulsar.pdf (v1.0.0)</a><a href="https://doi.org/10.5281/zenodo.25464866">paper 2.2.2 · doi 10.5281/zenodo.25464866</a><a href="https://doi.org/10.5281/zenodo.25465349">pulsar 1.0.0 · doi 10.5281/zenodo.25465349</a></div>
+  <div class="aq-colophon-col"><a href="/aquarius.pdf?v=223">aquarius.pdf</a><a href="/pulsar.pdf">pulsar.pdf (v1.0.0)</a><a href="https://doi.org/10.5281/zenodo.25668939">paper 2.2.3 · doi 10.5281/zenodo.25668939</a><a href="https://doi.org/10.5281/zenodo.25465349">pulsar 1.0.0 · doi 10.5281/zenodo.25465349</a></div>
   <div class="aq-colophon-col"><a href="https://git.colony.technology/pulsar">git/pulsar</a><a href="https://github.com/aquariuslab/pulsar">github/pulsar</a><a href="https://git.colony.technology/leanonme">git/leanonme</a><a href="https://git.colony.technology/demos">git/demos</a></div>
   <div class="aq-colophon-col"><a href="mailto:lmtlssss@colony.technology">lmtlssss@colony.technology</a><a href="/pulsar/install.sh">curl -fsSL https://aquariuslab.org/pulsar/install.sh | sh</a></div>
   <div class="aq-colophon-legal">© 2027 aquarius♒︎lab · a <a href="https://colony.technology/">colony.technology</a> lab · <a href="https://privacy.aquariuslab.org/">privacy</a> · <a href="https://terms.aquariuslab.org/">terms</a> · <a href="https://donate.aquariuslab.org/">donate</a></div>
@@ -462,7 +462,7 @@ not_found_html = f"""<!doctype html>
   <p class="aq-lede">that page does not exist on {SITE_NAME}.</p>
   <div class="aq-not-found-actions">
     <a class="aq-btn aq-btn--primary" href="https://aquariuslab.org/">{render_brand_mark()} home</a>
-    <a class="aq-btn" href="https://aquariuslab.org/aquarius.pdf?v=220">aquarius.pdf</a>
+    <a class="aq-btn" href="https://aquariuslab.org/aquarius.pdf?v=223">aquarius.pdf</a>
   </div>
   <footer class="aq-footer">
     <span>© 2027 {render_brand_mark()} · a <a href="https://colony.technology/">colony.technology</a> lab</span>
@@ -927,7 +927,7 @@ paper_entry = next((e for e in research_entries if e.get("id") == "paper"), None
 paper_pdf_href = (
     f"/aquarius.pdf?v={paper_entry['version'].replace('.', '')}"
     if paper_entry
-    else "/aquarius.pdf?v=220"
+    else "/aquarius.pdf?v=223"
 )
 
 research_html = f"""<!doctype html>
@@ -2029,7 +2029,7 @@ BLOG_FOOTER_LINKS = """      <a href="https://colony.technology/">colony.technol
       <a href="mailto:lmtlssss@colony.technology">lmtlssss@colony.technology</a>
       <a href="https://blog.aquariuslab.org/">blog</a>
       <a href="/pulsar.pdf">pulsar.pdf</a>
-      <a href="/aquarius.pdf?v=222">aquarius.pdf</a>
+      <a href="/aquarius.pdf?v=223">aquarius.pdf</a>
       <a href="https://donate.aquariuslab.org/">donate</a>
       <a href="https://terms.aquariuslab.org/">terms</a>
       <a href="https://privacy.aquariuslab.org/">privacy</a>
@@ -2104,7 +2104,7 @@ PULSAR_PDF_PAGES = 9
 PULSAR_INDEX_SUMMARY = (
     "sovereign nested kinetic pod engine on softerspace, constant 237,600 b pbit slabs, and highwayman grp1 round points: "
     "unifies hosted open-weight models (warm-once trigonometric generator images, 0 b disk staging, 224 b imp-9 seals) "
-    "and native innerface settling (lossless d_t = f_t cap r_t, commuting u(32) walsh-hadamard monads, aquarius 2.2.2) "
+    "and native innerface settling (lossless d_t = f_t cap r_t, commuting u(32) walsh-hadamard monads, aquarius 2.2.3) "
     "under one lean 4.35.0 verified cavity law (659 theorems, 0 sorry) and one 136,604 b zero-import wasm32-simd128 core."
 )
 PULSAR_BLOG_CSS = """.aq-blog-article h4 { margin: 36px 0 10px; font: 500 17px/1.4 var(--aq-font-serif); letter-spacing: 0.005em; color: var(--aq-ink-strong); }
@@ -2138,7 +2138,7 @@ def render_pulsar_page(out_dir: Path) -> dict:
         f'  <p class="aq-article-links">'
         f'<a href="/pulsar.pdf">pulsar.pdf ({PULSAR_PDF_PAGES} pp.)</a>'
         f'<a href="https://doi.org/10.5281/zenodo.25465349">doi 10.5281/zenodo.25465349</a>'
-        f'<a href="https://doi.org/10.5281/zenodo.25464866">aquarius 2.2.2 doi</a>'
+        f'<a href="https://doi.org/10.5281/zenodo.25668939">aquarius 2.2.3 doi</a>'
         f'<a href="https://git.colony.technology/pulsar">git/pulsar</a>'
         f'<a href="https://github.com/aquariuslab/pulsar">github/pulsar</a>'
         f'<a href="/pulsar/install.sh">install.sh</a>'
